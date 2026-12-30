@@ -492,14 +492,25 @@ def numbered(*groups):
     return [(i, ok, ms) for i, (ok, ms) in enumerate(values, 1)]
 
 def review(rows, scope_ok):
+    # These are normalized synthetic rows: (attempt ID, correctness, ms).
+    if not isinstance(rows, list) or any(
+        not isinstance(row, tuple) or len(row) != 3 for row in rows
+    ):
+        return ("invalid-records", None)
     ids = [i for i, _, _ in rows]
+    if any(type(i) is not int for i in ids):
+        return ("invalid-ids", None)
     if len(ids) != len(set(ids)) or not set(ids).issubset(range(1, 101)):
         return ("invalid-ids", None)
     fast = slow = failed = unknown = 0
     for _, correct, ms in rows:
-        if correct is False:
+        # An absent time on a documented error is allowed, but a supplied
+        # malformed measurement cannot count as an observed outcome here.
+        if ms is not None and (type(ms) is not int or ms &lt; 0):
+            unknown += 1
+        elif correct is False:
             failed += 1
-        elif correct is not True or type(ms) is not int or ms &lt; 0:
+        elif correct is not True or ms is None:
             unknown += 1
         elif ms &gt; 5000:
             failed += 1
@@ -509,7 +520,7 @@ def review(rows, scope_ok):
             slow += 1
     unknown += 100 - len(rows)
     counts = (fast, slow, failed, unknown)
-    if not scope_ok:
+    if scope_ok is not True:
         return ("conditions-unconfirmed", counts)
     if unknown:
         # This protocol requires all 100 outcomes before a verdict.
@@ -538,13 +549,39 @@ cases = [
      ("invalid-ids", None)),
     ("Different conditions", valid, False,
      ("conditions-unconfirmed", (95, 3, 2, 0))),
+    ("Boolean attempt ID", [(True, True, 2000)] + valid[1:], True,
+     ("invalid-ids", None)),
+    ("Float attempt ID", [(1.0, True, 2000)] + valid[1:], True,
+     ("invalid-ids", None)),
+    ("Text attempt ID", [("1", True, 2000)] + valid[1:], True,
+     ("invalid-ids", None)),
+    ("List attempt ID", [([1], True, 2000)] + valid[1:], True,
+     ("invalid-ids", None)),
+    ("Missing records", None, True, ("invalid-records", None)),
+    ("Truncated row", valid[:-1] + [(100, False)], True,
+     ("invalid-records", None)),
+    ("Negative error time", valid[:-1] + [(100, False, -1)], True,
+     ("incomplete-records", (95, 3, 1, 1))),
+    ("Float error time", valid[:-1] + [(100, False, 2.5)], True,
+     ("incomplete-records", (95, 3, 1, 1))),
+    ("Boolean time", valid[:-1] + [(100, True, True)], True,
+     ("incomplete-records", (95, 3, 1, 1))),
+    ("Numeric correctness", valid[:-1] + [(100, 1, 20)], True,
+     ("incomplete-records", (95, 3, 1, 1))),
+    ("Text conditions", valid, "false",
+     ("conditions-unconfirmed", (95, 3, 2, 0))),
+    ("Numeric conditions", valid, 1,
+     ("conditions-unconfirmed", (95, 3, 2, 0))),
+    ("Missing conditions", valid, None,
+     ("conditions-unconfirmed", (95, 3, 2, 0))),
 ]
 for name, rows, scope_ok, expected in cases:
     result = review(rows, scope_ok)
-    assert result == expected
+    assert result == expected, (name, result, expected)
     print(name, *result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> النتائج أ وب لا تحقق الشرطين معًا. ج يحقق الحساب للسجل التدريبي المحدد؛ لاحظ انقطاع العدّ بالضبط عند 2000 و5000. الخطأ السريع لا يُحسب نجاحًا. عند غياب محاولتين لا تكتب «صفر فشل من 100»؛ المعروفة 98 والمجهولة 2، وحسب بروتوكول المثال لا نعطي حكم قبول نهائي قبل اكتمال السجل. مع زمن غير معلوم أو معرّف مكرر أو ظروف غير مؤكدة أظهر العائق ولا تغيّر المقام.</p>
+    <p class="mt-2 leading-7"><strong>صحة السجل قبل الحكم:</strong> في هذا العقد التدريبي، معرّف المحاولة عدد صحيح فعلي من 1 إلى 100 (ليس نصًا أو قيمة Boolean أو عددًا عشريًا)، والسجل قائمة من ثلاثيات. إذا كانت بنية السجل أو المعرّفات غير صالحة، فلا نخترع أعدادًا. الخطأ الموثّق مع زمن غائب يظل فشلًا؛ أما الزمن الموجود لكنه سالب أو عشري أو Boolean فلا يصلح دليلًا بهذا العقد، فنعدّ المحاولة مجهولة حتى تُراجع. لا يعني الرقم 1 أو النص <bdi dir="ltr"><code>"false"</code></bdi> تأكيد ظروف القياس؛ يلزم <bdi dir="ltr"><code>True</code></bdi> فعلية في العينة. الحالات الـ13 الإضافية تبيّن متى نحتفظ بالأعداد دون إعلان قبول. في مشروعك تحقق من المصدر وطريقة القياس واتفق على تطبيع بياناته قبل تصنيفها، ولا تحوّل فساد السجل إلى نجاح أو فشل مختلق.</p>
     <p class="mt-2 leading-7">ترتيب الأعداد في الناتج: سريعة صحيحة، بطيئة صحيحة، فاشلة، غير معلومة. نتيجة <bdi dir="ltr">criterion-met</bdi> مجرد مطابقة حسابية لمدخلات اصطناعية؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. في <bdi dir="ltr"><code>docs/PRD_REVIEW.md</code></bdi> وثّق المعيار ومصدر اعتماده وظروف القياس وطريقة عدّ المحاولات أو السؤال المفتوح قبل التنفيذ. في تقرير الاختبار سجّل ما قسته فعلًا على النسخة المحددة، ولا تستنتج رضا المستخدم من هذه الأرقام.</p>
     <p class="mt-2"><a href="#prd-measurable-performance" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى تعريف المعيار قبل تشغيل المختبر</a></p>
     <!-- reader-example-return:prd-acceptance-local-lab -->

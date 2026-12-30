@@ -25,6 +25,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(code).toBeVisible();
       await expect(code).toContainText('ms <= 2000');
       await expect(example).toContainText('لا نعطي حكم قبول نهائي قبل اكتمال السجل');
+      await expect(example).toContainText('صحة السجل قبل الحكم');
+      await expect(example).toContainText('ولا تحوّل فساد السجل إلى نجاح أو فشل مختلق');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await example.getByRole('button', { name: 'نسخ مختبر معيار PRD' }).press('Enter');
@@ -39,7 +41,7 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('the actual extracted PRD lab checks eight record sets and detects a wrong time boundary', async ({ page, browser }, testInfo) => {
+test('the actual extracted PRD lab checks 21 record sets and detects changed validation and time boundaries', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
   const [archive] = await Promise.all([
     page.waitForEvent('download'),
@@ -73,12 +75,34 @@ test('the actual extracted PRD lab checks eight record sets and detects a wrong 
       'Unknown time incomplete-records (95, 3, 1, 1) product-test=not-run',
       'Duplicate attempt ID invalid-ids None product-test=not-run',
       'Different conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run',
+      'Boolean attempt ID invalid-ids None product-test=not-run',
+      'Float attempt ID invalid-ids None product-test=not-run',
+      'Text attempt ID invalid-ids None product-test=not-run',
+      'List attempt ID invalid-ids None product-test=not-run',
+      'Missing records invalid-records None product-test=not-run',
+      'Truncated row invalid-records None product-test=not-run',
+      'Negative error time incomplete-records (95, 3, 1, 1) product-test=not-run',
+      'Float error time incomplete-records (95, 3, 1, 1) product-test=not-run',
+      'Boolean time incomplete-records (95, 3, 1, 1) product-test=not-run',
+      'Numeric correctness incomplete-records (95, 3, 1, 1) product-test=not-run',
+      'Text conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run',
+      'Numeric conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run',
+      'Missing conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run',
     ]);
-    const edited = code!.replace('elif ms <= 2000:', 'elif ms < 2000:');
-    expect(edited).not.toBe(code);
-    const rejected = run(edited);
-    expect(rejected.status).not.toBe(0);
-    expect(rejected.stderr).toContain('AssertionError');
+    for (const [from, to, failure] of [
+      ['elif ms <= 2000:', 'elif ms < 2000:', "AssertionError: ('A'"],
+      ['if any(type(i) is not int for i in ids):', 'if False:', "AssertionError: ('Boolean attempt ID'"],
+      ['if scope_ok is not True:', 'if not scope_ok:', "AssertionError: ('Text conditions'"],
+      ['if ms is not None and (type(ms) is not int or ms < 0):', 'if False:', "AssertionError: ('Negative error time'"],
+      ['elif correct is not True or ms is None:', 'elif not correct or ms is None:', "AssertionError: ('Numeric correctness'"],
+      ['if not isinstance(rows, list) or any(', 'if False and any(', 'TypeError'],
+    ]) {
+      const edited = code!.replace(from, to);
+      expect(edited).not.toBe(code);
+      const rejected = run(edited);
+      expect(rejected.status).not.toBe(0);
+      expect(rejected.stderr).toContain(failure);
+    }
     await section.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
     await expect(reader.locator('#archive-example-link-' + anchor)).toBeFocused();
     expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

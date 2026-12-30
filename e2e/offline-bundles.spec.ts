@@ -2498,6 +2498,8 @@ test.describe('production offline bundles', () => {
     await expect(sources.getByText(/سجّل الفارق مقابل المعيار المعتمد/)).toBeVisible();
     await assertFreshSavedRevision(fresh, slug);
     await expect(fresh.locator('#prd-acceptance-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
+    await expect(fresh.locator('#prd-acceptance-local-lab').locator('..').locator('pre code')).toContainText('Boolean attempt ID');
+    await expect(fresh.locator('#prd-acceptance-local-lab').locator('..')).toContainText('صحة السجل قبل الحكم');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
