@@ -15,7 +15,7 @@ const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-vi
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focusRing;
 const navigationReturn=createLocalNavigationReturn<{query:string;path:string;expanded:string[];showOtherCode?:boolean}>();
 
-export function TrainingFileFinder({entries,codeReferences}:{entries:readonly OnlineTrainingListing[];codeReferences:readonly TrainingCodeReference[]}){
+export function TrainingFileFinder({entries,codeReferences,exactSources}:{entries:readonly OnlineTrainingListing[];codeReferences:readonly TrainingCodeReference[];exactSources:Readonly<Record<string,string>>}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
   const [showOtherCode,setShowOtherCode]=useState(false);
@@ -33,7 +33,7 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
   useEffect(()=>{
     if(!returnPath)return;
     const frame=requestAnimationFrame(()=>{
-      const link=returnPath==='fallback:examples'?recoveryLink.current:Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a[data-file-result],a[data-training-download-saved-result],a[data-training-download-exact-saved-result]')??[]).find(element=>element.dataset.fileResult===returnPath||'file-saved:'+element.dataset.trainingDownloadSavedResult===returnPath||'file-exact:'+element.dataset.trainingDownloadExactSavedResult===returnPath)
+      const link=returnPath==='fallback:examples'?recoveryLink.current:Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a[data-file-result],a[data-training-download-saved-result],a[data-training-download-exact-saved-result],a[data-training-exact-source-result]')??[]).find(element=>element.dataset.fileResult===returnPath||'file-saved:'+element.dataset.trainingDownloadSavedResult===returnPath||'file-exact:'+element.dataset.trainingDownloadExactSavedResult===returnPath||'source:'+element.dataset.trainingExactSourceResult===returnPath)
         ??Array.from(codeList.current?.querySelectorAll<HTMLAnchorElement>('a[data-training-code-result],a[data-training-code-saved-result],a[data-training-code-exact-saved-result]')??[]).find(element=>element.dataset.trainingCodeResult===returnPath||'saved:'+element.dataset.trainingCodeSavedResult===returnPath||'exact:'+element.dataset.trainingCodeExactSavedResult===returnPath);
       if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
       setReturnPath(null);
@@ -99,12 +99,18 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     </div>}
     {result.files.some(file=>savedTrainingFileLessonSlug(file))&&<><p id="training-download-saved-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فحص نسخة الدرس المحفوظة يفتح بطاقة الموضوع في هذا المتصفح فقط؛ لا يؤكد وجود الملف ولا ينزّله. هناك ابحث باسم الملف الكامل بدون بادئة «كود:» لتفحص رابط التنزيل الموجود في نسختك.</p>
       <p id="training-download-exact-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختصار اسم الملف يملأ البحث عن رابط التنزيل في نسخ هذا المتصفح فقط؛ لا يؤكد وجود الملف ولا ينزّل شيئًا تلقائيًا.</p></>}
+    {result.files.some(file=>exactSources[file.path])&&<p id="training-search-exact-source-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بعض المصادر تشترك في نفس الشرح. الاختصار يوصلك إلى خيار تنزيل الملف المحدد؛ لا يبدأ تنزيل أو تشغيل تلقائيًا.</p>}
     {result.files.length>0&&<ul ref={list} aria-label="نتائج بحث أسماء الملفات" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {result.files.map(file=>{const savedSlug=savedTrainingFileLessonSlug(file);const exactFile=savedSlug?savedFileFragment(file.filename):null;return <li key={file.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <Link prefetch={false} href={file.href} data-file-result={file.path} aria-describedby={trainingFileContextId(file.path,'search')} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
           className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
         <p id={trainingFileContextId(file.path,"search")} className="px-1 text-xs leading-6 text-[var(--text-muted)]">{file.kind==='supplemental-examples'&&<strong className="block">مصدر مثال إضافي، مش مختبر أساسي</strong>}{file.kind==='production-data'&&<strong className="block">عينة بيانات اصطناعية، مش كود أو اختبار مشروع</strong>}{file.kind==='case-study-drafts'&&<strong className="block">مسودات دراسة الحالة الأصلية، مش نتائج أو مختبر أساسي</strong>}{file.kind==='model-comparison-materials'&&<strong className="block">مادة مقارنة أصلية، مش نتيجة أو ملف طالب</strong>}{file.kind!=='supplemental-examples'&&file.kind!=='production-data'&&file.kind!=='case-study-drafts'&&file.kind!=='model-comparison-materials'&&<strong className="block">{TRAINING_FILE_GROUPS.find(group=>group.id===file.kind)?.title}</strong>}<BidiText text={file.label}/>{file.kind==='core-packs'&&<> · {TRAINING_PACK_EXTRACTION_NOTE}</>}</p>
+
+        {exactSources[file.path]&&<Link prefetch={false} href={exactSources[file.path]} data-training-exact-source-result={file.path}
+          aria-label={'اعرض خيار تنزيل الملف: '+file.filename} aria-describedby="training-search-exact-source-help"
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:'source:'+file.path,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
+          className={action+' [overflow-wrap:anywhere]'}>اعرض خيار تنزيل هذا الملف</Link>}
         <TrainingFilePath file={file} expanded={restoredExpanded?restoredExpanded.includes(file.path):result.mode==='exact-path'}/>
         {savedSlug&&<Link prefetch={false} href={'/saved#'+savedLessonFragment(savedSlug)} data-training-download-saved-result={file.path} aria-describedby="training-download-saved-help"
           aria-label={'افحص نسخة الدرس المحفوظة للملف: '+file.filename}

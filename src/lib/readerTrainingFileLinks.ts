@@ -40,3 +40,16 @@ export function addReaderTrainingFileLinks(html: string, files: readonly OnlineT
   }
   return { html: markup, entries };
 }
+
+/** Several authored diagram downloads may share one explanatory section.
+ * Offer a second destination only for native links that the reader can
+ * actually decorate with a unique file fragment. */
+export function sharedDiagramSourceTargets(html: string, files: readonly OnlineTrainingFile[]): Record<string,string> {
+  const shared = files.filter(file => file.kind === 'diagram-files' &&
+    files.filter(other => other.kind === 'diagram-files' && other.href === file.href).length > 1);
+  // Include the full list in validation so duplicate filenames fail closed.
+  const available = addReaderTrainingFileLinks(html, files).entries;
+  return Object.fromEntries(shared.filter(file => available.includes(file)).map(file => [
+    file.path, file.href.split('#')[0] + '#' + readerTrainingFileLinkId(file.filename),
+  ]));
+}

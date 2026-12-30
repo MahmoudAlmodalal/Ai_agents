@@ -4,7 +4,7 @@ import { getAllTopics } from './topicRegistry';
 import { authoredHeadingSections } from './readerPlace';
 import { withReaderHeadingTargets } from './readerHeadingTargets';
 import { onlineTopicTrainingFiles } from './onlineTrainingFiles';
-import { addReaderTrainingFileLinks, readerTrainingFileLinkId, readerTrainingFileIndexId } from './readerTrainingFileLinks';
+import { addReaderTrainingFileLinks, readerTrainingFileLinkId, readerTrainingFileIndexId, sharedDiagramSourceTargets } from './readerTrainingFileLinks';
 import { trainingFileEntryId } from './trainingFileIndex';
 
 test('each published core and diagram source has exactly one real reader download and reciprocal links', () => {
@@ -37,4 +37,22 @@ test('reader file index fails closed if actual download is absent, ambiguous or 
   for (const html of ['',valid+valid,valid.replace('data:text/plain,abc','/not-data'),valid.replace('example.py','wrong.py')]) {
     assert.deepEqual(addReaderTrainingFileLinks(html,[file]),{html,entries:[]});
   }
+});
+
+test('shared diagram explanation advertises only exact native source destinations', () => {
+  const topic = getAllTopics().find(topic => topic.slug === 'mermaid-syntax')!;
+  const files = onlineTopicTrainingFiles([topic]);
+  const diagrams = files.filter(file => file.kind === 'diagram-files');
+  assert.equal(diagrams.length, 3);
+  const targets = sharedDiagramSourceTargets(topic.htmlContent, diagrams);
+  assert.deepEqual(targets, Object.fromEntries(diagrams.map(file => [
+    file.path, '/learn/mermaid-syntax#' + readerTrainingFileLinkId(file.filename),
+  ])));
+  const file = diagrams[0];
+  assert.deepEqual(sharedDiagramSourceTargets(topic.htmlContent,[file]), {});
+  const missing = topic.htmlContent.replace(' download="' + file.filename + '"', '');
+  assert.equal(sharedDiagramSourceTargets(missing,diagrams)[file.path], undefined);
+  const duplicate = topic.htmlContent +
+    '<a href="data:text/plain,duplicate" download="' + file.filename + '">duplicate</a>';
+  assert.equal(sharedDiagramSourceTargets(duplicate,diagrams)[file.path], undefined);
 });

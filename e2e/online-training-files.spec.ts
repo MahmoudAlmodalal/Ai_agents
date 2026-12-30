@@ -27,7 +27,7 @@ for(const javaScriptEnabled of [true,false]){
         await expect(rows).toHaveCount(counts[index]);
         const texts=await rows.locator('a bdi').allTextContents();
         expect(texts).toEqual([...texts].sort((a,b)=>a.localeCompare(b,'en')));
-        for(const link of await rows.getByRole('link').all()){
+        for(const link of await rows.locator('a[id]').all()){
           expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await expect(link).not.toHaveAttribute('download');
           expect(await link.locator('bdi').evaluate(el=>{

@@ -9,6 +9,7 @@ import { TrainingFilePath } from './TrainingFilePath';
 import { exampleDirectory } from '@/src/lib/exampleDirectory';
 import {coursePracticeSearchContexts} from '@/src/lib/coursePracticeSearchContext';
 import { trainingCodeReferences } from '@/src/lib/trainingFileSearch';
+import { sharedDiagramSourceTargets } from '@/src/lib/readerTrainingFileLinks';
 
 export const metadata=coursePageMetadata('فهرس أسماء ملفات التدريب','اختَر نوع الملف أو ابحث باسمه؛ افتح الشرح المتصل بالمختبر أو القالب الفارغ قبل تنزيله.');
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -30,6 +31,9 @@ export default function TrainingFileDirectory(){
   const cases=onlineCaseStudyTrainingFiles();
   const comparison=onlineModelComparisonFiles();
   const searchable=[...entries,...extra,...data,...cases,...comparison];
+  const exactSources=Object.fromEntries(topics.flatMap(topic=>Object.entries(sharedDiagramSourceTargets(
+    topic.htmlContent, entries.filter(entry=>entry.kind==='diagram-files'&&entry.href.startsWith('/learn/'+topic.slug+'#'))
+  ))));
   const lessonExamples=exampleDirectory(topics);
   const codeReferences=trainingCodeReferences(lessonExamples.flatMap(topic=>topic.entries),searchable,coursePracticeSearchContexts(lessonExamples));
   const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
@@ -49,7 +53,7 @@ export default function TrainingFileDirectory(){
         <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ملف التدريب في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
-      <TrainingFileFinder entries={searchable} codeReferences={codeReferences}/>
+      <TrainingFileFinder entries={searchable} codeReferences={codeReferences} exactSources={exactSources}/>
       <p className="mt-3 text-sm font-bold">الأقسام التالية منفصلة عن عدد الفهرس الأساسي ولا تضيف مختبرات جديدة.</p>
       <nav aria-label={TRAINING_EXTRA_NAV_LABEL} className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {extra.length>0&&<a id={trainingExtraGroupLinkId(SUPPLEMENTAL_TRAINING_SECTION_ID)} href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}
@@ -112,10 +116,13 @@ export default function TrainingFileDirectory(){
     {groups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">{group.title} <bdi dir="ltr">({group.entries.length})</bdi></h2>
       <p id={trainingGroupContextId(group.id)} className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{groupNotes[group.id]}</p>
+      {group.id==='diagram-files'&&Object.keys(exactSources).length>0&&<p id="training-shared-source-help" className="mt-1 text-sm leading-6 text-[var(--text-muted)]">لما يكون الشرح مشتركًا بين عدة مصادر، اختصار «اعرض خيار تنزيل هذا الملف» يوصلك لرابط الملف نفسه داخل الشرح؛ لا يبدأ تنزيل أو تشغيل تلقائيًا.</p>}
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {group.entries.map(entry=><li key={entry.path} data-training-kind={entry.kind} data-training-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
           <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-describedby={trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind)} aria-label={'افتح شرح الملف: '+entry.filename} className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{entry.filename}</bdi></a>
           <p id={trainingFileContextId(entry.path,"directory")} className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+          {exactSources[entry.path]&&<a href={exactSources[entry.path]} data-training-exact-source={entry.path} aria-label={'اعرض خيار تنزيل الملف: '+entry.filename}
+            aria-describedby="training-shared-source-help" className={action+' [overflow-wrap:anywhere]'}>اعرض خيار تنزيل هذا الملف</a>}
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
