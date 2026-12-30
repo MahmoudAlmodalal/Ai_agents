@@ -5,10 +5,10 @@ import {useRouter} from 'next/navigation';
 import { BidiText } from '@/src/components/BidiText';
 import { ReaderExampleDirectoryLink } from './ReaderExampleDirectoryLink';
 import { matchReaderExamples,matchReaderQuickFile,type ReaderExampleQuickEntry,type ReaderQuickFile } from '@/src/lib/readerExampleQuickFind';
-import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
-const directoryReturn=createLocalNavigationReturn<{query:string}>();
+const directoryReturn=createHistoryScopedNavigationReturn<{query:string}>();
 const action='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
 export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entries:readonly ReaderExampleQuickEntry[];files:readonly ReaderQuickFile[];courseDirectoryHref:string}){
@@ -78,11 +78,10 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
     localReturn.current={from:window.location.href,to:link.href,query};
     // Preserve native fragment behavior; never put the query in history.
   }
-  useEffect(()=>{
-    const previous=directoryReturn.take(window.location.href);
+  useEffect(()=>directoryReturn.takeAfterTraversal(window.location.href,previous=>{
     if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
     setReady(true);
-  },[]);
+  }),[]);
   useEffect(()=>{
     if(!ready||returnQuery===null||query!==returnQuery)return;
     const frame=requestAnimationFrame(()=>{
