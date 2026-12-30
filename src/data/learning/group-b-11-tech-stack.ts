@@ -186,7 +186,7 @@ export const LEARNING_CONTENT_GROUP_B_11: Record<string, TopicLearningContent> =
 // Refresh the saved Tailwind lesson to include the explicit theme token mapping.
 LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 12;
 // Refresh the saved React lesson with selection ownership after a filtered row unmounts.
-LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 21;
+LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 22;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
 LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 13;

@@ -1181,6 +1181,18 @@ function addTwo() {
   // Each pure updater receives the pending value.
   setQueued(value =&gt; value + 1);
   setQueued(value =&gt; value + 1);
+}
+
+const [a, setA] = useState(0);
+const [b, setB] = useState(0);
+
+// Two separate counters, in one additional event.
+function addMixed() {
+  setA(a + 1);
+  setA(value =&gt; value + 1);
+
+  setB(value =&gt; value + 1);
+  setB(b + 1);
 }</code></pre>
     </div>
     <p class="mt-2 leading-7">توقّع القيم بعد نقرة واحدة من الصفر، وبعد نقرة ثانية مستقلة. هذه المقارنة لنفس معالج الحدث؛ لا تدّعي أن جميع النقرات المنفصلة يتم دمجها في نقرة واحدة.</p>
@@ -1191,6 +1203,10 @@ function addTwo() {
 next click: 1 → 2 → 2</pre><p>بعد أول نقرة 1، وبعد الثانية 2.</p></div>
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دالة تحديث مرتين</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → 1 → 2
 next click: 2 → 3 → 4</pre><p>بعد أول نقرة 2، وبعد الثانية 4.</p></div>
+      </div>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>التعويض ثم الدالة (A)</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → replace 1 → update 2</pre><p>من الصفر 2؛ التحديث يقرأ القيمة المعلّقة بعد التعويض.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الدالة ثم التعويض (B)</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → update 1 → replace 1</pre><p>من الصفر 1؛ التعويض يحل محل القيمة المعلقة لأنه محسوب من اللقطة الأصلية.</p></div>
       </div>
       <p class="mt-2 leading-7">المسارات أعلاه توضح حساب التحديثات المعلقة، مش لقطات عرض وسيطة مثبتة في المتصفح. لا تضع إرسال الطلب أو كتابة سجل داخل دالة التحديث؛ React قد يستدعي الدالة مرة إضافية في وضع التطوير عند تفعيل Strict Mode للتحقق من نقاوتها.</p>
     </details>

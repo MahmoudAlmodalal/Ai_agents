@@ -1,6 +1,7 @@
 import { expect,test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route='/learn/react-components-state';
 const title='جرّب تحديث الحالة مرتين في نفس الحدث';
@@ -62,6 +63,9 @@ test('native written prediction and fallback are available without JS, with no f
     await expect(practice.getByRole('heading')).toBeFocused();
     await expect(practice.getByRole('button')).toHaveCount(0);
     await expect(practice).toContainText('مش تشغيلًا مرصودًا');
+    await practice.getByText('تجربة إضافية: بدّل ترتيب التعويض والدالة',{exact:true}).press('Enter');
+    await expect(practice).toContainText('التوقع من الصفر: التعويض ثم الدالة 2، والدالة ثم التعويض 1');
+    await expect(practice.locator('[data-testid="react-mixed-queue"]')).toHaveCount(0);
     await practice.getByRole('link',{name:'ارجع للمثال المكتوب'}).press('Enter');
     await expect(page.locator('#'+writtenId)).toBeFocused();
     const written=page.locator('#'+writtenId).locator('..');
@@ -94,6 +98,8 @@ test('both real ZIPs preserve the written React queue example but not the live w
       const written=reader.locator('#'+writtenId).locator('..');
       await written.locator(':scope > details > summary').press('Enter');
       await expect(written).toContainText('بعد أول نقرة 2، وبعد الثانية 4');
+      await expect(written).toContainText('من الصفر 2؛ التحديث يقرأ القيمة المعلّقة بعد التعويض');
+      await expect(written).toContainText('من الصفر 1؛ التعويض يحل محل القيمة المعلقة');
       await expect(written.locator('.archive-online-reference').filter({hasText:route+'#'+practiceId})).toHaveCount(1);
       await expect(reader.locator('#'+practiceId)).toHaveCount(0);
       await written.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
@@ -101,4 +107,86 @@ test('both real ZIPs preserve the written React queue example but not the live w
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('real mixed update order keeps independent counters and state through the written example',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+practiceId);
+  const practice=page.getByRole('region',{name:title,exact:true});
+  const oldAdd=practice.getByRole('button',{name:'اطلب زيادتين للعدادين',exact:true});
+  await expect(oldAdd).toBeEnabled();
+  await oldAdd.press('Enter');
+  await expect(practice.getByTestId('react-direct-count')).toHaveText('1');
+  await expect(practice.getByTestId('react-queued-count')).toHaveText('2');
+  const summary=practice.getByText('تجربة إضافية: بدّل ترتيب التعويض والدالة',{exact:true});
+  await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  const mixed=practice.getByTestId('react-mixed-queue');
+  const run=mixed.getByRole('button',{name:'شغّل الترتيبين',exact:true});
+  const replace=mixed.getByTestId('react-replace-then-count'),update=mixed.getByTestId('react-update-then-count');
+  await expect(replace).toHaveText('0');await expect(update).toHaveText('0');
+  expect((await run.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await run.press('Enter');
+  await expect(run).toBeFocused();
+  await expect(replace).toHaveText('2');await expect(update).toHaveText('1');
+  await expect(mixed.getByRole('status')).toContainText('0 / 0');
+  await run.press('Space');
+  await expect(replace).toHaveText('4');await expect(update).toHaveText('2');
+  await expect(mixed.getByRole('status')).toContainText('2 / 1');
+  await practice.getByRole('link',{name:'ارجع للمثال المكتوب'}).press('Enter');
+  const written=page.locator('#'+writtenId).locator('..');
+  await expect(page.locator('#'+writtenId)).toBeFocused();
+  await written.getByRole('link',{name:'جرّب تحديثي الحالة في الموقع'}).press('Enter');
+  await expect(practice.getByRole('heading')).toBeFocused();
+  await expect(mixed).toBeVisible();
+  await expect(replace).toHaveText('4');await expect(update).toHaveText('2');
+  await expect(practice.getByTestId('react-direct-count')).toHaveText('1');
+  await expect(practice.getByTestId('react-queued-count')).toHaveText('2');
+  const reset=mixed.getByRole('button',{name:'أعد عدادي الترتيب فقط للصفر',exact:true});
+  await reset.press('Enter');
+  await expect(reset).toBeFocused();
+  await expect(replace).toHaveText('0');await expect(update).toHaveText('0');
+  await expect(mixed.getByRole('status')).toContainText('لم تشغّل الترتيبين بعد');
+  await expect(practice.getByTestId('react-direct-count')).toHaveText('1');
+  await expect(practice.getByTestId('react-queued-count')).toHaveText('2');
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await mixed.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await run.press('Enter');
+  await page.reload();
+  await expect(practice.getByTestId('react-direct-count')).toHaveText('0');
+  // The disclosure and both counters are new on reload; no learner state is stored.
+  await summary.press('Enter');
+  await expect(replace).toHaveText('0');await expect(update).toHaveText('0');
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:react-components-state'))).toBeNull();
+});
+
+test('the current saved React lesson runs mixed updates after actual network disconnection',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+practiceId);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  await page.close();
+  await context.setOffline(true);
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  expect((await fresh.goto(route+'#'+practiceId))?.fromServiceWorker()).toBe(true);
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('react-components-state')!.contentVersion));
+  const practice=fresh.getByRole('region',{name:title,exact:true});
+  await practice.getByText('تجربة إضافية: بدّل ترتيب التعويض والدالة',{exact:true}).press('Enter');
+  const mixed=practice.getByTestId('react-mixed-queue');
+  const run=mixed.getByRole('button',{name:'شغّل الترتيبين',exact:true});
+  await expect(run).toBeEnabled();
+  await run.press('Enter');
+  await expect(mixed.getByTestId('react-replace-then-count')).toHaveText('2');
+  await expect(mixed.getByTestId('react-update-then-count')).toHaveText('1');
+  await expect(practice.getByTestId('react-direct-count')).toHaveText('0');
+  await expect(practice.getByTestId('react-queued-count')).toHaveText('0');
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
