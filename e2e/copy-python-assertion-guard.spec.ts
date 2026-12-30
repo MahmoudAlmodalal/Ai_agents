@@ -58,7 +58,7 @@ const cases=[
   ["django-backend","django-partial-save-proof","django_partial_save_lab.py","b68aa46681617d4b37908b5e766cff89bf77a9b4882299dc53693942dbba6d4d"],
   ["services-selectors","services-atomic-catch-proof","atomic_catch_lab.py","c8c68db91eac2b3b018821a25ead19a6f184558c90b3c964a2f6587e60a51480"],
   ["services-selectors","services-rollback-instance-proof","django_rollback_instance_lab.py","032cf876f3b736a5c32793084189a3d474c07ad26a85e8efe3c4295983339333"],
-  ["services-selectors","services-on-commit-proof","commit_callback_lab.py","867b8f9656a4968e9b4888ff89dcc2df922218406cd24b8d30af3cc45717196b"],
+  ["services-selectors","services-on-commit-proof","commit_callback_lab.py","5244ae14326925839fe0231684e12bd5ee1f341581e54dd8dad48c9f48e96974"],
   ["database-performance-engineering","db-django-prefetch-filter-proof","django_prefetch_filter_lab.py","fbe7c0819b3852b018e03a17e75d44ec87fd11ee11081e468b245c82ba2804f1"],
   ["fastapi-backend","fastapi-response-boundary-proof","fastapi_response_boundary_lab.py","829827841627266f30059015ed0693c1b79b9891bde039bf9d8d7a252373f914"],
   ["fastapi-backend","fastapi-partial-patch-proof","fastapi_patch_lab.py","52794a2b109985b75bb5956bd27ed19263c6a5bfd5eee51a84bd961ca493ed50"],

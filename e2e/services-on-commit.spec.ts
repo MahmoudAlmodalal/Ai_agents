@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 const route = '/learn/services-selectors';
 const id = 'services-on-commit-proof';
 const title = 'مختبر Django: متى نطلق التنبيه بعد الحفظ؟';
@@ -21,6 +23,7 @@ for (const javaScriptEnabled of [true, false]) {
       await summary.press('Enter');
       await expect(summary).toBeFocused();
       await expect(example.locator('details')).toContainText('لا تعاود تنفيذ عملية الحفظ');
+      await expect(example.locator('details')).toContainText('الدالة التالية المستقلة تعمل');
       await expect(example).toContainText('لا بريد أو شبكة أو خدمة فعلية');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -33,11 +36,81 @@ for (const javaScriptEnabled of [true, false]) {
     } finally { await context.close(); }
   });
 }
+function runDjango(source:string) {
+  return spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + source], { env: { NODE_ENV: 'test', PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH!}, encoding: 'utf8', timeout: 10000 });
+}
+function verify(source:string) {
+  const run=runDjango(source);
+  expect(run.status,run.stderr).toBe(0);
+  expect(run.stderr).toBe('');
+  expect(run.stdout.trim().split('\n')).toEqual([
+    'commit: row and callback','rollback: neither new row nor callback','savepoint: outer only',
+    'callback failure: committed row remains','default: later callback skipped','robust: committed row, error logged, later callback ran',
+  ]);
+}
+
 test('execute rendered on_commit example with an isolated Django 5.2 runtime', async ({ page }) => {
   test.skip(!process.env.AI_DJANGO_TEST_PATH, 'Supply a separate Django 5.2 package directory to run this optional integration check.');
   await page.goto(route + '#' + id);
-  const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
-  const run = spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + source], { env: { NODE_ENV: 'test', PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH!}, encoding: 'utf8', timeout: 10000 });
-  expect(run.status, run.stderr).toBe(0);
-  expect(run.stdout.trim().split('\n')).toEqual(['commit: row and callback','rollback: neither new row nor callback','savepoint: outer only','callback failure: committed row remains']);
+  const source = (await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent())!;
+  verify(source);
+  for(const [from,to,expected] of [
+    ['transaction.on_commit(simulated_delivery_failure, robust=True)','transaction.on_commit(simulated_delivery_failure)','RuntimeError: synthetic delivery failure'],
+    ['transaction.on_commit(simulated_delivery_failure)\n','transaction.on_commit(simulated_delivery_failure, robust=True)\n','AssertionError: Expected callback failure'],
+    ['transaction.on_commit(lambda: events.append("robust-later"))','pass','AssertionError'],
+  ] as const){
+    const changed=source.replace(from,to);
+    expect(changed).not.toBe(source);
+    const broken=runDjango(changed);
+    expect(broken.status).not.toBe(0);
+    expect(broken.stderr).toContain(expected);
+  }
+});
+
+test('both extracted archives contain the exact runnable callback order and logging example',async({page,browser},testInfo)=>{
+  test.skip(!process.env.AI_DJANGO_TEST_PATH,'Requires isolated Django 5.2.');
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  const ctx=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await ctx.newPage();
+    for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+      const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+      const root=testInfo.outputPath(kind);
+      const unpack=spawnSync('python3',['-m','zipfile','-e',await download.path(),root],{encoding:'utf8'});
+      expect(unpack.status,unpack.stderr).toBe(0);
+      await reader.goto(pathToFileURL(root+'/course/topics/services-selectors/lesson.html').href);
+      const entry=reader.locator('#archive-example-link-'+id);
+      await entry.press('Enter');
+      const example=reader.getByRole('region',{name:title,exact:true});
+      await expect(example.getByRole('heading')).toBeFocused();
+      const actual=(await example.locator('pre code').textContent())!;
+      expect(actual).toBe(source);
+      verify(actual);
+      await example.locator(':scope > details > summary').press('Enter');
+      await expect(example.locator(':scope > details')).toContainText('الدالة التالية المستقلة تعمل');
+      await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
+      await expect(entry).toBeFocused();
+    }
+  }finally{await ctx.close();}
+});
+
+test('a fresh saved callback lesson preserves exact source with the current content revision offline',async({page,context})=>{
+  test.skip(!process.env.AI_DJANGO_TEST_PATH,'Requires isolated Django 5.2.');
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+  await page.close();await context.setOffline(true);
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const actual=(await fresh.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  expect(actual).toBe(source);verify(actual);
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('services-selectors')!.contentVersion));
 });

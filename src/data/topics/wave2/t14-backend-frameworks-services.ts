@@ -3481,7 +3481,7 @@ finally:
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="services-on-commit-proof">
     <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
     <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
-    <p class="mt-2 leading-7">جرّب أربع حالات داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
+    <p class="mt-2 leading-7">جرّب خمس حالات داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · commit_callback_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر on_commit">نسخ الكود</button></div>
@@ -3489,6 +3489,7 @@ finally:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
 import django
+from unittest import TestCase
 from django.conf import settings
 settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
     "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
@@ -3549,6 +3550,7 @@ assert rows() == ["saved", "outer"] and events == ["saved", "outer"]
 print("savepoint: outer only")
 
 # Callback failure occurs AFTER the row has committed.
+# Compare subsequent independent callbacks with default and robust behavior.
 def simulated_delivery_failure():
     events.append("delivery-attempt")
     raise RuntimeError("synthetic delivery failure")
@@ -3556,14 +3558,38 @@ def simulated_delivery_failure():
 try:
     with transaction.atomic():
         Entry.objects.create(label="committed-before-failure")
+        transaction.on_commit(lambda: events.append("default-first"))
         transaction.on_commit(simulated_delivery_failure)
-except RuntimeError:
-    pass
+        transaction.on_commit(lambda: events.append("default-later"))
+        assert events == ["saved", "outer"]
+except RuntimeError as error:
+    assert str(error) == "synthetic delivery failure"
 else:
     raise AssertionError("Expected callback failure")
 assert rows() == ["saved", "outer", "committed-before-failure"]
-assert events == ["saved", "outer", "delivery-attempt"]
+default_events = ["saved", "outer", "default-first", "delivery-attempt"]
+assert events == default_events
 print("callback failure: committed row remains")
+print("default: later callback skipped")
+
+# Only the failing callback is robust; the next independent callback
+# runs after the logged exception. Capture the actual Django error locally.
+with TestCase().assertLogs("django.db.backends.base", level="ERROR") as logged:
+    with transaction.atomic():
+        Entry.objects.create(label="committed-robust")
+        transaction.on_commit(lambda: events.append("robust-first"))
+        transaction.on_commit(simulated_delivery_failure, robust=True)
+        transaction.on_commit(lambda: events.append("robust-later"))
+        assert events == default_events
+
+assert rows() == ["saved", "outer", "committed-before-failure",
+                  "committed-robust"]
+assert events == default_events + ["robust-first", "delivery-attempt",
+                                    "robust-later"]
+assert len(logged.records) == 1
+assert logged.records[0].exc_info[0] is RuntimeError
+assert "synthetic delivery failure" in logged.records[0].getMessage()
+print("robust: committed row, error logged, later callback ran")
 connection.close()</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -3571,10 +3597,11 @@ connection.close()</code></pre>
       <ul class="list-disc ps-6 space-y-2 leading-7">
         <li>نجاح المعاملة الخارجية: الصف محفوظ والتنبيه التمثيلي أضيف بعدها، لا عند خروج المعاملة الداخلية فقط.</li>
         <li>فشل القيد في المعاملة: لا صف جديد ولا تنبيه. فشل جزء اختياري داخل savepoint: تراجع هذا الجزء فقط، والتقطنا الخطأ خارج حدّه؛ الصف الخارجي وتنبيهه يثبتان عند نجاح المعاملة الخارجية.</li>
-        <li>فشل callback بعد الالتزام: الصف الثالث محفوظ بالفعل. لا تعاود تنفيذ عملية الحفظ بسبب فشل التنبيه؛ افصل حالة التنبيه وأعد محاولته وفق سياسة آمنة. on_commit ليس طابورًا دائمًا ولا ضمان إرسال؛ إذا كانت الرسالة حرجة فناقش سجل خروج دائمًا (Outbox) ضمن تصميمك.</li>
+        <li>فشل callback بعد الالتزام: الصف الثالث محفوظ بالفعل. في الحالة الافتراضية (robust=False) يخرج الخطأ وتتوقف الدوال اللاحقة المسجّلة لنفس الالتزام؛ نفّذنا الأولى فقط ومحاولة الفشل، ولم تُنفّذ التالية. لا تعاود تنفيذ عملية الحفظ بسبب فشل التنبيه؛ افصل حالة التنبيه وأعد محاولته وفق سياسة آمنة. on_commit ليس طابورًا دائمًا ولا ضمان إرسال؛ إذا كانت الرسالة حرجة فناقش سجل خروج دائمًا (Outbox) ضمن تصميمك.</li>
+        <li>الحالة الخامسة: مع <bdi dir="ltr"><code>robust=True</code></bdi> للدالة الفاشلة، يبقى الصف الرابع محفوظًا. سجل Django يحتوي خطأ RuntimeError الفعلي، والدالة التالية المستقلة تعمل. لا يعني تسجيل الخطأ نجاح التنبيه أو إعادة محاولته، ولا نستخدم هذا الخيار لتجاهل فشل خطوة يعتمد عليها ما بعدها. الدوال في هذا المثال مستقلة ولا ترسل شيئًا للخارج.</li>
       </ul>
     </details>
-    <p class="mt-3 text-sm leading-7">في مشروعك سجّل نتيجة الكتابة واستدعاء التنبيه كلًا على حدة، وجرّب فشل القيد وفشل التنبيه في بيئة معزولة دون رسائل حقيقية. لا تدّعِ ترحيل PostgreSQL أو إرسالًا مضمونًا من مختبر الذاكرة. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">مرجع Django: on_commit ونقاط الحفظ</a>.</p>
+    <p class="mt-3 text-sm leading-7">في مشروعك سجّل نتيجة الكتابة واستدعاء التنبيه كلًا على حدة، وجرّب فشل القيد وفشل التنبيه في بيئة معزولة دون رسائل حقيقية. سجّل أيضًا هل نُفّذت الدوال اللاحقة وهل سُجّل الخطأ أو وصل للمستدعي؛ لا تستنتج ذلك من بقاء الصف وحده. لا تدّعِ ترحيل PostgreSQL أو إرسالًا مضمونًا من مختبر الذاكرة. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">مرجع Django: on_commit ونقاط الحفظ</a>.</p>
     <!-- reader-example-return:services-on-commit-proof -->
   </section>
 
