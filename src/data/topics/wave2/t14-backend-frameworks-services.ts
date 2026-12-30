@@ -2895,7 +2895,7 @@ print("Denied: other student, other department and missing 404; anonymous 401")<
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="auth-action-scope-proof">
     <h4 id="auth-action-scope-proof" class="text-lg font-black">مختبر: يقدر يقرأ سجله، هل يعني أنه يقدر يعدّله؟</h4>
     <p class="mt-2 leading-7">مصادقة الهوية وملكية السجل لا تكفيان وحدهما لمنح كل الأفعال على المورد. نفترض عقدًا تدريبيًا لملاحظتين: A مالك N-A لكنه يملك إذن القراءة فقط، وB مالك N-B ويملك القراءة والتعديل. نفحص GET وPATCH على نفس المورد، ثم نغيّر إذن B بين طلبين. منطق الخادم يتأكد من المورد والعملية والإذن الحالي قبل أي تعديل، وليس من أن المستخدم شاف السجل أو زر التعديل في الواجهة.</p>
-    <p class="mt-2 leading-7">العقد المصطنع هنا: مجهول 401 مع تحدي Bearer؛ مورد غير موجود أو خارج ملكية الحساب 404 بنفس الجسم؛ مالك بلا إذن للفعل 403. هذه سياسة المثال فقط. لا نحسم سياسة عدم كشف الموارد في مشروعك ولا نثبت أن تماثل حالة 404 يمنع كشفها عبر التوقيت.</p>
+    <p class="mt-2 leading-7">العقد المصطنع هنا: مجهول 401 مع تحدي Bearer؛ مورد غير موجود أو خارج ملكية الحساب 404 بنفس الجسم؛ مالك بلا إذن للفعل 403. يقتصر جسم PATCH في عقدنا على note كنص مطلوب؛ حتى صاحب إذن التعديل لا يُسمح له بتغيير owner من الجسم. الجسم غير المطابق للعقد يرجع 422 في الاختبار لحساب B المأذون. هذه سياسة المثال فقط. لا نحسم سياسة عدم كشف الموارد في مشروعك ولا نثبت أن تماثل حالة 404 يمنع كشفها عبر التوقيت.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>auth_action_scope_lab.py</code></bdi> في مجلد تدريب مستقل فيه FastAPI وPydantic v2 وhttpx، وشغّل <code dir="ltr">python auth_action_scope_lab.py</code> دون <code dir="ltr">-O</code>. TestClient يعمل داخل عملية Python. استبدال تبعية الهوية داخل الاختبار فقط، ونسجل الهوية من العينة الداخلية لا من أي بيانات يرسلها العميل؛ لا يوجد تنفيذ تسجيل دخول أو JWT. تغيير إذن B يحدث في العينة وليس عبر مسار إداري. البيانات بالذاكرة ولا اتصال أو كتابة لقاعدة خارجية.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -2965,6 +2965,17 @@ def check(client, name, method, note_id, status, payload, state, changes):
     assert writes == changes, name + " write log"
     print(name + ": " + str(status) + ", writes=" + str(len(writes)))
 
+def check_invalid_body(client, name, payload, error_type, field):
+    response = client.patch("/training/notes/N-B", json=payload)
+    assert response.status_code == 422, name
+    errors = response.json()["detail"]
+    assert [(e["type"], e["loc"]) for e in errors] == [
+        (error_type, ["body", field])
+    ], name
+    assert records == initial, name + " stored fixture"
+    assert writes == [], name + " write log"
+    print(name + ": 422, " + error_type + ", writes=0")
+
 with TestClient(app) as client:
     try:
         check(client, "anonymous read", "GET", "N-A", 401, None, initial, [])
@@ -2979,6 +2990,14 @@ with TestClient(app) as client:
         check(client, "B edit other", "PATCH", "N-A", 404, "wrong", initial, [])
         check(client, "B edit missing", "PATCH", "N-X", 404, "wrong", initial, [])
         check(client, "B read own", "GET", "N-B", 200, None, initial, [])
+        check_invalid_body(client, "B extra owner",
+                           {"note": "wrong", "owner": "A"},
+                           "extra_forbidden", "owner")
+        check_invalid_body(client, "B missing note", {},
+                           "missing", "note")
+        check_invalid_body(client, "B null note", {"note": None},
+                           "string_type", "note")
+        check(client, "B read after invalid bodies", "GET", "N-B", 200, None, initial, [])
         check(client, "B edit own", "PATCH", "N-B", 200, "revised", changed, [("B", "N-B")])
         check(client, "B readback", "GET", "N-B", 200, None, changed, [("B", "N-B")])
         # Simulate a policy change between requests, not a public endpoint.
@@ -2992,15 +3011,15 @@ with TestClient(app) as client:
 print("Exact two memory records and one authorized edit; real auth and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة 15 طلبًا وحالة السجل بعد الرفض</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة 19 طلبًا وحالة السجل بعد الرفض</summary>
       <ol class="list-decimal ps-6 space-y-2 leading-7">
         <li>المجهول لا يقرأ ولا يعدل. A يقرأ ملاحظته 200، لكنه يتلقى 403 عند محاولة تعديلها؛ معرفة المورد أو ملكيته لا تمنح إذن edit. محاولات A على ملاحظة B ترجع 404.</li>
         <li>B يملك edit لكنه لا يملك N-A؛ محاولة تعديلها والمورد المفقود ترجعان 404 بنفس الجسم. لم تتغير الملاحظتان ولم يضف سجل كتابة.</li>
-        <li>B يقرأ ملاحظته ثم يعدلها: نجاح 200، وقراءة مباشرة تؤكد revised. تغيرت ملاحظة B وحدها وسجل التغييرات يحتوي تعديلًا واحدًا مرتبطًا بـB وN-B.</li>
+        <li>B يقرأ ملاحظته، ثم يجرب ثلاثة أجسام غير مطابقة: note مع owner إضافي، note غائب، وnote يساوي null. كل واحد يرجع 422 مع موضع الحقل ونوع خطأ مختلف، وسجل الكتابات يبقى فارغًا. القراءة المأذونة تؤكد beta كما كانت وملكية السجل لم تتغير في العينة. بعد جسم مقبول يحتوي note فقط: نجاح 200، وقراءة مباشرة تؤكد revised. تغيرت ملاحظة B وحدها وسجل التغييرات يحتوي تعديلًا واحدًا مرتبطًا بـB وN-B.</li>
         <li>بعد سحب إذن edit من B، القراءة لا تزال 200 بينما التعديل 403، وتؤكد إعادة القراءة أن revised لم تتغير. بعد إزالة استبدال الهوية يرجع PATCH إلى 401. نقارن قيم السجل الكامل وسجل الكتابات بعد كل طلب؛ مجرد رمز رفض لا يثبت أن التعديل لم يحصل قبله.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AUTH_PERMISSIONS_SPEC.md</code></bdi> اربط كل فعل ومسار ودور وملكية بالمصدر؛ اختبر الرفض ببيانات اختبار مأذونة، واقرأ السجل نفسه بعد الرفض من سياق مسموح أو تحقق مستقل من قاعدة الاختبار، وليس بإعادة طلب مرفوض. هذا نموذج متسلسل بذاكرة مشتركة داخل الاختبار، ليس دليلًا على مصادقة حقيقية أو تحديث الأدوار بين خدمات أو معرف جلسة أو معاملة قاعدة بيانات أو التزامن أو منع تغيّر الإذن بين الفحص والكتابة المتزامنين. سجّل كل طبقة لم تُختبر. مراجع: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" class="underline">OWASP: التحقق من الصلاحيات لكل طلب</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">FastAPI: استبدال التبعيات في الاختبار</a>.</p>
+    <p class="mt-3 leading-7"><strong>فرّق بين عقد الحقول وإذن الفعل:</strong> نجاح فحص الجسم لا يمنح صلاحية التعديل؛ و422 وحده لا يثبت رفضًا بسبب الهوية. اخترنا حساب B المأذون لنعزل فحص الحقول، ولم نحسم ترتيب أخطاء الجسم والصلاحية عند وجودهما معًا. لم نفحص النص الفارغ أو مسارًا مستقلًا لتغيير الملكية؛ لا تسجّلهما كحالات ناجحة أو مرفوضة بناءً على هذه التجربة. في <bdi dir="ltr"><code>docs/AUTH_PERMISSIONS_SPEC.md</code></bdi> اربط كل فعل ومسار ودور وملكية بالمصدر؛ اختبر الرفض ببيانات اختبار مأذونة، واقرأ السجل نفسه بعد الرفض من سياق مسموح أو تحقق مستقل من قاعدة الاختبار، وليس بإعادة طلب مرفوض. هذا نموذج متسلسل بذاكرة مشتركة داخل الاختبار، ليس دليلًا على مصادقة حقيقية أو تحديث الأدوار بين خدمات أو معرف جلسة أو معاملة قاعدة بيانات أو التزامن أو منع تغيّر الإذن بين الفحص والكتابة المتزامنين. سجّل كل طبقة لم تُختبر. مراجع: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" class="underline">OWASP: التحقق من الصلاحيات لكل طلب</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">FastAPI: استبدال التبعيات في الاختبار</a>.</p>
     <!-- reader-example-return:auth-action-scope-proof -->
   </section>
 

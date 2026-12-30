@@ -26,6 +26,10 @@ function verify(source:string){
     "B edit other: 404, writes=0",
     "B edit missing: 404, writes=0",
     "B read own: 200, writes=0",
+    "B extra owner: 422, extra_forbidden, writes=0",
+    "B missing note: 422, missing, writes=0",
+    "B null note: 422, string_type, writes=0",
+    "B read after invalid bodies: 200, writes=0",
     "B edit own: 200, writes=1",
     "B readback: 200, writes=1",
     "B read after revoke: 200, writes=1",
@@ -40,6 +44,9 @@ function verify(source:string){
     source.replace('permissions["B"].remove("edit")','pass'),
     source.replace('    row = authorized(actor, note_id, "edit")','    records[note_id]["note"] = body.note\n    row = authorized(actor, note_id, "edit")'),
     source.replace('app.dependency_overrides.clear()', 'pass'),
+    source.replace('ConfigDict(extra="forbid")','ConfigDict(extra="ignore")'),
+    source.replace('    note: str','    note: str = "default"'),
+    source.replace('    note: str','    note: str | None'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -64,6 +71,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.getByRole('listitem')).toHaveCount(4);
       await expect(lab.locator('details')).toContainText('ملكيته لا تمنح إذن edit');
+      await expect(lab.locator('details')).toContainText('كل واحد يرجع 422');
+      await expect(lab).toContainText('422 وحده لا يثبت رفضًا بسبب الهوية');
       await expect(lab.locator('details')).toContainText('مجرد رمز رفض لا يثبت أن التعديل لم يحصل قبله');
       await expect(lab).toContainText('ليس دليلًا على مصادقة حقيقية');
       if(javaScriptEnabled){
@@ -74,6 +83,10 @@ for(const javaScriptEnabled of [true,false]){
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize)).toBe('32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      expect(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     }finally{await context.close();}
   });
 }
