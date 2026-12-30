@@ -93,6 +93,45 @@ async function checkFixture(browser:Browser,source:string){
     await expect(status).toHaveAttribute('data-state','accepted');
     await preview.press('Enter');
     await expect(previewed).toHaveText('A / CAM-03');
+    await code.fill('');
+    await expect(check).toBeDisabled();
+    await check.dispatchEvent('click');
+    await expect(pending).toHaveText('—');
+    await expect(status).toHaveAttribute('data-state','unverified');
+    await expect(preview).toBeDisabled();
+    await code.fill('   ');
+    await expect(check).toBeDisabled();
+    await code.fill('CAM-04');
+    await check.press('Enter');
+    await expect(pending).toHaveText('#7 / A / CAM-04');
+    await answer.selectOption('unavailable');
+    await newest.press('Enter');
+    await expect(status).toHaveAttribute('data-state','unavailable');
+    await expect(code).toHaveAccessibleDescription('تعذّر فحص السياق الحالي؛ لم يصدر حكم على الرمز. حاول مرة ثانية.');
+    await expect(code).toHaveAttribute('aria-invalid','false');
+    await expect(preview).toBeDisabled();
+    await expect(previewed).toHaveText('—');
+    await preview.dispatchEvent('click');
+    await expect(previewed).toHaveText('—');
+    await expect(check).toBeEnabled();
+    await check.press('Enter');
+    await expect(pending).toHaveText('#8 / A / CAM-04');
+    await answer.selectOption('accepted');
+    await newest.press('Enter');
+    await expect(status).toHaveAttribute('data-state','accepted');
+    await preview.press('Enter');
+    await expect(previewed).toHaveText('A / CAM-04');
+    await check.press('Enter');
+    await scope.selectOption('B');
+    await check.press('Enter');
+    await newest.press('Enter');
+    await preview.press('Enter');
+    await expect(previewed).toHaveText('B / CAM-04');
+    await answer.selectOption('unavailable');
+    await oldest.press('Enter');
+    await expect(status).toHaveAttribute('data-state','accepted');
+    await expect(event).toContainText('تجاهلنا رد الفحص #9');
+    await expect(previewed).toHaveText('B / CAM-04');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     expect(requests).toEqual([]);
     await page.goto('about:blank');
@@ -116,7 +155,8 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('تساوي النص لا يكفي');
-      await expect(lab.locator('details li')).toHaveCount(4);
+      await expect(lab.locator('details li')).toHaveCount(5);
+      await expect(lab.locator('details')).toContainText('تعذّر الفحص ثم أعد المحاولة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر التحقق المرتبط بالسياق'}).press('Enter');
@@ -226,4 +266,35 @@ test('scoped validation source remains runnable in both extracted offline archiv
     }
     expect(network).toEqual([]);
   }finally{await context.close();}
+});
+
+test('a missing usable validation reply cannot become approval or field rejection',async({page,browser})=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const context=await browser.newContext({offline:true,viewport:{width:320,height:800}});
+  try {
+    const doc=await context.newPage();await doc.setContent(source);
+    const status=doc.locator('#status'),response=doc.getByLabel('الرد التمثيلي القادم');
+    const check=doc.getByRole('button',{name:'ابدأ فحص السياق الحالي'});
+    const preview=doc.getByRole('button',{name:'معاينة المتابعة محليًا'});
+    const code=doc.getByLabel('رمز المعدّة');
+    await check.press('Enter');
+    // Synthetic missing/unsupported reply from an adapted fixture.
+    await response.evaluate((element:HTMLSelectElement)=>{element.selectedIndex=-1;});
+    await doc.getByRole('button',{name:'حسم أحدث فحص'}).press('Enter');
+    await expect(status).toHaveAttribute('data-state','unavailable',{timeout:2000});
+    await expect(status).toContainText('تعذّر فحص السياق الحالي');
+    await expect(code).toHaveAttribute('aria-invalid','false');
+    await expect(preview).toBeDisabled();
+    await expect(check).toBeEnabled();
+    const changed=source.replace('["accepted", "rejected"].includes(reply) ? reply : "unavailable"','reply === "accepted" ? "accepted" : "rejected"');
+    expect(changed).not.toBe(source);
+    const mutant=await context.newPage();
+    await mutant.setContent(changed);
+    await mutant.getByRole('button',{name:'ابدأ فحص السياق الحالي'}).press('Enter');
+    await mutant.getByLabel('الرد التمثيلي القادم').selectOption('unavailable');
+    await mutant.getByRole('button',{name:'حسم أحدث فحص'}).press('Enter');
+    await expect(mutant.locator('#status')).toHaveAttribute('data-state','rejected');
+    await expect(mutant.getByLabel('رمز المعدّة')).toHaveAttribute('aria-invalid','true');
+  } finally { await context.close(); }
 });

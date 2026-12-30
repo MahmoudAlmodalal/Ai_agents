@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/frontend-incremental-implementation';
 const id = 'frontend-catalog-practice';
@@ -227,7 +228,7 @@ test('fresh saved lesson retains the known-empty distinction when reopened offli
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title});
   await expect(lab.getByRole('heading',{name:title})).toBeFocused();
-  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version','11');
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('frontend-incremental-implementation')!.contentVersion));
   await lab.getByRole('combobox',{name:'بيانات الرد التمثيلي'}).selectOption('empty');
   await lab.getByRole('combobox',{name:'التصنيف'}).selectOption('audio');
   await lab.getByRole('button',{name:'ابدأ التحميل التمثيلي'}).press('Enter');

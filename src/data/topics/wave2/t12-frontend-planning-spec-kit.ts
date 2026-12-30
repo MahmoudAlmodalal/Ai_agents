@@ -2340,7 +2340,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-scoped-validation-proof">
     <h4 id="frontend-scoped-validation-proof" class="text-lg font-black">تمرين: ظلّ رمز المعدّة نفسه، ليش لازم أعيد فحصه؟</h4>
     <p class="mt-2 leading-7">في نموذج تدريبي نفترض أن صلاحية رمز المعدّة مرتبطة بالمخزن المختار، لا بنص الرمز وحده. طلب فحص <bdi dir="ltr">A / CAM-01</bdi> لا يثبت أن <bdi dir="ltr">B / CAM-01</bdi> مقبول. وإذا غيّر المستخدم المخزن ثم عاد إلى A قبل وصول الرد، تساوي النصوص الآن لا يثبت أن الرد القديم يخص دورة الفحص الحالية. هذه سياسة تحقق توضيحية وليست قاعدة منتج فعلي أو BorrowHub.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>scoped_validation_lab.html</code></bdi> وافتحه دون اتصال في متصفح مع JavaScript. نموذج محلي بردود يختارها المتعلم يدويًا، يحتفظ بمعرّف الطلب ورقم مراجعة السياق. لا يرسل طلبًا حقيقيًا ولا يحفظ شيئًا. عند تغيير حقل المخزن أو الرمز نعيد حالة «لم يُفحص» ونغلق معاينة المتابعة. وصول رد قديم لا يغير نتيجة الفحص الحالي. يسمح النموذج بفحصين معلقين كحد أقصى حتى تتحكم بترتيب الردود دون مؤقت أو شبكة.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>scoped_validation_lab.html</code></bdi> وافتحه دون اتصال في متصفح مع JavaScript. نموذج محلي بردود يختارها المتعلم يدويًا، يحتفظ بمعرّف الطلب ورقم مراجعة السياق. لا يرسل طلبًا حقيقيًا ولا يحفظ شيئًا. عند تغيير حقل المخزن أو الرمز نعيد حالة «لم يُفحص» ونغلق معاينة المتابعة. وصول رد قديم لا يغير نتيجة الفحص الحالي. يسمح النموذج بفحصين معلقين كحد أقصى حتى تتحكم بترتيب الردود دون مؤقت أو شبكة. الرد الذي لا يحمل نتيجة صالحة (تعذّر الفحص تمثيليًا، كمهلة انتهت) ليس رفضًا للرمز ولا قبولًا؛ المعاينة تظل مغلقة وتقدر تعيد الفحص لنفس السياق بمعرّف جديد.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">HTML / JavaScript · scoped_validation_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق المرتبط بالسياق">نسخ الكود</button></div>
       <pre class="code-content"><code>&lt;!doctype html&gt;
@@ -2374,6 +2374,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
   &lt;select id="answer"&gt;
     &lt;option value="accepted"&gt;مقبول&lt;/option&gt;
     &lt;option value="rejected"&gt;مرفوض&lt;/option&gt;
+    &lt;option value="unavailable"&gt;تعذّر الفحص (تمثيلي)&lt;/option&gt;
   &lt;/select&gt;
   &lt;button id="oldest" type="button" disabled&gt;حسم أقدم فحص&lt;/button&gt;
   &lt;button id="newest" type="button" disabled&gt;حسم أحدث فحص&lt;/button&gt;
@@ -2391,7 +2392,8 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     unverified: "لم يُفحص السياق الحالي.",
     checking: "بانتظار فحص السياق الحالي.",
     accepted: "السياق الحالي مقبول تمثيليًا.",
-    rejected: "الرمز مرفوض في السياق الحالي تمثيليًا."
+    rejected: "الرمز مرفوض في السياق الحالي تمثيليًا.",
+    unavailable: "تعذّر فحص السياق الحالي؛ لم يصدر حكم على الرمز. حاول مرة ثانية."
   };
   function render() {
     byId("status").textContent = labels[state];
@@ -2431,8 +2433,11 @@ export const MOCK_EQUIPMENT: Equipment[] = [
       render();
       return;
     }
-    state = byId("answer").value;
-    byId("event").textContent = "عالجنا رد الفحص #" + request.id + ".";
+    const reply = byId("answer").value;
+    state = ["accepted", "rejected"].includes(reply) ? reply : "unavailable";
+    byId("event").textContent = state === "unavailable"
+      ? "لا نتيجة قابلة للاستخدام للفحص #" + request.id + "."
+      : "عالجنا رد الفحص #" + request.id + ".";
     render();
   }
   byId("oldest").onclick = () =&gt; resolve(0);
@@ -2454,9 +2459,10 @@ export const MOCK_EQUIPMENT: Equipment[] = [
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ B، احسم أحدث فحص بالقبول، ثم أقدم فحص بالرفض</strong><p>B يظل مقبولًا. لا يظهر خطأ A على حقل B؛ المعاينة تعرض B / CAM-01 فقط. سجل الرد القديم منفصل.</p></li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ارجع إلى A، ابدأ فحصًا، ثم B ثم A</strong><p>احسم الرد القديم بالقبول. A ما زال غير مفحوص في دورة السياق الحالية؛ تساوي النص لا يكفي، والمعاينة مغلقة.</p></li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>افحص A من جديد ورد بالرفض، ثم عدّل الرمز</strong><p>يظهر الرفض مع aria-invalid=true للرمز الحالي فقط. بعد التعديل يعود «لم يُفحص» مع aria-invalid=false، وليس «مقبولًا»، والمعاينة تبقى مغلقة.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تعذّر الفحص ثم أعد المحاولة</strong><p>اختَر رد «تعذّر الفحص»: حالة <bdi dir="ltr">unavailable</bdi> مستقلة، والمعاينة مغلقة دون إسناد خطأ للرمز (<bdi dir="ltr">aria-invalid=false</bdi>). أعد فحص السياق بنفس الرمز ومعرّف جديد؛ لو تأخر تعذّر فحص سابق لا يغيّر الحكم الحالي. لا نعدّ غياب خطأ الحقل نجاحًا.</p></li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> وثّق الحقول التي يعتمد عليها التحقق، والطلب الذي ينتمي إليه الرد، وإعادة التحقق قبل المتابعة. جرّب تبديل السياق دون تغيير النص، وعودة السياق السابق، ورد نجاح أو فشل متأخر. حتى قبول فحص حقيقي لا يثبت حق المستخدم في الحفظ أو استمرار التوفر؛ الخادم يحتاج إعادة تحقق عند الكتابة حسب عقده. لا API أو صلاحيات أو حفظ أو تجربة قارئ شاشة حقيقي هنا. مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#frontend-draft-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن لقطة طلب الكتابة السابق</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> وثّق الحقول التي يعتمد عليها التحقق، والطلب الذي ينتمي إليه الرد، وإعادة التحقق قبل المتابعة. جرّب تبديل السياق دون تغيير النص، وعودة السياق السابق، ورد قبول أو رفض أو تعذّر فحص متأخر. حتى قبول فحص حقيقي لا يثبت حق المستخدم في الحفظ أو استمرار التوفر؛ الخادم يحتاج إعادة تحقق عند الكتابة حسب عقده. لا API أو صلاحيات أو حفظ أو تجربة قارئ شاشة حقيقي هنا. مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#frontend-draft-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن لقطة طلب الكتابة السابق</a>.</p>
     <!-- reader-example-return:frontend-scoped-validation-proof -->
   </section>
 
