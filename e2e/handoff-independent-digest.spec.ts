@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
 import {getTopicLearningContent} from '../src/lib/learningContent';
 
 const slug='project-handoff-package',route='/learn/'+slug,id='handoff-independent-digest-proof';
@@ -21,6 +22,11 @@ function verify(source:string){
     'manifest short CRC=ok invalid-manifest match',
     'manifest non-ASCII CRC=ok invalid-manifest different',
     'manifest uppercase CRC=ok invalid-manifest match',
+    'report duplicate identical CRC=ok missing-or-ambiguous unknown',
+    'report duplicate conflicting CRC=ok missing-or-ambiguous unknown',
+    'manifest duplicate identical CRC=ok manifest-missing-or-ambiguous match',
+    'manifest duplicate conflicting CRC=ok manifest-missing-or-ambiguous match',
+    'manifest duplicate wrong report CRC=ok manifest-missing-or-ambiguous different',
     'Report bytes only; application tests NOT RUN',
   ]);
   for(const [from,to,label] of [
@@ -31,6 +37,8 @@ function verify(source:string){
     ['if len(claimed) != 64 or any(','if any(','manifest short'],
     ['if len(claimed) != 64 or any(\n            byte not in b"0123456789abcdef" for byte in claimed):','if len(claimed) != 64:','manifest non-ASCII'],
     ['return ("invalid-manifest", reference)','return ("invalid-manifest", "unknown")','manifest short'],
+    ['bundle.namelist().count(report) != 1','bundle.namelist().count(report) == 0','report duplicate identical'],
+    ['bundle.namelist().count(manifest) != 1','bundle.namelist().count(manifest) == 0','manifest duplicate identical'],
   ]){
     const mutation=source.replace(from,to);
     expect(mutation).not.toBe(source);
@@ -58,6 +66,10 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('manifest-missing-or-ambiguous / match');
       await expect(lab.locator('details')).toContainText('invalid-manifest');
       await expect(lab.locator('details')).toContainText('لا تقبل الحزمة لمجرد تطابق التقرير');
+      await expect(lab.locator('details')).toContainText('لا نختَر التقرير الأخير حتى لو طابق المرجع');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر بصمة تقرير التسليم'}).press('Enter');
@@ -88,6 +100,8 @@ test('genuine saved handoff lesson preserves exact manifest failure evidence',as
   const lab=fresh.getByRole('region',{name:title,exact:true});
   const cached=(await lab.locator('pre code').textContent())!;
   expect(cached).toBe(source);verify(cached);
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('لا نختَر التقرير الأخير حتى لو طابق المرجع');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });
 test('both extracted archives preserve exact independent-reference exercise',async({page,browser},testInfo)=>{
@@ -115,6 +129,9 @@ test('both extracted archives preserve exact independent-reference exercise',asy
       await expect(lab).toContainText('لا يوجد دليل مستقل على النسخة');
       await expect(lab).toContainText('manifest-missing-or-ambiguous / match');
       await expect(lab).toContainText('invalid-manifest');
+      await expect(lab).toContainText('لا نختَر التقرير الأخير حتى لو طابق المرجع');
+      expect(readFileSync(root+'/course/topics/'+slug+'/learning-summary.md','utf8')).toContain('التقرير المكرر يعطي هوية غير معلومة');
+      expect(readFileSync(root+'/course/topics/'+slug+'/rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

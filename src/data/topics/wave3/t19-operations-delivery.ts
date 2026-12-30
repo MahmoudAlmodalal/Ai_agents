@@ -873,7 +873,7 @@ with ZipFile(archive([(report, b"PACK-A"),
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-independent-digest-proof">
     <h4 id="handoff-independent-digest-proof" class="text-lg font-black">مختبر: الحزمة سليمة داخليًا، بس هل التقرير هو النسخة المتفق عليها؟</h4>
     <p class="mt-2 leading-7">مراجع BorrowHub اتفق مع الفريق على تقرير اختبار لنسخة A، وحفظ بصمته من مصدر مراجَع مستقل عن ZIP القادم. وصله ملف بنفس الاسم والحجم، وفيه بصمة مطابقة للتقرير الموجود داخله، لكن النص أصبح REV-B. فحص CRC لمدخلات ZIP يكتشف بعض أخطاء النقل، ولا يعرف النسخة التي اتفقنا عليها. وحتى بصمة SHA-256 داخل الحزمة ممكن تكون محسوبة من تقرير آخر.</p>
-    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). عشر عينات ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة. في عقد التدريب، ملف البصمة الداخلي يحتوي 64 خانة hex صغيرة (0–9 وa–f) فقط دون مسافات أو اسم ملف. صيغة مشروعك الفعلية قد تختلف؛ وثّقها قبل المقارنة.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). خمس عشرة عينة ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة. في عقد التدريب، ملف البصمة الداخلي يحتوي 64 خانة hex صغيرة (0–9 وa–f) فقط دون مسافات أو اسم ملف. صيغة مشروعك الفعلية قد تختلف؛ وثّقها قبل المقارنة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · handoff_digest.py · in-memory ZIP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة تقرير التسليم">نسخ الكود</button></div>
@@ -883,6 +883,7 @@ with ZipFile(archive([(report, b"PACK-A"),
 from hashlib import sha256
 from io import BytesIO
 from zipfile import ZipFile
+from warnings import catch_warnings, simplefilter
 
 report = "docs/TEST_RESULTS.md"
 manifest = "REPORT.sha256"
@@ -949,6 +950,45 @@ for label, body, claimed, want in cases:
         result = check(bundle)
         print(label, "CRC=ok", *result)
         assert result == want, (label, result, want)
+# Deliberate duplicate names, all bytes synthetic and no extraction.
+reviewed = b"REV-A: Not Run"
+reference_bytes = expected.encode("ascii")
+other_digest = digest(other).encode("ascii")
+duplicate_cases = [
+    ("report duplicate identical",
+     [(report, reviewed), (report, reviewed), (manifest, reference_bytes)],
+     report, ("missing-or-ambiguous", "unknown")),
+    ("report duplicate conflicting",
+     [(report, other), (report, reviewed), (manifest, reference_bytes)],
+     report, ("missing-or-ambiguous", "unknown")),
+    ("manifest duplicate identical",
+     [(report, reviewed), (manifest, reference_bytes), (manifest, reference_bytes)],
+     manifest, ("manifest-missing-or-ambiguous", "match")),
+    ("manifest duplicate conflicting",
+     [(report, reviewed), (manifest, other_digest), (manifest, reference_bytes)],
+     manifest, ("manifest-missing-or-ambiguous", "match")),
+    ("manifest duplicate wrong report",
+     [(report, other), (manifest, reference_bytes), (manifest, other_digest)],
+     manifest, ("manifest-missing-or-ambiguous", "different")),
+]
+for label, entries, duplicate, want in duplicate_cases:
+    buffer = BytesIO()
+    with catch_warnings(record=True) as warned:
+        simplefilter("always", UserWarning)
+        with ZipFile(buffer, "w") as bundle:
+            for name, body in entries:
+                bundle.writestr(name, body)
+        assert len(warned) == 1 and "Duplicate name:" in str(warned[0].message)
+    with ZipFile(buffer) as bundle:
+        assert bundle.namelist().count(duplicate) == 2
+        # Read each member by ZipInfo, not the ambiguous name.
+        assert [(info.filename, bundle.read(info)) for info in bundle.infolist()] == entries
+        assert bundle.testzip() is None
+        # In this Python fixture, name-only read selects the final entry.
+        assert bundle.read(duplicate) == [body for name, body in entries if name == duplicate][-1]
+        result = check(bundle)
+        print(label, "CRC=ok", *result)
+        assert result == want, (label, result, want)
 print("Report bytes only; application tests NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -960,11 +1000,12 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير صحيح وفهرس مختلف:</strong> <bdi dir="ltr">different / match</bdi>؛ راجع الفهرس قبل قبول الحزمة.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير مفقود:</strong> <bdi dir="ltr">missing-or-ambiguous / unknown</bdi>؛ لا توجد بايتات تقرير للتحقق، رغم نجاح CRC للمدخل الموجود.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس مفقود:</strong> <bdi dir="ltr">manifest-missing-or-ambiguous / match</bdi> للتقرير A؛ نقدر نثبت تطابق بايتات التقرير مع المرجع المستقل رغم أن تحقق الفهرس غير متاح. لو التقرير B، الجزء الثاني <bdi dir="ltr">different</bdi> رغم غياب الفهرس. لا تقبل الحزمة لمجرد تطابق التقرير.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>اسم مكرر:</strong> قرأنا كل مدخل اصطناعي منفصلًا بواسطة ZipInfo، رغم أن قراءة الاسم وحده اختارت آخر مدخل في Python. نسختان للتقرير (متطابقتان أو مختلفتان) تعطيان <bdi dir="ltr">missing-or-ambiguous / unknown</bdi>؛ لا نختَر التقرير الأخير حتى لو طابق المرجع. نسختان من ملف البصمة تعطيان <bdi dir="ltr">manifest-missing-or-ambiguous</bdi>، لكن التقرير الوحيد ما زال قابلًا للمقارنة بمرجعه المستقل، سواء طابق أم اختلف. لا تُسقط التكرار بصمت ولا تقبل الحزمة.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس غير صالح:</strong> <bdi dir="ltr">invalid-manifest</bdi> لعدد خانات خاطئ، بايتات غير ASCII أو أحرف كبيرة تتعارض مع عقد التدريب. ليست بصمة صحيحة مختلفة فقط. تظل نتيجة المرجع المستقل منفصلة؛ لا تعدّل الفهرس أو تحسبه من التقرير المستلم وتعلن نجاح التحقق.</li>
       </ul>
       <p class="mt-3 leading-7">قبول التطابق هنا لتقرير واحد فقط، وليس لكل ملفات التسليم. الحالة <bdi dir="ltr">Not Run</bdi> في التقرير لا تتحول إلى Passed بسبب تطابق البصمة. المرجع المستقل ضروري: لو استخرجت البصمتين من الحزمة نفسها، لا يوجد دليل مستقل على النسخة. البصمة وحدها لا تثبت هوية المرسل أو إذن المشاركة.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> سجل مسار التقرير، معرف النسخة، مصدر البصمة المرجعية المراجَعة، نتيجة المطابقة، وحالة الاختبار الأصلية. إذا لم يتوفر المرجع، اكتب أن تطابق النسخة غير متحقق بدل إنشاء مرجع من الملف المُسلَّم. المثال ليس مدقق ZIP عام، لا يختبر أمان الاستخراج أو صلاحيات الاستلام أو تشغيل التطبيق. <a href="#handoff-archive-name-case-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص اسم التقرير الحرفي</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> سجل مسار التقرير، معرف النسخة، مصدر البصمة المرجعية المراجَعة، نتيجة المطابقة، وحالة الاختبار الأصلية. إذا لم يتوفر المرجع أو كان اسم التقرير ملتبسًا، اكتب أن تطابق النسخة غير متحقق بدل إنشاء مرجع من الملف المُسلَّم. المثال ليس مدقق ZIP عام، لا يختبر أمان الاستخراج أو صلاحيات الاستلام أو تشغيل التطبيق. <a href="#handoff-archive-name-case-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص اسم التقرير الحرفي</a>.</p>
     <!-- reader-example-return:handoff-independent-digest-proof -->
   </section>
 
