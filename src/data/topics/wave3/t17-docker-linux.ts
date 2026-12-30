@@ -1008,7 +1008,7 @@ print("Sequential local files only; live service reload NOT RUN")</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-process-env-proof">
     <h4 id="linux-process-env-proof" class="text-lg font-black">مختبر Linux: إعداد التشغيل تغيّر، هل وصل للعمّال الموجودين؟</h4>
     <p class="mt-2 leading-7">لو غيّرت إعدادًا عند مشغّل التطبيق، لا تفترض أن كل عملية كانت تعمل قبله حصلت تلقائيًا على القيمة الجديدة. العملية الجديدة تُنشأ ببيئة تشغيل معينة، ويمكنها تغيير بيئتها الخاصة؛ تعديل قاموس إعدادات المشغّل بعد بدء عملية لا يُعيد حقن قيمها. هذا مختلف عن ملف إعداد على القرص، الذي قد يعيد التطبيق قراءته إذا صُمم لذلك.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>linux_env_snapshot.py</code></bdi> وشغّل <code dir="ltr">python linux_env_snapshot.py</code> باستخدام Python 3.11+ على Linux (دون <code dir="ltr">-O</code>). المشغّل يمرر قاموسًا اصطناعيًا فيه مفتاح واحد، وليس نسخة من البيئة الحقيقية. نبدأ عملية A تنتظر مدخلًا من البرنامج، ثم نغيّر القاموس إلى B ونبدأ أخرى ونسمح للأولى أن تقرأ قيمتها. لا نستخدم sleep للتنبؤ بالترتيب؛ القراءة لا تحصل قبل أن نبعث المدخل عبر pipe. لا نطبع متغيرات جهازك أو نعدّل خدمة أو نقرأ ملف .env.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>linux_env_snapshot.py</code></bdi> وشغّل <code dir="ltr">python linux_env_snapshot.py</code> باستخدام Python 3.11+ على Linux (دون <code dir="ltr">-O</code>). المشغّل يمرر قاموسًا اصطناعيًا فيه مفتاح واحد، وليس نسخة من البيئة الحقيقية. نبدأ عملية A تنتظر مدخلًا من البرنامج، ثم نغيّر القاموس إلى B ونبدأ أخرى ونسمح للأولى أن تقرأ قيمتها. لا نستخدم sleep للتنبؤ بالترتيب؛ القراءة لا تحصل قبل أن نبعث المدخل عبر pipe. في جزء ثانٍ يبدأ عامل قديم عملية فرعية بعد تغيير إعداد المشغّل، مرةً بوراثة بيئته ومرةً بإعداد تدريبي صريح. لا نطبع متغيرات جهازك أو نعدّل خدمة أو نقرأ ملف .env.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · linux_env_snapshot.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بيئة العملية">نسخ</button></div>
@@ -1069,6 +1069,50 @@ print("old process:", previous)
 print("new process:", current)
 print("explicit empty:", json.dumps(blank))
 print("absent:", json.dumps(missing))
+
+# A process launched later by an old worker still inherits that worker.
+# The relay itself receives ONLY the synthetic training environment.
+relay = """
+import json, os, subprocess, sys
+
+KEY = "LAB_REVISION"
+requested = sys.stdin.readline().strip()
+assert requested == "REV-B"
+child = [sys.executable, "-I", "-c",
+         "import json, os; print(json.dumps(os.getenv('LAB_REVISION')))"]
+
+def value(command, **options):
+    completed = subprocess.run(command, capture_output=True, text=True,
+                               timeout=4, check=True, **options)
+    assert completed.stderr == ""
+    return json.loads(completed.stdout)
+
+before = os.getenv(KEY)
+inherited = value(child)
+explicit = value(child, env={KEY: requested})
+after = os.getenv(KEY)
+print(json.dumps([before, inherited, explicit, after]))
+"""
+relay_config = {KEY: "REV-A"}
+relay_process = subprocess.Popen(
+    [sys.executable, "-I", "-c", relay], env=relay_config,
+    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE, text=True,
+)
+try:
+    relay_config[KEY] = "REV-B"
+    out, err = relay_process.communicate(relay_config[KEY], timeout=10)
+    assert relay_process.returncode == 0 and err == ""
+    values = json.loads(out)
+    assert values == ["REV-A", "REV-A", "REV-B", "REV-A"], values
+finally:
+    if relay_process.poll() is None:
+        relay_process.kill()  # Only the synthetic relay created above.
+        relay_process.communicate()
+direct_new = read_new(relay_config)
+assert direct_new == "REV-B"
+print("old relay, inherited child, explicit child, unchanged relay:", *values)
+print("direct new launcher child:", direct_new)
 print("Local Python processes only; service reload NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
@@ -1077,8 +1121,11 @@ print("Local Python processes only; service reload NOT RUN")</code></pre>
 new process: REV-B
 explicit empty: ""
 absent: null
+old relay, inherited child, explicit child, unchanged relay: REV-A REV-A REV-B REV-A
+direct new launcher child: REV-B
 Local Python processes only; service reload NOT RUN</pre>
       <p class="mt-2 leading-7">حتى لو قرأت العملية القديمة بعد بدء الجديدة، تبقى القيمة A في هذه التجربة. في العملية الثالثة المفتاح موجود بقيمة نصية فارغة؛ في الرابعة المفتاح غير موجود و Python تعيد None، ممثلة بـ JSON null. لا تعتبر الفراغ نجاحًا لمجرد وجود المفتاح، ولا تدمج الحالتين في التقرير إذا كانت متطلبات مشروعك تفرّق بينهما.</p>
+      <p class="mt-2 leading-7"><strong>عملية جديدة لا تعني إعدادًا جديدًا:</strong> العامل القديم A يبدأ طفلاً جديدًا بعد أن غيّر المشغّل إعداده إلى B. الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا. الطفل الثاني يحصل فقط على المفتاح التدريبي B عبر <bdi dir="ltr"><code>env</code></bdi> صريح؛ يقرأ REV-B، بينما العامل نفسه يبقى A. طفل المشغّل الجديد يقرأ B أيضًا. افحص مصدر بيئة كل عملية وقيمتها المقاسة بدل الاستدلال من كونها جديدة فقط. لا تستبدل بيئة تطبيق حقيقي بقاموس مفتاح واحد؛ هنا عامل وطفلان مصطنعان دون أسرار.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> سجّل إصدار الإعداد غير السري المتوقع، وهوية العمليات التي تحققت منها، وطريقة إدخال الإعداد. عند تغيير إعداد نشر حقيقي، ابحث عن آلية إعادة تحميل أو استبدال عمليات موثقة ومصرّح بها، ثم تحقق من إصدار الإعداد عند كل عامل ومن رحلات التطبيق وفق خطة التشغيل. لا تطبع الأسرار ولا تفترض أن عاملاً واحدًا محدث يعني أن البقية محدثة. لا يختبر هذا المثال systemd أو Docker أو توزيع الطلبات أو إعادة تحميل تطبيق حي. <a href="https://docs.python.org/3.12/library/subprocess.html#subprocess.run" class="underline">مرجع Python: بيئة العملية الجديدة</a> · <a href="#linux-open-config-proof" class="inline-flex min-h-[44px] items-center underline">راجع الفرق مع ملف الإعداد المفتوح</a>.</p>
     <!-- reader-example-return:linux-process-env-proof -->

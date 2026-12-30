@@ -12,6 +12,8 @@ const expected=[
   'new process: REV-B',
   'explicit empty: ""',
   'absent: null',
+  'old relay, inherited child, explicit child, unchanged relay: REV-A REV-A REV-B REV-A',
+  'direct new launcher child: REV-B',
   'Local Python processes only; service reload NOT RUN',
 ].join('\n');
 const run=(source:string)=>spawnSync('python3',['-I','-c',source],{
@@ -29,6 +31,10 @@ function verify(source:string){
     ["os.getenv('LAB_REVISION')","os.getenv('LAB_REVISION') or None",'AssertionError'],
     ["os.getenv('LAB_REVISION')","os.getenv('LAB_REVISION', '')",'AssertionError'],
     ['command, env=launch, stdin=subprocess.PIPE','command, stdin=subprocess.PIPE','AssertionError'],
+    ['inherited = value(child)','inherited = value(child, env={KEY: requested})','AssertionError'],
+    ['explicit = value(child, env={KEY: requested})','explicit = value(child)','AssertionError'],
+    ['after = os.getenv(KEY)','os.environ[KEY] = requested\nafter = os.getenv(KEY)','AssertionError'],
+
     ['if not sys.platform.startswith("linux"):', 'if True:', 'NOT RUN: use a Linux training environment'],
   ]){
     const mutation=source.replace(before,after);
@@ -54,6 +60,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       expect(await lab.getByLabel('نتائج بيئة العملية المتوقعة').textContent()).toBe(expected);
       await expect(lab).toContainText('لا تطبع الأسرار');
+      await expect(lab).toContainText('عملية جديدة لا تعني إعدادًا جديدًا');
+      await expect(lab).toContainText('الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا');
       await expect(lab).toContainText('لا يختبر هذا المثال systemd أو Docker');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -64,6 +72,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
       await lab.getByRole('link',{name:'راجع الفرق مع ملف الإعداد المفتوح'}).press('Enter');
       await expect(page.locator('#linux-open-config-proof')).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -87,6 +97,8 @@ test('genuine saved Linux lesson retains exact environment experiment and revisi
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
   verify(source);
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });
 test('both extracted ZIPs keep actual Linux environment code and scope, not a new independent file',async({page,browser},testInfo)=>{
