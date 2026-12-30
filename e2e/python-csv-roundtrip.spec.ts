@@ -44,6 +44,11 @@ function verify(source:string){
     'duplicate id: rejected',
     'unclosed quote: rejected',
     'invalid UTF-8: rejected',
+    'BOM under strict header: rejected',
+    'two initial BOMs: rejected',
+    'BOM inside header: rejected',
+    'optional initial BOM: both encodings preserve exact rows',
+    'interior U+FEFF preserved; no global character replacement',
     'Original bytes retained; spreadsheet, database and API NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -52,6 +57,10 @@ function verify(source:string){
     ['strict=True','strict=False', 'accepted invalid: unclosed quote'],
     ['errors="strict"','errors="replace"', 'accepted invalid: invalid UTF-8'],
     ['ids = [row[0] for row in rows]','ids = [int(row[0]) for row in rows]', 'ValueError: id'],
+    ['codec = "utf-8-sig" if allow_bom else "utf-8"','codec = "utf-8-sig"', 'accepted invalid: BOM under strict header'],
+    ['codec = "utf-8-sig" if allow_bom else "utf-8"','codec = "utf-8"', 'ValueError: header'],
+    ['text = payload.decode(codec, errors="strict")','text = payload.decode(codec, errors="strict").replace(chr(0xFEFF), "")', 'accepted invalid: BOM under strict header'],
+    ['return rows','return [[row[0], row[1].replace(chr(0xFEFF), "")] for row in rows]', 'AssertionError'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -76,6 +85,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الملاحظة تمتد على سطرين لكن هي حقل واحد');
       await expect(lab.locator('details')).toContainText('ما نعتبر التصدير مطابقًا من العدّ وحده');
+      await expect(lab.locator('details')).toContainText('علامتان في البداية أو علامة داخل الرأس');
       await expect(lab).toContainText('لم نفحص برنامج جداول');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);

@@ -466,6 +466,7 @@ print("Synthetic pairs only; API, authorization and storage NOT RUN")</code></pr
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
 import csv
+from codecs import BOM_UTF8
 from io import StringIO
 
 HEADER = ["id", "note"]
@@ -481,8 +482,9 @@ def encode(rows):
     writer.writerows(rows)
     return out.getvalue().encode("utf-8")
 
-def decode(payload):
-    text = payload.decode("utf-8", errors="strict")
+def decode(payload, allow_bom=False):
+    codec = "utf-8-sig" if allow_bom else "utf-8"
+    text = payload.decode(codec, errors="strict")
     reader = csv.reader(StringIO(text, newline=""), strict=True)
     if next(reader, None) != HEADER:
         raise ValueError("header")
@@ -533,6 +535,31 @@ for label, invalid in [
     else:
         raise AssertionError("accepted invalid: " + label)
 
+# Two explicit format policies: strict header, or an optional initial BOM.
+with_bom = BOM_UTF8 + payload
+for label, candidate, allow in [
+    ("BOM under strict header", with_bom, False),
+    ("two initial BOMs", BOM_UTF8 + with_bom, True),
+    ("BOM inside header", b"id," + BOM_UTF8 + b"note\\r\\n17,x\\r\\n", True),
+]:
+    try:
+        decode(candidate, allow_bom=allow)
+    except ValueError as error:
+        assert str(error) == "header", (label, str(error))
+        print(label + ": rejected")
+    else:
+        raise AssertionError("accepted invalid: " + label)
+
+assert decode(with_bom, allow_bom=True) == ROWS
+assert decode(payload, allow_bom=True) == ROWS
+print("optional initial BOM: both encodings preserve exact rows")
+
+marked = [["00017", "A" + chr(0xFEFF) + "B"], ["17", ""]]
+marked_bytes = BOM_UTF8 + encode(marked)
+assert decode(marked_bytes, allow_bom=True) == marked
+assert marked_bytes.count(BOM_UTF8) == 2
+assert with_bom == BOM_UTF8 + payload
+print("interior U+FEFF preserved; no global character replacement")
 assert decode(payload) == ROWS
 print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></pre>
     </div>
@@ -543,9 +570,10 @@ print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></
         <li><strong>قارئ CSV:</strong> سجلان، عمودان لكل سجل، والمعرّفان <bdi dir="ltr">00017</bdi> و<bdi dir="ltr">17</bdi> يبقيان نصّين مختلفين. قيمة الملاحظة العربية وعلامتا الاقتباس والفاصلة والسطر الجديد والنص الفارغ تطابق الأصل. تحويل المعرّفين إلى int يزيل الفرق بينهما.</li>
         <li><strong>شكل صحيح، محتوى مختلف:</strong> نولّد عينة بنفس عدد السجلات والأعمدة لكن نحذف السطر الثاني من الملاحظة. القارئ يقبل الشكل، بينما مقارنة القيمة بالمعرّف تفشل؛ ما نعتبر التصدير مطابقًا من العدّ وحده.</li>
         <li><strong>مدخلات غير مقبولة:</strong> رأس مكرر، حقل ناقص، حقل إضافي، معرّف مكرر، اقتباس غير مغلق، أو UTF-8 غير صالح. يُرفض كل مدخل في هذا المختبر، ولا يُستبدل النص غير القابل للفك بعلامات استفهام. هذا عقد مصطنع محدود وليس محللًا أمنيًا لجميع ملفات CSV.</li>
+        <li><strong>علامة الترميز في أول الملف (BOM):</strong> بايتات UTF-8 نفسها مع علامة بداية تجعل القارئ بالترميز utf-8 يستعيد محرف U+FEFF قبل id، فيفشل الرأس المطابق حرفيًا. إذا كان عقد المستلم يسمح صراحة بعلامة واحدة أول الملف، استخدم <bdi dir="ltr"><code>utf-8-sig</code></bdi> الذي يستعيد نفس السجلين مع العلامة أو بدونها. علامتان في البداية أو علامة داخل الرأس تظل مرفوضة. الملاحظة الاصطناعية A ثم U+FEFF ثم B بقيت مطابقة للأصل؛ حذف كل U+FEFF من النص يغيّر القيمة. لا تفترض أن كل مستهلك يقبل BOM أو أن هذه العلامة مسموحة في المعرّفات.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> أو وثيقة التصدير الرأس والترميز والفاصل ونوع المعرّف ومعنى النص الفارغ، ثم افحص بايتات التصدير الفعلي وقارئه المطلوب. حتى لو نجح قارئ Python، فتح الملف في برنامج جداول قد يغيّر عرض المعرّف أو يفسر الخلايا بطريقة مختلفة؛ لم نفحص برنامج جداول أو معادلات الخلايا أو كتابة ملف فعلي أو استيراد قاعدة بيانات أو عقد API. سجّل كل فحص منفصلًا أو «لم يُنفّذ». مثال قابل للنسخ، ليس ملف تنزيل مستقلًا. <a href="/learn/production/18#release-csv-id-preview" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قرار الإصدار وفحص CSV في محاضرة 18 عند الاتصال</a>.</p>
+    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> أو وثيقة التصدير الرأس والترميز وهل يسمح بعلامة بداية BOM والفاصل ونوع المعرّف ومعنى النص الفارغ، ثم افحص بايتات التصدير الفعلي وقارئه المطلوب. حتى لو نجح قارئ Python، فتح الملف في برنامج جداول قد يغيّر عرض المعرّف أو يفسر الخلايا بطريقة مختلفة؛ لم نفحص برنامج جداول أو معادلات الخلايا أو كتابة ملف فعلي أو استيراد قاعدة بيانات أو عقد API. سجّل كل فحص منفصلًا أو «لم يُنفّذ». مثال قابل للنسخ، ليس ملف تنزيل مستقلًا. <a href="/learn/production/18#release-csv-id-preview" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قرار الإصدار وفحص CSV في محاضرة 18 عند الاتصال</a>.</p>
     <!-- reader-example-return:python-csv-roundtrip-proof -->
   </section>
 

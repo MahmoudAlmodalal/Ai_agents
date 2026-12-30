@@ -35,7 +35,7 @@ const cases=[
   ["python-backend-foundation","python-decimal-policy-proof","decimal_policy_lab.py","7c6b4230bc118e2d354a6e886282b361bfeecdb6ad116c674b993a3ed935be81"],
   ["python-backend-foundation","python-unicode-search-proof","unicode_search_lab.py","b2cf693316c828caefb796c33fec58bb778cbf8d3a2a5f10e3e846d0cb694369"],
   ["python-backend-foundation","python-key-identity-proof","key_identity_lab.py","8c6d1030a4b627c9bd4989125151a05bf2c0d1dd6e6468de2c140364d3a4882c"],
-  ["python-backend-foundation","python-csv-roundtrip-proof","csv_roundtrip_lab.py","54f52684d56ed84c95bc8a86c89c09c0eceb2f34ee431f75c8eef73895d9e775"],
+  ["python-backend-foundation","python-csv-roundtrip-proof","csv_roundtrip_lab.py","ef66d966f3bc0099523e7ca61a34357532ae5fc28aea06ce34f94e05e57a639b"],
   ["python-backend-foundation","python-csv-literal-cells-proof","csv_literal_cells_lab.py","48f6df564f9d4334f52599f929553d92d027c1f33b3641b4dc6397a308179fea"],
   ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","06fa004b5622baa6cf3f8572f8eba2c477cd146c7fd55f2b8ce97af773e9e606"],
   ["python-backend-foundation","python-iterator-validation-proof","iterator_validation_lab.py","f42eae33387c4512046cfc739cada23c34be7e4a7dc1a626187216eb58db661c"],
