@@ -8,7 +8,7 @@ import { STANDALONE_NODE_LABS } from '../src/data/standaloneNodeLabs';
 const expected = [
   ['A-correct matches-training-rule database-test=not-run', 'B-wrong-target wrong-target database-test=not-run', 'C-no-fk missing-fk database-test=not-run', 'D-nullable nullable-student database-test=not-run', 'E-cascade wrong-delete-policy database-test=not-run', 'F-missing-column export-rejected database-test=not-run', 'G-broken-syntax export-rejected database-test=not-run'],
   ['aligned matches-training-source provider-run=not-run', 'broken-json invalid-json provider-run=not-run', 'object not-an-array provider-run=not-run', 'missing-field shape-mismatch provider-run=not-run', 'wrong-type shape-mismatch provider-run=not-run', 'invented-field shape-mismatch provider-run=not-run', 'duplicate-id duplicate-id provider-run=not-run', 'unknown-equipment unknown-equipment provider-run=not-run', 'not-requested unrequested-equipment provider-run=not-run', 'missing-category missing-category provider-run=not-run', 'wrong-existing-category source-mismatch provider-run=not-run', 'unresolved-source source-unresolved provider-run=not-run', 'incomplete incomplete-batch provider-run=not-run', 'empty incomplete-batch provider-run=not-run'],
-  ['Malformed invalid-json no list', 'Null contract-error no list', 'Wrong envelope contract-error no list', 'Empty empty []', 'Zero stock ready [["A",0]]', 'Mixed invalid contract-error no list', 'Missing field contract-error no list', 'Two valid ready [["A",0],["B",3]]'],
+  ['Naive Map: 3 input rows, 2 keys, A=4', 'Malformed invalid-json no list', 'Null contract-error no list', 'Wrong envelope contract-error no list', 'Empty empty []', 'Zero stock ready [["A",0]]', 'Mixed invalid contract-error no list', 'Missing field contract-error no list', 'Two valid ready [["A",0],["B",3]]', 'Duplicate identical contract-error duplicate-id', 'Duplicate conflicting contract-error duplicate-id', 'Case-sensitive IDs ready [["A",0],["a",1]]'],
   ['A 4.5 4.4781 FAIL', 'B 4.5 4.5422 PASS', 'C 3.9 3.9304 FAIL', 'D 12.0 12.0243 PASS'],
   ['/ok: 200 | true | json', '/missing: 404 | false | json', '/gateway: 502 | false | parse-error', 'Pre-aborted: AbortError; no additional request'],
   ['reviewed: A | c1 | preview', 'recorded permalink: A | c1 | preview', 'candidate failed: A | c1 | preview', 'preview updated: B | c2 | preview', 'old permalink: A | c1 | preview', 'new permalink: B | c2 | preview', 'production unchanged: P | p0 | production'],
@@ -131,4 +131,57 @@ test('both extracted archives include reviewed Node.js lab files and the public 
       }
     }
   } finally { await context.close(); }
+});
+
+
+test('saved JSON list source rejects silent duplicate identity collapse in actual Node execution', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const route = '/learn/typescript-types#ts-json-list-local-lab';
+  const lab = '[aria-labelledby="ts-json-list-local-lab"]';
+  await page.goto(route);
+  const source = (await page.locator(lab + ' pre code').textContent())!;
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), {timeout:20000}).toBe(true);
+  await page.getByRole('button', {name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error('Save refused: '+await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+  const exercise=fresh.locator(lab);
+  expect(await exercise.locator('pre code').textContent()).toBe(source);
+  await expect(exercise).toContainText('كل بطاقة صالحة، بس المعرّف مكرّر');
+  await expect(exercise).toContainText('لا نستنتج أي سجل أحدث أو أصح دون دليل');
+  const {getTopicLearningContent}=await import('../src/lib/learningContent');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('typescript-types')!.contentVersion));
+  const link=exercise.getByRole('link',{name:'تنزيل ملف المختبر: json_list_lab.mjs',exact:true});
+  const [download]=await Promise.all([fresh.waitForEvent('download'),link.press('Enter')]);
+  expect(readFileSync(await download.path(),'utf8')).toBe(source);
+  const root=testInfo.outputPath('json-list');
+  mkdirSync(root,{recursive:true});
+  const file=root+'/json_list_lab.mjs';
+  writeFileSync(file,source,'utf8');
+  runDownloadedNode(root,file,2);
+  for(const [name,from,to] of [
+    ['ignore-duplicates','ids.size !== cards.length','false'],
+    ['normalize-without-contract','cards.map(card => card.id)','cards.map(card => card.id.toLowerCase())'],
+    ['misreport-as-empty','{ kind: "contract-error", reason: "duplicate-id" }','{ kind: "empty", cards: [] }'],
+  ] as const){
+    const variant=source.replace(from,to);
+    expect(variant).not.toBe(source);
+    const mutated=root+'/'+name+'.mjs';
+    writeFileSync(mutated,variant,'utf8');
+    const result=spawnSync(process.execPath,[mutated],{cwd:root,encoding:'utf8',timeout:20000,env:{NODE_ENV:'test',PATH:process.env.PATH!,HOME:root}});
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('AssertionError');
+    expect(result.stdout).not.toContain('Case-sensitive IDs ready');
+  }
+  await expect(link).toBeFocused();
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

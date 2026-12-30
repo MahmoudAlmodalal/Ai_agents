@@ -447,6 +447,8 @@ test('the JSON list lab separates malformed input, contract mismatch, empty and 
   expect(source).toContain('value.every(isCard)');
   expect(source).toContain('["Mixed invalid"');
   expect(source).toContain('assert.deepEqual(actual, expected)');
+  expect(source).toContain('reason: "duplicate-id"');
+  await expect(lab).toContainText('كل بطاقة صالحة، بس المعرّف مكرّر');
   const copy = lab.getByRole('button', { name: 'نسخ مختبر فحص قائمة JSON' });
   expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await copy.press('Enter');

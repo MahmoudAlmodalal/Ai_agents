@@ -976,9 +976,12 @@ test.describe('Learner dashboard and export', () => {
           const run = spawnSync(process.execPath, [file], { cwd: directory, env, encoding: 'utf8', timeout: 5000 });
           expect(run.status, run.stderr).toBe(0);
           expect(run.stdout.trim().split('\n')).toEqual([
+            'Naive Map: 3 input rows, 2 keys, A=4',
             'Malformed invalid-json no list', 'Null contract-error no list', 'Wrong envelope contract-error no list',
             'Empty empty []', 'Zero stock ready [["A",0]]', 'Mixed invalid contract-error no list',
             'Missing field contract-error no list', 'Two valid ready [["A",0],["B",3]]',
+            'Duplicate identical contract-error duplicate-id', 'Duplicate conflicting contract-error duplicate-id',
+            'Case-sensitive IDs ready [["A",0],["a",1]]',
           ]);
         } else throw new Error('Unreviewed starter fixture: ' + lab.slug);
       }

@@ -75,7 +75,7 @@ function parseEquipmentCard(value: unknown): EquipmentSummary | null {
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ts-json-list-local-lab">
     <h4 id="ts-json-list-local-lab" class="text-lg font-black">مختبر عقود الواجهة: JSON صالح مش بالضرورة قائمة صالحة</h4>
-    <p class="mt-2 leading-7">المثال السابق يفحص شكل بطاقة واحدة. هون بنجرّب طبقة القراءة لقائمة كاملة: أولًا هل النص JSON صالح؟ ثانيًا هل القيمة قائمة وبطاقاتها تطابق العقد؟ وأخيرًا هل القائمة فارغة أو فيها عناصر؟ نفترض عقدًا تدريبيًا صارمًا لهذه الشاشة: لا نسقط بطاقة غير صالحة بصمت. إذا عنا عقد حقيقي يسمح بنتائج جزئية، لازم يوضّح كيف تظهر النتيجة والتحذير.</p>
+    <p class="mt-2 leading-7">المثال السابق يفحص شكل بطاقة واحدة. هون بنجرّب طبقة القراءة لقائمة كاملة: أولًا هل النص JSON صالح؟ ثانيًا هل القيمة قائمة وبطاقاتها تطابق العقد؟ وأخيرًا هل القائمة فارغة أو فيها عناصر؟ نفترض عقدًا تدريبيًا صارمًا لهذه الشاشة: لا نسقط بطاقة غير صالحة بصمت، ولكل معرّف بطاقة واحدة فقط في القائمة نفسها. المعرّفات تتطابق حرفيًا في هذه العينة؛ لا نغيّر حالة الحروف أو ندمج الصفوف دون قرار من عقد المشروع. إذا عنا عقد حقيقي يسمح بنتائج جزئية، لازم يوضّح كيف تظهر النتيجة والتحذير.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> هل القائمة الفارغة <code dir="ltr">[]</code> مثل القيمة <code dir="ltr">null</code>؟ ولو كانت الكمية صفرًا في بطاقة صحيحة، هل يعني أن القائمة فارغة؟ ولو بطاقة واحدة بالقائمة خالفت نوع الكمية، ماذا تعرض الشاشة وفق العقد التدريبي؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>json_list_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node json_list_lab.mjs</code></bdi> (Node.js 22 أو أحدث). هذا JavaScript يوضح الفحص وقت التشغيل، لا فحص مترجم TypeScript. لا API أو حزم إضافية أو اتصال بالشبكة.</p>
     <div class="code-container my-3" dir="ltr">
@@ -104,6 +104,10 @@ function classify(raw) {
   }
   const cards = value.map(({ id, name, availableQuantity }) =>
     ({ id, name, availableQuantity }));
+  const ids = new Set(cards.map(card =&gt; card.id));
+  if (ids.size !== cards.length) {
+    return { kind: "contract-error", reason: "duplicate-id" };
+  }
   return { kind: cards.length ? "ready" : "empty", cards };
 }
 
@@ -111,6 +115,15 @@ const zero = { id: "A", name: "Camera", availableQuantity: 0 };
 const good = { id: "B", name: "Tripod", availableQuantity: 3 };
 const wrong = { ...good, availableQuantity: "3" };
 const missing = { id: "B", name: "Tripod" };
+const changedA = { ...zero, availableQuantity: 4 };
+const lowerA = { ...zero, id: "a", availableQuantity: 1 };
+const conflict = [zero, good, changedA];
+
+// Counterexample: indexing before validating silently selects one row.
+const naive = new Map(conflict.map(card =&gt; [card.id, card]));
+assert.equal(naive.size, 2);
+assert.deepEqual(naive.get("A"), changedA);
+console.log("Naive Map: 3 input rows, 2 keys, A=4");
 
 const fixtures = [
   ["Malformed", "[{", { kind: "invalid-json" }],
@@ -121,6 +134,12 @@ const fixtures = [
   ["Mixed invalid", JSON.stringify([zero, wrong]), { kind: "contract-error" }],
   ["Missing field", JSON.stringify([missing]), { kind: "contract-error" }],
   ["Two valid", JSON.stringify([zero, good]), { kind: "ready", cards: [zero, good] }],
+  ["Duplicate identical", JSON.stringify([zero, zero]),
+    { kind: "contract-error", reason: "duplicate-id" }],
+  ["Duplicate conflicting", JSON.stringify(conflict),
+    { kind: "contract-error", reason: "duplicate-id" }],
+  ["Case-sensitive IDs", JSON.stringify([zero, lowerA]),
+    { kind: "ready", cards: [zero, lowerA] }],
 ];
 
 for (const [label, raw, expected] of fixtures) {
@@ -129,14 +148,18 @@ for (const [label, raw, expected] of fixtures) {
   const rows = actual.cards?.map(card =>
     [card.id, card.availableQuantity]);
   console.log(label, actual.kind,
-    rows === undefined ? "no list" : JSON.stringify(rows));
+    rows === undefined ? (actual.reason ?? "no list") : JSON.stringify(rows));
 }</code></pre>
     </div>
     <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">خطأ القراءة أو العقد</strong> النص الناقص يختلف عن JSON صالح بشكله الخاطئ. القائمة المختلطة لا تتحوّل إلى قائمة تظهر عنصر A وحده.</div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة صحيحة</strong> <code dir="ltr">[]</code> فارغة؛ البطاقة A بكمية 0 حالة جاهزة للعرض. ما بنحوّل الكمية المجهولة لصفر.</div>
     </div>
-    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن الحالات الثماني بالمخرجات الفعلية، والمعرّفات والكميات عند النجاح، وليس عدد البطاقات وحده. إذا ما شغّلت المثال سجّل «لم يُنفّذ». الكود يرسم قرارًا فقط، لا واجهة ولا يرسل طلبًا. ما أثبتنا صلاحيات API أو اكتمال مخطط بيانات المشروع أو أن شاشة React تعرض الحالات. افحصها في مشروعك بشكل مستقل.</p>
+    <div class="mt-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <strong class="block">كل بطاقة صالحة، بس المعرّف مكرّر</strong>
+      <p>القائمة A=0، B=3، A=4 تبدو كل عناصرها صحيحة منفردة. تحويلها مباشرة إلى <bdi dir="ltr"><code>Map</code></bdi> أعطى مفتاحين فقط وكمية A=4؛ ضاع السجل الأول رغم نجاح التنفيذ. نرفض في عقد العينة كل القائمة مع سبب <bdi dir="ltr">duplicate-id</bdi>، حتى إذا كان التكرار مطابقًا حرفيًا. لا نستنتج أي سجل أحدث أو أصح دون دليل. المعرفان A وa مستقلان حسب سياسة العينة؛ قد يتطلب مشروع آخر تطبيعًا موثقًا قبل فحص التفرد.</p>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن حالات النص الإحدى عشرة بالمخرجات الفعلية، والمعرّفات والكميات عند النجاح، وليس عدد البطاقات وحده. إذا ما شغّلت المثال سجّل «لم يُنفّذ». الكود يرسم قرارًا فقط، لا واجهة ولا يرسل طلبًا. ما أثبتنا صلاحيات API أو اكتمال مخطط بيانات المشروع أو أن شاشة React تعرض الحالات. افحصها في مشروعك بشكل مستقل.</p>
     <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص النوع وقت التشغيل لبطاقة واحدة</a>
     <!-- reader-example-return:ts-json-list-local-lab -->
   </section>
