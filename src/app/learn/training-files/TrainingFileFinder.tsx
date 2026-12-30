@@ -9,11 +9,11 @@ import { searchTrainingFiles, findTrainingCodeReferences, trainingPackReadmeChoi
 import { savedLessonFragment,savedExampleFragmentFromReaderHref,savedFileFragment } from '@/src/lib/savedLessonFragment';
 import { TrainingFilePath } from './TrainingFilePath';
 import { TRAINING_FILE_GROUPS, trainingFileContextId, TRAINING_PACK_EXTRACTION_NOTE } from '@/src/lib/trainingFileIndex';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus, expandedResultKeys } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus, expandedResultKeys } from '@/src/lib/localNavigationReturn';
 
 const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focusRing;
-const navigationReturn=createLocalNavigationReturn<{query:string;path:string;expanded:string[];showOtherCode?:boolean}>();
+const navigationReturn=createHistoryScopedNavigationReturn<{query:string;path:string;expanded:string[];showOtherCode?:boolean}>();
 
 export function TrainingFileFinder({entries,codeReferences,exactSources}:{entries:readonly OnlineTrainingListing[];codeReferences:readonly TrainingCodeReference[];exactSources:Readonly<Record<string,string>>}){
   const [ready,setReady]=useState(false);
@@ -26,11 +26,10 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
   const codeList=useRef<HTMLUListElement>(null);
   const recoveryLink=useRef<HTMLAnchorElement>(null);
   const firstReadmeChoice=useRef<HTMLButtonElement>(null);
-  useEffect(()=>{
-    const previous=navigationReturn.take(window.location.href);
+  useEffect(()=>navigationReturn.takeAfterTraversal(window.location.href,previous=>{
     if(previous){setQuery(previous.query);setReturnPath(previous.path);setRestoredExpanded(previous.expanded);setShowOtherCode(previous.showOtherCode===true);}
     setReady(true);
-  },[]);
+  }),[]);
   useEffect(()=>{
     if(!returnPath)return;
     const frame=requestAnimationFrame(()=>{
@@ -93,7 +92,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
     </div>
-    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، أو خيار مسار تعليمات README عند كتابة الاسم المشترك، أو لرابط فهرس الأمثلة عند عدم المطابقة، دون فتحه؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات ومسودات BorrowHub ومواد مقارنة الموديلات تظهر بأنواع منفصلة.</p>
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، أو خيار مسار تعليمات README عند كتابة الاسم المشترك، أو لرابط فهرس الأمثلة عند عدم المطابقة، دون فتحه؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. فتح الفهرس من القائمة يبدأ بحثًا جديدًا، بدون نتائج النسخ أو المسارات المفتوحة من البحث السابق. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات ومسودات BorrowHub ومواد مقارنة الموديلات تظهر بأنواع منفصلة.</p>
     <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?(codeMatches.length?<>لا يوجد ملف تنزيل مطابق في الفهرس. أسماء رؤوس الكود المطابقة: <bdi dir="ltr">{codeMatches.length}</bdi></>:readmeChoices.length?<><bdi dir="ltr">README.md</bdi> اسم تعليمات مشترك بين <bdi dir="ltr">{readmeChoices.length}</bdi> حزم مصادر؛ لا يوجد اسم تنزيل مطابق بذاته.</>:'ما لقينا اسم ملف مطابق في فهرس التدريب.'):<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}{caseCount>0&&<> · منها <bdi dir="ltr">{caseCount}</bdi> ملف مسودات دراسة الحالة</>}{comparisonCount>0&&<> · منها <bdi dir="ltr">{comparisonCount}</bdi> من مواد مقارنة الموديلات</>}{mixed&&<> · أمثلة كود إضافية مطابقة للنسخ: <bdi dir="ltr">{matchingCode.length}</bdi> (مش ملفات تنزيل).</>}</>}</p>
     {readmeChoices.length>0&&<div role="group" aria-label="اختَر تعليمات حزمة المصادر" className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
       <p className="text-xs leading-6 text-[var(--text-muted)]">اختَر الحزمة حسب اسم ZIP واسم الموضوع. كل خيار يضع مسار README المنشور كاملًا في البحث لتمييز الحزمة، ولا يفتح التعليمات أو ينزّل ZIP أو يقرأ ملفات جهازك.</p>
