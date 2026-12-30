@@ -31,6 +31,14 @@ function verify(source:string){
     "contract 3 then 0: 400",
     "contract equal limits: 400",
     "single limit: 200",
+    "baseline typo: 200",
+    "contract typo: 400",
+    "contract known plus unknown: 400",
+    "encoded scalar repeated: 400",
+    "encoded scalar single: 200",
+    "encoded list name: 200",
+    "capital name: 400",
+    "repeated and unknown: 400",
     "400 documented explicitly for contract, not baseline",
     "ASGI TestClient only; no external server, database or project API",
   ]);
@@ -39,7 +47,10 @@ function verify(source:string){
     source.replace('len(request.query_params.getlist("limit")) > 1','len(set(request.query_params.getlist("limit"))) > 1'),
     source.replace('return {"category": category, "limit": limit}','return {"category": sorted(category) if category else None, "limit": limit}'),
     source.replace('Query(ge=1, le=5)','Query(ge=0, le=5)'),
-    source.replace('responses={400: {"description": "Repeated scalar limit"}}','responses={}'),
+    source.replace('responses={400: {"description": "Repeated scalar limit or unknown parameter"}}','responses={}'),
+    source.replace('set(request.query_params.keys()) - {"category", "limit"}','set()'),
+    source.replace('set(request.query_params.keys()) - {"category", "limit"}','{key.lower() for key in request.query_params.keys()} - {"category", "limit"}'),
+    source.replace('called.append(True)','pass'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -62,9 +73,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('رغم وجود قيمة صفر غير صالحة');
       await expect(lab.locator('details')).toContainText('كذلك limit=2 مرتين');
+      await expect(lab.locator('details')).toContainText('الاسم limt في baseline يُتجاهل');
+      await expect(lab.locator('details')).toContainText('%6cimit');
       await expect(lab).toContainText('لم نفحص SQLAlchemy أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -107,6 +120,12 @@ test('FastAPI query cardinality is preserved by genuine saved lesson navigation'
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('الفاصلة ليست تلقائيًا فاصل قائمة');
+  await expect(lab.locator('details')).toContainText('الاسم limt في baseline يُتجاهل');
+  if(process.env.AI_FASTAPI_TEST==='1'){
+    const fixture=run((await lab.locator('pre code').textContent())!);
+    expect(fixture.status,fixture.stderr).toBe(0);
+    expect(fixture.stdout).toContain('encoded scalar repeated: 400');
+  }
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -136,7 +155,8 @@ test('both extracted archives preserve exact FastAPI query cardinality source an
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الفاصلة ليست تلقائيًا فاصل قائمة');
-      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر معاملات query');
+      await expect(lab).toContainText('الاسم limt في baseline يُتجاهل');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر معاملات query يختبر 22 طلب TestClient');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

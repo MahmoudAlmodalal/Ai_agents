@@ -1893,6 +1893,7 @@ print("6 distinct memory resources closed")</code></pre>
     <h4 id="fastapi-query-cardinality-proof" class="text-lg font-black">مختبر FastAPI: معامل query تكرر مرتين، هل هذا مسموح؟</h4>
     <p class="mt-2 leading-7">في عقد تصفية كتالوج تدريبي، <code dir="ltr">category</code> قائمة تسمح بمعامل متكرر لكل فئة، لكن <code dir="ltr">limit</code> قيمة واحدة من 1 إلى 5. غياب الفئة يعني عدم تحديدها (None)، وليس نصًا فارغًا أو قائمة اختيرت تلقائيًا. تكرار معامل واحد قد يكون طبيعيًا للقائمة، لكنه يجعل الحد الأحادي ملتبسًا إذا ضاعت قيمة أثناء التحويل.</p>
     <p class="mt-2 leading-7">افحص مسارين بنفس تعريف الأنواع: baseline يترك سلوك التحويل الافتراضي في الإصدار المفحوص، وcontract يقرأ القيم المتكررة للحد عبر <code dir="ltr">request.query_params.getlist("limit")</code> قبل قبول المدخل الأحادي. العقد هنا يرفض أكثر من قيمة للحد حتى لو متساويتان، ويسمح بتكرار فئات القائمة بالترتيب إلى طبقة المعاينة؛ سياسة إزالة التكرار أو دمج نتائج المعدات قرار آخر وليس جزءًا من المثال.</p>
+    <p class="mt-2 leading-7">نضيف قرارًا مستقلًا في عقد العينة: قبول الاسمين category وlimit فقط بحروفهما المحددة بعد فك ترميز أسماء المعاملات. لو كتب الطالب limt بدل limit، لا نريد اختيار القيمة الافتراضية بصمت. بعض الواجهات تختار تجاهل الأسماء الزائدة للتوافق مع عملاء آخرين؛ اختر السياسة واختبرها قبل الاعتماد. في هذه العينة نرفض تكرار limit أولًا ثم الاسم غير المسموح، ولا نعيد الاسم أو القيمة المدخلة للمستخدم.</p>
     <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>fastapi_query_cardinality_lab.py</code></bdi> في مجلد تدريب مستقل مع Python 3.12.16 وبيئة افتراضية فيها FastAPI 0.141.1 وStarlette 1.6.0 وPydantic 2.13.4 وhttpx 0.28.1، ثم شغّل <code dir="ltr">python fastapi_query_cardinality_lab.py</code> دون <code dir="ltr">-O</code>. يستخدم TestClient داخل عملية Python، لا يشغّل خادم شبكة ولا قاعدة خارجية. الإصدارات المذكورة هي التي فُحصت. ظهر تحذير إهمال اعتماد httpx من Starlette لكنه لم يمنع تنفيذ الحالات؛ عند تغيير الاعتمادية أعد الفحص، ولا تغير تبعيات مشروعك لمجرد مطابقة هذا المختبر.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1905,21 +1906,26 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.testclient import TestClient
 
 app = FastAPI()
+called = []
 
 def single_limit(request: Request):
     if len(request.query_params.getlist("limit")) &gt; 1:
         raise HTTPException(400, detail={"code": "LIMIT_REPEATED"})
+    if set(request.query_params.keys()) - {"category", "limit"}:
+        raise HTTPException(400, detail={"code": "UNKNOWN_QUERY_PARAMETER"})
 
 @app.get("/baseline")
 @app.get("/contract", dependencies=[Depends(single_limit)],
-         responses={400: {"description": "Repeated scalar limit"}})
+         responses={400: {"description": "Repeated scalar limit or unknown parameter"}})
 def preview(
     category: Annotated[list[Literal["camera", "mic"]] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=5)] = 2,
 ):
+    called.append(True)
     return {"category": category, "limit": limit}
 
 def expected(category, limit=2):
+    called.append(True)
     return {"category": category, "limit": limit}
 
 CASES = [
@@ -1940,12 +1946,25 @@ CASES = [
     ("contract 3 then 0", "/contract?limit=3&amp;limit=0", 400, "LIMIT_REPEATED"),
     ("contract equal limits", "/contract?limit=2&amp;limit=2", 400, "LIMIT_REPEATED"),
     ("single limit", "/contract?category=mic&amp;limit=3", 200, expected(["mic"], 3)),
+    ("baseline typo", "/baseline?limt=3", 200, expected(None)),
+    ("contract typo", "/contract?limt=3", 400, "UNKNOWN_QUERY_PARAMETER"),
+    ("contract known plus unknown", "/contract?category=mic&amp;limit=3&amp;unknown=1",
+     400, "UNKNOWN_QUERY_PARAMETER"),
+    ("encoded scalar repeated", "/contract?limit=1&amp;%6cimit=3", 400, "LIMIT_REPEATED"),
+    ("encoded scalar single", "/contract?%6cimit=3", 200, expected(None, 3)),
+    ("encoded list name", "/contract?category=camera&amp;cate%67ory=mic", 200,
+     expected(["camera", "mic"])),
+    ("capital name", "/contract?Limit=3", 400, "UNKNOWN_QUERY_PARAMETER"),
+    ("repeated and unknown", "/contract?limit=2&amp;limit=3&amp;limt=4",
+     400, "LIMIT_REPEATED"),
 ]
 
 with TestClient(app) as client:
     for name, path, status, want in CASES:
+        before = len(called)
         response = client.get(path)
         assert response.status_code == status, name
+        assert len(called) == before + (status == 200), name
         body = response.json()
         if status == 200:
             assert body == want, name
@@ -1961,15 +1980,16 @@ with TestClient(app) as client:
 print("ASGI TestClient only; no external server, database or project API")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 14 طلبًا ومواصفة الخطأ</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 22 طلبًا ومواصفة الخطأ</summary>
       <ol class="list-decimal ps-6 space-y-2 leading-7">
         <li>غياب category يرجع None، وتكرارها يعيد القيم بالترتيب المرسل، حتى فئتين متساويتين في هذا العقد. النص الفارغ أو camera,mic كقيمة واحدة أو اسم غير معروف يرجع 422؛ الفاصلة ليست تلقائيًا فاصل قائمة. الحد الفارغ أيضًا 422.</li>
         <li>مسار baseline في النسخة المفحوصة: limit=0 ثم limit=3 يرجع 200 وحدًا 3، رغم وجود قيمة صفر غير صالحة في الطلب الأصلي. عند عكس الترتيب يرجع 422. هذا سلوك مرصود في هذا الإصدار، لا قاعدة لجميع إطارات العمل.</li>
         <li>مسار contract يرفض الحالتين وكذلك limit=2 مرتين بـ400 وجسم خطأ LIMIT_REPEATED، ولا يرفض تكرار category المسموح. حد واحد صحيح يرجع معاينة 200 بنفس القيم.</li>
-        <li>نسخة OpenAPI المولّدة تحتوي وصف 400 لأننا أضفناه صراحة للمسار contract، وليس نتيجة تلقائية من تعريف Query أو ضمانًا لسلوك الاستجابة. نقارن رمز الرد والجسم أو موضع الخطأ المقروء فعليًا.</li>
+        <li>الاسم limt في baseline يُتجاهل ويرجع 200 مع الحد الافتراضي 2، لا 3. في contract يُرفض بـ400 مثل Limit بحرف كبير أو وجود اسم غير مسموح بجانب المعاملات الصحيحة. الاسم <bdi dir="ltr"><code>%6cimit</code></bdi> يُفك إلى limit؛ وحده مقبول، ومع limit يصبح تكرارًا مرفوضًا. اسم الفئة المرمّز يبقى ضمن القائمة مع الحفاظ على الترتيب. إذا اجتمع التكرار والاسم المجهول، يسود رمز LIMIT_REPEATED حسب ترتيب عقد العينة، دون استدعاء دالة المعاينة.</li>
+        <li>نسخة OpenAPI المولّدة تحتوي وصف 400 لأننا أضفناه صراحة للمسار contract، وليس نتيجة تلقائية من تعريف Query أو ضمانًا لسلوك الاستجابة. نقارن رمز الرد والجسم أو موضع الخطأ المقروء فعليًا، ونتأكد أن المعالج لا يعمل لأي طلب مرفوض.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> لكل معامل هل هو قائمة أم قيمة واحدة، معنى الغياب والفارغ وكيف تُقرأ القيم المتكررة، وجرّب URL الأصلي عبر إطار مشروعك قبل تحويله إلى قاموس. لا تستخدم fallback يختار قيمة دون قرار واضح. لا يعالج هذا المختبر كل أنواع الرؤوس أو ترميز URL أو معاملات أخرى مجهولة أو قواعد الفرز والترقيم أو مصادقة أو صلاحيات؛ الاستجابة مجرد معاينة للمعاملات لا بحث فعلي ولا حفظ. لم نفحص SQLAlchemy أو PostgreSQL أو proxy أو API المشروع. سجّل «لم يُنفّذ» للفحص الحقيقي الغائب. مراجع: <a href="https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#query-parameter-list-multiple-values" class="underline">FastAPI: قائمة معاملات query</a> · <a href="https://starlette.dev/requests/" class="underline">Starlette: query parameters</a>.</p>
+    <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> لكل معامل هل هو قائمة أم قيمة واحدة، معنى الغياب والفارغ وكيف تُقرأ القيم المتكررة، وجرّب URL الأصلي عبر إطار مشروعك قبل تحويله إلى قاموس. لا تستخدم fallback يختار قيمة دون قرار واضح. لا يعالج هذا المختبر كل أنواع الرؤوس أو جميع حالات ترميز URL أو قواعد الفرز والترقيم أو مصادقة أو صلاحيات؛ الاستجابة مجرد معاينة للمعاملات لا بحث فعلي ولا حفظ. لم نفحص SQLAlchemy أو PostgreSQL أو proxy أو API المشروع. سجّل «لم يُنفّذ» للفحص الحقيقي الغائب. مراجع: <a href="https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#query-parameter-list-multiple-values" class="underline">FastAPI: قائمة معاملات query</a> · <a href="https://starlette.dev/requests/" class="underline">Starlette: query parameters</a>.</p>
     <!-- reader-example-return:fastapi-query-cardinality-proof -->
   </section>
 
