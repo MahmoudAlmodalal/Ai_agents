@@ -138,4 +138,69 @@ test('a genuinely saved reader pauses the single prompt shortcut and reference w
   await expect(fresh).toHaveURL(route + '#reader-rubric');
   await expect(fresh.locator('#reader-rubric')).toBeFocused();
   expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await fresh.goBack();
+  await expect(fresh).toHaveURL(url);
+  await shortcut.focus();
+  await context.setOffline(false);
+  await fresh.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(shortcut).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
+  await expect(shortcut).toBeFocused();
+  await shortcut.press('Enter');
+  await expect(fresh).toHaveURL('/prompts/prompt-01-grill-me-product-discovery');
+  await fresh.goBack();
+  await expect(fresh).toHaveURL(url);
+  await expect(shortcut).toBeFocused();
+  await expect(shortcut).toBeInViewport();
+});
+
+test('browser Back restores the step shortcut, not the reference to the same prompt', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const route = '/learn/discovery-grill-me#reader-steps';
+  await page.goto(route);
+  await expect(page.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toBeEnabled();
+  const shortcut = page.getByRole('link', { name: /افتح برومبت التطبيق: Grill Me/ });
+  const reference = page.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' }).getByRole('link', { name: 'Grill Me: استكشاف المنتج', exact: true });
+  const destination = '/prompts/prompt-01-grill-me-product-discovery';
+  await expect(shortcut).toHaveAttribute('href', destination);
+  await expect(reference).toHaveAttribute('href', destination);
+  await page.evaluate(() => Reflect.set(window, 'syntheticReaderDocumentMarker', 'same-document'));
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL(destination);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(shortcut).toBeFocused();
+  await expect(shortcut).toBeInViewport();
+  await expect(reference).not.toBeFocused();
+  expect(await page.evaluate(() => Reflect.get(window, 'syntheticReaderDocumentMarker'))).toBe('same-document');
+  await expect(shortcut).toHaveAccessibleDescription(/الرجوع في المتصفح/);
+  // Activating the other source for the same destination keeps its own return.
+  await reference.press('Enter');
+  await expect(page).toHaveURL(destination);
+  await page.goBack();
+  await expect(reference).toBeFocused();
+  await expect(shortcut).not.toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:discovery-grill-me'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the step prompt shortcut remains a native link without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/learn/discovery-grill-me#reader-steps';
+    await page.goto(route);
+    const shortcut = page.getByRole('link', { name: /افتح برومبت التطبيق: Grill Me/ });
+    await expect(shortcut).toHaveAccessibleDescription(/الرجوع في المتصفح/);
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL('/prompts/prompt-01-grill-me-product-discovery');
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(shortcut).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { await context.close(); }
 });

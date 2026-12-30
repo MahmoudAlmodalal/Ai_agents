@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useRouter } from 'next/navigation';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const referenceIndexId = 'reader-related-prompts';
 const readerPromptReturn = createLocalNavigationReturn<string>();
+const readerShortcutReturn = createLocalNavigationReturn<string>();
 const PromptOffline = createContext(false);
 const referenceOfflineId = 'reader-prompt-offline';
 const shortcutConnectionId = 'reader-step-prompt-connection';
@@ -27,11 +28,12 @@ function usePromptOffline() {
   return offline;
 }
 
-function PromptAnchor({ href, className, children, description, offline, reference = false }: {
+function PromptAnchor({ href, className, children, description, offline, reference = false, linkRef, onSameTabOpen }: {
   href: string; className: string; children: ReactNode; description: string; offline: boolean; reference?: boolean;
+  linkRef?: Ref<HTMLAnchorElement>; onSameTabOpen?: () => void;
 }) {
   const router = useRouter();
-  return <a href={offline ? undefined : href} role={offline ? 'link' : undefined} tabIndex={offline ? 0 : undefined}
+  return <a ref={linkRef} href={offline ? undefined : href} role={offline ? 'link' : undefined} tabIndex={offline ? 0 : undefined}
     aria-disabled={offline || undefined} aria-describedby={description}
     data-reader-prompt-reference={reference ? '' : undefined}
     data-reader-prompt-destination={reference ? href : undefined}
@@ -39,8 +41,9 @@ function PromptAnchor({ href, className, children, description, offline, referen
     onAuxClick={event => { if (offline || !navigator.onLine) event.preventDefault(); }}
     onClick={event => {
       if (offline || !navigator.onLine) { event.preventDefault(); return; }
-      if (reference && internalSameTabLink(event)) {
+      if ((reference || onSameTabOpen) && internalSameTabLink(event)) {
         event.preventDefault();
+        onSameTabOpen?.();
         router.push(href);
       }
     }}>
@@ -60,9 +63,20 @@ export function ReaderPromptShortcut({ href, children, className }: {
   href: string; children: ReactNode; className: string;
 }) {
   const offline = usePromptOffline();
+  const shortcut = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const destination = readerShortcutReturn.take(window.location.href);
+    if (destination !== href) return;
+    const frame = requestAnimationFrame(() => {
+      const link = shortcut.current;
+      if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [href]);
   return <>
-    <PromptAnchor href={href} className={className} offline={offline} description={shortcutConnectionId}>{children}</PromptAnchor>
-    <p id={shortcutConnectionId} role={offline ? 'status' : undefined} className="basis-full text-xs leading-6 text-[var(--text-muted)]">{offline ? offlineMessage : 'فتح نص البرومبت يحتاج اتصالًا بالإنترنت؛ حفظ الدرس وحده ما بيحفظ صفحة البرومبت.'}</p>
+    <PromptAnchor href={href} className={className} offline={offline} description={shortcutConnectionId}
+      linkRef={shortcut} onSameTabOpen={() => readerShortcutReturn.remember(window.location.href, href)}>{children}</PromptAnchor>
+    <p id={shortcutConnectionId} role={offline ? 'status' : undefined} className="basis-full text-xs leading-6 text-[var(--text-muted)]">{offline ? offlineMessage : 'فتح نص البرومبت يحتاج اتصالًا بالإنترنت؛ حفظ الدرس وحده ما بيحفظ صفحة البرومبت. استخدم زر الرجوع في المتصفح للعودة للدرس.'}</p>
   </>;
 }
 
