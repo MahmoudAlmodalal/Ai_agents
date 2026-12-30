@@ -186,7 +186,7 @@ for name, entries, expected in cases:
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="discovery-decision-chain-proof">
     <h4 id="discovery-decision-chain-proof" class="text-lg font-black">مختبر سجل القرارات: هل آخر قرار صالح إذا سلسلة الاستبدال نفسها فيها مشكلة؟</h4>
-    <p class="mt-2 leading-7">نكمل مثال حجز القاعة المستقل عن BorrowHub. نفترض أنّ صاحب القرار غيّر مدة الحجز في محاضر تدريبية من 30 إلى 45 ثم 60. لا نحذف D1 أو D2. كل قرار معتمد جديد يشير إلى القرار السابق الذي يستبدله. ما زال علينا مراجعة صحة المصدر وسلطة صاحب القرار يدويًا؛ الكود لا يعرفها بنفسه.</p>
+    <p class="mt-2 leading-7">نكمل مثال حجز القاعة المستقل عن BorrowHub. نفترض أنّ صاحب القرار غيّر مدة الحجز في محاضر تدريبية من 30 إلى 45 ثم 60. لا نحذف D1 أو D2. كل قرار معتمد جديد يشير إلى القرار السابق الذي يستبدله. وإذا سحب صاحب القرار اعتماد المدة من دون بديل، نسجل واقعة سحب مرتبطة بالقرار؛ لا نمحوها ولا نعيد اعتماد مدة أقدم تلقائيًا. ما زال علينا مراجعة صحة المصدر وسلطة صاحب القرار يدويًا؛ الكود لا يعرفها بنفسه.</p>
     <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>سلسلة صحيحة</strong><p dir="ltr" class="font-mono text-left [overflow-wrap:anywhere]">D3 (60) → D2 (45) → D1 (30)</p><p>الأسهم تشير إلى القرار المستبدَل. D3 هو الوحيد الذي لم يُستبدَل.</p></div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>سلسلة غير صالحة</strong><p dir="ltr" class="font-mono text-left [overflow-wrap:anywhere]">D1 ↔ D2 · D3 (60)</p><p>D3 يبدو نشطًا، لكن وجود حلقة منفصلة يعني أن تاريخ السؤال بحاجة لمراجعة. لا نختاره تلقائيًا.</p></div>
@@ -202,9 +202,10 @@ for name, entries, expected in cases:
 from collections import Counter
 
 def record(id, value, replaces=None, question="duration",
-           status="confirmed", role="owner", source="synthetic-turn"):
+           status="confirmed", role="owner", source="synthetic-turn",
+           kind="rule"):
     return dict(id=id, value=value, replaces=replaces, question=question,
-                status=status, role=role, source=source)
+                status=status, role=role, source=source, kind=kind)
 
 def resolve(records, question):
     # Manually reviewed classification in this fictional fixture.
@@ -222,6 +223,13 @@ def resolve(records, question):
         prev = row["replaces"]
         if prev is not None and prev not in index:
             return "hold:invalid-reference"
+        if row["kind"] not in ("rule", "withdrawal"):
+            return "hold:invalid-kind"
+        # A confirmed withdrawal supersedes a rule, not a missing decision.
+        if row["kind"] == "withdrawal":
+            if (prev is None or row["value"] is not None or
+                    index[prev]["kind"] != "rule"):
+                return "hold:invalid-withdrawal"
 
     # Review every chain, not just the one with an apparent active tip.
     for start in index:
@@ -237,13 +245,18 @@ def resolve(records, question):
     active = [r for r in approved if r["id"] not in replaced]
     if len(active) != 1:
         return "hold:multiple-active"
-    return "draft:" + active[0]["id"] + "=" + str(active[0]["value"])
+    tip = active[0]
+    if tip["kind"] == "withdrawal":
+        return "open:withdrawn:" + tip["id"]
+    return "draft:" + tip["id"] + "=" + str(tip["value"])
 
 display = record("DISPLAY", "schedule", question="display")
 a = record("D1", 30)
 b = record("D2", 45, replaces="D1")
 c = record("D3", 60, replaces="D2")
 proposal = record("P1", 90, replaces="D3", status="proposed", role="agent")
+withdrawal = record("D4", None, replaces="D3", kind="withdrawal")
+new_rule = record("D5", 75, replaces="D4")
 cases = [
     ("empty", [], "open"),
     ("valid unordered chain", [c, a, b], "draft:D3=60"),
@@ -258,6 +271,22 @@ cases = [
     ("cycle plus apparent active", [record("D1", 30, replaces="D2"), b,
                                   record("D3", 60)], "hold:cycle"),
     ("fork", [a, b, record("D3", 60, replaces="D1")], "hold:multiple-active"),
+    ("withdrawal", [a, b, c, withdrawal], "open:withdrawn:D4"),
+    ("proposal to withdraw", [a, b, c, record("P2", None, replaces="D3",
+                     kind="withdrawal", status="proposed", role="agent")], "draft:D3=60"),
+    ("new approval", [new_rule, b, withdrawal, a, c], "draft:D5=75"),
+    ("withdraw unknown", [a, b, c, record("D4", None, replaces="MISSING",
+                     kind="withdrawal")], "hold:invalid-reference"),
+    ("withdraw no predecessor", [a, b, c, record("D4", None,
+                     kind="withdrawal")], "hold:invalid-withdrawal"),
+    ("withdraw with value", [a, b, c, record("D4", 20, replaces="D3",
+                     kind="withdrawal")], "hold:invalid-withdrawal"),
+    ("withdraw old replaced rule", [a, b, c, record("D4", None, replaces="D1",
+                     kind="withdrawal")], "hold:multiple-active"),
+    ("withdraw withdrawal", [a, b, c, withdrawal, record("D5", None, replaces="D4",
+                     kind="withdrawal")], "hold:invalid-withdrawal"),
+    ("unknown event kind", [a, b, c, record("D4", None, replaces="D3",
+                     kind="suspended")], "hold:invalid-kind"),
 ]
 for label, rows, expected in cases:
     all_rows = [display, *rows]
@@ -273,6 +302,8 @@ for label, rows, expected in cases:
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مرجع غير صالح:</strong> D2 بلا D1، أو مرجع إلى سؤال مختلف أو اقتراح غير معتمد، كلها تستدعي المراجعة. لا نفترض أن السجل الناقص كان قرارًا صحيحًا.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>معرّف مكرر أو حلقة:</strong> لا نختار القيد الأخير، ولا نعتمد طرفًا نشطًا ظاهريًا قبل حل تاريخ الاستبدال. حتى الحلقة المنفصلة تمنع مسودة هذا السؤال.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فرعان معتمدان بلا حسم:</strong> D2 وD3 يشيران إلى D1 دون أن يستبدل أحدهما الآخر؛ نسجل سؤالًا مفتوحًا لصاحب القرار، ولا نخمن الاختيار.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>سحب قاعدة بلا بديل:</strong> D4 يسحب اعتماد D3، فلا نعود إلى 45 أو 30 ولا نكتب مدة جديدة من عندنا. النتيجة <bdi dir="ltr"><code>open:withdrawn:D4</code></bdi>؛ الاقتراح P2 وحده لا يسحب قرارًا معتمدًا. إذا اعتمد صاحب القرار D5=75 وربطه بـ D4، نبدأ مسودة من القرار الجديد لا من قيمة قديمة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>سحب ملتبس:</strong> في عقد التدريب، السحب المؤكد يجب أن يشير إلى قاعدة سابقة بلا قيمة بديلة. مرجع مفقود أو سحب بلا مرجع أو بقيمة أو لسحب آخر أو نوع حدث غير معروف يوقف المسودة. السحب الذي يشير إلى D1 رغم بقاء D3 يصنع فرعين؛ نطلب حسمًا ولا نتعامل معه كإلغاء شامل للتاريخ.</li>
       </ul>
       <p class="mt-3 leading-7">في كل الحالات، المتطلب المستقل المتعلق بعرض الجدول يبقى مسودة ممكنة. هذا لا يعني أن المدة اعتُمدت أو أن PRD ككل جاهز أو أن اختبارًا للمنتج نُفذ. نتيجة <bdi dir="ltr"><code>hold:...</code></bdi> سبب للمراجعة البشرية، وليست تعديلًا تلقائيًا للسجل.</p>
     </details>
