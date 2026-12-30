@@ -165,3 +165,52 @@ test('mixed partial filename search exposes separate copy-only matches without h
   await expect(code).toHaveCount(0);
   expect(downloads).toBe(0);
 });
+
+test('the code result directory link restores the search, open paths and visible code results on Back',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
+  const field=search.getByRole('searchbox');
+  const directory=search.getByRole('link',{name:'فهرس أمثلة الشرح',exact:true});
+  const files=search.locator('a[data-file-result]'),code=search.locator('a[data-training-code-result]');
+  let downloads=0;page.on('download',()=>downloads++);
+  for(const query of [name,'fastapi']){
+    await field.fill(query);
+    const mixed=query==='fastapi';
+    if(mixed){
+      await expect(files).toHaveCount(1);
+      await files.first().locator('..').locator('summary').press('Enter');
+      await search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/}).press('Enter');
+      await expect(code).toHaveCount(6);
+      await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();
+    }else{
+      await expect(files).toHaveCount(0);
+      await expect(code).toHaveCount(1);
+    }
+    await expect(directory).toHaveAttribute('href','/learn/examples');
+    expect((await directory.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await directory.press('Enter');
+    await expect(page).toHaveURL('/learn/examples');
+    await expect(page.getByRole('searchbox')).toHaveValue('');
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(field).toHaveValue(query);
+    await expect(directory).toBeFocused();
+    await expect(directory).toBeInViewport();
+    await expect(code).toHaveCount(mixed?6:1);
+    if(mixed){
+      await expect(search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/})).toHaveAttribute('aria-expanded','true');
+      await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();
+    }
+    await directory.press('Escape');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(query);
+  }
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(name);
+  const fresh=await context.newPage();
+  await fresh.goto(route);await expect(fresh.getByRole('searchbox')).toHaveValue('');
+  await fresh.close();
+  expect(downloads).toBe(0);
+});
