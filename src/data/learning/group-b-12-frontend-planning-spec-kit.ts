@@ -105,7 +105,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'المواصفة تسلسل قرارات', body: 'المدخل Constitution وPRD/SRS وخريطة الواجهة، ومخرجا الموضوع 35 ux-context وux-decisions في docs/UX_REVIEW_CONTEXT.md وdocs/UX_REVIEW_DECISIONS.md، بما فيهما القرارات والأسئلة المفتوحة. يمر العمل من spec إلى توضيح الأسئلة ثم plan وtasks، مع حمل القرارات المقبولة فقط إلى معايير التنفيذ. أسماء أوامر Spec Kit قد تتغير؛ افحص إصدار المستودع ولا تنسخ أمراً بلا تحقق.' },
       { id: 'example', heading: 'مثال محلول: استعادة مسودة', body: 'حدد حقول المسودة ومتى تحفظ وما يحدث عند تعارض جهازين. لا تجعل الخطة تضيف مزامنة سحابية إذا كان نطاق MVP محلياً؛ اكتب السؤال واطلب قراراً.' },
-      { id: 'exercise', heading: 'برومبت ومخرج مرحلي', body: 'برومبت: «اقرأ Constitution وPRD/SRS. صغ spec لهذه الميزة، أظهر الأسئلة بلا افتراض، ثم اقترح خطة ومهام مرتبطة بمعايير قبول. لا تنفذ الكود». الناتج يهيئ التنفيذ التدريجي. مختبر مصفوفة شروط القبول يتوقف إذا كانت التأكيدات معطلة؛ عند التشغيل افحص تغطية معرّفات الحالات وتوقعاتها من مصدر مستقل، لا من تقرير قد يعيد كتابة المتوقع؛ طابق المرصود مع المرجع وميّز غياب المشاهدة.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
+      { id: 'exercise', heading: 'برومبت ومخرج مرحلي', body: 'برومبت: «اقرأ Constitution وPRD/SRS. صغ spec لهذه الميزة، أظهر الأسئلة بلا افتراض، ثم اقترح خطة ومهام مرتبطة بمعايير قبول. لا تنفذ الكود». الناتج يهيئ التنفيذ التدريجي. مختبر مصفوفة شروط القبول يتوقف إذا كانت التأكيدات معطلة؛ عند التشغيل افحص تغطية معرّفات الحالات وتوقعاتها من مصدر مستقل، لا من تقرير قد يعيد كتابة المتوقع؛ طابق المرصود مع المرجع وميّز غياب المشاهدة. لهذا المثال نشترط تشغيلًا واحدًا RUN-07؛ حتى قيمة مطابقة من RUN-06 أو قيمة بلا معرّف تشغيل لا تثبت نتيجته. لا تنسب خطأ التشغيل القديم للحالي.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
       { id: 'spec', instruction: 'اكتب سلوك الميزة والمستخدم والحالات المتوقعة والاستثناءات من المصادر.', expectedOutput: 'spec.md يصف success/error/empty ويربط القواعد بوثيقة.' },
@@ -161,4 +161,4 @@ LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersio
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 13;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 5;
-LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 10;

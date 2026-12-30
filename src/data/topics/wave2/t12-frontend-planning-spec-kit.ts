@@ -1507,8 +1507,8 @@ for name, plan, tasks, report, expected in cases:
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-ok</bdi></strong><p class="mt-1 text-sm">بعد فشل الأول، محاولة يدوية ثانية ناجحة: 2، ready.</p></div>
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-fails</bdi></strong><p class="mt-1 text-sm">المحاولة اليدوية الثانية تفشل: 2، error.</p></div>
       </div>
-      <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم وحالة تنفيذ كل حالة في سجل تدريبي. وجود قيمة تطابق المتوقع لا يكفي: لو كان سجل الحالة يقول Not Run أو Blocked، فالنسخة المنسوخة من النتيجة لا تتحول إلى دليل. في المثال نفترض أن حالة التنفيذ سُجلت من مصدر مراجَع، لا نحاول إثبات صحة ذلك المصدر آليًا. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
-      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات الاثنتي عشرة. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
+      <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم وحالة تنفيذ كل حالة في سجل تدريبي. اتفقنا على مراجعة تشغيل واحد RUN-07؛ يجب ربط كل مشاهدة بذلك التشغيل، لا يكفي عنوان التقرير أو تطابق القيمة. تجميع تشغيلات متعددة يحتاج سياسة ومراجع صريحة مختلفة. وجود قيمة تطابق المتوقع لا يكفي: لو كان سجل الحالة يقول Not Run أو Blocked، فالنسخة المنسوخة من النتيجة لا تتحول إلى دليل. في المثال نفترض أن حالة التنفيذ سُجلت من مصدر مراجَع، لا نحاول إثبات صحة ذلك المصدر آليًا. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات الخمس عشرة. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · spec_acceptance_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مصفوفة شروط القبول">نسخ الكود</button></div>
@@ -1516,6 +1516,8 @@ for name, plan, tasks, report, expected in cases:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
 from collections import Counter
+
+EXPECTED_RUN = "RUN-07"
 
 # Approved *for this fictional exercise*, not actual Spec Kit output.
 APPROVED = {
@@ -1550,6 +1552,13 @@ def review(rows):
             if row["observed"] is not None:
                 issues.append("unverified-observation:" + case)
             continue
+        run_id = row.get("run_id")
+        if run_id is None:
+            issues.append("run-unconfirmed:" + case)
+            continue
+        if run_id != EXPECTED_RUN:
+            issues.append("wrong-run:" + case)
+            continue
         if row["observed"] is None:
             issues.append("observation-missing:" + case)
         elif row["observed"] != want:
@@ -1557,10 +1566,10 @@ def review(rows):
     return ("NEEDS_REVIEW", issues) if issues else ("MATCHES_FIXTURE", [])
 
 
-def record(case, expected, observed, execution="observed"):
+def record(case, expected, observed, execution="observed", run_id="RUN-07"):
     # Execution labels are synthetic input evidence, not proof of real runs.
     return {"case": case, "expected": expected, "observed": observed,
-            "execution": execution}
+            "execution": execution, "run_id": run_id}
 
 
 initial = record("initial-ok", (1, "ready"), (1, "ready"))
@@ -1590,6 +1599,14 @@ cases = [
      ["execution-unconfirmed:retry-ok", "unverified-observation:retry-ok"]),
     ("observed-without-value", [initial, record("retry-ok", (2, "ready"), None), fails],
      ["observation-missing:retry-ok"]),
+    ("prior-run-matching-value",
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"), run_id="RUN-06"), fails],
+     ["wrong-run:retry-ok"]),
+    ("prior-run-conflicting-value",
+     [initial, record("retry-ok", (2, "ready"), (2, "error"), run_id="RUN-06"), fails],
+     ["wrong-run:retry-ok"]),
+    ("run-unconfirmed", [initial, {k: v for k, v in ok.items() if k != "run_id"}, fails],
+     ["run-unconfirmed:retry-ok"]),
 ]
 for name, rows, reasons in cases:
     result = review(rows)
@@ -1606,10 +1623,11 @@ for name, rows, reasons in cases:
           <li><bdi dir="ltr">wrong-expectation-only</bdi>: المشاهدة تطابق المرجع لكن نص المتوقع في التقرير مخالف. أصلح الربط بعد المراجعة؛ لا تغيّر المشاهدة. <bdi dir="ltr">wrong-attempt-count</bdi>: حالة الخطأ متطابقة لكن عدد المحاولات غلط.</li>
           <li><bdi dir="ltr">unobserved</bdi>: الحالة مسجّلة لم تُنفّذ ولا توجد مشاهدة. ليست نجاحًا أو فشل سلوك مؤكدًا. <bdi dir="ltr">not-run-with-copied-value</bdi>: قيمة ready المنسوخة تطابق المرجع، لكن التنفيذ مسجّل Not Run؛ نحتفظ بالقيمة غير المتحققة منفصلة ولا نعتمدها.</li>
           <li><bdi dir="ltr">blocked</bdi>: عائق منع تنفيذ الحالة. وثّق العائق بدل وصف السلوك بأنه فشل. <bdi dir="ltr">execution-unknown</bdi>: حالة التنفيذ مفقودة؛ لا نفترض أنه نُفّذ أو لم يُنفّذ من وجود القيمة. <bdi dir="ltr">observed-without-value</bdi>: السجل يقول إن هناك تنفيذًا مرصودًا لكن المشاهدة غائبة؛ راجع الدليل بدل اعتماد النتيجة.</li>
+          <li><bdi dir="ltr">prior-run-matching-value</bdi>: سجل retry-ok من RUN-06 يحمل ready مطابقًا، لكن التشغيل المطلوب RUN-07. <bdi dir="ltr">prior-run-conflicting-value</bdi>: حتى لو كانت نتيجة RUN-06 هي error، لا ننسب الفشل للتشغيل الحالي. <bdi dir="ltr">run-unconfirmed</bdi>: معرّف تشغيل المشاهدة غائب. نترك نتيجة RUN-07 غير محققة، ونرجع إلى الدليل المرتبط بكل حالة، لا نملأ المعرّف من عنوان التقرير.</li>
         </ul>
-        <p class="mt-2 leading-7">جرّب مقارنة المرصود مع المتوقع داخل السجل بدل المرجع المستقل، أو تجاهل المكرر أو الغائب أو حالة التنفيذ. تكشف الفحوص الخطأ. أعد الشفرة الأصلية بعد كل تجربة.</p>
+        <p class="mt-2 leading-7">جرّب مقارنة المرصود مع المتوقع داخل السجل بدل المرجع المستقل، أو تجاهل المكرر أو الغائب أو حالة التنفيذ أو معرّف تشغيل المشاهدة. تكشف الفحوص الخطأ. أعد الشفرة الأصلية بعد كل تجربة.</p>
       </details>
-      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>spec.md</code></bdi> وثّق معيار القبول والحالات المتفق عليها، واربط الحالات في <bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> بمصدر متوقع ثابت ونسخة بناء محددة. وثّق حالة التنفيذ ومرجع المشاهدة لكل حالة؛ احتفظ بالمشاهدات المرفوضة أو غير المتحققة منفصلة ولا تعيد كتابة التوقع دون قرار. التقرير المطابق لهذه السجلات لا يثبت تشغيل أداة Spec Kit أو اختبار المنتج؛ كل سطر <bdi dir="ltr">product-test=not-run</bdi>.</p>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>spec.md</code></bdi> وثّق معيار القبول والحالات المتفق عليها، واربط الحالات في <bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> بمصدر متوقع ثابت ونسخة بناء محددة. وثّق حالة التنفيذ ومعرّف تشغيل المشاهدة ومرجعها لكل حالة؛ احتفظ بالمشاهدات المرفوضة أو غير المتحققة منفصلة ولا تعيد كتابة التوقع دون قرار. التقرير المطابق لهذه السجلات لا يثبت تشغيل أداة Spec Kit أو اختبار المنتج؛ كل سطر <bdi dir="ltr">product-test=not-run</bdi>.</p>
       <p class="mt-2"><a href="#spec-trace-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص هوية المعيار والنسخة والبناء</a></p>
       <!-- reader-example-return:spec-acceptance-matrix-proof -->
     </section>
