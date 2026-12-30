@@ -514,3 +514,72 @@ test('reading predictions stay fixed while the current task change follows the r
     expect(await page.evaluate(()=>localStorage.getItem('devfocus_tasks'))).toBeNull();
   }
 });
+
+for (const path of ['/', '/start'] as const) {
+  test(`workflow returns to the same temporary example and reference on ${path}`, async ({ page }) => {
+    await page.setViewportSize({width: 320, height: 800});
+    await page.goto(path);
+    const demo = page.getByRole('region', {name: 'مثال تفاعلي مصغر'});
+    const tab = demo.getByRole('tab', {name: /2\. شاشة التصميم/});
+    await expect(tab).toBeEnabled();
+    await tab.press('Enter');
+    const panel = demo.getByRole('tabpanel');
+    const first = panel.getByRole('button', {name: /إعداد هيكل المشروع/});
+    const third = panel.getByRole('button', {name: /إضافة تصفية المهام/});
+    await first.press('Enter');
+    await third.press('Enter');
+    await expect(panel.getByRole('status')).toContainText('2 من أصل 3');
+    const source = panel.getByRole('link', {name: /موضوع 21:/});
+    await source.press('Enter');
+    await expect(page).toHaveURL('/learn/stitch-reference-screen');
+    await page.goBack();
+    await expect(page).toHaveURL(path);
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+    await expect(third).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('[data-workflow-last-change]')).toContainText('إضافة تصفية المهام');
+    await expect(source).toBeFocused();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.reload();
+    await expect(demo.getByRole('tab', {name: /1\. الفكرة/})).toHaveAttribute('aria-selected', 'true');
+    await expect(tab).toBeEnabled();
+    await tab.press('Enter');
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(third).toHaveAttribute('aria-pressed', 'false');
+    await expect(panel.locator('[data-workflow-last-change]')).toContainText('لم تغيّر أي مهمة بعد');
+  });
+}
+
+test('workflow reading reference restores the exact duplicate link and keeps the hidden task state', async ({page}) => {
+  await page.setViewportSize({width: 320,height: 800});
+  await page.goto('/start');
+  const demo = page.getByRole('region',{name: 'مثال تفاعلي مصغر'});
+  const tab = demo.getByRole('tab',{name: /3\. مثال كود React/});
+  const taskTab = demo.getByRole('tab',{name: /2\. شاشة التصميم/});
+  await expect(taskTab).toBeEnabled();
+  await taskTab.press('Enter');
+  const third = demo.getByRole('tabpanel').getByRole('button',{name:/إضافة تصفية المهام/});
+  await third.press('Enter');
+  await tab.press('Enter');
+  await demo.locator('summary#workflow-reading-mode').press('Enter');
+  const reading = demo.getByRole('region',{name:'اقرأ المثال من غير ما تشغّل المحاكاة'});
+  const source = reading.getByRole('link',{name:'اقرأ شرح حالة React'});
+  const other = demo.getByRole('tabpanel').getByRole('link',{name:/موضوع 31:/});
+  await expect(other).toHaveAttribute('href','/learn/react-components-state');
+  await source.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state');
+  await page.goBack();
+  await expect(page).toHaveURL('/start');
+  await expect(tab).toHaveAttribute('aria-selected','true');
+  await expect(reading).toBeVisible();
+  await expect(source).toBeFocused();
+  await expect(other).not.toBeFocused();
+  await taskTab.press('Enter');
+  await expect(third).toHaveAttribute('aria-pressed','true');
+  await expect(demo.getByRole('tabpanel').getByRole('status')).toContainText('3 من أصل 3');
+  expect(await page.evaluate(()=>JSON.stringify({local:{...localStorage},session:{...sessionStorage},history:history.state}))).not.toContain('إضافة تصفية المهام');
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await demo.getByRole('tabpanel').getByRole('button',{name:'أعد حالة المهام'}).press('Enter');
+  await expect(third).toHaveAttribute('aria-pressed','false');
+});

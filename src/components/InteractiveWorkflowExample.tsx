@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import React, { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import {
   FileText,
   Layout,
@@ -65,6 +66,9 @@ const steps = [
     selected: 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100 shadow-xs', badge: 'bg-emerald-600 text-white' },
 ] as const;
 type Step = typeof steps[number]['id'];
+type WorkflowReturn = { step: Step; demo: TaskDemo; readingOpen: boolean; fromReading: boolean; href: string };
+// Only a same-document visit to a lesson reference can retain the sample.
+const workflowReturn = createLocalNavigationReturn<WorkflowReturn>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export interface InteractiveWorkflowExampleProps {
@@ -74,20 +78,77 @@ export interface InteractiveWorkflowExampleProps {
 export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkflowExampleProps) {
   const [activeStep, setActiveStep] = useState<Step>(1);
   const [tabStop, setTabStop] = useState<Step>(1);
-  const [{ tasks, change }, setTaskDemo] = useState<TaskDemo>({ tasks: INITIAL_TASKS, change: null });
+  const [taskDemo, setTaskDemo] = useState<TaskDemo>({ tasks: INITIAL_TASKS, change: null });
+  const { tasks, change } = taskDemo;
   const tasksReset = change?.kind === 'reset';
   const [ready, setReady] = useState(false);
   const [wide, setWide] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const reading = useRef<HTMLDetailsElement>(null);
+  const [returnTarget, setReturnTarget] = useState<WorkflowReturn | null>(null);
   const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     setReady(true);
+    const saved = workflowReturn.take(window.location.href);
+    if (saved) {
+      setActiveStep(saved.step);
+      setTabStop(saved.step);
+      setTaskDemo(saved.demo);
+      if (reading.current) reading.current.open = saved.readingOpen;
+      setReturnTarget(saved);
+    }
     const query = window.matchMedia('(min-width: 40rem)');
     const sync = () => setWide(query.matches);
     sync();
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);
+
+  useEffect(() => {
+    if (!returnTarget) return;
+    const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      setReturnTarget(null);
+    };
+    let frame = requestAnimationFrame(() => {
+      // PRD, Stitch and React links each occur in both the reading and
+      // interactive examples. Restore the one the learner actually used.
+      const scope = returnTarget.fromReading
+        ? reading.current
+        : root.current?.querySelector('#step-panel-' + returnTarget.step);
+      const link = Array.from(scope?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
+        .find(item => item.href === returnTarget.href);
+      if (!link) { finish(); return; }
+      restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+      const deadline = performance.now() + 180;
+      const keepVisible = (now: number) => {
+        if (!link.isConnected || document.activeElement !== link) { finish(); return; }
+        const {top, bottom} = link.getBoundingClientRect();
+        const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+        if (top < header || bottom > window.innerHeight) link.scrollIntoView({behavior: 'instant', block: 'center'});
+        if (now < deadline) frame = requestAnimationFrame(keepVisible);
+        else finish();
+      };
+      frame = requestAnimationFrame(keepVisible);
+    });
+    for (const event of inputEvents) window.addEventListener(event, finish, {capture: true, passive: true});
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const event of inputEvents) window.removeEventListener(event, finish, true);
+    };
+  }, [returnTarget]);
+
+  function rememberReference(event: MouseEvent<HTMLElement>) {
+    if (!ready) return;
+    const link = internalSameTabLink(event);
+    if (!link || !link.pathname.startsWith('/learn/') || !root.current?.contains(link)) return;
+    workflowReturn.remember(window.location.href, {
+      step: activeStep, demo: taskDemo, readingOpen: !!reading.current?.open,
+      fromReading: !!reading.current?.contains(link), href: link.href,
+    });
+  }
 
   function chooseStep(step: Step, focusTab = false) {
     setActiveStep(step);
@@ -131,6 +192,8 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
 
   return (
     <section
+      ref={root}
+      onClickCapture={rememberReference}
       aria-label="مثال تفاعلي مصغر"
       dir="rtl"
       className={`w-full rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 lg:p-7 shadow-xs ${className}`}
@@ -146,7 +209,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
             جرّب رحلة مبسطة من فكرة إلى واجهة وكود
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-            مثال لتطبيق مهام: اقرأ مسودة المواصفات، جرّب تغيير حالة مهمة، ثم شوف منطقها في React. هاي المحاكاة ما بتحفظ تغييراتك بعد إعادة التحميل.
+            مثال لتطبيق مهام: اقرأ مسودة المواصفات، جرّب تغيير حالة مهمة، ثم شوف منطقها في React. هاي المحاكاة ما بتحفظ تغييراتك بعد إعادة التحميل. إذا فتحت درسًا من المثال ورجعت في نفس الصفحة، بتقدر تكمّل تجربتك المؤقتة.
           </p>
         </div>
 
@@ -158,7 +221,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         </div>
       </div>
 
-      <details className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4">
+      <details ref={reading} className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4">
         <summary id="workflow-reading-mode" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-base font-black ${focusRing}`}>اقرأ المثال من غير ما تشغّل المحاكاة</summary>
         <section aria-labelledby="workflow-reading-mode" className="pb-4">
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">تبديل المهام داخل المعاينة يحتاج JavaScript. تقدَر تقرأ المثال وتفتح دروس المراحل، والكود أدناه للنسخ اليدوي فقط.</p>
