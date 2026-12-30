@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 import {getAllTopics} from '../src/lib/topicRegistry';
 
 const route='/learn/react-components-state';
@@ -104,6 +105,22 @@ test('a newly saved reader searches the actual cached index disconnected with no
   await whole.press('Escape');
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('mutable_cursor_lab.py');
+  const filename='react-row-keys-sources.zip';
+  await search.fill(filename);
+  const native=finder.getByRole('link',{name:'اعرض خيار تنزيل الملف المحلي: '+filename,exact:true});
+  await expect(native).toBeVisible();
+  await expect(whole).toHaveCount(0);
+  await search.press('Enter');
+  await expect(native).toBeFocused();
+  await native.press('Enter');
+  const downloadLink=fresh.locator('[id="reader-training-file-'+filename+'"]');
+  await expect(downloadLink).toBeFocused();
+  const href=(await downloadLink.getAttribute('href'))!;
+  const [download]=await Promise.all([fresh.waitForEvent('download'),downloadLink.press('Enter')]);
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(readFileSync(await download.path())).toEqual(Buffer.from(href.split(',')[1],'base64'));
+  await fresh.goBack();
+  await expect(search).toHaveValue(filename);
   await search.fill('listener_cleanup_lab.mjs');
   await expect(whole).toHaveCount(0);
   await expect(finder.getByRole('status')).toContainText('نتائج في هذا الدرس: 1');
@@ -332,4 +349,88 @@ test('the course-wide search anchor is usable without scripts and does not promi
     await page.locator('a[data-authored-example="backend-architecture-api-contracts#api-pagination-mutable-proof"]').press('Enter');
     await expect(page.locator('#api-pagination-mutable-proof')).toBeFocused();
   }finally{await context.close();}
+});
+
+test('exact native pack filename can be found locally without opening the course directory or downloading',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#reader-example-index-open');
+  const outer=page.locator('#reader-example-index').locator('..');
+  await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+  const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+  const query=finder.getByRole('searchbox');
+  const filename='react-row-keys-sources.zip';
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  const originalStorage=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  await query.fill('/tmp/'+filename);
+  await expect(finder.getByRole('link')).toHaveCount(0);
+  await query.fill('react-row-keys-sources.py');
+  await expect(finder.getByRole('link')).toHaveCount(0);
+  await query.fill(filename.toUpperCase());
+  const result=finder.getByRole('link',{name:'اعرض خيار تنزيل الملف المحلي: '+filename,exact:true});
+  await expect(result).toBeVisible({timeout:5000});
+  await expect(result).toHaveAttribute('href','#reader-training-file-'+filename);
+  await expect(result).toHaveAccessibleDescription(/لا يبدأ تنزيل أو تشغيل/);
+  await expect(finder.getByRole('status')).toContainText('ملف تدريبي محلي مطابق');
+  expect((await result.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await query.fill(filename);
+  await expect(outer.getByRole('link',{name:'ابحث في جميع أمثلة المسار عند الاتصال'})).toHaveCount(0);
+  await query.press('Enter');
+  await expect(result).toBeFocused();
+  await result.press('Enter');
+  const target=page.locator('#reader-training-file-'+filename.replace('.','\\.'));
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAttribute('download',filename);
+  expect(downloads).toBe(0);
+  const href=(await target.getAttribute('href'))!;
+  const [download]=await Promise.all([page.waitForEvent('download'),target.press('Enter')]);
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(readFileSync(await download.path())).toEqual(Buffer.from(href.split(',')[1],'base64'));
+  await expect.poll(()=>downloads).toBe(1);
+  await page.goBack();
+  await expect(query).toHaveValue(filename);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(originalStorage);
+});
+
+test('a native Python filename and its example heading remain separate local actions',async({page})=>{
+  await page.goto('/learn/python-backend-foundation#reader-example-index-open');
+  const outer=page.locator('#reader-example-index').locator('..');
+  await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+  const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+  const query=finder.getByRole('searchbox');
+  await query.fill('quantity_lab.py');
+  const source=finder.getByRole('link',{name:'اعرض خيار تنزيل الملف المحلي: quantity_lab.py',exact:true});
+  const example=finder.getByRole('link',{name:/^افتح المثال:/});
+  await expect(source).toHaveAttribute('href','#reader-training-file-quantity_lab.py');
+  await expect(example).toHaveAttribute('href','#python-type-hints-lab');
+  await expect(finder.getByRole('link')).toHaveCount(2);
+  await query.press('Enter');
+  await expect(source).toBeFocused();
+  await source.press('Escape');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('quantity_lab.py');
+});
+
+test('a verified supplemental source uses its own local destination instead of an inferred core file',async({page})=>{
+  await page.goto('/learn/frontend-backend-integration#reader-example-index-open');
+  const outer=page.locator('#reader-example-index').locator('..');
+  await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+  const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+  const query=finder.getByRole('searchbox');
+  const filename='conditional_write_lab.mjs';
+  await query.fill(filename);
+  const link=finder.getByRole('link',{name:'اعرض خيار تنزيل الملف المحلي: '+filename,exact:true});
+  await expect(link).toHaveAttribute('href','#reader-supplemental-source-'+filename);
+  await expect(finder.getByRole('link',{name:/^افتح المثال:/})).toHaveAttribute('href','#integration-conditional-write-proof');
+  await query.press('Enter');
+  await expect(link).toBeFocused();
+  let downloads=0;page.on('download',()=>downloads++);
+  await link.press('Enter');
+  const target=page.locator('[id="reader-supplemental-source-'+filename+'"]');
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAttribute('download',filename);
+  expect(downloads).toBe(0);
 });

@@ -4,14 +4,14 @@ import { useEffect,useRef,useState } from 'react';
 import {useRouter} from 'next/navigation';
 import { BidiText } from '@/src/components/BidiText';
 import { ReaderExampleDirectoryLink } from './ReaderExampleDirectoryLink';
-import { matchReaderExamples,type ReaderExampleQuickEntry } from '@/src/lib/readerExampleQuickFind';
+import { matchReaderExamples,matchReaderQuickFile,type ReaderExampleQuickEntry,type ReaderQuickFile } from '@/src/lib/readerExampleQuickFind';
 import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const directoryReturn=createLocalNavigationReturn<{query:string}>();
 const action='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
-export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:readonly ReaderExampleQuickEntry[];courseDirectoryHref:string}){
+export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entries:readonly ReaderExampleQuickEntry[];files:readonly ReaderQuickFile[];courseDirectoryHref:string}){
   const router=useRouter();
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
@@ -40,6 +40,7 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
     return()=>cancelAnimationFrame(frame);
   },[ready,returnQuery,query]);
   const matches=matchReaderExamples(query,entries);
+  const fileMatch=matchReaderQuickFile(query,files);
   function focusInput(clear=false){
     if(clear)setQuery('');
     input.current?.focus({preventScroll:true});
@@ -76,16 +77,20 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
             className={'min-h-[44px] min-w-0 grow basis-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm '+focus}/>
           {query&&<button type="button" className={action} onClick={()=>focusInput(true)}>امسح بحث الدرس</button>}
         </div>
-        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ في سجلاتك. إذا فتحت الفهرس العام ورجعت بزر المتصفح في نفس التبويب، بيظل بحثك المحلي موجودًا ما دام التطبيق نفسه مفتوحًا. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. الاسم مش رابط تنزيل.</p>
-        <p role="status" className="mt-2 text-sm font-bold leading-6">{query.trim()?(matches.length?<>نتائج في هذا الدرس: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان أو اسم كود مطابق في هذا الدرس.'):'اكتب كلمة من العنوان أو اسم الكود.'}</p>
-        {matches.length>0&&<ul ref={results} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
+        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود وأسماء ملفات التنزيل الموجودة هنا فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ في سجلاتك. إذا فتحت الفهرس العام ورجعت بزر المتصفح في نفس التبويب، بيظل بحثك المحلي موجودًا ما دام التطبيق نفسه مفتوحًا. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. اسم رأس الكود وحده مش رابط تنزيل. إذا طابق الاسم ملفًا محليًا موجودًا، نعرض رابطًا منفصلًا يوصلك لخيار تنزيله فقط.</p>
+        <p role="status" className="mt-2 text-sm font-bold leading-6">{query.trim()?(matches.length||fileMatch?<>{fileMatch&&<>ملف تدريبي محلي مطابق. </>}{matches.length>0&&<>نتائج في هذا الدرس: <bdi dir="ltr">{matches.length}</bdi></>}</>:'ما لقينا عنوان أو اسم كود مطابق في هذا الدرس، ولا ملف محلي بهذا الاسم.'):'اكتب كلمة من العنوان أو اسم الكود أو اسم الملف الكامل.'}</p>
+        {(matches.length>0||fileMatch)&&<ul ref={results} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
+          {fileMatch&&<li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1">
+            <a href={fileMatch.href} className={action+' min-w-0 [overflow-wrap:anywhere]'} aria-label={'اعرض خيار تنزيل الملف المحلي: '+fileMatch.filename} aria-describedby="reader-quick-file-scope">اعرض خيار تنزيل الملف المحلي: <bdi dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere]">{fileMatch.filename}</bdi></a>
+            <p id="reader-quick-file-scope" className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">داخل هذا الدرس المفتوح؛ لا يبدأ تنزيل أو تشغيل بمجرد فتح الرابط.</p>
+          </li>}
           {matches.map(entry=><li key={entry.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1">
             <a href={'#'+entry.id} className={action+' min-w-0 [overflow-wrap:anywhere]'} aria-describedby={entry.codeNames.length?'reader-quick-code-'+entry.id:undefined}><BidiText text={'افتح المثال: '+entry.label}/></a>
             {entry.codeNames.length>0&&<p id={'reader-quick-code-'+entry.id} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeNames.map(name=><bdi key={name} dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
           </li>)}
         </ul>}
       </div>
-      {query.trim()&&matches.length===0&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref} linkRef={directoryLink} onOpen={event=>{
+      {query.trim()&&matches.length===0&&!fileMatch&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref} linkRef={directoryLink} onOpen={event=>{
         const link=internalSameTabLink(event);
         if(!link)return;
         directoryReturn.remember(window.location.href,{query});

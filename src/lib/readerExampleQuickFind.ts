@@ -19,3 +19,13 @@ export function matchReaderExamples(query:string,entries:readonly ReaderExampleQ
     (isPartialExampleCodeReference(raw)&&entry.codeNames.some(name=>matchesIndexedExampleCodeName(name,raw)))
   );
 }
+
+/** Only the native download destinations verified in the opened reader,
+ * never a guessed basename, path, or archive member. */
+export type ReaderQuickFile = {filename:string;href:string};
+export function matchReaderQuickFile(query:string,files:readonly ReaderQuickFile[]){
+  const raw=query.trim().toLowerCase();
+  if(!/^[a-z0-9][a-z0-9_-]*\.[a-z0-9]+$/.test(raw))return null;
+  const matches=files.filter(file=>file.filename.toLowerCase()===raw);
+  return matches.length===1?matches[0]:null;
+}

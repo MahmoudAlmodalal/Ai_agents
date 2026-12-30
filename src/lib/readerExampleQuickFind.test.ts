@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {matchReaderExamples} from './readerExampleQuickFind';
+import {matchReaderExamples,matchReaderQuickFile} from './readerExampleQuickFind';
 
 const entries=[
   {id:'cleanup',label:'مُختبر تنظيف الاشتراك',codeNames:['listener_cleanup_lab.mjs']},
@@ -21,4 +21,15 @@ test('local example lookup matches labels and real header names without inferrin
   assert.deepEqual(ids('arbitrary code body'),[]);
   assert.deepEqual(ids('   '),[]);
   assert.equal(entries.length,3);
+});
+
+test('local native file lookup only matches verified unique exact filenames',()=>{
+  const files=[
+    {filename:'quantity_lab.py',href:'#reader-training-file-quantity_lab.py'},
+    {filename:'react-row-keys-sources.zip',href:'#reader-training-file-react-row-keys-sources.zip'},
+  ];
+  assert.deepEqual(matchReaderQuickFile(' REACT-ROW-KEYS-SOURCES.ZIP ',files),files[1]);
+  assert.deepEqual(matchReaderQuickFile('quantity_lab.py',files),files[0]);
+  for(const name of ['quantity_lab','quantity_lab.mjs','/tmp/quantity_lab.py','https://test/quantity_lab.py','react-row-keys-sources.zip/README.md','README.md','']) assert.equal(matchReaderQuickFile(name,files),null);
+  assert.equal(matchReaderQuickFile('quantity_lab.py',[...files,files[0]]),null);
 });
