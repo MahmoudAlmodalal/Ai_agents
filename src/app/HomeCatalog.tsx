@@ -143,7 +143,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   // State: Modal Detail Reader
   const [activeTopicId, setActiveTopicId] = React.useState<string | null>(null);
   const previewOpener = React.useRef<HTMLElement | null>(null);
-  const removedPreviewCardIndex = React.useRef<number | null>(null);
+  const previewFavoriteCardIndex = React.useRef<number | null>(null);
   const previewOptions = React.useRef<HTMLDivElement>(null);
   const previewLessonLink = React.useRef<HTMLAnchorElement>(null);
   const [previewDiagramRequested, setPreviewDiagramRequested] = React.useState(false);
@@ -251,8 +251,15 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
 
   const handleOpenTopic = React.useCallback((topicId: string, section?: 'diagram', opener?: HTMLElement) => {
     if (opener) {
+      const sameOpener = previewOpener.current === opener;
       previewOpener.current = opener;
-      removedPreviewCardIndex.current = null;
+      if (!showFavoritesOnly || !sameOpener) previewFavoriteCardIndex.current = null;
+      // Remember the original Favorites card while it is still in the DOM.
+      // It may disappear after a save in another tab, with no local click.
+      if (showFavoritesOnly) {
+        const index = Array.from(topicGrid.current?.children ?? []).findIndex(card => card.contains(opener));
+        if (index >= 0) previewFavoriteCardIndex.current = index;
+      }
     }
     const slug = resolveCanonicalSlug(topicId);
     const request = ++previewRequest.current;
@@ -270,7 +277,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     }, () => {
       if (request === previewRequest.current) setPreviewFeedback({ state: 'error', slug, section });
     });
-  }, [openLoadedTopic]);
+  }, [openLoadedTopic, showFavoritesOnly]);
 
   // Clear recently viewed history
   const handleClearRecentlyViewed = React.useCallback((confirmedSlugs: readonly string[]) => {
@@ -497,19 +504,20 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, [filteredTopics, isFiltered, isExpanded]);
 
 
-  function handlePreviewBookmark(topicId: string) {
-    const slug = resolveCanonicalSlug(topicId);
+  // A storage event can remove a preceding favorite before the opener
+  // itself disappears. Track its latest actual position while connected,
+  // then keep that slot for the dismissal fallback. Never move focus here:
+  // the open preview still owns it.
+  React.useLayoutEffect(() => {
     const opener = previewOpener.current;
-    if (showFavoritesOnly && opener && bookmarks.includes(slug)) {
-      const index = visibleTopics.findIndex(topic => topic.slug === slug);
-      if (index >= 0 && topicGrid.current?.children[index]?.contains(opener)) removedPreviewCardIndex.current = index;
-    }
-    handleToggleBookmark(topicId);
-  }
+    if (!showFavoritesOnly || !activeTopicId || !opener?.isConnected) return;
+    const index = Array.from(topicGrid.current?.children ?? []).findIndex(card => card.contains(opener));
+    if (index >= 0) previewFavoriteCardIndex.current = index;
+  }, [showFavoritesOnly, activeTopicId, visibleTopics]);
 
   function getPreviewFallback() {
-    const index = removedPreviewCardIndex.current;
-    removedPreviewCardIndex.current = null;
+    const index = previewFavoriteCardIndex.current;
+    previewFavoriteCardIndex.current = null;
     if (index === null) return null;
     const cards = topicGrid.current?.children;
     const next = cards?.[Math.min(index, cards.length - 1)]?.querySelector<HTMLAnchorElement>('h3 a[href]');
@@ -1521,7 +1529,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           isCurrentlySpeaking: ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id,
           isBookmarked: bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id),
           bookmarkStatus: storageStatus,
-          onToggleBookmark: handlePreviewBookmark,
+          onToggleBookmark: handleToggleBookmark,
         } : null} />
       )}
 

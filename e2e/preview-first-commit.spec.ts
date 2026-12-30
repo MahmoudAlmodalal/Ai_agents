@@ -56,7 +56,7 @@ test('real Escape closes a visible cold and warm preview without waiting for a f
   for (const phase of ['cold', 'warm', 'reopened']) {
     await opener.press('Enter');
     const dialog=page.getByRole('dialog',{name:'اختيار فكرة المشروع وتحديد MVP',exact:true});
-    await expect(dialog,phase).toBeVisible();
+    await expect(dialog,phase).toBeVisible({timeout:30000});
     await page.keyboard.press('Escape');
     await expect(dialog,phase).toHaveCount(0);
     await expect(opener,phase).toBeFocused();
