@@ -692,3 +692,25 @@ test('opening a collapsed preview diagram keeps keyboard focus on its surviving 
   await expect(opener).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+for(const activation of ['pointer','keyboard'] as const){
+  test('the first catalog read link navigates before delayed hydration via '+activation,async({page})=>{
+    await page.setViewportSize({width:320,height:800});
+    let release!:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
+    try{
+      await page.goto('/',{waitUntil:'commit'});
+      const first=page.locator('article.topic-card').first();
+      const link=first.getByRole('link',{name:'قراءة الموضوع كاملاً'});
+      await expect(link).toHaveAttribute('href','/learn/project-idea-mvp');
+      await expect(first.getByRole('button',{name:'حفظ في المفضلة'})).toBeDisabled();
+      const navigation=page.waitForURL(/\/learn\/project-idea-mvp\/?$/,{waitUntil:'commit',timeout:20000}).then(()=>release());
+      await Promise.all([navigation,activation==='pointer'?link.click():link.press('Enter')]);
+      await page.unrouteAll({behavior:'wait'});
+      await expect(page.getByRole('heading',{level:1})).toHaveText('اختيار فكرة المشروع وتحديد MVP');
+      await expect(page.getByRole('navigation',{name:'التنقل بين المواضيع'}).getByRole('link',{name:/الموضوع التالي/})).toHaveAttribute('href','/learn/discovery-grill-me');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{release();await page.unrouteAll({behavior:'wait'});}
+  });
+}

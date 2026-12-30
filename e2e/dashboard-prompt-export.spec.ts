@@ -390,6 +390,11 @@ test.describe('Learner dashboard and export', () => {
   });
 
   test('the materials ZIP excludes seeded browser records and prompt text while the personal ZIP keeps them', async ({ page, browser }, testInfo) => {
+    // This case downloads and extracts both complete archives, then follows
+    // dozens of real local lesson and worksheet links. Give the entire
+    // journey a separate budget; individual URL/content assertions keep
+    // their ordinary deadlines.
+    test.setTimeout(360000);
     const privatePromptMarker = 'PRIVATE-COURSE-ONLY-PROMPT-673';
     const privateRecordMarker = 'private-course-only-bookmark-217';
     const privateQuizMarker = 'private-course-only-attempt-780';

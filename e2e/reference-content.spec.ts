@@ -992,6 +992,15 @@ for (const javaScriptEnabled of [true, false]) {
       const route = '/learn/relational-erd-design';
       await page.goto(route);
       await context.setOffline(true);
+      if(javaScriptEnabled){
+        // The transport is genuinely disconnected. Some Chromium sessions
+        // leave navigator.onLine unchanged, so explicitly exercise the same
+        // offline event the component observes.
+        await page.evaluate(()=>{
+          Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+          window.dispatchEvent(new Event('offline'));
+        });
+      }
       const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
       const back = terms.getByRole('link', { name: 'الرجوع إلى فهرس الدرس', exact: true });
       for (const link of [jump, back]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -1001,8 +1010,26 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(terms.getByRole('heading')).toBeInViewport();
       await expect(terms.locator('dd').first()).not.toBeEmpty();
       const erd = terms.getByRole('link', { name: 'ERD في القاموس', exact: true });
-      await expect(erd).toHaveAttribute('href', '/glossary#erd');
       await expect(erd).toHaveAccessibleDescription(/رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا/);
+      if(javaScriptEnabled){
+        await expect(erd).toHaveAttribute('data-reader-glossary-destination','/glossary#erd');
+        await expect(erd).toHaveAttribute('aria-disabled','true');
+        expect(await erd.getAttribute('href')).toBeNull();
+        await erd.press('Enter');
+        await expect(erd).toBeFocused();
+        await expect(page).toHaveURL(route+'#reader-glossary-title');
+        await expect(terms.getByRole('status')).toContainText('رابط القاموس العام ينتظر الاتصال');
+        await context.setOffline(false);
+        await page.evaluate(()=>{
+          Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+          window.dispatchEvent(new Event('online'));
+        });
+        await expect(erd).toHaveAttribute('href','/glossary#erd');
+        await expect(erd).not.toHaveAttribute('aria-disabled','true');
+        await expect(erd).toBeFocused();
+      }else{
+        await expect(erd).toHaveAttribute('href','/glossary#erd');
+      }
       await back.press('Enter');
       await expect(page).toHaveURL(route + '#reader-contents');
       await expect(contents).toBeFocused();
