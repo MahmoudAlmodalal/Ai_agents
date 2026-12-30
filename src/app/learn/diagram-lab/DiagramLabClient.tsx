@@ -10,6 +10,8 @@ import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx'
 import { DiagramSideBySide, type DiagramComparisonSelection } from './components/DiagramSideBySide.tsx';
 import { DiagramChoicePractice } from './components/DiagramChoicePractice';
 import styles from './comparisonFallback.module.css';
+import {takeDiagramGuideReturn} from './components/diagramGuideReturn';
+import {restoreResultFocus} from '@/src/lib/localNavigationReturn';
 import {
   Workflow,
   Layers,
@@ -39,6 +41,7 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
   const [comparisonReady, setComparisonReady] = useState(false);
   const [comparisonSelection, setComparisonSelection] = useState<DiagramComparisonSelection | null>(null);
   const comparisonTarget = React.useRef<HTMLDivElement>(null);
+  const [returnGuideHref,setReturnGuideHref]=useState<string|null>(null);
 
   useEffect(() => {
     setComparisonReady(true);
@@ -64,11 +67,38 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
       setFamilyFilter(previous => previous === item.family ? previous : 'ALL');
       setRequestedCard({ id: `diagram-${item.id}`, initial });
     }
-    openLinkedTarget(true);
-    const onHashChange = () => openLinkedTarget();
+    function restoreGuideReturn(isBackForward:boolean){
+      const previous=takeDiagramGuideReturn(isBackForward);
+      if(!previous)return false;
+      setRequestedCard(null);
+      setLinkedComparison(null);
+      setActiveTab('side-by-side');
+      setComparisonSelection({first:previous.first,second:previous.second});
+      setReturnGuideHref(previous.href);
+      return true;
+    }
+    const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
+    if(!restoreGuideReturn(navigation?.type==='back_forward'))openLinkedTarget(true);
+    const onHashChange = () => {setReturnGuideHref(null);openLinkedTarget();};
+    const onPageShow=(event:PageTransitionEvent)=>{if(event.persisted)restoreGuideReturn(true);};
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('pageshow',onPageShow);
+    return ()=>{
+      window.removeEventListener('hashchange',onHashChange);
+      window.removeEventListener('pageshow',onPageShow);
+    };
   }, []);
+
+  useEffect(()=>{
+    if(!returnGuideHref||activeTab!=='side-by-side')return;
+    const frame=requestAnimationFrame(()=>{
+      const link=Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-diagram-guide-return]'))
+        .find(item=>item.pathname+item.hash===returnGuideHref);
+      if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
+      setReturnGuideHref(null);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[returnGuideHref,activeTab,comparisonSelection]);
 
   useEffect(() => {
     if (!linkedComparison) return;

@@ -3,6 +3,8 @@
 import React, { useRef } from 'react';
 import Link from 'next/link';
 import { diagramSourceExtensions } from './diagramSourceExtensions';
+import {internalSameTabLink} from '@/src/lib/localNavigationReturn';
+import {rememberDiagramGuideReturn} from './diagramGuideReturn';
 import {
   DiagramLabItem,
   type DiagramTopicLinks,
@@ -146,6 +148,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, top
     onSelect({ first: diagramBId, second: diagramAId });
   }
 
+  function rememberGuide(event:React.MouseEvent<HTMLAnchorElement>){
+    const link=internalSameTabLink(event);
+    if(link)rememberDiagramGuideReturn(link.pathname+link.hash,diagramAId,diagramBId);
+  }
+
   return (
     <div className="space-y-6" dir="rtl">
       {/* Presets Header */}
@@ -186,19 +193,19 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, top
           aria-controls="select-diagram-b" onClick={() => focusComparisonPart(secondSelector.current)}>
           انتقل لاختيار مخطط ثانٍ مختلف
         </button>}
-        {activePreset?.id === 'state-vs-erd' && <a href={STATE_ERD_GUIDE_PATH}
+        {activePreset?.id === 'state-vs-erd' && <a href={STATE_ERD_GUIDE_PATH} data-diagram-guide-return="" onClick={rememberGuide}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين طلب الاستعارة في دليل المخططات
         </a>}
-        {activePreset?.id === 'activity-vs-sequence' && <a href={ACTIVITY_SEQUENCE_GUIDE_PATH}
+        {activePreset?.id === 'activity-vs-sequence' && <a href={ACTIVITY_SEQUENCE_GUIDE_PATH} data-diagram-guide-return="" onClick={rememberGuide}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين تفرّع المسارات في دليل المخططات
         </a>}
-        {activePreset?.id === 'userflow-vs-sequence' && <a href={USERFLOW_SEQUENCE_GUIDE_PATH}
+        {activePreset?.id === 'userflow-vs-sequence' && <a href={USERFLOW_SEQUENCE_GUIDE_PATH} data-diagram-guide-return="" onClick={rememberGuide}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين الصف قبل تأكيد الحفظ
         </a>}
-        {activePreset?.id === 'domain-vs-class' && <a href={DOMAIN_CLASS_GUIDE_PATH}
+        {activePreset?.id === 'domain-vs-class' && <a href={DOMAIN_CLASS_GUIDE_PATH} data-diagram-guide-return="" onClick={rememberGuide}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود
         </a>}

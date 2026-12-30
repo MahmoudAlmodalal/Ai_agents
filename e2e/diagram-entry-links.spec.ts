@@ -804,3 +804,75 @@ test('all interactive comparison links use document navigation to the exact guid
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
 });
+
+test('Back from the comparison guide preserves the actual diagram order without changing the shared preset URL',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const route='/learn/diagram-lab#compare-state-erd';
+  await page.goto(route);
+  const panel=page.getByRole('tabpanel',{name:/المقارنة المزدوجة/});
+  const first=panel.getByRole('combobox',{name:'المخطط الأول:'});
+  const second=panel.getByRole('combobox',{name:'المخطط الثاني:'});
+  const link=panel.getByRole('link',{name:'افتح تمرين طلب الاستعارة في دليل المخططات',exact:true});
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('erd');
+  await panel.getByRole('button',{name:'بدّل ترتيب المخططين',exact:true}).press('Enter');
+  await expect(first).toHaveValue('erd');
+  await expect(second).toHaveValue('state');
+  const storage=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  const [request]=await Promise.all([
+    page.waitForRequest(req=>req.isNavigationRequest()&&req.resourceType()==='document'&&new URL(req.url()).pathname==='/diagrams'),
+    link.press('Enter'),
+  ]);
+  expect(request.method()).toBe('GET');
+  await expect(page).toHaveURL('/diagrams#diagram-guide-state-or-erd');
+  await expect(page.locator('#diagram-guide-state-or-erd')).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(first).toHaveValue('erd',{timeout:5000});
+  await expect(second).toHaveValue('state');
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(storage);
+  const fresh=await context.newPage();
+  await fresh.goto(route);
+  await expect(fresh.getByRole('combobox',{name:'المخطط الأول:'})).toHaveValue('state');
+  await expect(fresh.getByRole('combobox',{name:'المخطط الثاني:'})).toHaveValue('erd');
+  await fresh.close();
+  await page.reload();
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('erd');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('Back restores a comparison chosen from the plain lab URL; an explicit guide link still opens its preset',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  const route='/learn/diagram-lab';
+  await page.goto(route);
+  await page.getByRole('tab',{name:/المقارنة المزدوجة المباشرة/}).press('Enter');
+  const panel=page.getByRole('tabpanel',{name:/المقارنة المزدوجة/});
+  await panel.getByRole('button',{name:'Domain Model مقابل Class',exact:true}).press('Enter');
+  await panel.getByRole('button',{name:'بدّل ترتيب المخططين',exact:true}).press('Enter');
+  const link=panel.getByRole('link',{name:'افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود',exact:true});
+  const first=panel.getByRole('combobox',{name:'المخطط الأول:'});
+  const second=panel.getByRole('combobox',{name:'المخطط الثاني:'});
+  await expect(first).toHaveValue('class');
+  await expect(second).toHaveValue('domain-model');
+  await expect(page).toHaveURL(route);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/diagrams#diagram-guide-domain-or-class');
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(first).toHaveValue('class');
+  await expect(second).toHaveValue('domain-model');
+  await expect(link).toBeFocused();
+  await link.press('Enter');
+  await expect(page).toHaveURL('/diagrams#diagram-guide-domain-or-class');
+  const example=page.locator('#diagram-guide-domain-or-class').locator('..');
+  await example.getByText('أي مخطط يجاوب كل سؤال؟',{exact:true}).press('Enter');
+  const guide=example.getByRole('link',{name:'قارن نموذج المجال والكلاسات في المختبر',exact:true});
+  await expect(guide).toBeVisible();
+  await guide.press('Enter');
+  await expect(page).toHaveURL(route+'#compare-domain-class');
+  await expect(first).toHaveValue('domain-model');
+  await expect(second).toHaveValue('class');
+});
