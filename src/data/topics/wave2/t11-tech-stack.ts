@@ -1527,6 +1527,53 @@ function captureIdentity() {
   assert.equal(emit(), 0, "final capture cleanup");
 }
 captureIdentity();
+
+// once removes a listener after its first event, not on a context change.
+function onceAtSwitch(cancelOld, expected) {
+  const target = new EventTarget();
+  const old = new AbortController();
+  const current = new AbortController();
+  const calls = [];
+  const outputs = [];
+  function emit() {
+    const before = calls.length;
+    target.dispatchEvent(new Event("refresh"));
+    outputs.push(calls.slice(before));
+  }
+  try {
+    target.addEventListener("refresh", () =&gt; calls.push("A"),
+      { once: true, signal: old.signal });
+    if (cancelOld) old.abort();
+    target.addEventListener("refresh", () =&gt; calls.push("B"),
+      { once: true, signal: current.signal });
+    emit();
+    emit();
+    assert.deepEqual(outputs, expected, "once after switch");
+    console.log(cancelOld ? "once and abort" : "once alone",
+      JSON.stringify(outputs));
+  } finally {
+    old.abort();
+    current.abort();
+  }
+  const before = calls.length;
+  target.dispatchEvent(new Event("refresh"));
+  assert.equal(calls.length, before, "once final cleanup");
+}
+onceAtSwitch(false, [["A", "B"], []]);
+onceAtSwitch(true, [["B"], []]);
+
+// An aborted signal is not reset for another subscription.
+{
+  const target = new EventTarget();
+  const retired = new AbortController();
+  retired.abort();
+  let count = 0;
+  target.addEventListener("refresh", () =&gt; count++,
+    { signal: retired.signal });
+  target.dispatchEvent(new Event("refresh"));
+  assert.equal(count, 0, "aborted signal cannot subscribe again");
+  console.log("already aborted signal", count);
+}
 console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1536,8 +1583,9 @@ console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إزالة بنفس مرجع الدالة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">[["A"], ["B"], []]</pre><p>بعد التبديل يستجيب B فقط، وبعد الإلغاء لا يستجيب أحد. التحقق الأخير يتأكد من تنظيف المستمعين في التجربتين.</p></div>
       </div>
       <p class="mt-2 leading-7"><strong>نفس الدالة، إعداد مختلف:</strong> سجّلنا callback واحدًا مع <bdi dir="ltr"><code>capture: true</code></bdi>، ثم حاولنا إزالته مع <bdi dir="ltr"><code>capture: false</code></bdi>. النداء بقي واحدًا. سجّلنا الدالة نفسها مرتين مع false؛ التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا، لكن تسجيل true السابق بقي، فصارا نداءين. إزالة false تترك true (نداء واحد)، وإزالة true بعد ذلك تترك صفرًا. هذه تجربة هوية التسجيل على EventTarget منفرد، لا تسلسل مرور الحدث بعناصر DOM.</p>
+      <p class="mt-2 leading-7"><strong>حالة ثانية: لم يصل أول حدث بعد.</strong> سجّلنا A بخيار <bdi dir="ltr"><code>once: true</code></bdi> ثم بدّلنا إلى B قبل أي refresh. حتى لو كان المستمع يعمل مرة واحدة فقط، في التجربة الأولى يستجيب A وB معًا لأول حدث، ولا أحد للثاني. في التجربة الثانية نلغي إشارة A عند تبديل السياق باستخدام <bdi dir="ltr"><code>AbortController</code></bdi>؛ يستجيب B وحده ثم لا أحد. إشارة أُلغيَت لا تُصفّر؛ تسجيل جديد باستخدامها لا يستجيب. أنشئ controller مستقلًا لكل دورة اشتراك. هذه التجربة لا تتضمن طلب fetch.</p>
       <p class="mt-2 leading-7">في مكوّن React الفعلي، لو استخدمت <bdi dir="ltr"><code>useEffect</code></bdi> للاشتراك بمصدر أحداث خارجي، احتفظ بالدالة داخل التأثير وارجع دالة تنظيف تزيل نفس الدالة من نفس المصدر والنوع وبنفس قيمة capture. ضع القيم التي يعتمد عليها التأثير ضمن الاعتماديات؛ عند تغيّرها يتم تنظيف الاشتراك السابق قبل إنشاء الجديد، وعند إزالة المكوّن يتم التنظيف. لا تعتمد على عدد نداءات setup في وضع التطوير لقياس وظائف المستخدم.</p>
-      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
+      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي، مع حالة تنظيف قبل أول حدث وإشارة أُلغيَت. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
     </details>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> حدّد المصدر ووقت الاشتراك وتغيّر السياق والتنظيف. افحص فعليًا في مكوّنك أن الحدث بعد التبديل يحدّث المجموعة الحالية فقط، وأن المكوّن الذي أُزيل لا يعالج حدثًا جديدًا. اكتب «لم يُنفّذ» إن لم تجرّب المكوّن؛ المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API.</p>
     <a href="#react-search-response-order" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين تنظيف اشتراك ووصول رد بحث قديم</a>

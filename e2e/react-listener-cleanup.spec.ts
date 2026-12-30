@@ -23,6 +23,9 @@ function verify(source:string){
     'two capture values 2',
     'capture true remains 1',
     'both removed 0',
+    'once alone [["A","B"],[]]',
+    'once and abort [["B"],[]]',
+    'already aborted signal 0',
     'Local EventTarget only; React lifecycle and API NOT RUN',
   ]);
   const altered=source.replace('const toRemove = broken ? () => calls.push(group) : onRefresh;','const toRemove = () => calls.push(group);');
@@ -36,6 +39,9 @@ function verify(source:string){
   expect(dirty.status).not.toBe(0);
   expect(dirty.stderr).toContain('wrong final cleanup');
   const captureMutations=[
+    ['if (cancelOld) old.abort();','if (false) old.abort();','once after switch'],
+    ['{ once: true, signal: current.signal }','{ once: false, signal: current.signal }','once after switch'],
+    ['retired.abort();','void retired;','aborted signal cannot subscribe again'],
     ['target.removeEventListener("refresh", callback, { capture: false });\n    const wrongCapture', 'target.removeEventListener("refresh", callback, { capture: true });\n    const wrongCapture','wrong capture retains listener'],
     ['target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", callback, { capture: false });','target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", () => count++, { capture: false });','two distinct capture registrations'],
     ['target.removeEventListener("refresh", callback, { capture: true });\n    const none','target.removeEventListener("refresh", callback, { capture: false });\n    const none','both registrations removed'],
@@ -64,6 +70,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('لا يكرر جدولة React');
       await expect(lab.locator('details')).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
       await expect(lab.locator('details')).toContainText('لا تسلسل مرور الحدث بعناصر DOM');
+      await expect(lab.locator('details')).toContainText('إشارة أُلغيَت لا تُصفّر');
+      await expect(lab.locator('details')).toContainText('يستجيب A وB معًا لأول حدث');
       await expect(lab).toContainText('المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -100,6 +108,7 @@ test('saved React lesson reopens the new cleanup source and version offline',asy
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('بعد الإلغاء لا يستجيب أحد');
+  await expect(lab).toContainText('إشارة أُلغيَت لا تُصفّر');
   await expect(lab).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
 });
 test('both extracted archives carry the same local cleanup source and authored return',async({page,browser},testInfo)=>{
