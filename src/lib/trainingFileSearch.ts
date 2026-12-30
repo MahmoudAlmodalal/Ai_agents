@@ -3,15 +3,22 @@ import type { ExampleDirectoryEntry, ExampleSearchPracticeContext } from './exam
 import { isExampleCodeReference, isPartialExampleCodeReference, matchesIndexedExampleCodeName } from './exampleCodeFilename';
 import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
+/** Recognize only a reviewed full path or complete filename. Shared by
+ * both directory searches; never infer a file from a partial/local path. */
+export function exactTrainingFileMatches<T extends Pick<OnlineTrainingListing,'filename'|'path'>>(query:string,entries:readonly T[]){
+  const name=normalizePastedFilename(query);
+  if(!name)return null;
+  const paths=entries.filter(file=>file.path.toLowerCase()===name);
+  if(paths.length)return {mode:'exact-path' as const,files:paths};
+  const filenames=entries.filter(file=>file.filename.toLowerCase()===name);
+  return filenames.length?{mode:'exact-name' as const,files:filenames}:null;
+}
+
 export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
   if(!query.trim())return { mode:'idle' as const, files:[] };
+  const exact=exactTrainingFileMatches(query,entries);
+  if(exact)return exact;
   const name=normalizePastedFilename(query);
-  if(name){
-    const paths=entries.filter(file=>file.path.toLowerCase()===name);
-    if(paths.length)return {mode:'exact-path' as const,files:paths};
-    const filenames=entries.filter(file=>file.filename.toLowerCase()===name);
-    if(filenames.length)return {mode:'exact-name' as const,files:filenames};
-  }
   // Don't treat a path or URL as a filename merely because the last
   // component matches. Only the complete published archive path is accepted.
   if(/[\\/:]/.test(query))return {mode:'none' as const,files:[]};

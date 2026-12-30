@@ -162,3 +162,85 @@ test('template file misses recover through the training directory without copyin
   await expect(finder.getByRole('button',{name:'جرد الشاشات',exact:true})).toBeFocused();
   expect(downloads).toBe(0);
 });
+
+test('an exact reviewed training filename with no example heading opens the exact directory card and restores search', async ({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/examples');
+  const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+  const field=search.getByRole('searchbox');
+  const group=search.getByRole('combobox',{name:'مجموعة التجارب الإضافية'});
+  const filter=search.getByRole('button',{name:'فقط التجارب الإضافية المصنّفة ببيئة تشغيل',exact:true});
+  const query='react-row-keys-sources.zip';
+  let downloads=0;page.on('download',()=>downloads++);
+  await group.selectOption('node');
+  await filter.press('Enter');
+  await field.fill(query);
+  await expect(search.getByRole('status')).toContainText('ما لقينا عنوان مطابق');
+  await expect(search.locator('a[data-example-result]')).toHaveCount(0);
+  const recovery=search.getByRole('link',{name:'افتح مدخل ملف التدريب: '+query,exact:true});
+  await expect(recovery).toBeVisible({timeout:2000});
+  const href=(await recovery.getAttribute('href'))!;
+  expect(href).toMatch(/^\/learn\/training-files#training-file-/);
+  await expect(recovery).not.toHaveAttribute('download');
+  await expect(recovery).toHaveAccessibleDescription(/لا يبدأ تنزيل/);
+  await field.press('Enter');await expect(recovery).toBeFocused();
+  await recovery.press('Escape');await expect(field).toBeFocused();
+  await expect(field).toHaveValue(query);
+  await field.press('Enter');await recovery.press('Enter');await expect(page).toHaveURL(href);
+  const target=page.locator('[id="'+href.split('#')[1]+'"]');
+  await expect(target).toBeFocused();await expect(target).toHaveAccessibleName('افتح شرح الملف: '+query);
+  const path=await target.locator('..').locator('[data-extracted-path]').textContent();
+  expect(path).toMatch(/README\.md$/);
+  await page.goBack();
+  await expect(field).toHaveValue(query);await expect(group).toHaveValue('node');
+  await expect(filter).toHaveAttribute('aria-pressed','true');await expect(recovery).toBeFocused();
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  const bounds=(await recovery.boundingBox())!;expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(320);
+  await recovery.press('Escape');
+  await field.fill(path!);await expect(recovery).toHaveAttribute('href',href);
+  // Only exact reviewed filename/extraction paths; never infer local paths.
+  for(const miss of ['react-row-keys-sources','/home/student/'+query,'private-unknown-file.zip']){
+    await field.fill(miss);await expect(search.locator('a[data-example-file-recovery]')).toHaveCount(0);
+    await field.press('Enter');await expect(search.getByRole('status')).toBeFocused();
+  }
+  const privateState=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  expect(privateState).not.toContain('/home/student/');
+  const fresh=await context.newPage();await fresh.goto('/learn/examples');
+  await expect(fresh.getByRole('searchbox')).toHaveValue('');await fresh.close();
+  expect(downloads).toBe(0);
+});
+
+test('example recovery separates production data and model comparison material from example titles',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/examples');
+  const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'}),field=search.getByRole('searchbox');
+  let downloads=0;page.on('download',()=>downloads++);
+  for(const [filename,path,kind] of [
+    ['assignment-id-sample.csv','resources/production-data/assignment-id-sample.csv','data-production-data-path'],
+    ['course-faq-demo-v1.txt','resources/model-comparison/course-faq-demo-v1.txt','data-model-comparison-path'],
+    ['model-comparison.md','resources/model-comparison/model-comparison.md','data-model-comparison-path'],
+  ] as const){
+    await field.fill(filename);
+    await expect(search.locator('a[data-example-result]')).toHaveCount(0);
+    const link=search.getByRole('link',{name:'افتح مدخل ملف التدريب: '+filename,exact:true});
+    await expect(link).toBeVisible();
+    await field.press('Enter');await expect(link).toBeFocused();
+    await link.press('Enter');
+    const card=page.locator('['+kind+'="'+path+'"]');
+    const target=card.getByRole('link').first();
+    await expect(target).toBeFocused();
+    await expect(card.locator('[data-extracted-path]')).toHaveText(path);
+    expect(downloads).toBe(0);
+    await page.goBack();await expect(field).toHaveValue(filename);await expect(link).toBeFocused();
+    await link.press('Escape');
+  }
+  await field.fill('quantity_lab.py');
+  await expect(search.locator('a[data-example-result]')).toHaveCount(1);
+  await search.getByRole('button',{name:'فقط التجارب الإضافية المصنّفة ببيئة تشغيل',exact:true}).press('Enter');
+  await expect(search.locator('a[data-example-result]')).toHaveCount(0);
+  await expect(search.locator('a[data-example-file-recovery]')).toHaveCount(0);
+  await field.press('Enter');
+  await expect(search.getByRole('button',{name:'اعرض كل العناوين المطابقة',exact:true})).toBeFocused();
+});

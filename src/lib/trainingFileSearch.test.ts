@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onlineTrainingFiles } from './onlineTrainingFiles';
 import { getAllTopics } from './topicRegistry';
-import { searchTrainingFiles } from './trainingFileSearch';
+import { searchTrainingFiles, exactTrainingFileMatches } from './trainingFileSearch';
 
 const entries=onlineTrainingFiles(getAllTopics());
 test('training filename search resolves published names and complete archive paths without guessing',()=>{
@@ -124,4 +124,17 @@ test('only verified topic-bound training listings offer a saved lesson card, not
   for(const href of ['https://else.invalid/learn/python-backend-foundation#x','/learn/production/18#x','/learn/python-backend-foundation','/learn/python-backend-foundation?x=1#x','/learn/python-backend-foundation#x?private=1']){
     assert.equal(savedTrainingFileLessonSlug({kind:'core-files',href}),null,href);
   }
+});
+
+test('exact file recovery uses only projected names and paths without partial or guessed targets',()=>{
+  const pack=entries.find(entry=>entry.filename==='react-row-keys-sources.zip')!;
+  const projection={filename:pack.filename,path:pack.path,href:'/directory#reviewed-entry'};
+  assert.deepEqual(exactTrainingFileMatches('«REACT-ROW-KEYS-SOURCES.ZIP»',[projection]),{mode:'exact-name',files:[projection]});
+  assert.deepEqual(exactTrainingFileMatches(pack.path,[projection]),{mode:'exact-path',files:[projection]});
+  for(const query of ['react-row-keys-sources','sources zip','/tmp/'+pack.filename,'https://example.com/'+pack.filename,'README.md','']){
+    assert.equal(exactTrainingFileMatches(query,[projection]),null,query);
+  }
+  const other={...projection,path:'course/other/README.md',href:'/directory#other-entry'};
+  assert.deepEqual(exactTrainingFileMatches(pack.filename,[projection,other])?.files,[projection,other]);
+  assert.deepEqual(exactTrainingFileMatches(other.path,[projection,other])?.files,[other]);
 });

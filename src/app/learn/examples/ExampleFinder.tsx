@@ -6,13 +6,15 @@ import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAli
 import {exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry,type ExampleSearchPracticeContext} from '@/src/lib/exampleDirectory';
 import {savedLessonFragment,savedExampleFragment} from '@/src/lib/savedLessonFragment';
 import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import {exactTrainingFileMatches} from '@/src/lib/trainingFileSearch';
 
-const navigationReturn=createLocalNavigationReturn<{query:string;key:string;codeOnly?:boolean;practiceOnly?:boolean;practiceGroup?:string;destination?:'saved'|'exact'}>();
+const navigationReturn=createLocalNavigationReturn<{query:string;key:string;codeOnly?:boolean;practiceOnly?:boolean;practiceGroup?:string;destination?:'saved'|'exact'|'training'}>();
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
 type PracticeFilter={id:string;label:string;keys:readonly string[]};
-export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entries:readonly ExampleDirectoryEntry[];practiceContexts:readonly ExampleSearchPracticeContext[];practiceFilters:readonly PracticeFilter[]}){
+type TrainingDirectoryShortcut={filename:string;path:string;label:string;href:string};
+export function ExampleFinder({entries,practiceContexts,practiceFilters,trainingFiles}:{entries:readonly ExampleDirectoryEntry[];practiceContexts:readonly ExampleSearchPracticeContext[];practiceFilters:readonly PracticeFilter[];trainingFiles:readonly TrainingDirectoryShortcut[]}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
   const [codeOnly,setCodeOnly]=useState(false);
@@ -21,18 +23,20 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entrie
   const [returnKey,setReturnKey]=useState<string|null>(null);
   const input=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
+  const trainingRecovery=useRef<HTMLDivElement>(null);
   const status=useRef<HTMLParagraphElement>(null);
   const revealGroup=useRef<HTMLButtonElement>(null);
   const reveal=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
-    if(previous){setQuery(previous.query);setCodeOnly(previous.codeOnly===true);setPracticeOnly(previous.practiceOnly===true);setPracticeGroup(previous.practiceGroup??'');setReturnKey(previous.destination==='saved'?'saved:'+previous.key:previous.destination==='exact'?'exact:'+previous.key:previous.key);}
+    if(previous){setQuery(previous.query);setCodeOnly(previous.codeOnly===true);setPracticeOnly(previous.practiceOnly===true);setPracticeGroup(previous.practiceGroup??'');setReturnKey(previous.destination==='saved'?'saved:'+previous.key:previous.destination==='exact'?'exact:'+previous.key:previous.destination==='training'?'training:'+previous.key:previous.key);}
     setReady(true);
   },[]);
   useEffect(()=>{
     if(!returnKey)return;
     const frame=requestAnimationFrame(()=>{
-      const link=[...list.current?.querySelectorAll<HTMLAnchorElement>('a[data-example-result],a[data-example-saved-result],a[data-example-exact-saved-result]')??[]].find(element=>element.dataset.exampleResult===returnKey||'saved:'+element.dataset.exampleSavedResult===returnKey||'exact:'+element.dataset.exampleExactSavedResult===returnKey);
+      const link=[...list.current?.querySelectorAll<HTMLAnchorElement>('a[data-example-result],a[data-example-saved-result],a[data-example-exact-saved-result]')??[]].find(element=>element.dataset.exampleResult===returnKey||'saved:'+element.dataset.exampleSavedResult===returnKey||'exact:'+element.dataset.exampleExactSavedResult===returnKey)
+        ??[...trainingRecovery.current?.querySelectorAll<HTMLAnchorElement>('a[data-example-file-recovery]')??[]].find(element=>'training:'+element.dataset.exampleFileRecovery===returnKey);
       if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
       setReturnKey(null);
     });
@@ -60,6 +64,9 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entrie
   const hiddenPractice=namedMatches.length-practiceMatches.length;
   const hiddenGroup=practiceMatches.length-matches.length;
   const hiddenCount=hiddenNamed+hiddenPractice+hiddenGroup;
+  // A hidden example has its own filter recovery; offer a different
+  // directory only when no example matches, and the file is exact.
+  const fileMatches=query.trim()&&allMatches.length===0?exactTrainingFileMatches(query,trainingFiles)?.files??[]:[];
   function focusSearch(clear=false){
     if(clear)setQuery('');
     input.current?.focus({preventScroll:true});
@@ -80,7 +87,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entrie
           if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
           if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
           if(event.key==='Enter'){event.preventDefault();if(!event.repeat){
-            const first=list.current?.querySelector('a')??revealGroup.current??reveal.current??(query.trim()?status.current:null);first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});
+            const first=list.current?.querySelector('a')??revealGroup.current??reveal.current??trainingRecovery.current?.querySelector('a')??(query.trim()?status.current:null);first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});
           }}
         }}
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focus}/>
@@ -100,8 +107,20 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entrie
       </select>
       <p id="course-example-practice-group-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر مجموعة من الفهرس الحالي لتصفح تجاربها الإضافية حتى بدون كتابة بحث. كل مجموعة لها شروط تشغيل محددة؛ اختيارها لا يؤكد تشغيل المثال أو توفر الأدوات عندك. البحث المكتوب والفلاتر الأخرى تظل مطبّقة.</p>
     </div>
-    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال؛ بإمكانك كتابة الاسم بدون امتداد أو جزء منه. المسار التدريبي يطابق الاسم الكامل المحدد عند عرضه، وليس مسارًا تتوقعه. مش بحث بكل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. للأمثلة الإضافية المصنّفة نعرض بيئة التشغيل وحدود تجربة النسخ الحالية؛ لا نستنتجها من امتداد الملف. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول نتيجة أو خيار إظهار المطابقات، أو رسالة عدم المطابقة؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس إن وُجدت في هذا المتصفح، مش عنوان المثال تلقائيًا. اختصار فحص نفس المثال يملأ بحث المحفوظات بعنوان القسم مباشرةً؛ نسخة الدرس قد تكون أقدم.</p>
+    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال؛ بإمكانك كتابة الاسم بدون امتداد أو جزء منه. المسار التدريبي يطابق الاسم الكامل المحدد عند عرضه، وليس مسارًا تتوقعه. مش بحث بكل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. للأمثلة الإضافية المصنّفة نعرض بيئة التشغيل وحدود تجربة النسخ الحالية؛ لا نستنتجها من امتداد الملف. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول نتيجة أو خيار إظهار المطابقات، أو مدخل ملف تدريب مطابق تمامًا عند غياب عنوان مثال، أو رسالة عدم المطابقة؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس إن وُجدت في هذا المتصفح، مش عنوان المثال تلقائيًا. اختصار فحص نفس المثال يملأ بحث المحفوظات بعنوان القسم مباشرةً؛ نسخة الدرس قد تكون أقدم.</p>
     <p ref={status} role="status" tabIndex={-1} className={'mt-2 text-sm font-bold leading-6 '+focus}>{!query.trim()&&!selectedGroup&&!practiceOnly?'':matches.length?<>{!query.trim()?(selectedGroup?'تجارب المجموعة:':'التجارب الإضافية المصنّفة:'):'عناوين مطابقة:'} <bdi dir="ltr">{matches.length}</bdi>{hiddenNamed>0&&<> · أخفى الفلتر <bdi dir="ltr">{hiddenNamed}</bdi> عنوانًا مطابقًا بلا اسم ملف كود.</>}{hiddenPractice>0&&<> · أخفى فلتر التجارب <bdi dir="ltr">{hiddenPractice}</bdi> عنوانًا مطابقًا خارج التجارب الإضافية المصنّفة.</>}{hiddenGroup>0&&<> · أخفى اختيار المجموعة <bdi dir="ltr">{hiddenGroup}</bdi> عنوانًا مطابقًا خارج المجموعة المختارة.</>}</>:hiddenCount>0?<>لقينا <bdi dir="ltr">{hiddenCount}</bdi> عنوانًا مطابقًا، لكن {hiddenPractice>0||hiddenGroup>0?'الفلاتر الحالية تخفيها.':'الفلتر يخفيها لأنها بلا اسم ملف كود في الفهرس.'}{(hiddenPractice>0||hiddenGroup>0)&&<> {hiddenPractice>0&&<>من بينها <bdi dir="ltr">{hiddenPractice}</bdi> خارج التجارب الإضافية المصنّفة. </>}{hiddenGroup>0&&<>أخفى اختيار المجموعة <bdi dir="ltr">{hiddenGroup}</bdi> خارج المجموعة المختارة. </>}{hiddenNamed>0&&<><bdi dir="ltr">{hiddenNamed}</bdi> بلا اسم ملف كود.</>}</>}</>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان أو اسم ملف الكود الظاهر، أو انسخ رابط القسم العام من نفس الموقع.'}</p>
+    {fileMatches.length>0&&<div ref={trainingRecovery} className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] p-2">
+      <p id="course-example-file-recovery-help" className="text-xs leading-6 text-[var(--text-muted)]">ما في عنوان مثال مطابق، لكن لقينا اسم ملف أو مسار مرفق مطابق تمامًا في فهرس التدريب الحالي. هذا رابط مدخل الملف، لا يؤكد توفر نسخة محلية ولا يبدأ تنزيل أو تشغيل تلقائيًا.</p>
+      <ul className="mt-1 space-y-1">
+        {fileMatches.map(file=><li key={file.path} className="min-w-0">
+          <Link prefetch={false} href={file.href} data-example-file-recovery={file.path} aria-label={'افتح مدخل ملف التدريب: '+file.filename}
+            aria-describedby="course-example-file-recovery-help"
+            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:file.path,codeOnly,practiceOnly,practiceGroup,destination:'training'});}}
+            className={action+' max-w-full flex-wrap gap-1 text-start [overflow-wrap:anywhere]'}>افتح مدخل ملف التدريب <bdi dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere]">{file.filename}</bdi></Link>
+          <p className="px-2 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={file.label}/></p>
+        </li>)}
+      </ul>
+    </div>}
     {hiddenGroup>0&&<div className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] p-2">
       <button ref={revealGroup} type="button" aria-describedby="course-example-reveal-group-help"
         onClick={()=>{setPracticeGroup('');status.current?.focus({preventScroll:true});}}

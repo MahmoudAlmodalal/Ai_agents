@@ -16,13 +16,21 @@ import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWS
 
 import {gitPracticeExamples,GIT_PRACTICE_ID,GIT_PRACTICE_TITLE,GIT_PRACTICE_SCOPE,GIT_PRACTICE_LINK} from '@/src/lib/gitPracticeExamples';
 import {practicePurposeNavigation} from '@/src/lib/practicePurposeNavigation';
+import {onlineTrainingFiles,onlineSupplementalTrainingFiles,onlineProductionDataFiles,onlineCaseStudyTrainingFiles,onlineModelComparisonFiles} from '@/src/lib/onlineTrainingFiles';
+import {trainingFileEntryId} from '@/src/lib/trainingFileIndex';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
 export default function ExampleDirectoryPage(){
-  const topics=exampleDirectory(getAllTopics());
+  const sourceTopics=getAllTopics();
+  const topics=exampleDirectory(sourceTopics);
+  // Project public directory destinations only (no actual source bytes or
+  // learner records) for exact recovery when no authored example matches.
+  const trainingFiles=[...onlineTrainingFiles(sourceTopics),...onlineSupplementalTrainingFiles(sourceTopics),
+    ...onlineProductionDataFiles(),...onlineCaseStudyTrainingFiles(),...onlineModelComparisonFiles()]
+    .map(({filename,path,label})=>({filename,path,label,href:'/learn/training-files#'+trainingFileEntryId(path)}));
   const entries=topics.flatMap(topic=>topic.entries);
   const practiceGroups=[
     {kind:'python-data',filterLabel:'Python: بيانات',id:PYTHON_DATA_PRACTICE_ID,title:PYTHON_DATA_PRACTICE_TITLE,scope:PYTHON_DATA_PRACTICE_SCOPE,link:PYTHON_DATA_PRACTICE_LINK,items:pythonDataPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-python',returnLabel:'ارجع لفحص بيئة Python'},
@@ -49,7 +57,7 @@ export default function ExampleDirectoryPage(){
       <h1 className="text-2xl font-black leading-relaxed">فهرس أمثلة وأقسام الشرح</h1>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><bdi dir="ltr">{entries.length}</bdi> عنوانًا داخل <bdi dir="ltr">{topics.length}</bdi> موضوعًا أساسيًا. ابحث أو اختَر نطاق الرقم لتفتح الشرح مباشرة. هاي روابط للشرح، مش ملفات أو نتائج تشغيل.</p>
       <h2 id={EXAMPLE_DIRECTORY_SEARCH_ID} tabIndex={-1} className={'mt-4 scroll-mt-28 text-lg font-black '+focus}>ابحث في كل أمثلة المسار</h2>
-      <ExampleFinder entries={entries} practiceContexts={practiceContexts} practiceFilters={practiceFilters}/>
+      <ExampleFinder entries={entries} practiceContexts={practiceContexts} practiceFilters={practiceFilters} trainingFiles={trainingFiles}/>
       <details className="mt-3 rounded-lg border border-[var(--border-color)] px-3">
         <summary className={'min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-7 '+focus}>شو بيشمل هذا الفهرس؟</summary>
         <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. نعرض أسماء ملفات ومسارات تدريبية محددة في رؤوس الأمثلة كذلك؛ مش كل أسماء الملفات في النص ومش وعد بتنزيلها. من بطاقة الموضوع افتح فهرس الدرس نفسه لخياراته وتوضيح المواد. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. من نتائج البحث التفاعلي تقدر تفتح بطاقة الدرس في المحفوظات؛ وجود رابط ما بحفظ الدرس أو يؤكد وجود المثال فيها. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
