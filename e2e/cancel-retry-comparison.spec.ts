@@ -7,7 +7,7 @@ test('manual completion of both orders retains intermediate failures and never d
   page.on('download', () => downloads++);
   await page.goto('/learn/production/15#' + QA_CANCEL_RETRY_ID);
   const summary = page.locator('#' + QA_CANCEL_RETRY_ID);
-  if (!(await summary.locator('..').evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+  await expect(summary.locator('..')).toHaveAttribute('open','');
   const lab = page.getByRole('region', { name: 'محاكاة ترتيب الإلغاء والإعادة' });
   const a = lab.getByRole('button', { name: 'وصّل ردّ A', exact: true });
   const b = lab.getByRole('button', { name: 'وصّل ردّ B', exact: true });
@@ -80,7 +80,7 @@ test('comparison records only completed orders and keeps the first result when r
   await page.setViewportSize({width:320,height:800});
   await page.goto('/learn/production/15#'+QA_CANCEL_RETRY_ID);
   const summary=page.locator('#'+QA_CANCEL_RETRY_ID);
-  if (!(await summary.locator('..').evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+  await expect(summary.locator('..')).toHaveAttribute('open','');
   const lab=page.getByRole('region',{name:'محاكاة ترتيب الإلغاء والإعادة'});
   const a=lab.getByRole('button',{name:'وصّل ردّ A',exact:true});
   const b=lab.getByRole('button',{name:'وصّل ردّ B',exact:true});
@@ -141,3 +141,52 @@ test('comparison records only completed orders and keeps the first result when r
   await page.reload();
   await expect(comparison).toContainText('الترتيبات المكتملة: 0 من 2');
 });
+
+
+for(const manualReading of [false,true]){
+  test('delayed scripts reveal the linked example without a stale toggle; pre-hydration reading '+manualReading,async({page})=>{
+    await page.setViewportSize({width:320,height:800});
+    let release!:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
+    try{
+      await page.goto('/learn/production/15#'+QA_CANCEL_RETRY_ID,{waitUntil:'commit'});
+      const summary=page.locator('#'+QA_CANCEL_RETRY_ID),panel=summary.locator('..');
+      const lab=page.getByRole('region',{name:'محاكاة ترتيب الإلغاء والإعادة'});
+      const nested=lab.getByText('شو الفرق في منطق الإكمال؟',{exact:true});
+      const a=lab.getByRole('button',{name:'وصّل ردّ A',exact:true});
+      await expect(summary).toBeVisible();
+      // The closed state here is a real SSR snapshot, not a decision to
+      // toggle after the asynchronous fragment handler has opened it.
+      await expect(panel).not.toHaveAttribute('open','');
+      if(manualReading){
+        await summary.press('Enter');
+        await expect(panel).toHaveAttribute('open','');
+        await expect(lab).toContainText('ترتيبَا التجربة وتوقعاتهما موضّحان');
+        await nested.press('Enter');
+        await expect(nested).toBeFocused();
+        await expect(nested.locator('..')).toHaveAttribute('open','');
+      }
+      release();
+      await page.unrouteAll({behavior:'wait'});
+      await expect(panel).toHaveAttribute('open','',{timeout:20000});
+      await expect(a).toBeEnabled({timeout:20000});
+      if(manualReading){
+        await expect(nested).toBeFocused();
+        await expect(nested.locator('..')).toHaveAttribute('open','');
+      }else{
+        await expect(summary).toBeFocused();
+      }
+      // Once revealed, a real explicit activation closes it, and another
+      // opens it. This proves why the earlier stale conditional was unsafe.
+      await summary.press('Enter');
+      await expect(panel).not.toHaveAttribute('open','');
+      await expect(summary).toBeFocused();
+      await summary.press('Enter');
+      await expect(panel).toHaveAttribute('open','');
+      await expect(a).toBeEnabled();
+      await expect(lab.getByRole('status')).toContainText('لم تصل أي ردود');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{release();await page.unrouteAll({behavior:'wait'});}
+  });
+}
