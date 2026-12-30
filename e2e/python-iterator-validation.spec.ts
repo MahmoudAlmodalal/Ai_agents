@@ -24,6 +24,14 @@ function verify(source:string){
     'bad middle: INVALID, returned=0, read=3',
     'boolean: INVALID, returned=0, read=1',
     'too many: TOO_MANY, returned=0, read=4',
+    'reused buffer: READY but all three rows alias BH-03=4',
+    'copy after collection: BH-03=4 three times, zero lost',
+    'snapshot one: READY, returned=1, read=1',
+    'snapshot exact limit: READY, returned=3, read=3',
+    'snapshot empty: EMPTY, returned=0, read=0',
+    'snapshot bad middle: INVALID, returned=0, read=3',
+    'snapshot boolean: INVALID, returned=0, read=1',
+    'snapshot too many: TOO_MANY, returned=0, read=4',
     'Memory fixture only; file, API and database NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -32,6 +40,10 @@ function verify(source:string){
     ['if not all(valid(row) for row in rows):','if not any(valid(row) for row in rows):', "('bad middle',"],
     ['if len(rows) > LIMIT:', 'if False:', "('too many',"],
     ['type(row[1]) is int', 'isinstance(row[1], int)', "('boolean',"],
+    ['return prepare(tuple(row) for row in stream)','return prepare(row for row in stream)',"('snapshot one',"],
+    ['return prepare(tuple(row) for row in stream)','return prepare(tuple(row) for row in list(stream))',"('snapshot exact limit',"],
+    ['return prepare(tuple(row) for row in stream)','return prepare(tuple(row) for row in islice(stream, LIMIT))',"('snapshot too many',"],
+
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -56,6 +68,10 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الذي لم يتحقق منه all');
       await expect(lab.locator('details')).toContainText('لا تدّعي أنها تحققت من الصف الخامس');
+      await expect(lab.locator('details')).toContainText('قبول READY هنا خطأ مقصود للتشخيص');
+      await expect(lab.locator('details')).toContainText('قبل طلب الصف التالي');
+      await expect(lab.locator('details')).toContainText('tuple وحدها لا تعزلها');
+
       await expect(lab).toContainText('لا يتحقق من تفرد المعرّف');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -90,8 +106,10 @@ test('genuine saved Python lesson keeps iterator validation sample and authorita
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify((await lab.locator('pre code').textContent())!);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا تعتبر أول ثلاثة دفعة كاملة');
+  await expect(lab.locator('details')).toContainText('النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -121,7 +139,9 @@ test('both extracted archives preserve iterator validation source, example and b
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا تعتبر أول ثلاثة دفعة كاملة');
+      await expect(lab).toContainText('النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر التحقق من المولّد');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('النسخ بعد الجمع متأخر');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
