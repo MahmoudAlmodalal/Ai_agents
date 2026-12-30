@@ -120,6 +120,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [savedFeedbackAttemptId, setSavedFeedbackAttemptId] = React.useState<string | null | undefined>(undefined);
   const savedFeedbackFocusRequested = React.useRef(false);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
+  const [ratingReviewNotice, setRatingReviewNotice] = React.useState<{slug: string; criterionId: string; attempted: string | null} | null>(null);
   const instanceId = React.useId().replace(/:/gu, '');
   const quizHeadingId = readerAnchors ? READER_ANCHORS.quiz : `${instanceId}-quiz`;
   const rubricHeadingId = readerAnchors ? READER_ANCHORS.rubric : `${instanceId}-rubric`;
@@ -259,8 +260,28 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     // rendered view can be stale when another tab's notification was missed.
     // Apply just this criterion's change, preserving the others and their
     // timestamps. This is not a cross-tab transaction or conflict lock.
-    const latestRecord = getPracticalAssessment(topic.slug).record;
+    const latestSnapshot = getPracticalAssessment(topic.slug);
+    const latestRecord = latestSnapshot.record;
     const previousRatings = currentRubricRatings(latestRecord, content);
+    const selectedRecord = (record: PracticalAssessmentRecord | null) => record?.ratings.find(
+      rating => rating.criterionId === criterionId && matchesRubricRating(record, rating, content.practicalAssessment));
+    const reviewed = selectedRecord(practicalRecord);
+    const latest = selectedRecord(latestRecord);
+    // A different criterion can still merge. If this exact criterion changed
+    // since the rendered review, do not apply a stale selection or clearing.
+    // A failed-storage recovery still uses its existing pending merge path.
+    if (practicalStorageStatus === 'available' && latestSnapshot.storageStatus === 'available' &&
+        !latestSnapshot.recoveryConflict &&
+        (reviewed?.ratingId !== latest?.ratingId || reviewed?.ratedAt !== latest?.ratedAt)) {
+      setPracticalRecord(latestRecord);
+      setRatings(previousRatings);
+      setPracticalStorageStatus(latestSnapshot.storageStatus);
+      setPracticalRecoveryConflict(false);
+      setRecoveryStoredRecord(undefined);
+      setRatingReviewNotice({slug: topic.slug, criterionId, attempted: ratingId});
+      return;
+    }
+    setRatingReviewNotice(previous => previous?.slug === topic.slug && previous.criterionId === criterionId ? null : previous);
     const nextRatings = { ...previousRatings };
     if (ratingId) nextRatings[criterionId] = ratingId;
     else delete nextRatings[criterionId];
@@ -791,6 +812,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.practicalAssessment.scale.summary} التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا توجد عتبة إتقان أو شارة نتيجة هذا التقييم، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
         </div>
 
+        <p className="no-print text-xs leading-6 text-[var(--text-muted)]">نقرأ السجل الحالي عند تعديل معيار للحفاظ على الأحكام الأخرى، لكن هذه ليست معاملة متزامنة بين التبويبات. إذا اكتشفنا أن حكم نفس المعيار تغيّر من تبويب آخر قبل حفظ اختيارك، راجع الحكم المقروء حديثًا واختَر مجددًا بدل استبداله من عرض أقدم.</p>
         {rubricWorksheet && <aside className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3" aria-label="ورقة دليل التقييم الذاتي الفارغة">
           <p id="rubric-evidence-file-help" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">جهّز دليلك قبل التقييم:</strong> الورقة فيها نفس معايير هذا الدرس وأسئلة الدليل ونسخها، وحقل منفصل لما شاهدته فعلاً. ما فيها اختياراتك أو نتيجة مفترضة؛ عبّيها محليًا، وبعدها ارجع للتقييم إذا بدك. الموقع ما بيحفظ هاي الورقة ولا بيستعيدها.</p>
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اسم الملف: <bdi dir="ltr" className="block font-mono text-left text-sm [overflow-wrap:anywhere]">{rubricWorksheet.filename}</bdi></p>
@@ -845,7 +867,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           {content.practicalAssessment.criteria.map((criterion) => {
             const output = content.practicalAssessment.outputs.find((item) => item.id === criterion.outputId);
             const ratingId = `${instanceId}-rating-${criterion.id}`;
-            const ratingDescription = [output && `${ratingId}-output`, `${ratingId}-criterion`, `${ratingId}-evidence`].filter(Boolean).join(' ');
+            const reviewNotice = ratingReviewNotice?.slug === topic.slug && ratingReviewNotice.criterionId === criterion.id ? ratingReviewNotice : null;
+            const ratingDescription = [output && `${ratingId}-output`, `${ratingId}-criterion`, `${ratingId}-evidence`, reviewNotice && `${ratingId}-review`].filter(Boolean).join(' ');
             return <fieldset key={`${criterion.id}-${criterion.version}`} className="space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4" disabled={!ready}>
               <legend id={readerAnchors ? rubricCriterionId(criterion.id) : undefined} tabIndex={readerAnchors ? -1 : undefined}
                 className="max-w-full scroll-mt-28 rounded-sm px-1 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
@@ -864,6 +887,11 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                 <option value="">لم أحدد تقييماً</option>
                 {content.practicalAssessment.scale.levels.map((level) => <option key={level.id} value={level.id}>{level.label}</option>)}
               </select></>}
+              {ready && reviewNotice && <p id={`${ratingId}-review`} role="status" className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7">
+                تغيّر الحكم المحفوظ لهذا المعيار قبل تعديلك. لم نحفظ اختيارك ({reviewNotice.attempted
+                  ? content.practicalAssessment.scale.levels.find(level => level.id === reviewNotice.attempted)?.label ?? 'حكم غير مطابق'
+                  : 'إزالة الحكم'}). راجع الحكم الظاهر الآن، وإذا بدك تغيّره اختَر من جديد.
+              </p>}
               <ul className="space-y-1 text-xs leading-6 text-[var(--text-muted)]">
                 {content.practicalAssessment.scale.levels.map((level) => <li key={level.id}><strong className="text-[var(--text-main)]">{level.label}: </strong>{level.description}</li>)}
               </ul>

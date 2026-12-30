@@ -238,3 +238,110 @@ for(const writeStillBlocked of [false,true]){
     expect(await session.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+for (const scenario of ['replace', 'clear', 'removed', 'returned-to-same-rating'] as const) {
+  test('stale rubric edit reviews the changed criterion before writing ('+scenario+')', async ({ context }) => {
+    const stale = await context.newPage(), other = await context.newPage();
+    await stale.setViewportSize({ width: 320, height: 800 });
+    await stale.addInitScript(() => {
+      window.addEventListener('storage', event => event.stopImmediatePropagation(), true);
+      window.addEventListener('focus', event => event.stopImmediatePropagation(), true);
+      document.addEventListener('visibilitychange', event => event.stopImmediatePropagation(), true);
+    });
+    const rating = (page: typeof stale, criterion: typeof first) =>
+      page.getByRole('group', { name: criterion.name, exact: true }).getByRole('combobox');
+    const raw = () => other.evaluate(key => localStorage.getItem(key), key);
+    try {
+      await stale.goto('/learn/' + slug + '#reader-rubric');
+      await other.goto('/learn/' + slug + '#reader-rubric');
+      await rating(stale, first).selectOption('not-yet');
+      await rating(stale, second).selectOption('ready-for-review');
+      await expect(rating(other, first)).toHaveValue('not-yet');
+      const latest = scenario === 'removed' ? '' : scenario === 'returned-to-same-rating' ? 'not-yet' : 'in-progress';
+      const initial = JSON.parse((await raw())!).byTopic[slug].ratings.find((r: { criterionId: string }) => r.criterionId === first.id);
+      if (scenario === 'returned-to-same-rating') await rating(other, first).selectOption('in-progress');
+      await rating(other, first).selectOption(latest);
+      const before = await raw();
+      if (scenario === 'returned-to-same-rating') {
+        const revised = JSON.parse(before!).byTopic[slug].ratings.find((r: { criterionId: string }) => r.criterionId === first.id);
+        expect(revised.ratingId).toBe(initial.ratingId);
+        expect(revised.ratedAt).not.toBe(initial.ratedAt);
+      }
+      await expect(rating(stale, first)).toHaveValue('not-yet');
+      const attempted = scenario === 'clear' || scenario === 'returned-to-same-rating' ? '' : 'ready-for-review';
+      await rating(stale, first).focus();
+      await rating(stale, first).selectOption(attempted);
+      // The selected field changed since the rendering, unlike unrelated edits.
+      expect(await raw()).toBe(before);
+      await expect(rating(stale, first)).toHaveValue(latest);
+      await expect(rating(stale, second)).toHaveValue('ready-for-review');
+      const group = stale.getByRole('group', { name: first.name, exact: true });
+      const notice = group.getByRole('status');
+      await expect(notice).toContainText('تغيّر الحكم المحفوظ لهذا المعيار');
+      await expect(notice).toContainText('لم نحفظ اختيارك');
+      await expect(rating(stale, first)).toHaveAccessibleDescription(/تغيّر الحكم المحفوظ لهذا المعيار/);
+      await expect(rating(stale, first)).toBeFocused();
+      // The current selection is now reviewed; deliberately choose again.
+      await rating(stale, first).selectOption(attempted);
+      await expect(notice).toHaveCount(0);
+      const after = JSON.parse((await raw())!).byTopic[slug];
+      const previous = JSON.parse(before!).byTopic[slug];
+      expect(after.ratings.find((r: { criterionId: string }) => r.criterionId === second.id))
+        .toEqual(previous.ratings.find((r: { criterionId: string }) => r.criterionId === second.id));
+      const stored = after.ratings.find((r: { criterionId: string }) => r.criterionId === first.id);
+      if (attempted) expect(stored.ratingId).toBe(attempted);
+      else expect(stored).toBeUndefined();
+      await stale.reload();
+      await expect(rating(stale, first)).toHaveValue(attempted);
+      expect(await stale.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await stale.close(); await other.close(); }
+  });
+}
+
+test('two genuinely cached offline readers review a changed rating without writing from a stale display', async ({ page, context }) => {
+  const route = '/learn/' + slug;
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20000 }).toBe(true);
+  const save = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
+  await expect(save).toBeEnabled();
+  await save.press('Enter');
+  await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 60000 });
+  await page.close();
+  await context.setOffline(true);
+  const A = await context.newPage(), B = await context.newPage();
+  const rating = (tab: typeof A) => tab.getByRole('group', { name: first.name, exact: true }).getByRole('combobox');
+  try {
+    await A.addInitScript(() => {
+      window.addEventListener('storage', event => event.stopImmediatePropagation(), true);
+      window.addEventListener('focus', event => event.stopImmediatePropagation(), true);
+      document.addEventListener('visibilitychange', event => event.stopImmediatePropagation(), true);
+    });
+    for (const tab of [A,B]) {
+      await tab.setViewportSize({ width: 320, height: 800 });
+      const cdp = await context.newCDPSession(tab);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+      expect((await tab.goto(route+'#reader-rubric'))?.fromServiceWorker()).toBe(true);
+    }
+    await expect(rating(A)).toHaveValue('');
+    await rating(B).selectOption('in-progress');
+    const before = await B.evaluate(key => localStorage.getItem(key), key);
+    expect(before).toContain('in-progress');
+    await expect(rating(A)).toHaveValue('');
+    await rating(A).focus();
+    await rating(A).selectOption('ready-for-review');
+    expect(await B.evaluate(key => localStorage.getItem(key), key)).toBe(before);
+    await expect(rating(A)).toHaveValue('in-progress');
+    const notice = A.getByRole('group',{name:first.name,exact:true}).getByRole('status');
+    await expect(notice).toContainText('لم نحفظ اختيارك');
+    await expect(rating(A)).toBeFocused();
+    await A.emulateMedia({ media: 'print' });
+    await expect(notice).toBeHidden();
+    await A.emulateMedia({ media: 'screen' });
+    await rating(A).selectOption('ready-for-review');
+    await expect(notice).toHaveCount(0);
+    await expect(rating(B)).toHaveValue('ready-for-review');
+    expect(await A.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { await A.close(); await B.close(); }
+});
