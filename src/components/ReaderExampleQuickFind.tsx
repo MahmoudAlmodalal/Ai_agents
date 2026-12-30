@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useRef,useState } from 'react';
+import { useEffect,useRef,useState,type MouseEvent } from 'react';
 import {useRouter} from 'next/navigation';
 import { BidiText } from '@/src/components/BidiText';
 import { ReaderExampleDirectoryLink } from './ReaderExampleDirectoryLink';
@@ -20,6 +20,64 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
   const input=useRef<HTMLInputElement>(null);
   const results=useRef<HTMLUListElement>(null);
   const directoryLink=useRef<HTMLAnchorElement>(null);
+  const localReturn=useRef<{from:string;to:string;query:string}|null>(null);
+  const lastLocalUrl=useRef('');
+  useEffect(()=>{
+    let frame=0;
+    lastLocalUrl.current=window.location.href;
+    const cancel=()=>cancelAnimationFrame(frame);
+    function trackFragment(event:Event){
+      const previous=lastLocalUrl.current;
+      const current=window.location.href;
+      if(previous===current)return;
+      lastLocalUrl.current=current;
+      cancel();
+      const pending=localReturn.current;
+      if(!pending)return;
+      if(previous===pending.from&&current===pending.to)return;
+      if(previous!==pending.to||current!==pending.from){
+        localReturn.current=null;
+        return;
+      }
+      if(event.type!=='popstate')return;
+      // Native fragment navigation retains the query, but Chromium returns
+      // focus to the original hash heading rather than the clicked result.
+      // Allow the browser and the disclosure's fragment alignment to finish.
+      frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
+        if(window.location.href!==pending.from||localReturn.current!==pending||input.current?.value!==pending.query)return;
+        const link=[...results.current?.querySelectorAll<HTMLAnchorElement>('a[href]')??[]].find(candidate=>candidate.href===pending.to);
+        if(!link||!root.current)return;
+        const restored=document.getElementById(window.location.hash.slice(1));
+        const active=document.activeElement;
+        if(active!==document.body&&active!==document.documentElement&&active!==restored&&active!==link&&active?.id!=='main-content')return;
+        // A result must be visible before it can regain keyboard focus.
+        root.current.open=true;
+        for(let parent=root.current.parentElement?.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
+        restoreResultFocus(link,restored);
+      });});
+    }
+    window.addEventListener('popstate',trackFragment);
+    window.addEventListener('hashchange',trackFragment);
+    window.addEventListener('keydown',cancel,true);
+    window.addEventListener('pointerdown',cancel,true);
+    window.addEventListener('wheel',cancel,true);
+    return()=>{
+      cancel();
+      window.removeEventListener('popstate',trackFragment);
+      window.removeEventListener('hashchange',trackFragment);
+      window.removeEventListener('keydown',cancel,true);
+      window.removeEventListener('pointerdown',cancel,true);
+      window.removeEventListener('wheel',cancel,true);
+    };
+  },[]);
+  function rememberLocalResult(event:MouseEvent<HTMLUListElement>){
+    const link=internalSameTabLink(event);
+    if(!link||!link.hash||link.pathname!==window.location.pathname||link.search!==window.location.search||link.href===window.location.href)return;
+    if(!document.getElementById(link.hash.slice(1)))return;
+    lastLocalUrl.current=window.location.href;
+    localReturn.current={from:window.location.href,to:link.href,query};
+    // Preserve native fragment behavior; never put the query in history.
+  }
   useEffect(()=>{
     const previous=directoryReturn.take(window.location.href);
     if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
@@ -77,9 +135,9 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
             className={'min-h-[44px] min-w-0 grow basis-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm '+focus}/>
           {query&&<button type="button" className={action} onClick={()=>focusInput(true)}>امسح بحث الدرس</button>}
         </div>
-        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود وأسماء ملفات التنزيل الموجودة هنا فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ في سجلاتك. إذا فتحت الفهرس العام ورجعت بزر المتصفح في نفس التبويب، بيظل بحثك المحلي موجودًا ما دام التطبيق نفسه مفتوحًا. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. اسم رأس الكود وحده مش رابط تنزيل. إذا طابق الاسم ملفًا محليًا موجودًا، نعرض رابطًا منفصلًا يوصلك لخيار تنزيله فقط.</p>
+        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود وأسماء ملفات التنزيل الموجودة هنا فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ في سجلاتك. زر الرجوع بعد فتح نتيجة محلية يرجّعك لرابطها في نفس البحث. إذا فتحت الفهرس العام ورجعت بزر المتصفح في نفس التبويب، بيظل بحثك المحلي موجودًا ما دام التطبيق نفسه مفتوحًا. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. اسم رأس الكود وحده مش رابط تنزيل. إذا طابق الاسم ملفًا محليًا موجودًا، نعرض رابطًا منفصلًا يوصلك لخيار تنزيله فقط.</p>
         <p role="status" className="mt-2 text-sm font-bold leading-6">{query.trim()?(matches.length||fileMatch?<>{fileMatch&&<>ملف تدريبي محلي مطابق. </>}{matches.length>0&&<>نتائج في هذا الدرس: <bdi dir="ltr">{matches.length}</bdi></>}</>:'ما لقينا عنوان أو اسم كود مطابق في هذا الدرس، ولا ملف محلي بهذا الاسم.'):'اكتب كلمة من العنوان أو اسم الكود أو اسم الملف الكامل.'}</p>
-        {(matches.length>0||fileMatch)&&<ul ref={results} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
+        {(matches.length>0||fileMatch)&&<ul ref={results} onClick={rememberLocalResult} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
           {fileMatch&&<li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1">
             <a href={fileMatch.href} className={action+' min-w-0 [overflow-wrap:anywhere]'} aria-label={'اعرض خيار تنزيل الملف المحلي: '+fileMatch.filename} aria-describedby="reader-quick-file-scope">اعرض خيار تنزيل الملف المحلي: <bdi dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere]">{fileMatch.filename}</bdi></a>
             <p id="reader-quick-file-scope" className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">داخل هذا الدرس المفتوح؛ لا يبدأ تنزيل أو تشغيل بمجرد فتح الرابط.</p>

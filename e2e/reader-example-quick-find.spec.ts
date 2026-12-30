@@ -121,6 +121,7 @@ test('a newly saved reader searches the actual cached index disconnected with no
   expect(readFileSync(await download.path())).toEqual(Buffer.from(href.split(',')[1],'base64'));
   await fresh.goBack();
   await expect(search).toHaveValue(filename);
+  await expect(native).toBeFocused();
   await search.fill('listener_cleanup_lab.mjs');
   await expect(whole).toHaveCount(0);
   await expect(finder.getByRole('status')).toContainText('نتائج في هذا الدرس: 1');
@@ -433,4 +434,64 @@ test('a verified supplemental source uses its own local destination instead of a
   await expect(target).toBeFocused();
   await expect(target).toHaveAttribute('download',filename);
   expect(downloads).toBe(0);
+});
+
+for(const kind of ['authored','file'] as const){
+  test('browser Back restores exact local result after a '+kind+' jump',async({page})=>{
+    await page.setViewportSize({width:320,height:800});
+    await page.goto(route+'#reader-example-index-open');
+    const outer=page.locator('#reader-example-index').locator('..');
+    await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+    const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+    const query=finder.getByRole('searchbox');
+    const phrase=kind==='file'?'react-row-keys-sources.zip':'listener_cleanup_lab.mjs';
+    await query.fill(phrase);
+    const result=finder.getByRole('link',{name:kind==='file'?'اعرض خيار تنزيل الملف المحلي: '+phrase:'افتح المثال: '+label,exact:true});
+    await expect(result).toBeVisible();
+    const href=(await result.getAttribute('href'))!;
+    const startingUrl=page.url();
+    await query.press('Enter');await expect(result).toBeFocused();
+    await result.press('Enter');await expect(page).toHaveURL(route+href);
+    await expect(page.locator('[id="'+href.slice(1)+'"]')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(startingUrl);
+    await expect(query).toHaveValue(phrase);
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport();
+    await page.goForward();
+    await expect(page).toHaveURL(route+href);
+    await page.goBack();
+    await expect(result).toBeFocused();
+    await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+    expect(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize)).toBe('32px');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
+test('return selects the second exact action, not the first, and unrelated native links retain their own destination',async({page})=>{
+  const path='/learn/python-backend-foundation';
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(path+'#reader-example-index-open');
+  const outer=page.locator('#reader-example-index').locator('..');
+  await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+  const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+  const query=finder.getByRole('searchbox');
+  await query.fill('quantity_lab.py');
+  const file=finder.getByRole('link',{name:'اعرض خيار تنزيل الملف المحلي: quantity_lab.py',exact:true});
+  const example=finder.getByRole('link',{name:/^افتح المثال:/});
+  // An exact filename can identify two distinct actions; click the second
+  // one with the pointer, not the first element in the result list.
+  await expect(file).toBeVisible();await expect(example).toBeVisible();
+  await example.click();await expect(page).toHaveURL(path+'#python-type-hints-lab');
+  await page.goBack();await expect(example).toBeFocused();
+  await expect(file).not.toBeFocused();await expect(query).toHaveValue('quantity_lab.py');
+  const native=outer.locator('#reader-example-index-link-python-runtime-mode-proof');
+  await native.press('Enter');await expect(page.locator('#python-runtime-mode-proof')).toBeFocused();
+  await page.goBack();await expect(page).toHaveURL(path+'#reader-example-index-open');
+  // Native Back may leave focus on the document rather than the original
+  // fragment. Wait for the queued fragment alignment/return before asserting
+  // we did not steal focus back to the now-unrelated search result.
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+  await expect(example).not.toBeFocused();
+  await expect(query).toHaveValue('quantity_lab.py');
 });
