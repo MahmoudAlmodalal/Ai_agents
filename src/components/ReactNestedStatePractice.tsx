@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 import { REACT_NESTED_STATE_PRACTICE, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 
 type Row = { id: string; details: { note: string; quantity: number } };
@@ -37,6 +39,10 @@ function observe(shallow: boolean) {
 }
 
 type Observation = ReturnType<typeof observe>;
+type NestedResult={shallow:Observation;isolated:Observation};
+const relatedPath='/learn/typescript-types#ts-readonly-snapshot-proof';
+const nestedReturn=createLocalNavigationReturn<{observations:NestedResult|null}>();
+
 const action='inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const link='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -60,8 +66,26 @@ function ObservationCard({title,result,id}:{title:string;result:Observation;id:s
 
 export function ReactNestedStatePractice(){
   const [ready,setReady]=useState(false);
-  const [observations,setObservations]=useState<{shallow:Observation;isolated:Observation}|null>(null);
+  const [observations,setObservations]=useState<NestedResult|null>(null);
+  const [offline,setOffline]=useState(false);
+  const related=useRef<HTMLAnchorElement>(null);
+  const router=useRouter();
   useEffect(()=>setReady(true),[]);
+  useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online',sync);window.addEventListener('offline',sync);
+    return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
+  },[]);
+  useEffect(()=>{
+    const previous=nestedReturn.take(window.location.href);
+    if(!previous)return;
+    setObservations(previous.observations);
+    const frame=requestAnimationFrame(()=>{
+      if(related.current)restoreResultFocus(related.current,document.getElementById(window.location.hash.slice(1)));
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[]);
   return <section aria-labelledby={REACT_NESTED_STATE_PRACTICE[0]} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5">
     <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · كائنات JavaScript فعلية</p>
     <h2 id={REACT_NESTED_STATE_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_NESTED_STATE_PRACTICE[1]}</h2>
@@ -80,7 +104,19 @@ export function ReactNestedStatePractice(){
     </div>}
     <p className="mt-3 text-sm leading-7">الواجهة تعرض ناتج فحص الكائنات الفعلية؛ لا تقيس عدد مرات عرض React ولا تغيّر بيانات مشروعك أو تحفظ شيئًا. لا تستخدم التعديل السطحي الخاطئ مع حالة React. افحص مكوّنك بعد اختيار دالة التحديث الصحيحة.</p>
     <a href="#react-nested-state-proof" className={'no-print mt-1 '+link}>ارجع للمثال المكتوب</a>
-    <a href="/learn/typescript-types#ts-readonly-snapshot-proof" className={'no-print mt-1 '+link}>شوف الفرق بين readonly واللقطة المستقلة</a>
+    <a ref={related} href={offline?undefined:relatedPath} role={offline?'link':undefined} tabIndex={offline?0:undefined}
+      aria-disabled={offline||undefined} aria-describedby="react-nested-related-scope"
+      className={'no-print mt-1 '+link+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}
+      onAuxClick={event=>{if(offline||!navigator.onLine)event.preventDefault();}}
+      onClick={event=>{
+        if(offline||!navigator.onLine){event.preventDefault();return;}
+        if(internalSameTabLink(event)){
+          event.preventDefault();
+          nestedReturn.remember(window.location.href,{observations});
+          router.push(relatedPath);
+        }
+      }}>شوف الفرق بين readonly واللقطة المستقلة</a>
+    <p id="react-nested-related-scope" className="no-print mt-1 text-xs leading-6 text-[var(--text-muted)]" aria-live="polite">{offline?'المتصفح بلا اتصال؛ المرجع ينتظر الاتصال. المقارنة والمثال المكتوب متاحان هنا.':'يفتح درسًا آخر يحتاج اتصالًا. زر الرجوع يعيد نتيجة هذه المحاولة المحلية إن بقيت في نفس التصفح؛ تحديث الصفحة لا يحفظها.'}</p>
     <a href={'#'+readerExampleIndexEntryId(REACT_NESTED_STATE_PRACTICE[0])} className={'no-print mt-1 '+link}>ارجع لنفس التمرين في فهرس الأمثلة</a>
   </section>;
 }
