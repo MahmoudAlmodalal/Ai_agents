@@ -3775,7 +3775,7 @@ try {
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج التحقق قبل وبعد الالتزام</summary>
-      <ol class="list-decimal ps-6 space-y-2 leading-7">
+      <ol class="list-decimal ps-4 sm:ps-6 space-y-2 leading-7 [overflow-wrap:anywhere]">
         <li>الفحص الفوري: إدخال الاستعارة 20 قبل المعدّة 2 يفشل بالرمز <bdi dir="ltr">23503</bdi>؛ بعد التراجع تبقى السجلات الأصلية فقط.</li>
         <li>الفحص المؤجل: تظهر الاستعارة 20 داخل المعاملة قبل المعدّة 2، ثم تُنشأ المعدّة داخل المعاملة نفسها ويُلتزم بنجاح؛ القراءة اللاحقة تثبت وجود السجلين.</li>
         <li>فشل الالتزام: أدخلنا المعدّة 3 والاستعارة 30 لمعدّة 99 غير الموجودة. ظهرا داخل المعاملة، لكن COMMIT يفشل بالرمز نفسه. اختفى السجلان الجديدان، وليس الاستعارة المخالفة وحدها.</li>

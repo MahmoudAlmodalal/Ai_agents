@@ -150,7 +150,7 @@ test('derived selection actual saved lesson works offline and remembers only sel
   expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
   await fresh.getByRole('link',{name:'تابع من: '+title,exact:true}).press('Enter');
   await expect(fresh.locator('#'+practiceId)).toBeFocused();
-  await checkTransitions(fresh);await checkDraftIdentity(fresh);
+  await checkTransitions(fresh);await checkDraftIdentity(fresh);await checkIndependentAdoption(fresh);
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });
 
@@ -170,6 +170,8 @@ test('both ZIPs preserve derived selection written prediction, exact snippet and
       await written.getByText('لكن لو عندي مسودة تحرير، هل أشتقها من القائمة كل مرة؟',{exact:true}).press('Enter');
       await expect(written.locator('pre code').nth(1)).toContainText('<Editor key={row.id} row={row} />');
       await expect(written).toContainText('المسودة 5 والقراءة 4');
+      await expect(written).toContainText('كمية البداية 2');
+      await expect(written).toContainText('ويبقى الآخر 5');
       await expect(written.locator('.archive-online-reference').filter({hasText:route+'#'+practiceId})).toHaveCount(1);
       await expect(reader.locator('#'+practiceId)).toHaveCount(0);
       await written.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');await expect(entry).toBeFocused();
@@ -177,4 +179,72 @@ test('both ZIPs preserve derived selection written prediction, exact snippet and
     }
     expect(network).toEqual([]);
   }finally{await context.close();}
+});
+
+async function checkIndependentAdoption(page: Page) {
+  const group=practice(page);
+  const disclosure=group.getByText('تجربة إضافية: هل مسودة تحرير A تنتقل إلى B؟',{exact:true});
+  await disclosure.press('Enter');
+  const identity=group.getByTestId('react-draft-identity');
+  const unkeyed=identity.getByTestId('react-draft-unkeyed'),keyed=identity.getByTestId('react-draft-keyed');
+  const adopt=unkeyed.getByRole('button',{name:'ابدأ مسودة جديدة من القراءة الحالية'});
+  const keyedAdopt=keyed.getByRole('button',{name:'ابدأ مسودة جديدة من القراءة الحالية'});
+  const update=identity.getByRole('button',{name:'حدّث قراءة A إلى 4'});
+  const confirmation=unkeyed.getByRole('group',{name:'استبدال هذه المسودة التجريبية؟'});
+  const keep=confirmation.getByRole('button',{name:'خلي المسودة'});
+  const apply=confirmation.getByRole('button',{name:'ابدأ من القراءة'});
+  await expect(adopt).toHaveAttribute('aria-disabled','true');
+  await expect(keyedAdopt).toHaveAttribute('aria-disabled','true');
+  await unkeyed.getByRole('button',{name:/عدّل المسودة إلى 5/}).press('Enter');
+  await keyed.getByRole('button',{name:/عدّل المسودة إلى 5/}).press('Enter');
+  await expect(unkeyed.getByRole('status')).toContainText('كمية المسودة: 5');
+  await adopt.press('Enter');
+  await expect(keep).toBeFocused();
+  await expect(confirmation).toContainText('A · 2');
+  // A newer read arrives while the confirmation is open.
+  await update.press('Enter');
+  await expect(confirmation).toBeHidden();
+  await expect(update).toBeFocused();
+  await expect(unkeyed.getByRole('status')).toContainText('كمية البداية: 2');
+  await expect(unkeyed.getByRole('status')).toContainText('تغيّرت القراءة منذ بدء المسودة');
+  await expect(keyed.getByRole('status')).toContainText('كمية المسودة: 5');
+  await adopt.press('Enter');
+  await expect(confirmation).toContainText('A · 4');
+  expect(await keep.evaluate(node=>!node.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true})))).toBe(true);
+  await keep.press('Escape');
+  await expect(adopt).toBeFocused();
+  await expect(unkeyed.getByRole('status')).toContainText('كمية المسودة: 5');
+  await adopt.press('Enter');
+  await apply.press('Enter');
+  await expect(confirmation).toBeHidden();
+  await expect(adopt).toHaveAttribute('aria-disabled','true');
+  await expect(adopt).toBeFocused();
+  await expect(unkeyed.getByRole('status')).toContainText('مصدر المسودة: A · كمية المسودة: 4');
+  await expect(unkeyed.getByRole('status')).toContainText('كمية البداية: 4');
+  await expect(unkeyed.getByRole('status')).toContainText('بدأت مسودة جديدة محليًا');
+  await expect(keyed.getByRole('status')).toContainText('مصدر المسودة: A · كمية المسودة: 5');
+  await expect(keyed.getByRole('status')).toContainText('كمية البداية: 2');
+  await identity.getByRole('button',{name:'بدّل إلى B (اترك المسودة التجريبية)'}).press('Enter');
+  await expect(unkeyed.getByRole('status')).toContainText('المسودة تخص سجلًا آخر');
+  await expect(keyed.getByRole('status')).toContainText('مصدر المسودة: B · كمية المسودة: 3');
+  await adopt.press('Enter');
+  await expect(confirmation).toContainText('B · 3');
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  for(const button of [keep,apply]) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await apply.press('Enter');
+  await expect(unkeyed.getByRole('status')).toContainText('مصدر المسودة: B · كمية المسودة: 3');
+  await expect(unkeyed.getByRole('status')).not.toContainText('المسودة تخص سجلًا آخر');
+  await expect(keyedAdopt).toHaveAttribute('aria-disabled','true');
+  await expect(adopt).toHaveAttribute('aria-disabled','true');
+  await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+  await disclosure.press('Enter');
+}
+
+test('the draft identity exercise allows choosing a fresh read for just one editor',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+practiceId);
+  await expect(practice(page).getByRole('button',{name:'تحديث A إلى صفر'})).toBeVisible();
+  await checkIndependentAdoption(page);
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:react-components-state'))).toBeNull();
 });
