@@ -789,7 +789,7 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>هوية وتاريخ مختلفان</strong><p class="mt-1 text-sm leading-7">A وB لهما نفس الأب، ورسالتا commit مختلفتان. معرّفاهما مختلفان؛ لا A سلف لـB ولا B سلف لـA.</p></div>
           </div>
           <p class="mt-3 leading-7"><strong>توقّع:</strong> أنشأنا فرعين من main بواحد من نفس التعديلات. ما الذي يقيسه <bdi dir="ltr"><code>git diff A B</code></bdi>؟ وهل نتيجة فارغة تسمح بالقول إن A صار جزءًا من تاريخ B؟</p>
-          <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>tree_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 tree_identity_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بدون -O ومع تعطيل متغير PYTHONOPTIMIZE إن كان مفعّلًا). إذا عطّلت Python فحوص assert، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ؛ لا تسجّل نجاحًا في هذه الحالة. كل العمليات في مستودع اصطناعي مؤقت جديد بإعدادات معزولة، ولا يوجد طرف بعيد أو رفع أو دمج أو إعادة كتابة للتاريخ. التاريخ الاصطناعي ثابت لجعل فرق رسالة commit واضحًا.</p>
+          <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>tree_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 tree_identity_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بدون -O ومع تعطيل متغير PYTHONOPTIMIZE إن كان مفعّلًا). إذا عطّلت Python فحوص assert، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ؛ لا تسجّل نجاحًا في هذه الحالة. كل العمليات في مستودع اصطناعي مؤقت جديد بإعدادات معزولة، ولا يوجد طرف بعيد أو رفع أو دمج أو إعادة كتابة للتاريخ. التاريخ الاصطناعي ثابت لجعل فرق رسالة commit واضحًا. في حالة C الإضافية من نفس الأب، يبقى SRS مطابقًا لـ A لكن يتغير README؛ توقّع نتيجة المقارنة المحدودة إلى SRS مقارنة بفحص الشجرتين بالكامل.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · tree_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية الشجرة وcommit">نسخ الكود</button></div>
             <pre class="code-content"><code>if not __debug__:
@@ -828,11 +828,14 @@ with TemporaryDirectory(prefix="git-tree-training-") as folder:
     git("commit", "-m", "Training base")
     base = git("rev-parse", "HEAD")
 
-    def make_branch(name, message, content="Synthetic requirement"):
+    def make_branch(name, message, content="Synthetic requirement", readme=None):
         git("switch", "main")
         git("switch", "-c", name)
         (repo / "SRS.md").write_text(content, encoding="utf-8")
         git("add", "--", "SRS.md")
+        if readme is not None:
+            (repo / "README.md").write_text(readme, encoding="utf-8")
+            git("add", "--", "README.md")
         git("commit", "-m", message)
         assert git("status", "--porcelain") == ""
         return git("rev-parse", "HEAD")
@@ -863,8 +866,26 @@ with TemporaryDirectory(prefix="git-tree-training-") as folder:
     assert git("rev-list", "--left-right", "--count", a + "..." + b).split() == ["1", "1"]
     print("neither commit is ancestor; one exclusive commit each")
 
+    c = make_branch("review-c", "Review C", readme="Different setup guide")
+    assert git("rev-parse", c + "^") == base
+    assert git("show", c + ":SRS.md") == "Synthetic requirement"
+    assert git("show", a + ":README.md") == "Synthetic base"
+    assert git("show", c + ":README.md") == "Different setup guide"
+    scoped = run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)
+    assert scoped.returncode == 0 and scoped.stdout == ""
+    print("A vs C: SRS-only diff exit 0; SRS bytes match")
+
+    whole = run("diff", "--exit-code", a, c, check=False)
+    assert whole.returncode == 1 and whole.stdout
+    assert git("diff", "--name-only", a, c) == "README.md"
+    assert git("rev-parse", c + "^{tree}") != tree_a
+    print("A vs C: whole diff exit 1; README differs; trees differ")
+
+    assert git("rev-parse", "review-a") == a
+    assert git("rev-parse", "review-b") == b
+    assert git("rev-parse", "review-c") == c
     assert git("rev-parse", "main") == base
-    assert git("branch", "--show-current") == "review-b"
+    assert git("branch", "--show-current") == "review-c"
     assert git("remote") == ""
     print("main unchanged; no remote, merge, push or deployment")</code></pre>
           </div>
@@ -874,9 +895,10 @@ with TemporaryDirectory(prefix="git-tree-training-") as folder:
               <li>الفرعان review-a وreview-b لهما نفس الأب، لكن رسالتا الحفظ مختلفتان. معرّف commit مختلف حتى مع تثبيت بقية البيانات في العينة.</li>
               <li>نفس معرّف الشجرة ونفس محتوى SRS، وفحص diff بين commitين يرجع رمز 0 بلا فرق. هذا يقيس لقطة الملفات المتتبّعة، ولا يعني أن المعرّفين متطابقان.</li>
               <li>merge-base يحدد الأب المشترك، وis-ancestor يرجع 1 في الاتجاهين، أي لا أحد منهما سلف للآخر. عدّ commits الحصرية هو 1 مقابل 1. الفرعان متباعدان تاريخيًا رغم تطابق الشجرتين، وmain ما زال عند الأب.</li>
+              <li>حالة A مقابل C: <bdi dir="ltr"><code>git diff --exit-code A C -- SRS.md</code></bdi> يرجع 0 بلا فرق لأن ملف SRS مطابق. لكن بدون محدّد المسار يرجع 1، والملف المختلف هو README.md فقط، ومعرّفا الشجرة مختلفان. سجّل «SRS مطابق» لا «كل الملفات متطابقة». الرمز 1 هنا يعني وجود فرق لا فشل تنفيذ Git؛ أي رمز خطأ آخر يحتاج فحصًا مستقلًا.</li>
             </ol>
           </details>
-          <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> غيّر ملف SRS في B، أو اجعل رسالة B مطابقة لرسالة A في هذا التمرين المحدد، أو بدّل وجهة فحص السلف. راقب التأكيد الذي يفشل. في مشروعك دوّن اسم الفرع ومعرّف commit ومعرّف tree الذي فحصته؛ تطابق الشجرة دليل على لقطة الملفات المتتبّعة فقط، ولا يغطي الملفات غير المتتبّعة أو إعدادات التشغيل أو اعتماديات خارجية أو إثبات الاختبار على الجهاز الآخر. راجع التاريخ والطرف البعيد بشكل منفصل؛ لا تستخدم نتيجة diff فارغة لتبرير دمج أو force push. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد ومعرّف commit</a>. مثال للنسخ، لا تنزيل مستقل، ولا فحص نشر فعلي.</p>
+          <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> غيّر ملف SRS في B، أو اجعل رسالة B مطابقة لرسالة A في هذا التمرين المحدد، أو بدّل وجهة فحص السلف، أو احذف تغيير README من C، أو قيّد الفحص الكلي إلى SRS. راقب التأكيد الذي يفشل. في مشروعك دوّن اسم الفرع ومعرّف commit ومعرّف tree الذي فحصته؛ تطابق الشجرة دليل على لقطة الملفات المتتبّعة فقط، ولا يغطي الملفات غير المتتبّعة أو إعدادات التشغيل أو اعتماديات خارجية أو إثبات الاختبار على الجهاز الآخر. راجع التاريخ والطرف البعيد بشكل منفصل؛ لا تستخدم نتيجة diff فارغة لتبرير دمج أو force push. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد ومعرّف commit</a>. مثال للنسخ، لا تنزيل مستقل، ولا فحص نشر فعلي.</p>
           <!-- reader-example-return:github-tree-identity-proof -->
         </section>
 

@@ -18,6 +18,8 @@ function verify(source:string,inherited:Record<string,string>={}){
     'distinct commits; same parent; different messages',
     'same tree and SRS; diff exit 0',
     'neither commit is ancestor; one exclusive commit each',
+    'A vs C: SRS-only diff exit 0; SRS bytes match',
+    'A vs C: whole diff exit 1; README differs; trees differ',
     'main unchanged; no remote, merge, push or deployment',
   ]);
   for(const [before,after] of [
@@ -25,6 +27,9 @@ function verify(source:string,inherited:Record<string,string>={}){
     ['b = make_branch("review-b", "Review B")','b = make_branch("review-b", "Review A")'],
     ['run("diff", "--exit-code", a, b, check=False)','run("diff", "--exit-code", a, base, check=False)'],
     ['run("merge-base", "--is-ancestor", a, b, check=False)','run("merge-base", "--is-ancestor", a, a, check=False)'],
+    ['readme="Different setup guide")','readme=None)'],
+    ['run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)','run("diff", "--exit-code", a, c, check=False)'],
+    ['whole = run("diff", "--exit-code", a, c, check=False)','whole = run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -50,6 +55,10 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('نفس معرّف الشجرة ونفس محتوى SRS');
       await expect(lab.locator('details')).toContainText('لا أحد منهما سلف للآخر');
+      await expect(lab.locator('details')).toContainText('الملف المختلف هو README.md فقط');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='16px');
       await expect(lab).toContainText('ولا فحص نشر فعلي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -86,6 +95,7 @@ test('genuine saved Git lesson keeps tree identity sample and authoritative vers
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا أحد منهما سلف للآخر');
+  await expect(lab.locator('details')).toContainText('الملف المختلف هو README.md فقط');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -115,7 +125,9 @@ test('both extracted archives preserve tree identity source, example and blank r
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا أحد منهما سلف للآخر');
+      await expect(lab).toContainText('الملف المختلف هو README.md فقط');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('معرّفا commit يختلفان رغم تطابق tree وdiff فارغ');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('diff المحدود إلى SRS يرجع 0، لكن diff الكامل يرجع 1');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
