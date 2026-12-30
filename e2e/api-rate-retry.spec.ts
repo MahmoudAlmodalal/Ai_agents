@@ -18,12 +18,18 @@ function verify(source:string){
     'recover: ready | GET 0,2100 | end 2200',
     'too long: budget | GET 0 | end 100',
     'exact limit: budget | GET 0 | end 100',
+    'finish at limit: ready | GET 0,2100 | end 2200',
+    'finish too late: budget | GET 0,2100 | end 2200',
+    'first reply too late: budget | GET 0 | end 100',
+    'second delay too long: budget | GET 0,2100 | end 2200',
     'absent: no_delay | GET 0 | end 100',
     'date unsupported: no_delay | GET 0 | end 100',
     'fraction invalid: no_delay | GET 0 | end 100',
+    'repeated header: no_delay | GET 0 | end 100',
     'huge delay: no_delay | GET 0 | end 100',
     'zero repeatedly: attempt_limit | GET 0,100,200 | end 300',
     'forbidden: http_error | GET 0 | end 100',
+    'forbidden after 429: http_error | GET 0,100 | end 200',
     'Actual loopback replies, virtual clock; provider and real delay NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -32,6 +38,11 @@ function verify(source:string){
     ['if (raw === null || !/^[0-9]+$/.test(raw))','if (raw !== null && !/^[0-9]+$/.test(raw))','absent outcome'],
     ['if (attempt === 3) return "attempt_limit";','if (attempt === 4) return "attempt_limit";','unreachable'],
     ['if (reply.status !== 429) return "http_error";','if (false) return "http_error";','forbidden outcome'],
+    ['if (now > budget) return "budget";','if (false) return "budget";','finish too late outcome'],
+    ['if (now > budget) return "budget";','if (now >= budget) return "budget";','finish at limit outcome'],
+    ['if (now + delay >= budget)','if ((attempt === 1 ? now : 100) + delay >= budget)','second delay too long clock'],
+    ['const raw = reply.headers.get("retry-after");','const raw = reply.headers.get("retry-after")?.split(",")[0] ?? null;','repeated header received'],
+    ['if (reply.status !== 429) return "http_error";','if (reply.status !== 429 && attempt === 1) return "http_error";','forbidden after 429 outcome'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -56,6 +67,11 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لا توجد محاولة رابعة ولو بقي وقت');
       await expect(lab.locator('details')).toContainText('لا نفسّرها كصفر أو نخفض المدة المفروضة');
+      await expect(lab.locator('details')).toContainText('رد 200 اكتمل عند 2200 بعد الحد');
+      await expect(lab.locator('details')).toContainText('لا نرسل قراءة ثالثة');
+      await expect(lab.locator('details')).toContainText('2, 3');
+      await expect(lab.locator('details')).toContainText('لا ننتقي الأصغر أو الأول تلقائيًا');
+      await expect(lab.locator('details')).toContainText('حتى عندما وصل بعد 429');
       await expect(lab).toContainText('لم نفحص مزود AI');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -90,7 +106,9 @@ test('a genuine cached integration reader preserves the 429 source, caveat and a
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const cached=(await lab.locator('pre code').textContent())!;
+  expect(cached).toBe(source);
+  verify(cached);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا توجد محاولة رابعة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -124,6 +142,7 @@ test('both extracted ZIPs retain exact 429 source and blank evidence, separate f
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا توجد محاولة رابعة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('تكرار الصفر يقف بعد ثلاث محاولات');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('اكتمال متأخر رغم بدء القراءة عند 2100');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
