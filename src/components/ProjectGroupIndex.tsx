@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { BidiText } from '@/src/components/BidiText';
 import { normalizeTopicNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
@@ -31,6 +31,63 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   const suggestion = useRef<HTMLButtonElement>(null);
   const trainingLink=useRef<HTMLAnchorElement>(null);
   const status=useRef<HTMLParagraphElement>(null);
+  const outputReturn=useRef<{from:string;to:string;key:string;query:string}|null>(null);
+  const previousUrl=useRef('');
+  useEffect(()=>{
+    let frame=0;
+    previousUrl.current=window.location.href;
+    const cancel=()=>cancelAnimationFrame(frame);
+    function trackFragment(event:Event){
+      const previous=previousUrl.current;
+      const current=window.location.href;
+      if(previous===current)return;
+      previousUrl.current=current;
+      cancel();
+      const pending=outputReturn.current;
+      if(!pending)return;
+      if(previous===pending.from&&current===pending.to)return;
+      if(previous!==pending.to||current!==pending.from){
+        outputReturn.current=null;
+        return;
+      }
+      if(event.type!=='popstate')return;
+      // Both Dockerfiles can point to one lesson card. Restore the exact
+      // authored file action, not simply the first matching href.
+      frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
+        if(outputReturn.current!==pending||window.location.href!==pending.from||field.current?.value!==pending.query)return;
+        const link=[...resultList.current?.querySelectorAll<HTMLAnchorElement>('a[data-project-output-key]')??[]]
+          .find(candidate=>candidate.dataset.projectOutputKey===pending.key&&candidate.href===pending.to);
+        if(!link||!root.current)return;
+        const restored=document.getElementById(window.location.hash.slice(1));
+        const active=document.activeElement;
+        if(active!==document.body&&active!==document.documentElement&&active!==restored&&active!==link&&active?.id!=='main-content')return;
+        for(let parent=root.current.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
+        restoreResultFocus(link,restored);
+      });});
+    }
+    window.addEventListener('popstate',trackFragment);
+    window.addEventListener('hashchange',trackFragment);
+    window.addEventListener('keydown',cancel,true);
+    window.addEventListener('pointerdown',cancel,true);
+    window.addEventListener('wheel',cancel,true);
+    return()=>{
+      cancel();
+      window.removeEventListener('popstate',trackFragment);
+      window.removeEventListener('hashchange',trackFragment);
+      window.removeEventListener('keydown',cancel,true);
+      window.removeEventListener('pointerdown',cancel,true);
+      window.removeEventListener('wheel',cancel,true);
+    };
+  },[]);
+  function rememberOutput(event:MouseEvent<HTMLAnchorElement>){
+    const link=internalSameTabLink(event);
+    const key=link?.dataset.projectOutputKey;
+    if(!link||!key||!link.hash||link.pathname!==window.location.pathname||link.search!==window.location.search||link.href===window.location.href)return;
+    if(!document.getElementById(link.hash.slice(1)))return;
+    previousUrl.current=window.location.href;
+    outputReturn.current={from:window.location.href,to:link.href,key,query};
+    // Native fragment navigation remains unchanged; query never enters history.
+  }
   const index = useMemo(() => projectGroupIndex(groups), [groups]);
   const results = query.trim() ? findProjectGroups(query, index) : groups;
   const exactLessonNumber = parseTopicNumberQuery(query);
@@ -58,6 +115,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   },[ready,returnQuery,query]);
 
   function clearQuery() {
+    outputReturn.current=null;
     setQuery('');
     focusInView(field.current);
   }
@@ -77,7 +135,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
       <label htmlFor="project-group-query" className="block text-sm font-bold text-[var(--text-main)]">ابحث عن مجموعة في المسار</label>
       <div className="mt-1 flex flex-wrap gap-2">
         <input id="project-group-query" type="search" dir="auto" ref={field} value={query}
-          onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
+          onChange={event => {outputReturn.current=null;setQuery(event.currentTarget.value);}} onKeyDown={event => {
             if (!isPlainKey(event)) return;
             if (event.key === 'Escape' && query) {
               event.preventDefault();
@@ -102,7 +160,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
         {query && <button type="button" onClick={clearQuery} onKeyDown={handleResultKey} aria-keyshortcuts="Escape"
           className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
       </div>
-      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف مخرج كامل (مثل Markdown أو DBML أو Python أو Dockerfile) لتجد كل الدروس التي تذكره ضمن مخرجاتها بالاسم، وليس أمثلة المسارات العامة بعلامة النجمة. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام. إذا ما في نتيجة، بيركّز رابط فهرس ملفات التدريب عند البحث باسم ملف، أو رسالة عدم المطابقة؛ بدون ما يفعّل أي رابط. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف مخرج كامل (مثل Markdown أو DBML أو Python أو Dockerfile) لتجد كل الدروس التي تذكره ضمن مخرجاتها بالاسم، وليس أمثلة المسارات العامة بعلامة النجمة. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام. إذا ما في نتيجة، بيركّز رابط فهرس ملفات التدريب عند البحث باسم ملف، أو رسالة عدم المطابقة؛ بدون ما يفعّل أي رابط. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. رجوع المتصفح مباشرة من بطاقة المخرج يعيد التركيز لرابط الملف اللي اخترته، حتى إذا كان ملفان بيفتحوا نفس البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
       <p ref={status} role="status" tabIndex={-1} onKeyDown={handleResultKey} aria-keyshortcuts="Escape" className={`mt-1 text-xs leading-5 text-[var(--text-muted)] ${focus}`}>
         {results.length ? (outputName ? `المعروض: ${matchingOutputCount} موضوعًا ضمن ${results.length} مجموعة.${matchedOutputPaths.length > matchingOutputCount ? ` (${matchedOutputPaths.length} مسارات ملفات)` : ""}` : `المعروض: ${results.length} من ${groups.length} مجموعة.`)
           : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
@@ -113,6 +171,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
         onClick={event=>{if(internalSameTabLink(event))trainingReturn.remember(window.location.href,{query});}}
         className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>فهرس ملفات التدريب</Link>. اكتب اسمه هناك؛ عبارة بحثك لا تنتقل في الرابط أو تُحفظ في سجلاتك. الرجوع في نفس تبويب التطبيق يعيد البحث هنا.</p>}
       {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={handleResultKey} aria-keyshortcuts="Escape" onClick={() => {
+        outputReturn.current=null;
         setQuery(lessonSuggestion);
         focusInView(field.current);
       }} className={`mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>
@@ -135,7 +194,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
             <span>اذهب لبطاقة درس <bdi dir="ltr">{lesson.number}</bdi>:</span>
             <BidiText text={lesson.title} className="min-w-0 break-words" />
           </a>}
-          {matchedOutputs.map(({ lesson: item, filename }) => <a key={item.slug + ":" + filename} data-project-output-match href={`#${projectLessonAnchor(group.anchor, item.slug)}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined} aria-describedby="project-output-search-scope"
+          {matchedOutputs.map(({ lesson: item, filename }) => <a key={item.slug + ":" + filename} data-project-output-match data-project-output-key={item.slug+":"+filename} href={`#${projectLessonAnchor(group.anchor, item.slug)}`} onClick={rememberOutput} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined} aria-describedby="project-output-search-scope"
             className={`mt-1 flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 ${focus}`}>
             <span>مخرج الموضوع <bdi dir="ltr">{item.number}</bdi>:</span>
             <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
