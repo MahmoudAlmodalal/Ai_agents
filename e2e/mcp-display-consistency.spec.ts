@@ -25,12 +25,31 @@ function verify(source:string){
     'invalid count: DATA_INVALID; count=not-confirmed',
     'extra text: DISPLAY_MISMATCH; count=not-confirmed',
     'missing data: DATA_INVALID; count=not-confirmed',
+    'null reply: REPLY_INVALID; count=not-confirmed',
+    'array reply: REPLY_INVALID; count=not-confirmed',
+    'blank screen: DATA_INVALID; count=not-confirmed',
+    'blank revision: DATA_INVALID; count=not-confirmed',
+    'inherited screen: DATA_INVALID; count=not-confirmed',
+    'inherited data: DATA_INVALID; count=not-confirmed',
+    'inherited display: DISPLAY_MISSING; count=not-confirmed',
+    'invalid reference count: REFERENCE_INVALID; count=not-confirmed',
+    'invalid reference flag: REFERENCE_INVALID; count=not-confirmed',
+    'invalid reference extra: REFERENCE_INVALID; count=not-confirmed',
     'Host fixture only; MCP, model, network and writes NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['if (reply.display !== render(data))','if (false)','old summary'],
     ['data.screen !== reference.screen || data.revision !== reference.revision','false','both old'],
     ['if (data.count !== reference.count)','if (false)','both zero but expected two'],
+    ['if (!isRecord(reply)) return outcome("REPLY_INVALID");','if (false) return outcome("REPLY_INVALID");','TypeError'],
+    ['["screen","revision","count"].every(name => Object.hasOwn(data,name)) &&','true &&','inherited screen'],
+    ['data.screen.trim() !== ""','true','blank screen'],
+    ['data.revision.trim() !== ""','true','blank revision'],
+    ['!Object.hasOwn(reply,"data") || ','','inherited data'],
+    ['!Object.hasOwn(reply,"display") || ','','inherited display'],
+    ['if (!validShape(reference))','if (false)','invalid reference count'],
+    ['reference === null || reference === undefined','!reference','invalid reference flag'],
+    ['Object.keys(data).length === 3','true','invalid reference extra'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -52,7 +71,11 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(lab).toContainText('الصفر المقبول مع مرجع صفر يعيد MATCH_FIXTURE');
+      await expect(lab).toContainText('مرجع موجود لكن شكله غير صالح');
       await expect(lab).toContainText('لا تعتبر تطابق العينة دليل تشغيل خادم');
+      await expect(lab).toContainText('REFERENCE_UNKNOWN');
+      await expect(lab).toContainText('REFERENCE_INVALID');
+      await expect(lab).toContainText('حقل موروث من prototype');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر اتساق نتيجة الأداة'}).press('Enter');
@@ -109,6 +132,7 @@ test('both actual extracted archives preserve executable review fixture and reci
       expect(recovered).toBe(source);verify(recovered);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الصفر المقبول مع مرجع صفر يعيد MATCH_FIXTURE');
+      await expect(lab).toContainText('مرجع موجود لكن شكله غير صالح');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       await lab.getByRole('link',{name:'راجع نتيجة القراءة المفردة'}).press('Enter');
