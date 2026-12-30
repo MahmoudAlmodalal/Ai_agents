@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import {spawnSync} from 'node:child_process';
+import {mkdirSync} from 'node:fs';
+import {join} from 'node:path';
 
 test.describe('remote branch evidence without scripts', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
@@ -15,6 +18,8 @@ test.describe('remote branch evidence without scripts', () => {
     await expect(example).toContainText('لم يجد مرجعًا مطابقًا');
     await expect(example).toContainText('لا تستنتج وجود الفرع أو غيابه');
     await expect(example).toContainText('أو أن الموقع نُشر');
+    await expect(example).toContainText('git remote get-url --push --all origin');
+    await expect(example).toContainText('لا تعمم نتيجة واحدة عليها كلها');
     const answer = example.getByText('شو بكتب في التسليم إذا الفرع مش مؤكد؟', { exact: true });
     await expect(answer.locator('..').locator('p')).toBeHidden();
     await answer.press('Enter');
@@ -86,6 +91,8 @@ for (const javaScriptEnabled of [true, false]) {
       expect(code).toContain('git -C "$lab/work" push -u origin docs/srs-specification');
       expect(code).not.toMatch(/https?:\/\/|git push --force|rm -rf/);
       await expect(lab).toContainText('مرجع الطرف التجريبي ما زال A');
+      await expect(lab).toContainText('دفع B إلى وجهة الدفع الثانية');
+      await expect(lab).toContainText('لا تعتبر الوصول لمستودع مختلف تسليمًا ناجحًا');
       await expect(lab).toContainText('نجاح هذا التمرين لا يثبت صلاحية حسابك على GitHub');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -100,3 +107,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the exact local Git source rejects a wrong push path and a wrong verification read',async({page},testInfo)=>{
+  await page.goto('/learn/github-docs-collaboration#github-local-remote-lab');
+  const lab=page.locator('#github-local-remote-lab').locator('..');
+  const source=(await lab.locator('pre code').textContent())!;
+  const ref='refs/heads/docs/srs-specification';
+  for(const [name,from,to,expectPushed] of [
+    ['wrong-destination','remote set-url --push origin "$lab/push-only.git"','remote set-url --push origin "$lab/remote.git"',false],
+    ['wrong-verification','push_read=$(git -C "$lab/work" ls-remote --exit-code "$push_url" "$ref")','push_read=$(git -C "$lab/work" ls-remote --exit-code origin "$ref")',true],
+  ] as const){
+    const edited=source.replace(from,to);
+    expect(edited).not.toBe(source);
+    const root=testInfo.outputPath(name);mkdirSync(root,{recursive:true});
+    const env={NODE_ENV:'test' as const,PATH:process.env.PATH!,HOME:root,TMPDIR:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_ALLOW_PROTOCOL:'file'};
+    const result=spawnSync('bash',['-c',edited],{cwd:root,env,encoding:'utf8',timeout:15000});
+    expect(result.status,result.stderr).not.toBe(0);
+    expect(result.stdout).not.toContain('Both remote paths and file contents checked');
+    expect(result.stdout).not.toContain('End of local exercise; no GitHub upload');
+    const training=result.stdout.split('\n').find(line=>line.startsWith('Training folder: '))!.slice('Training folder: '.length);
+    expect(training.startsWith(root+'/')).toBe(true);
+    const read=(repo:string)=>spawnSync('git',['--git-dir='+join(training,repo),'show',ref+':docs/SRS.md'],{cwd:root,env,encoding:'utf8',timeout:5000});
+    const fetch=read('remote.git');
+    expect(fetch.status,fetch.stderr).toBe(0);
+    expect(fetch.stdout).toBe('Decision A\n');
+    const pushed=read('push-only.git');
+    if(expectPushed){
+      expect(pushed.status,pushed.stderr).toBe(0);
+      expect(pushed.stdout).toBe('Decision A\nDecision B\n');
+    }else expect(pushed.status).not.toBe(0);
+  }
+});

@@ -952,6 +952,10 @@ test.describe('Learner dashboard and export', () => {
           expect(localRefs[0]).toBe(localRefs[1]);
           expect(localRefs[2]).not.toBe(localRefs[0]);
           expect(remoteRefs).toEqual([localRefs[0], localRefs[0]]);
+          expect(lines).toContain('Read origin (fetch): '+localRefs[0]+'\trefs/heads/docs/srs-specification');
+          expect(lines).toContain('Verified push destination: '+localRefs[2]+'\trefs/heads/docs/srs-specification');
+          expect(lines).toContain('Local tracking ref: '+localRefs[2]);
+          expect(lines).toContain('Both remote paths and file contents checked');
           const trainingDir = lines.find(line => line.startsWith('Training folder: '))!.slice('Training folder: '.length);
           expect(trainingDir.startsWith(directory + '/')).toBe(true);
           expect(readFileSync(trainingDir + '/work/docs/SRS.md', 'utf8')).toBe('Decision A\nDecision B\n');

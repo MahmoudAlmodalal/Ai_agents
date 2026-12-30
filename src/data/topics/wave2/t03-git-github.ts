@@ -483,13 +483,14 @@ git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
             <p class="mt-2 leading-7">افتح طلب المراجعة وشوف النسخة وقت الدمج والفرع الهدف، ثم قارِنها بالإصدار اللي بدك تسلّمه اليوم. إذا كان الدمج بطريقة <bdi dir="ltr">Squash</bdi>، المعرّفات ممكن تختلف رغم وجود التغيير: راجع محتوى النتيجة على الفرع الهدف بدل الاكتفاء بالمعرّفات.</p>
             <p class="mt-2 leading-7">صيغة تسليم المثال: «تعديل A اندمج. تعديل B مرفوع على فرع الوثائق، ولسّه ما اندمج». لا تعتبر الدمج دليلًا على نشر الموقع.</p>
           </details>
+          <p class="mt-2 leading-7"><strong>انتبه لمستودع القراءة والدفع:</strong> اسم <bdi dir="ltr">origin</bdi> وحده لا يحدد الوجهة التي استقبلت الدفع. افحص <bdi dir="ltr"><code>git remote get-url --all origin</code></bdi> و<bdi dir="ltr"><code>git remote get-url --push --all origin</code></bdi> محليًا دون مشاركة العناوين التي تحتوي بيانات اعتماد. إذا اختلفت المستودعات المقصودة، لا تدفع قبل مراجعتها. قراءة <bdi dir="ltr"><code>ls-remote origin</code></bdi> تقرأ وجهة القراءة؛ تحقق من مرجع وجهة الدفع المعتمدة نفسها بعد التأكد منها. لو في أكثر من وجهة دفع، لا تعمم نتيجة واحدة عليها كلها. افصل المستودعات المقصودة بأسماء remote واضحة.</p>
           <a href="#github-local-remote-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">جرّب الفرق بمستودع محلي معزول</a>
         </section>
 
         <section class="callout note" aria-labelledby="github-local-remote-lab">
           <h4 id="github-local-remote-lab" class="text-lg font-black">جرّب الفرق بين Commit وPush بدون حساب GitHub</h4>
-          <p class="mt-2 leading-7">إذا بدك تشوف الفرق بنفسك قبل ما ترفع مشروعك، هاي تجربة في مجلّد مؤقت جديد. مستودع <bdi dir="ltr"><code>remote.git</code></bdi> على نفس الجهاز يمثّل الطرف البعيد. ما في اتصال بـ GitHub أو تغيير لمستودع مشروعك. استخدم Bash (مثل Git Bash) وGit إصدار 2.32 أو أحدث. احفظ المقطع كاملًا في ملف تدريب <bdi dir="ltr"><code>git_local_lab.sh</code></bdi> وشغّله بــ <bdi dir="ltr"><code>bash git_local_lab.sh</code></bdi>، مش أوامر الدفع مفصولة عنه. يستخدم بيئة Git جديدة وقالبًا فارغًا بدل إعداداتك وملفات hooks الشخصية، ويجيز نقل Git عبر ملفات محلية فقط.</p>
-          <p class="mt-2 leading-7"><strong>قبل التشغيل، توقّع:</strong> أول Commit يحفظ محليًا فقط. بعد الدفع المحلي، الطرف التجريبي فيه النسخة A. بعد Commit النسخة B بدون دفع جديد، شو بيعطي كل مرجع؟</p>
+          <p class="mt-2 leading-7">إذا بدك تشوف الفرق بنفسك قبل ما ترفع مشروعك، هاي تجربة في مجلّد مؤقت جديد. مستودع <bdi dir="ltr"><code>remote.git</code></bdi> على نفس الجهاز يمثّل الطرف البعيد. في آخر خطوة ننشئ طرفًا محليًا ثانيًا مختلفًا عمدًا لنكشف خطر التباس وجهتَي القراءة والدفع؛ ليس إعدادًا ننصح بنقله لمشروعك. ما في اتصال بـ GitHub أو تغيير لمستودع مشروعك. استخدم Bash (مثل Git Bash) وGit إصدار 2.32 أو أحدث. احفظ المقطع كاملًا في ملف تدريب <bdi dir="ltr"><code>git_local_lab.sh</code></bdi> وشغّله بــ <bdi dir="ltr"><code>bash git_local_lab.sh</code></bdi>، مش أوامر الدفع مفصولة عنه. يستخدم بيئة Git جديدة وقالبًا فارغًا بدل إعداداتك وملفات hooks الشخصية، ويجيز نقل Git عبر ملفات محلية فقط.</p>
+          <p class="mt-2 leading-7"><strong>قبل التشغيل، توقّع:</strong> أول Commit يحفظ محليًا فقط. بعد الدفع المحلي، الطرف التجريبي فيه النسخة A. بعد Commit النسخة B بدون دفع جديد، شو بيعطي كل مرجع؟ ولو غيّرنا وجهة الدفع وحدها في العينة، هل قراءة origin تبين النسخة التي وصلَت لوجهة الدفع الثانية؟</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header">
               <span class="code-lang">BASH · تمرين محلي معزول · لا يرفع إلى GitHub</span>
@@ -516,7 +517,8 @@ git -C "$lab/work" add docs/SRS.md
 git -C "$lab/work" commit -m "Decision A"
 
 echo "1. Local commit A; remote branch is still absent"
-git -C "$lab/work" rev-parse HEAD
+commit_a=$(git -C "$lab/work" rev-parse HEAD)
+echo "$commit_a"
 if git -C "$lab/work" ls-remote --exit-code origin refs/heads/docs/srs-specification; then
   echo "Unexpected remote branch"
   exit 1
@@ -536,8 +538,34 @@ git -C "$lab/work" add docs/SRS.md
 git -C "$lab/work" commit -m "Decision B"
 
 echo "3. Local commit B; training remote still has A"
-git -C "$lab/work" rev-parse HEAD
+commit_b=$(git -C "$lab/work" rev-parse HEAD)
+echo "$commit_b"
+test "$commit_a" != "$commit_b"
 git -C "$lab/work" ls-remote --exit-code origin refs/heads/docs/srs-specification
+
+# Deliberately different local read and push repositories for the exercise.
+echo "4. Push destination differs from read destination"
+git init --bare --initial-branch=main --template="$lab/empty" "$lab/push-only.git"
+git -C "$lab/work" remote set-url --push origin "$lab/push-only.git"
+fetch_url=$(git -C "$lab/work" remote get-url --all origin)
+push_url=$(git -C "$lab/work" remote get-url --push --all origin)
+test "$fetch_url" = "$lab/remote.git"
+test "$push_url" = "$lab/push-only.git"
+ref=refs/heads/docs/srs-specification
+# Only the explicitly verified training path is written, no force.
+git -C "$lab/work" push origin "$ref:$ref"
+fetch_read=$(git -C "$lab/work" ls-remote --exit-code origin "$ref")
+push_read=$(git -C "$lab/work" ls-remote --exit-code "$push_url" "$ref")
+tracking=$(git -C "$lab/work" rev-parse refs/remotes/origin/docs/srs-specification)
+test "$fetch_read" = "$(printf '%s\\t%s' "$commit_a" "$ref")"
+test "$push_read" = "$(printf '%s\\t%s' "$commit_b" "$ref")"
+test "$tracking" = "$commit_b"
+test "$(git --git-dir="$lab/remote.git" show "$ref:docs/SRS.md")" = "Decision A"
+test "$(git --git-dir="$lab/push-only.git" show "$ref:docs/SRS.md")" = "$(printf '%s\\n' "Decision A" "Decision B")"
+echo "Read origin (fetch): $fetch_read"
+echo "Verified push destination: $push_read"
+echo "Local tracking ref: $tracking"
+echo "Both remote paths and file contents checked"
 echo "End of local exercise; no GitHub upload"
 LAB
 )</code></pre>
@@ -546,8 +574,9 @@ LAB
             <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">١. قبل الدفع</dt><dd>معرّف A موجود محليًا. الطرف التجريبي ما عنده الفرع المطلوب؛ النتيجة المتوقّعة للأمر هي 2.</dd></div>
             <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">٢. بعد دفع A</dt><dd>معرّف رأس الفرع المحلي يطابق معرّف مرجع الفرع في المستودع التجريبي.</dd></div>
             <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">٣. بعد حفظ B محليًا</dt><dd>رأس الفرع المحلي أصبح B، ومرجع الطرف التجريبي ما زال A. وجود اسم الفرع في الطرف الثاني مش دليل وصول B.</dd></div>
+            <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">٤. بعد دفع B إلى وجهة الدفع الثانية</dt><dd>الدفع نجح للمستودع المحلي الثاني، لكن قراءة <bdi dir="ltr">origin</bdi> أعطت A من وجهة القراءة الأولى. مرجع التتبع المحلي صار B بعد الدفع في هذه العينة، وهو أيضًا مش قراءة حيّة. نقرأ المرجع من الوجهة الثانية مباشرة، ونقارن محتوى SRS في المستودعين: الأول فيه A فقط، والثاني فيه A وB. لا تقل إن الدفع فشل لمجرد قراءة A من الوجهة الأخرى، ولا تعتبر الوصول لمستودع مختلف تسليمًا ناجحًا للوجهة المعتمدة.</dd></div>
           </dl>
-          <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> اكتب الثلاث قراءات ومعرّفاتك الفعلية بدل الحروف A وB. إذا توقّفت التجربة، سجّل آخر أمر وصلته ولا تنقل النتائج المتوقّعة كتجربة ناجحة. المجلّد المطبوع في البداية للتجربة فقط؛ المقطع لا يحذف ملفات ولا يدمج إلى main. إعدادات Git المعزولة ضمن المقطع فقط. نجاح هذا التمرين لا يثبت صلاحية حسابك على GitHub أو رفع النسخة إليه أو نشر الموقع.</p>
+          <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> اكتب قراءات الخطوات الأربع ومعرّفاتك الفعلية بدل الحروف A وB، وميّز وجهة القراءة عن وجهة الدفع. إذا توقّفت التجربة، سجّل آخر أمر وصلته ولا تنقل النتائج المتوقّعة كتجربة ناجحة. المجلّد المطبوع في البداية للتجربة فقط؛ المقطع لا يحذف ملفات ولا يدمج إلى main. إعدادات Git المعزولة ضمن المقطع فقط. نجاح هذا التمرين لا يثبت صلاحية حسابك على GitHub أو رفع النسخة إليه أو نشر الموقع.</p>
           <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للتحقّق من فرعك على GitHub</a>
           <!-- reader-example-return:github-local-remote-lab -->
         </section>

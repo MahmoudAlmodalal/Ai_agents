@@ -34,6 +34,10 @@ function runDownloadedBash(directory: string, file: string, i: number, temp: str
     expect(local[0]).toBe(local[1]);
     expect(local[2]).not.toBe(local[0]);
     expect(remote).toEqual([local[0], local[0]]);
+    expect(lines).toContain('Read origin (fetch): '+local[0]+'\trefs/heads/docs/srs-specification');
+    expect(lines).toContain('Verified push destination: '+local[2]+'\trefs/heads/docs/srs-specification');
+    expect(lines).toContain('Local tracking ref: '+local[2]);
+    expect(lines).toContain('Both remote paths and file contents checked');
     expect(lines.at(-1)).toBe('End of local exercise; no GitHub upload');
   } else if (i === 2) {
     expect(lines).toContain('MM card.txt');

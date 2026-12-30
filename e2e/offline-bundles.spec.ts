@@ -2610,6 +2610,8 @@ test.describe('production offline bundles', () => {
     await expect(mergeCase).toContainText('الدمج السابق لا يشمل B');
     await expect(mergeCase).toContainText('لا تعتبر الدمج دليلًا على نشر الموقع');
     await verifyNativeTrainingDownload(fresh, fresh.locator('#github-local-remote-lab').locator('..'), 'git_local_lab.sh');
+    await expect(fresh.locator('#github-local-remote-lab').locator('..')).toContainText('دفع B إلى وجهة الدفع الثانية');
+    await expect(fresh.locator('#github-local-remote-lab').locator('..').locator('pre code')).toContainText('Both remote paths and file contents checked');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', onlineVersion!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
