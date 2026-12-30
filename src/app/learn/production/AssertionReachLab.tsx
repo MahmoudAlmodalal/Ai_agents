@@ -15,7 +15,7 @@ export function AssertionReachLab() {
     <ol className="list-decimal space-y-1 ps-6">
       <li>اقرأ الاختبار. شوف كيف النسخة الشرطية بتخرج لما المعرّف مش موجود بدون فشل، وقارنها بالنسخة اللي بتفرض وجوده.</li>
       <li>نزّل الملف لمجلد تدريب مستقل. تحتاج Python 3.11+ مع مكتبة <bdi dir="ltr">unittest</bdi> القياسية. شغّل يدويًا <bdi dir="ltr"><code>python3 assertion_reach_lab.py</code></bdi>.</li>
-      <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. في الحالات الستّ فشلان مقصودان لشرط التحقّق، وتخطٍّ معلن، وخطأ قراءة اصطناعي مقصود.</li>
+      <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. في الحالات الثماني فشلان مقصودان لشرط التحقّق، وتخطٍّ معلن، وخطأ قراءة اصطناعي، ثم حالتان عليهما علامة فشل متوقّع.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_ASSERTION_LAB_URL} download={PRODUCTION_ASSERTION_LAB_FILENAME} aria-label={`تنزيل مختبر التحقّق: ${PRODUCTION_ASSERTION_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ASSERTION_LAB_FILENAME}</bdi></a>
     <ProductionLabTrainingLog />
@@ -33,8 +33,10 @@ export function AssertionReachLab() {
         <div><dt>الرابعة: سجل مطابق</dt><dd>الشرطان نُفّذا ونجحا في بيانات التدريب.</dd></div>
         <div><dt>الخامسة: تخطٍّ معلن</dt><dd><bdi dir="ltr"><code>skipTest</code></bdi> يعطي skipped=1. في هذه الحالة wasSuccessful=True لكن الوجود والعنوان لم يُفحصا. لا تعتمد التخطي لإخفاء فشل معيار مطلوب؛ سجّل السبب واتفق على إعادة فحصه.</dd></div>
         <div><dt>السادسة: خطأ قراءة اصطناعي</dt><dd>أُطلق ConnectionError قبل أي تأكيد، فكانت errors=1 وfailures=0. نتيجة تشغيل الاختبار غير ناجحة؛ لا نعرف هل السجل موجود أو عنوانه صحيح لأن القراءة لم تتوفر. الخطأ مُحقن في الكود وليس انقطاع اتصال حقيقي.</dd></div>
+        <div><dt>السابعة: عيب معروف معلّم</dt><dd>العنوان خاطئ والتأكيد نُفّذ وفشل؛ <bdi dir="ltr"><code>expectedFailure</code></bdi> يجعل expectedFailures=1 وwasSuccessful=True، مع failures=0. هذا ليس نجاح معيار العنوان. احتفظ بمرجع العيب في تقريرك.</dd></div>
+        <div><dt>الثامنة: نجح التأكيد غير المتوقع</dt><dd>العنوان مطابق لكن علامة الفشل المتوقّع بقيت، لذلك unexpectedSuccesses=1 وwasSuccessful=False رغم failures=0 وerrors=0. راجع سبب تغيير النتيجة، ولا تكتفِ بحذف العلامة أو إغلاق العيب. أعد الفحص العادي بمعيار مستقل على النسخة المقصودة.</dd></div>
       </dl>
-      <p>رسالة <bdi dir="ltr"><code>TRAINING CHECKS OK</code></bdi> تعني أن التجربة رصدت النتائج الستّ المتوقّعة، بما فيها فشلان وتخطٍّ وخطأ مقصودة. ليست تقرير نجاح للحالات الستّ ولا لمشروعك. PASS وFAIL في السطور هنا تلخّصان wasSuccessful() لكل تشغيل منفصل، ولا تعنيان تنفيذ كل شروط القبول.</p>
+      <p>رسالة <bdi dir="ltr"><code>TRAINING CHECKS OK</code></bdi> تعني أن التجربة رصدت النتائج الثماني المتوقّعة، بما فيها الفشل والتخطي والخطأ والحالتان المعلّمتان. ليست تقرير نجاح للحالات الثماني ولا لمشروعك. PASS وFAIL في السطور هنا تلخّصان wasSuccessful() لكل تشغيل منفصل، ولا تعنيان تنفيذ كل شروط القبول.</p>
     </details>
     <p><strong>حدّ الدليل:</strong> هذه اختبارات فعلية لقراءة اصطناعية، لا تحاكي متصفحًا ولا تشغّل طلب حفظ أو API أو قاعدة بيانات. في مشروعك جهّز بيانات مأذونة ومعيارًا مستقلًا، وثّق التحقّق من نتيجة الحفظ الفعلية ومن كل حقل مطلوب. اكتب «لم يُنفّذ» قبل الفحص.</p>
     <div className={styles.actions}>

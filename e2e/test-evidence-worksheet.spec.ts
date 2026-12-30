@@ -724,6 +724,7 @@ test('a known expected failure was executed and is not a skip or successful vali
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/إذا سمّى التقرير الحالة فشلًا متوقّعًا:.*مرجع العيب المعروف/);
+    await expect(source).toHaveValue(/إذا نجح اختبار معلّم بفشل متوقّع:.*نتيجة التأكيد ونتيجة المشغّل كلٌّ على حدة.*لم يُنفّذ/);
     await expect(source).not.toHaveValue(/SAVE-VALID|SAVE-TOUCH|SAVE-EMPTY/);
     const [download] = await Promise.all([
       page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),

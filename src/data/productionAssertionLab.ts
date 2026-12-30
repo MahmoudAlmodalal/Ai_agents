@@ -2,7 +2,7 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_ASSERTION_LAB_FILENAME, PRODUCTION_ASSERTION_LAB_ID, PRODUCTION_ASSERTION_LAB_RESOURCE } from './productionSupplement';
 
-// A real unittest runner with six separate synthetic read-result cases.
+// A real unittest runner with eight separate synthetic read-result cases.
 // The enclosing exercise succeeds only if the intentionally failing tests fail.
 export const PRODUCTION_ASSERTION_LAB_SOURCE = `# Synthetic read-result exercise. No API, database, files or network.
 import unittest
@@ -68,7 +68,40 @@ expected = [
 if [false_green, missing_strict, wrong_title, matching,
     explicit_skip, read_unavailable] != expected:
     raise AssertionError("The training outcomes did not match the plan")
-print("TRAINING CHECKS OK (2 failures, 1 skip, 1 error as planned; not a project pass)")
+# A known defect may be explicitly marked; the label is not approval.
+def run_marked_title(label, observed_title):
+    reached = {"title": 0}
+
+    class KnownTitleDefect(unittest.TestCase):
+        @unittest.expectedFailure
+        def test_title(self):
+            reached["title"] += 1
+            self.assertEqual(observed_title, EXPECTED_TITLE)
+
+    result = unittest.TestResult()
+    KnownTitleDefect("test_title").run(result)
+    success = result.wasSuccessful()
+    outcome = (success, result.testsRun, len(result.failures),
+               len(result.errors), len(result.skipped),
+               len(result.expectedFailures), len(result.unexpectedSuccesses),
+               reached["title"])
+    print(f"{label}: {'PASS' if success else 'FAIL'}; "
+          f"tests={result.testsRun}; failures={len(result.failures)}; "
+          f"errors={len(result.errors)}; skipped={len(result.skipped)}; "
+          f"expectedFailures={len(result.expectedFailures)}; "
+          f"unexpectedSuccesses={len(result.unexpectedSuccesses)}; "
+          f"title={reached['title']}")
+    return outcome
+
+
+marked_wrong = run_marked_title("marked / wrong title", "Wrong chapter")
+marked_fixed = run_marked_title("marked / matching", EXPECTED_TITLE)
+if [marked_wrong, marked_fixed] != [
+    (True, 1, 0, 0, 0, 1, 0, 1),
+    (False, 1, 0, 0, 0, 0, 1, 1),
+]:
+    raise AssertionError("The marked outcomes did not match the plan")
+print("TRAINING CHECKS OK (planned failures, skip, error and marked results; not a project pass)")
 `;
 
 export const PRODUCTION_ASSERTION_LAB_OUTPUT = `conditional / missing: PASS; tests=1; failures=0; errors=0; skipped=0; presence=0; title=0
@@ -77,6 +110,8 @@ required / wrong title: FAIL; tests=1; failures=1; errors=0; skipped=0; presence
 required / matching: PASS; tests=1; failures=0; errors=0; skipped=0; presence=1; title=1
 explicit skip / missing: PASS; tests=1; failures=0; errors=0; skipped=1; presence=0; title=0
 read error / unmeasured: FAIL; tests=1; failures=0; errors=1; skipped=0; presence=0; title=0
-TRAINING CHECKS OK (2 failures, 1 skip, 1 error as planned; not a project pass)`;
+marked / wrong title: PASS; tests=1; failures=0; errors=0; skipped=0; expectedFailures=1; unexpectedSuccesses=0; title=1
+marked / matching: FAIL; tests=1; failures=0; errors=0; skipped=0; expectedFailures=0; unexpectedSuccesses=1; title=1
+TRAINING CHECKS OK (planned failures, skip, error and marked results; not a project pass)`;
 
 export const PRODUCTION_ASSERTION_LAB_URL = authoredLabDataUrl(PRODUCTION_ASSERTION_LAB_SOURCE);

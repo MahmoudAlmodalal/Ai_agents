@@ -93,6 +93,8 @@ for (const personal of [false, true]) {
           if(item.resource.lesson===15){
             expect(actual.stdout).toContain('explicit skip / missing: PASS; tests=1; failures=0; errors=0; skipped=1; presence=0; title=0');
             expect(actual.stdout).toContain('read error / unmeasured: FAIL; tests=1; failures=0; errors=1; skipped=0; presence=0; title=0');
+            expect(actual.stdout).toContain('marked / wrong title: PASS; tests=1; failures=0; errors=0; skipped=0; expectedFailures=1; unexpectedSuccesses=0; title=1');
+            expect(actual.stdout).toContain('marked / matching: FAIL; tests=1; failures=0; errors=0; skipped=0; expectedFailures=0; unexpectedSuccesses=1; title=1');
           }else if(item.resource.lesson===16){
             expect(actual.stdout).toContain('duplicate escaped key: JSON=PASS; contract=FAIL; evidence=NOT_RUN');
             expect(actual.stdout).toContain('duplicate with trailing garbage: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN');
