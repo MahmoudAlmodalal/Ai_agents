@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchModelComparisonResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
@@ -32,6 +32,64 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
   const worksheetLink = useRef<HTMLAnchorElement>(null);
   const trainingFileRecoveryLink = useRef<HTMLAnchorElement>(null);
   const firstSuggestion = useRef<HTMLButtonElement>(null);
+  const finderRoot = useRef<HTMLDivElement>(null);
+  const fragmentReturn = useRef<{from:string;to:string;query:string;link:HTMLAnchorElement}|null>(null);
+  const previousUrl = useRef('');
+  useEffect(()=>{
+    let frame=0;
+    previousUrl.current=window.location.href;
+    const cancel=()=>cancelAnimationFrame(frame);
+    function trackFragment(event:Event){
+      const previous=previousUrl.current;
+      const current=window.location.href;
+      if(previous===current)return;
+      previousUrl.current=current;
+      cancel();
+      const pending=fragmentReturn.current;
+      if(!pending)return;
+      if(previous===pending.from&&current===pending.to)return;
+      if(previous!==pending.to||current!==pending.from){
+        fragmentReturn.current=null;
+        return;
+      }
+      if(event.type!=='popstate')return;
+      frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
+        if(fragmentReturn.current!==pending||window.location.href!==pending.from||field.current?.value!==pending.query)return;
+        // Keep only the actual clicked action; a changed result must not
+        // regain focus, and other focused controls must retain focus.
+        const link=pending.link;
+        if(!link.isConnected||!finderRoot.current?.contains(link)||link.href!==pending.to)return;
+        const restored=document.getElementById(window.location.hash.slice(1));
+        const departed=document.getElementById(new URL(pending.to).hash.slice(1));
+        // Chromium may leave focus on the departed article/summary when
+        // returning to an unfragmented URL. That exact target is safe to
+        // replace, but a different surviving control is not.
+        restoreResultFocus(link,document.activeElement===departed?departed:restored);
+      });});
+    }
+    window.addEventListener('popstate',trackFragment);
+    window.addEventListener('hashchange',trackFragment);
+    window.addEventListener('keydown',cancel,true);
+    window.addEventListener('pointerdown',cancel,true);
+    window.addEventListener('wheel',cancel,true);
+    return()=>{
+      cancel();
+      window.removeEventListener('popstate',trackFragment);
+      window.removeEventListener('hashchange',trackFragment);
+      window.removeEventListener('keydown',cancel,true);
+      window.removeEventListener('pointerdown',cancel,true);
+      window.removeEventListener('wheel',cancel,true);
+    };
+  },[]);
+  function rememberLocalResult(event:MouseEvent<HTMLDivElement>){
+    const link=internalSameTabLink(event);
+    if(!link||!link.getAttribute('href')?.startsWith('#')||!link.hash||
+       link.pathname!==window.location.pathname||link.search!==window.location.search||link.href===window.location.href)return;
+    if(!document.getElementById(link.hash.slice(1)))return;
+    previousUrl.current=window.location.href;
+    fragmentReturn.current={from:window.location.href,to:link.href,query,link};
+    // Native history contains only the public fragment, never the query.
+  }
   useEffect(() => {
     const previous = templateFinderReturn.take(window.location.href);
     if (previous) {
@@ -165,6 +223,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
   const FileLink = fileMatch?.href.startsWith('#') ? 'a' : Link;
 
   function setQueryAndFocus(value: string, previous: string | null = null) {
+    fragmentReturn.current=null;
     setQuery(value);
     setQueryBeforeSuggestion(previous);
     field.current?.focus();
@@ -174,7 +233,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
     setQueryAndFocus(value, query.trim() ? query : null);
   }
 
-  return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3"
+  return <div ref={finderRoot} onClick={rememberLocalResult} role="search" aria-label="بحث القوالب المرجعية" className="mt-3"
     onKeyDown={event => {
       if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           !(event.target instanceof Element)) return;
@@ -194,6 +253,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
       <input ref={field} type="search" id="reference-template-query" value={query} dir="auto"
         aria-describedby="reference-template-keys" aria-keyshortcuts="Enter Escape"
         onChange={event => {
+          fragmentReturn.current=null;
           setQuery(event.target.value);
           setQueryBeforeSuggestion(null);
         }} onKeyDown={event => {
@@ -215,7 +275,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة لقالب والاسم أو المسار يطابق ملف تدريب منشورًا واحدًا، بينقلك لمدخله في الفهرس؛ وإلا لمدخل الفهرس العام عند البحث عن اسم ملف. لغير ذلك بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة لقالب والاسم أو المسار يطابق ملف تدريب منشورًا واحدًا، بينقلك لمدخله في الفهرس؛ وإلا لمدخل الفهرس العام عند البحث عن اسم ملف. لغير ذلك بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما. الرجوع مباشرة من بطاقة أو مسودة في نفس الصفحة يعيد التركيز للرابط الذي اخترته.</p>
     <p id="reference-template-search-status" role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
