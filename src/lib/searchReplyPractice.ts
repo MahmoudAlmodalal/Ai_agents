@@ -1,9 +1,9 @@
 export type SearchPracticeQuery = 'كام' | 'كاميرا';
 export type SearchPracticeView =
   | { phase: 'idle' }
-  | { phase: 'loading' | 'success' | 'error'; query: SearchPracticeQuery };
+  | { phase: 'loading' | 'success' | 'empty' | 'error'; query: SearchPracticeQuery };
 
-export type SearchPracticeOutcome = 'success' | 'error';
+export type SearchPracticeOutcome = 'success' | 'empty' | 'error';
 type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; outcome: SearchPracticeOutcome | null; arrivalOrder: number | null; appliedWhenDelivered: boolean | null };
 type SearchPracticeState = {
   latestId: number;
@@ -62,7 +62,7 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
       const accepted = request.id === state.latestId;
       const arrivalOrder = state.requests.filter(row => row.outcome !== null).length + 1;
       const next = { phase: action.outcome, query: request.query };
-      const reply = action.outcome === 'success' ? 'نجاح' : 'خطأ';
+      const reply = action.outcome === 'success' ? 'نجاح' : action.outcome === 'empty' ? 'نجاح بلا نتائج' : 'خطأ';
       return {
         ...state,
         requests: state.requests.map((row) => row.id === request.id ? { ...row, outcome: action.outcome, arrivalOrder, appliedWhenDelivered: accepted } : row),

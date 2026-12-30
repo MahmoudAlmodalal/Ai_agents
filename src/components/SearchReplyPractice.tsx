@@ -15,6 +15,7 @@ function SearchView({ id, title, view }: { id: string; title: string; view: Sear
       {view.phase === 'idle' && <p>لا يوجد بحث نشط.</p>}
       {view.phase === 'loading' && <p>بانتظار رد «{view.query}».</p>}
       {view.phase === 'error' && <p>تعذّر تحميل نتائج «{view.query}».</p>}
+      {view.phase === 'empty' && <p>اكتمل بحث «{view.query}»، لا توجد نتائج في هذه الاستجابة.</p>}
       {view.phase === 'success' && <>
         <p>نتائج «{view.query}»:</p>
         <ul className="list-disc ps-5">
@@ -40,6 +41,7 @@ function SearchWrittenScenario() {
         <div><dt className="font-bold">مع فحص رقم الطلب</dt><dd>الطلب ٢ هو الأحدث، فالواجهة تتجاهل ردّ ١ وبتضل نتيجة «كاميرا رقمية» وحدها.</dd></div>
       </dl>
       <p className="pb-2 text-sm leading-7"><strong>ولو ردّ الطلب ١ كان خطأ؟</strong> خلّي «كاميرا رقمية» ظاهرة إذا الطلب ٢ نجح أولًا. أما إذا الطلب ٢ لسه ما ردّ، خليه بحالة التحميل. وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل أو خلص تحميله.</p>
+      <p className="pb-2 text-sm leading-7"><strong>ولو الطلب ٢ نجح بلا نتائج؟</strong> فراغ القائمة نتيجة ناجحة لهذا الطلب، مش خطأ ولا «لا يوجد بحث نشط». لو وصل الطلب ١ بعده وفيه صفوف، يجب أن يبقى الفراغ للطلب ٢ مع فحص الرقم. وبالعكس، نجاح قديم بلا نتائج ما يمسح صفوف الطلب الحالي أو ينهي تحميله.</p>
       <p className="pb-3 text-sm leading-7">هاد ترتيب افتراضي للقراءة؛ ما في طلب شبكة أو نتيجة محفوظة.</p>
   </>;
 }
@@ -115,10 +117,11 @@ export function SearchReplyPractice() {
           className={`${resultCard} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]`}>
           <p id={`search-practice-request-${id}`} className="text-sm font-bold">الطلب {id} · «{query}»</p>
           <p className="text-sm leading-6">{state.query && id === state.latestId ? 'الطلب الحالي' : 'هذا الطلب لم يعد نشطًا'}</p>
-          <p id={`search-practice-reply-${id}`} className="text-sm leading-6">{outcome === 'success' ? 'وصل ردّ نجاح' : outcome === 'error' ? 'وصل ردّ خطأ' : 'بانتظار ردّ'}{arrivalOrder !== null && <> · ترتيب الوصول: <bdi>{arrivalOrder}</bdi></>}</p>
+          <p id={`search-practice-reply-${id}`} className="text-sm leading-6">{outcome === 'success' ? 'وصل ردّ نجاح' : outcome === 'empty' ? 'وصل ردّ نجاح بلا نتائج' : outcome === 'error' ? 'وصل ردّ خطأ' : 'بانتظار ردّ'}{arrivalOrder !== null && <> · ترتيب الوصول: <bdi>{arrivalOrder}</bdi></>}</p>
           {appliedWhenDelivered !== null && <p className="text-sm leading-6">{appliedWhenDelivered ? 'عند وصوله: حدّث النتائج لأنه كان الطلب الحالي.' : 'عند وصوله: تجاهلته الواجهة اللي بتفحص رقم الطلب، لأنه لم يعد الطلب الحالي.'}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل النجاح للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'success' })}>وصّل النجاح</button>
+            <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل نجاح بلا نتائج للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'empty' })}>وصّل نجاح بلا نتائج</button>
             <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل الخطأ للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'error' })}>وصّل الخطأ</button>
           </div>
         </li>)}
@@ -129,12 +132,12 @@ export function SearchReplyPractice() {
     <p className="mt-3 text-sm leading-7">جرّب كمان توصل خطأ البحث الأول والثاني لسه عم يحمّل، أو تمسح النص قبل وصول الرد. فحص الرقم لازم يشمل النتيجة والخطأ وحالة التحميل.</p>
     <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
       <h3 className="font-bold">شو لو رجعت لنفس عبارة البحث؟</h3>
-      <p>في تجربة جديدة، ابدأ «كام»، ثم «كاميرا»، ثم «كام» مرة ثانية. وصّل نجاح الطلب ٣ أولًا، وبعده خطأ الطلب ١. النص في ١ و٣ نفسه، لكن الخطأ للطلب ١. المتوقّع تظلّ نتائج الطلب ٣ بالواجهة اللي بتفحص رقم الطلب.</p>
+      <p>في تجربة جديدة، ابدأ «كام»، ثم «كاميرا»، ثم «كام» مرة ثانية. وصّل نجاح الطلب ٣ أولًا، وبعده خطأ الطلب ١. النص في ١ و٣ نفسه، لكن الخطأ للطلب ١. المتوقّع تظلّ نتائج الطلب ٣ بالواجهة اللي بتفحص رقم الطلب. جرّب أيضًا وصول نجاح بلا نتائج للطلب ١ بدل خطئه؛ النص نفسه لا يمنح الردّ القديم حق مسح صفوف الطلب ٣.</p>
       <a href={DRAFT_STALE_RESPONSE_PATH} className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">قارنها مع مثال مسودة الذكاء في المحاضرة ١٦</a>
     </div>
     <div className="mt-3 border-t border-[var(--border-color)] pt-3">
       <h3 className="text-sm font-bold">انقل الفحص لمشروعك</h3>
-      <p className="mt-1 text-sm leading-7">اختَر بحثين بنتائج مختلفة من بيانات اختبار. ثبّت ترتيب الردود، وسجّل النص والصفوف ورسالة التحميل أو الخطأ اللي ظهرت بعد كل ردّ. اكتب المتوقع قبل التشغيل واللي شفته بعده. إذا جرّبت المحاكاة هون بس، سجّل فحص مشروعك «لم يُنفّذ».</p>
+      <p className="mt-1 text-sm leading-7">اختَر بحثين بنتائج مختلفة من بيانات اختبار. ثبّت ترتيب الردود، وسجّل معرّف الطلب والنص والصفوف وحالة التحميل أو الفراغ أو الخطأ بعد كل ردّ. النتيجة الفارغة الناجحة تخصّ هذه الاستجابة فقط ولا تعني أنه لا توجد معدات في النظام. اكتب المتوقع قبل التشغيل واللي شفته بعده. إذا جرّبت المحاكاة هون بس، سجّل فحص مشروعك «لم يُنفّذ».</p>
       <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className="mt-1 inline-flex min-h-11 items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح ورقة توثيق الاختبار في المحاضرة ١٥</a>
       <a href={`#${readerExampleIndexEntryId(REACT_SEARCH_PRACTICE[0])}`} className="no-print mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس التمرين في فهرس الأمثلة</a>
     </div>

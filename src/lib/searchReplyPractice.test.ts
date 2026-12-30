@@ -40,3 +40,24 @@ test('the simulated reply record keeps the first outcome per request until an ex
   assert.strictEqual(searchPracticeReducer(state, { type: 'deliver', id: 1, outcome: 'success' }), state);
   assert.deepEqual(searchPracticeReducer(state, { type: 'reset' }).requests, []);
 });
+
+test('latest empty success remains distinct from stale rows, loading, error and idle', () => {
+  const empty = {type:'deliver',id:2,outcome:'empty'} as const;
+  const state = run(first,second,empty,{type:'deliver',id:1,outcome:'success'});
+  assert.deepEqual(state.guarded,{phase:'empty',query:'كاميرا'});
+  assert.deepEqual(state.unguarded,{phase:'success',query:'كام'});
+  assert.deepEqual(state.requests.map(row=>[row.id,row.outcome,row.arrivalOrder,row.appliedWhenDelivered]),
+    [[1,'success',2,false],[2,'empty',1,true]]);
+  assert.strictEqual(searchPracticeReducer(state,{type:'deliver',id:2,outcome:'error'}),state);
+  assert.deepEqual(run(first,second,{type:'deliver',id:1,outcome:'empty'}).guarded,{phase:'loading',query:'كاميرا'});
+  assert.deepEqual(run(first,{type:'clear'},{type:'deliver',id:1,outcome:'empty'}).guarded,{phase:'idle'});
+});
+
+test('stale empty success with identical query cannot erase the current successful rows', () => {
+  const state = run(first,second,first,{type:'deliver',id:3,outcome:'success'},{type:'deliver',id:1,outcome:'empty'});
+  assert.deepEqual(state.guarded,{phase:'success',query:'كام'});
+  assert.deepEqual(state.unguarded,{phase:'empty',query:'كام'});
+  assert.equal(state.requests[0].appliedWhenDelivered,false);
+  assert.equal(state.requests[2].appliedWhenDelivered,true);
+  assert.equal(state.requests[1].outcome,null);
+});

@@ -93,6 +93,7 @@ for (const javaScriptEnabled of [true, false]) {
         await cue.press('Enter');
         await expect(details).toContainText('خليه بحالة التحميل');
         await expect(details).toContainText('وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل');
+        await expect(details).toContainText('فراغ القائمة نتيجة ناجحة لهذا الطلب، مش خطأ');
         await expect(cue).toBeFocused();
         await expect(details.getByRole('listitem')).toHaveCount(4);
         await expect(details.getByRole('listitem').nth(2)).toContainText('وصل الطلب ٢ أولًا');
@@ -277,6 +278,7 @@ test('printing the reply simulation keeps written expectations and hides transie
   await expect(print.getByText('هذه توقعات مكتوبة، لا نتائج تشغيل لطالب.')).toBeVisible();
   await expect(print.getByText(/وصل الطلب ٢ أولًا وعرض/)).toBeVisible();
   await expect(print.getByText(/وصول خطأ لطلب قديم/)).toBeVisible();
+  await expect(print).toContainText('نجاح قديم بلا نتائج ما يمسح صفوف الطلب الحالي');
   await expect(summary).toBeHidden();
   const closedPath=testInfo.outputPath('closed.pdf');
   await page.pdf({path:closedPath,preferCSSPageSize:true});
@@ -343,9 +345,83 @@ test('fresh saved React lesson prints the written scenario without leaking tempo
   await practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true}).press('Enter');
   await practice.getByRole('button',{name:'وصّل النجاح للطلب 1',exact:true}).press('Enter');
   await expect(practice.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('نتائج «كام»');
+  await practice.getByRole('button',{name:'ابدأ بحث «كاميرا»',exact:true}).press('Enter');
+  await practice.getByRole('button',{name:'وصّل نجاح بلا نتائج للطلب 2',exact:true}).press('Enter');
+  await expect(practice.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('لا توجد نتائج في هذه الاستجابة');
   await fresh.emulateMedia({media:'print'});
   await expect(practice.locator('#search-practice-guarded')).toBeHidden();
   await expect(practice.locator('[data-search-practice-print-scenario]')).toBeVisible();
+  await expect(practice.locator('[data-search-practice-print-scenario]')).toContainText('نجاح قديم بلا نتائج ما يمسح صفوف الطلب الحالي');
   await fresh.emulateMedia({media:'screen'});
-  await expect(practice.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('نتائج «كام»');
+  await expect(practice.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('لا توجد نتائج في هذه الاستجابة');
+});
+
+test('empty success is a distinct response that the latest request alone owns',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#react-search-practice');
+  const practice=page.getByRole('region',{name:title});
+  const a=practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true});
+  const b=practice.getByRole('button',{name:'ابدأ بحث «كاميرا»',exact:true});
+  const reset=practice.getByRole('button',{name:'ابدأ التجربة من جديد',exact:true});
+  const guarded=practice.getByRole('group',{name:'مع فحص رقم الطلب'});
+  const unguarded=practice.getByRole('group',{name:'بدون فحص رقم الطلب'});
+  const empty=(id:number)=>practice.getByRole('button',{name:'وصّل نجاح بلا نتائج للطلب '+id,exact:true});
+  const success=(id:number)=>practice.getByRole('button',{name:'وصّل النجاح للطلب '+id,exact:true});
+  await expect(a).toBeEnabled();
+  const before=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  await a.press('Enter');await b.press('Enter');
+  expect((await empty(2).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await empty(2).press('Enter');await expect(empty(2)).toBeFocused();
+  await expect(empty(2)).toHaveAccessibleDescription('وصل ردّ نجاح بلا نتائج · ترتيب الوصول: 1');
+  await expect(success(2)).toBeDisabled();
+  await success(2).press('Enter'); // First response is immutable.
+  await success(1).press('Enter');
+  await expect(guarded).toContainText('اكتمل بحث «كاميرا»، لا توجد نتائج في هذه الاستجابة');
+  await expect(guarded.getByRole('listitem')).toHaveCount(0);
+  await expect(guarded).not.toContainText('تعذّر تحميل');
+  await expect(guarded).not.toContainText('لا يوجد بحث نشط');
+  await expect(unguarded.getByText('كامكودر للتصوير')).toBeVisible();
+  await reset.press('Enter');await a.press('Enter');await b.press('Enter');await a.press('Enter');
+  await success(3).press('Enter');await empty(1).press('Enter');
+  await expect(guarded.getByText('كامكودر للتصوير')).toBeVisible();
+  await expect(unguarded).toContainText('اكتمل بحث «كام»، لا توجد نتائج في هذه الاستجابة');
+  await expect(practice.getByRole('status')).toContainText('تجاهلته');
+  await reset.press('Enter');await a.press('Enter');await b.press('Enter');await empty(1).press('Enter');
+  await expect(guarded).toContainText('بانتظار رد «كاميرا»');
+  await practice.getByRole('button',{name:'امسح البحث',exact:true}).press('Enter');
+  await empty(2).press('Enter');
+  await expect(guarded).toContainText('لا يوجد بحث نشط');
+  await expect(unguarded).toContainText('لا توجد نتائج في هذه الاستجابة');
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(before);
+  await page.reload();
+  await expect(practice.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
+  await expect(empty(2)).toHaveCount(0);
+});
+
+test('both extracted React lesson snapshots explain empty success without pretending to include the simulator',async({page,browser},testInfo)=>{
+  const {spawnSync}=await import('node:child_process');
+  const {readFileSync}=await import('node:fs');
+  const {pathToFileURL}=await import('node:url');
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  const ctx=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await ctx.newPage();
+    for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+      const [zip]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+      const root=testInfo.outputPath(kind);
+      const run=spawnSync('python3',['-m','zipfile','-e',await zip.path(),root],{encoding:'utf8'});
+      expect(run.status,run.stderr).toBe(0);
+      const folder=root+'/course/topics/react-components-state/';
+      await reader.goto(pathToFileURL(folder+'lesson.html').href+'#react-search-response-order');
+      const example=reader.locator('section[aria-labelledby="react-search-response-order"]');
+      await expect(example).toContainText('رد قديم بلا صفوف لا يمسح نتائج البحث الجديد');
+      await expect(example).toContainText('توقعات على بيانات اصطناعية');
+      await expect(reader.getByRole('button',{name:/وصّل نجاح بلا نتائج/})).toHaveCount(0);
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نجاح أحدث طلب بلا صفوف يبقى empty لا error أو idle');
+      expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }
+  }finally{await ctx.close();}
 });
