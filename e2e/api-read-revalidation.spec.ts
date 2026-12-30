@@ -23,12 +23,16 @@ function verify(source: string) {
     'Conditional GET: 304 empty body, Camera retained',
     '304 without stored bytes: unknown, not empty',
     'Explicit unconditional GET: 200 v1 Camera',
+    '304 same tag, different path: unknown, not Camera',
+    'Explicit accessories GET: 200 v1 Cable',
+    '304 matching accessories path and tag: Cable retained',
     'Old validator: 200 v2 Mic',
-    '200 []: actual empty catalog; GET=6, no HTTP writes',
+    '200 []: actual empty catalog; GET=9, no HTTP writes',
   ]);
   for (const mutated of [
-    source.replace('if (sent === tag())', 'if (false)'),
-    source.replace('return stored?.tag === reply.tag ? stored : null;', 'return stored?.tag === reply.tag ? stored : { tag: reply.tag, items: [] };'),
+    source.replace('if (sent === currentTag)', 'if (false)'),
+    source.replace('return stored?.path === reply.path && stored.tag === reply.tag ? stored : null;', 'return stored?.path === reply.path && stored.tag === reply.tag ? stored : { path: reply.path, tag: reply.tag, items: [] };'),
+    source.replace('stored?.path === reply.path && stored.tag === reply.tag','stored?.tag === reply.tag'),
     source.replace('if (reply.status === 304)', 'if (reply.ok && reply.status === 304)'),
     source.replace('items = [{ id: "EQ-2", name: "Mic" }];\n  revision++;', 'items = [{ id: "EQ-2", name: "Mic" }];'),
   ]) {
@@ -36,7 +40,7 @@ function verify(source: string) {
     const failed = run(mutated);
     expect(failed.status).not.toBe(0);
     expect(failed.stderr).toContain('AssertionError');
-    expect(failed.stdout).not.toContain('GET=6');
+    expect(failed.stdout).not.toContain('GET=9');
   }
 }
 
@@ -53,7 +57,11 @@ for (const javaScriptEnabled of [true, false]) {
       const summary = lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
+      await expect(lab.locator('details')).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='16px');
       await expect(lab.locator('details')).toContainText('التمثيل المحلي مفقود. النتيجة غير متاحة، مش قائمة فارغة');
       await expect(lab.locator('details')).toContainText('لا تفترض أن كل Fetch يرى 304');
       await expect(lab).toContainText('لم نفحص مخبأ المتصفح أو الوسيط');
@@ -94,6 +102,7 @@ test('a saved integration lesson preserves the actual 304 example and version of
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('التمثيل المحلي مفقود');
+  await expect(lab.locator('details')).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -123,7 +132,9 @@ test('both extracted archives preserve the same 304 example, source and blank ru
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('التمثيل المحلي مفقود');
-      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('ستة طلبات HTTP محلية بلا كتابة');
+      await expect(lab).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('تسعة طلبات HTTP محلية بلا كتابة');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('304 لمسار آخر لا يجيز إعادة استعمال التمثيل');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md', 'utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
       await expect(entry).toBeFocused();
