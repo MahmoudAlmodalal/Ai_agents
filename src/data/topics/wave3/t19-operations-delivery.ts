@@ -1203,7 +1203,7 @@ with TemporaryDirectory(prefix="handoff-submodule-") as folder:
     <p class="mt-2 leading-7">في دليل التسليم افترضنا أن المراجع يشغّل ملفًا تدريبيًا ثابتًا باسم <bdi dir="ltr"><code>verify.sh</code></bdi> مباشرةً على Linux. النسختان A وB فيهما البايتات نفسها، لكن Git يسجّل وضع الملف ضمن الشجرة. في A الوضع <bdi dir="ltr">100644</bdi> وفي B <bdi dir="ltr">100755</bdi>. تطابق blob وحده لا يعني تطابق الشجرة أو صلاحية التشغيل الفعلية.</p>
     <div class="mt-3 grid gap-2 sm:grid-cols-2">
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تشغيل عبر المفسّر</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>sh verify.sh</code></bdi> يقرأ الملف بالمفسر. في العينة ينجح حتى لو لم يحمل الملف علامة التنفيذ.</p></div>
-      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تشغيل مباشر</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>./verify.sh</code></bdi> يحتاج نظام ملفات يسمح بالتنفيذ ووضعًا مناسبًا ومفسرًا متاحًا. افحص الأمر المكتوب في README نفسه، مش أمرًا بديلًا فقط.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تشغيل مباشر</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>./verify.sh</code></bdi> يحتاج نظام ملفات يسمح بالتنفيذ ووضعًا مناسبًا ومفسرًا متاحًا. افحص الأمر المكتوب في README نفسه، مش أمرًا بديلًا فقط. حتى مع 100755، نهاية سطر CRLF في shebang قد تغيّر مسار المفسّر الذي يطلبه Linux.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>handoff_exec_mode_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python handoff_exec_mode_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بمجلد تدريب يسمح بتغيير وضع الملف والتنفيذ). ننشئ مستودعًا مؤقتًا وسكربتًا اصطناعيًا يطبع training-only فقط، ولا نشغّل ملف مشروع أو محتوى خارجيًا. نفحص مدخل TAR في الذاكرة دون استخراج، ولا نغيّر إعدادات Git العامة. إذا لم تسمح البيئة بتجربة الوضع أو التنفيذ، سجّل السبب والنتيجة غير المكتملة بدل تغيير الصلاحيات العامة أو تشغيل sudo.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا عطّلت فحوص assert باستخدام <bdi dir="ltr">-O</bdi> أو <bdi dir="ltr">PYTHONOPTIMIZE</bdi> يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ (Checks not run).</p>
@@ -1215,12 +1215,13 @@ with TemporaryDirectory(prefix="handoff-submodule-") as folder:
 import io
 import os
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-if os.name != "posix":
-    raise SystemExit("Not run: use a POSIX training filesystem.")
+if os.name != "posix" or not sys.platform.startswith("linux"):
+    raise SystemExit("Not run: use a Linux training filesystem.")
 
 with TemporaryDirectory(prefix="handoff-mode-") as folder:
     root = Path(folder)
@@ -1296,6 +1297,38 @@ with TemporaryDirectory(prefix="handoff-mode-") as folder:
     direct = run([str(path)])
     assert (direct.returncode,direct.stdout) == (0,b"training-only\\n")
     print("B: direct invocation succeeds")
+
+    # C: preserve the executable bit; change only the first line ending.
+    # Never invoke any existing interpreter with the unexpected CR suffix.
+    if Path("/bin/sh\\r").exists():
+        raise SystemExit("Not run: unexpected interpreter path exists.")
+    crlf = script.replace(b"#!/bin/sh\\n", b"#!/bin/sh\\r\\n", 1)
+    assert crlf != script and crlf.splitlines()[1:] == script.splitlines()[1:]
+    path.write_bytes(crlf)
+    path.chmod(0o755)
+    git("add","--",name)
+    git("commit","--quiet","-m","Training CRLF shebang")
+    c = git("rev-parse","HEAD").decode().strip()
+    assert git("ls-tree",c,name).startswith(b"100755 blob ")
+    assert git("rev-parse",b+":"+name) != git("rev-parse",c+":"+name)
+    assert archived(c) == (crlf,True)
+    git("checkout","--quiet","--detach",b)
+    git("checkout","--quiet","--detach",c)
+    assert path.is_file() and path.read_bytes() == crlf
+    assert path.stat().st_mode &amp; 0o111
+    via_shell = run(["/bin/sh",str(path)])
+    assert (via_shell.returncode,via_shell.stdout) == (0,b"training-only\\n")
+    try:
+        run(["./verify.sh"])
+    except FileNotFoundError:
+        print("C: file exists and is executable; sh succeeds; direct interpreter lookup fails")
+    else:
+        raise AssertionError("C unexpectedly started directly")
+    git("checkout","--quiet","--detach",b)
+    corrected = run(["./verify.sh"])
+    assert (corrected.returncode,corrected.stdout) == (0,b"training-only\\n")
+    assert path.read_bytes() == script and path.stat().st_mode &amp; 0o111
+    print("B reread: LF shebang and direct invocation succeed")
     print("Temporary Git and fixed shell fixture only; project and remote NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1303,9 +1336,9 @@ with TemporaryDirectory(prefix="handoff-mode-") as folder:
       <ul class="space-y-2 text-sm leading-7">
         <li>نفس blob، لكن شجرتا A وB مختلفتان؛ <bdi dir="ltr">git diff --summary</bdi> يكشف تغيّر وضع الملف 100644 إلى 100755.</li>
         <li>في TAR البايتات متطابقة، لكن علامة التنفيذ غائبة في A وموجودة في B. فحصنا مدخل الأرشيف دون استخراج؛ لا نفترض أن كل أداة فك تتعامل مع الوضع بالطريقة نفسها.</li>
-        <li>في checkout التدريبي A ينجح أمر sh وتُرفض محاولة التنفيذ المباشر. في B ينجح الأمر المباشر على نفس البيئة. لا يدل ذلك على أن تشغيل مشروع المستلم نجح.</li>
+        <li>في checkout التدريبي A ينجح أمر sh وتُرفض محاولة التنفيذ المباشر. في B ينجح الأمر المباشر على نفس البيئة. في C ظل وضع 100755 لكن تغيّر blob عندما أضفنا CR فقط إلى نهاية سطر shebang؛ هنا الملف موجود، وأمر sh ينجح، بينما التنفيذ المباشر يرجع خطأ عدم العثور على المفسّر. الرجوع إلى B في المستودع التدريبي يعيد LF ويعيد نجاح الأمر المباشر. لا يدل ذلك على أن تشغيل مشروع المستلم نجح.</li>
       </ul>
-      <p class="mt-2 leading-7">إذا أهملت مقارنة وضع الملف ستقول بالخطأ إن النسختين متطابقتان وظيفيًا. ولو عدّلت الوضع محليًا ولم تسجّله في النسخة المسلّمة، قد يعود العطل في checkout جديد. لا تمنح صلاحيات عشوائية؛ راجع ما يتطلبه عقد التشغيل وحصر التغيير في الملف المصرح به.</p>
+      <p class="mt-2 leading-7">إذا أهملت مقارنة وضع الملف ستقول بالخطأ إن النسختين متطابقتان وظيفيًا. ولو عدّلت الوضع أو نهاية السطر محليًا ولم تسجّل التصحيح في النسخة المسلّمة، قد يعود العطل في checkout جديد. خطأ عدم العثور على الملف في أمر التشغيل المباشر لا يعني دائمًا أن verify.sh غائب؛ افحص سطر المفسّر والبايتات ونوع نظام التشغيل قبل أي تعديل. لا تمنح صلاحيات عشوائية؛ راجع ما يتطلبه عقد التشغيل وحصر التغيير في الملف المصرح به.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> سجّل معرف النسخة وطريقة الاستلام وبيئة المستلم وأمر التشغيل الفعلي ووضع الملف والنتيجة. لا تدخل بيانات سرية، ولا تدّع اختبار استخراج أو بيئة Windows أو نشر أو مشروع فعلي. <a href="#handoff-archive-attribute-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع اختلاف محتوى أرشيف التسليم</a>. مثال للنسخ فقط، لا تنزيل مستقل.</p>
     <!-- reader-example-return:handoff-executable-mode-proof -->

@@ -17,12 +17,16 @@ function verify(source:string){
     'TAR A/B: same bytes; executable flag false/true (no extraction)',
     'A: sh succeeds; direct invocation denied',
     'B: direct invocation succeeds',
+    'C: file exists and is executable; sh succeeds; direct interpreter lookup fails',
+    'B reread: LF shebang and direct invocation succeed',
     'Temporary Git and fixed shell fixture only; project and remote NOT RUN',
   ]);
   for(const [before,after] of [
     ['path.chmod(0o755)','path.chmod(0o644)'],
     ['bool(item.mode & 0o111)','False'],
     ['        run([str(path)])','        run(["/bin/sh",str(path)])'],
+    ['crlf = script.replace(b"#!/bin/sh\\n", b"#!/bin/sh\\r\\n", 1)','crlf = script'],
+    ['        run(["./verify.sh"])','        run(["/bin/sh","./verify.sh"])'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -45,6 +49,8 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(lab).toContainText('في checkout التدريبي A ينجح أمر sh');
+      await expect(lab).toContainText('ظل وضع 100755 لكن تغيّر blob');
+      await expect(lab).toContainText('خطأ عدم العثور على الملف في أمر التشغيل المباشر لا يعني دائمًا');
       await expect(lab).toContainText('لا تدّع اختبار استخراج أو بيئة Windows');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -102,6 +108,8 @@ test('both actual extracted archives preserve the executable-mode fixture and re
       expect(recovered).toBe(source);verify(recovered);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('في checkout التدريبي A ينجح أمر sh');
+      await expect(lab).toContainText('ظل وضع 100755 لكن تغيّر blob');
+      await expect(lab).toContainText('خطأ عدم العثور على الملف في أمر التشغيل المباشر لا يعني دائمًا');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       await lab.getByRole('link',{name:'راجع اختلاف محتوى أرشيف التسليم'}).press('Enter');
