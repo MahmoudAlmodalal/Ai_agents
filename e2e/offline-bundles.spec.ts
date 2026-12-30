@@ -1251,6 +1251,12 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('messages == expected');
     await expect(lab.locator('pre code')).toContainText('wrong-request');
     await expect(lab).toContainText('وصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم');
+    await expect(lab.locator('pre code')).toContainText('numeric-coverage');
+    await expect(lab.locator('pre code')).toContainText('malformed-partial');
+    await expect(lab).toContainText('completeness-unconfirmed');
+    const source = lab.getByRole('link', { name: 'تنزيل ملف المختبر: sequence_message_lab.py', exact: true });
+    const [download] = await Promise.all([fresh.waitForEvent('download'), source.press('Enter')]);
+    expect(await readFile(await download.path())).toEqual(Buffer.from((await lab.locator('pre code').textContent())!, 'utf8'));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

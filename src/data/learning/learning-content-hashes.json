@@ -42,7 +42,7 @@
   "redis-optional-infrastructure": "40fae7c17102ccd833212dffbcfaa518531c3d4fbd2ea29c49fee3c2741cd753",
   "relational-erd-design": "52426fe74f1176271bc15160813cf5193963f67ce3f2c5a25a9eda1dc563b51e",
   "screen-inventory": "9541831943790b48175914a95f40e914c6ba9280dd6d0f6b404d6c74499ded2b",
-  "sequence-diagram-modeling": "57d09965839eb0221cc64811501638f58c2269aa67d99e5b051b89d4272c651d",
+  "sequence-diagram-modeling": "dc0d2921fe06dbc06be9e4ba5bfec8b6d45507cc5739ad3ac661f6906b0ae948",
   "services-selectors": "c924a7d873fc4b876670291c15b8c6ff19f3da1f98627394d03e9cc92efcfbcd",
   "spec-kit-workflow": "80362d9c24332a135b5c1e6b02411184733a89f503aaaa356b8e13a463620042",
   "srs": "4dd4f93a6d3e8e69b03151efb621718a0690b1a8a751493203c9e1ede1a2157a",

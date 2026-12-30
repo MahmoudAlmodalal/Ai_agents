@@ -78,6 +78,19 @@ test('the actual extracted Sequence lab distinguishes ordered directed messages 
       'other-request wrong-request product-test=not-run',
       'missing-response unexpected-sequence product-test=not-run',
       'partial-read incomplete-evidence product-test=not-run',
+      'unknown-coverage completeness-unconfirmed product-test=not-run',
+      'text-coverage invalid-evidence product-test=not-run',
+      'numeric-coverage invalid-evidence product-test=not-run',
+      'absent-record invalid-evidence product-test=not-run',
+      'mapping-record invalid-evidence product-test=not-run',
+      'empty-event invalid-evidence product-test=not-run',
+      'short-event invalid-evidence product-test=not-run',
+      'extra-field invalid-evidence product-test=not-run',
+      'blank-sender invalid-evidence product-test=not-run',
+      'blank-request invalid-evidence product-test=not-run',
+      'bad-action invalid-evidence product-test=not-run',
+      'malformed-partial invalid-evidence product-test=not-run',
+      'empty-complete unexpected-sequence product-test=not-run',
     ]);
     for (const [from, to, failure] of [
       ['messages == expected', 'set(messages) == set(expected)', "AssertionError: ('early-link'"],
@@ -85,6 +98,9 @@ test('the actual extracted Sequence lab distinguishes ordered directed messages 
       ['messages == expected', '[m[2] for m in messages] == [m[2] for m in expected]', "AssertionError: ('wrong-direction'"],
       ['([SUBMIT, ACK], "accepted-not-ready")', '([SUBMIT, ACK], "ready-shown")', "AssertionError: ('accepted-only'"],
       ['if not complete:', 'if False:', "AssertionError: ('partial-read'"],
+      ['if type(complete) is not bool:', 'if False:', "AssertionError: ('text-coverage'"],
+      ['if complete is None:', 'if False:', "AssertionError: ('unknown-coverage'"],
+      ['not field.strip()', 'False', "AssertionError: ('blank-sender'"],
     ]) {
       const edited = code!.replace(from, to);
       expect(edited).not.toBe(code);

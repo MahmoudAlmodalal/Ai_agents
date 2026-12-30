@@ -1591,7 +1591,7 @@ export const topic16Html = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-message-local-lab">
     <h4 id="sequence-message-local-lab" class="text-lg font-black">مختبر محلي: افحص ترتيب الرسائل قبل عرض النتيجة</h4>
     <p class="mt-2 leading-7">نكمل مثال التقرير التدريبي أعلاه بمشاركين منطقيين: المستخدم والواجهة والمنطق. قارن سجلين فيهما نفس خمس الرسائل: الأول يستقبل نتيجة ملف صالح ثم يعرض الرابط؛ الثاني يعرض الرابط قبل وصول النتيجة. نفس الكلمات وعدد الرسائل لا يكفيان؛ ترتيبها واتجاهها ومعرّف الطلب يغيّرون المعنى.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>sequence_message_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python sequence_message_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نختار تسلسلاً مبسطًا محددًا في هذه التجربة، بدون إعادة محاولات أو تحديثات متكررة. السجل الكامل هنا يعني قراءة الرسائل المعنية حتى لحظة محددة، لا أن العمل انتهى. حقل الملف الصالح افتراضي، لا يقرأ الكود ملفًا أو يشغّل خدمة أو يتصل بشبكة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>sequence_message_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python sequence_message_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نختار تسلسلاً مبسطًا محددًا في هذه التجربة، بدون إعادة محاولات أو تحديثات متكررة. السجل الكامل هنا يعني قراءة الرسائل المعنية حتى لحظة محددة، لا أن العمل انتهى. في نسخة Python التدريبية نستخدم list من tuple لكل رسالة (معرّف الطلب، المرسل، المستلم، الاسم؛ أربعة نصوص غير فارغة)، وإشارة اكتمال منطقية True أو False فقط. غياب الإشارة ليس تصريحًا بأن السجل مكتمل. حقل الملف الصالح افتراضي، لا يقرأ الكود ملفًا أو يشغّل خدمة أو يتصل بشبكة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · sequence_message_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب الرسائل">نسخ</button></div>
       <pre class="code-content"><code># Run the evidence checks, not just the example output.
@@ -1622,6 +1622,18 @@ def record(messages, request=REQUEST):
     return [(request, *message) for message in messages]
 
 def review(events, complete):
+    # Validate the normalized training record before comparing paths.
+    if not isinstance(events, list) or any(
+        not isinstance(event, tuple) or len(event) != 4
+        or any(not isinstance(field, str) or not field.strip()
+               for field in event)
+        for event in events
+    ):
+        return "invalid-evidence"
+    if complete is None:
+        return "completeness-unconfirmed"
+    if type(complete) is not bool:
+        return "invalid-evidence"
     if not complete:
         return "incomplete-evidence"
     if any(request != REQUEST for request, *_ in events):
@@ -1647,13 +1659,26 @@ cases = [
     ("other-request", record(BASE) + record([READY, SHOW], "report-2"), True, "wrong-request"),
     ("missing-response", record(BASE + [SHOW]), True, "unexpected-sequence"),
     ("partial-read", record(BASE + [SHOW]), False, "incomplete-evidence"),
+    ("unknown-coverage", record(BASE + [READY, SHOW]), None, "completeness-unconfirmed"),
+    ("text-coverage", record(BASE + [READY, SHOW]), "false", "invalid-evidence"),
+    ("numeric-coverage", record(BASE + [READY, SHOW]), 1, "invalid-evidence"),
+    ("absent-record", None, True, "invalid-evidence"),
+    ("mapping-record", {"events": record(BASE)}, True, "invalid-evidence"),
+    ("empty-event", [()], True, "invalid-evidence"),
+    ("short-event", [(REQUEST, "User", "App")], True, "invalid-evidence"),
+    ("extra-field", [(*record([SUBMIT])[0], "extra")], True, "invalid-evidence"),
+    ("blank-sender", [(REQUEST, " ", "App", "submit")], True, "invalid-evidence"),
+    ("blank-request", [("", *SUBMIT)], True, "invalid-evidence"),
+    ("bad-action", [(REQUEST, "User", "App", 1)], True, "invalid-evidence"),
+    ("malformed-partial", [()], False, "invalid-evidence"),
+    ("empty-complete", [], True, "unexpected-sequence"),
 ]
 for name, events, complete, expected in cases:
     result = review(events, complete)
     assert result == expected, (name, result)
     print(name, result, "product-test=not-run")</code></pre>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع:</strong> القبول وحده ليس اكتمالًا، ووصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم. في فرع الفشل نتوقع رسالة خطأ دون رابط، وفي سجل ناقص لا نحكم أن الاستجابة لم تحصل. تغيير المرسل أو المستلِم أو تقديم رسالة العرض قبل الرد يجعل التسلسل خارج مسارات التجربة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> القبول وحده ليس اكتمالًا، ووصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم. في فرع الفشل نتوقع رسالة خطأ دون رابط، وفي سجل ناقص لا نحكم أن الاستجابة لم تحصل. تغيير المرسل أو المستلِم أو تقديم رسالة العرض قبل الرد يجعل التسلسل خارج مسارات التجربة. سجل صحيح البنية مع اكتمال غير محسوم (None) يعطي <bdi dir="ltr">completeness-unconfirmed</bdi>، بينما النص "false" أو العدد 1 أو صف ناقص يعطي <bdi dir="ltr">invalid-evidence</bdi>، لا نجاحًا ولا حكمًا على ترتيب الرسائل. القائمة الفارغة مع اكتمال مؤكد لا تطابق مسارات المثال التي تبدأ بطلب؛ لا تعادل غياب السجل نفسه.</p>
     <p class="mt-2 leading-7">بدّل في نسختك التدريبية <code dir="ltr">messages == expected</code> إلى <code dir="ltr">set(messages) == set(expected)</code>؛ يفشل اختبار العرض المبكر حتى لو كانت الرسائل نفسها. ثم أعد الشرط وجرب تجاهل معرّف الطلب؛ يفشل اختبار نتيجة طلب آخر.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/sequence-diagrams.md</code></bdi> اكتب رسائل النجاح والفشل بالترتيب وبين من ومن، وحدّد متى يظهر التأكيد للمستخدم، وكيف تدقق أن النتيجة لنفس الطلب وأن القراءة كافية. لا تفترض أن نفس ترتيب هذه التجربة يناسب أي معمارية؛ اربط توقعات مشروعك الوثائقية بمصدرها. لم نختبر HTTP أو توفر ملف فعلي أو خدمة تقارير أو قاعدة بيانات؛ كل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="#sequence-accepted-vs-finished" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى مثال قبول الطلب واكتماله</a></p>
