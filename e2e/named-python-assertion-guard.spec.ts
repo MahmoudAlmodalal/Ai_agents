@@ -23,7 +23,7 @@ const cases=[
   ["mcp-protocol","mcp-trace-scope-proof","mcp_trace_scope_lab.py","3429bfe3538f525bb9ac5d0dfe1c28f86bfed2accd48bf91ee4e20567f6d787d"],
   ["mcp-protocol","mcp-tool-binding-proof","mcp_tool_binding_lab.py","a7a11a2bc871e120408198617137c1fc2f93b1e73a14395493d616c1896f63bf"],
   ["frontend-architecture-planning","frontend-task-dependency-proof","task_dependency_lab.py","d7a649674deea80822ac0adb30b50ce7085311e691be1b31d40bb0137f322687"],
-  ["frontend-architecture-planning","frontend-parallel-scope-proof","frontend_parallel_scope_lab.py","324522103ecb0ab570674c2431559e7985e623625dcde9edefa9c95b03dfd616"],
+  ["frontend-architecture-planning","frontend-parallel-scope-proof","frontend_parallel_scope_lab.py","74162989e33fc50975ee22169a80cfe0afede5fd290f3116d564a2ab53448719"],
   ["frontend-architecture-planning","frontend-change-impact-proof","frontend_change_impact_lab.py","36ac591975249383e5dbde6362a7fc665c3f41e321cfaf2c319ccf9c47f7ca10"],
   ["spec-kit-workflow","spec-acceptance-matrix-proof","spec_acceptance_matrix_lab.py","36daa82a14eb982afdf958150c33dd2f67f75edc77d075ddb915a3ea51bd319e"],
   ["postgresql-database-setup","postgres-uri-encoding-proof","uri_parts_lab.py","ad653ba66e3e3b7f527da63c61153a176294fd06bd560995e14064e8ceb39136"],

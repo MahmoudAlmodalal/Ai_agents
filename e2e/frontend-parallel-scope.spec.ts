@@ -15,6 +15,21 @@ const expected=[
   'both-kinds REVIEW_REQUIRED WW:src/components/Card.tsx,B-W/A-R:src/types/project.ts executed=0',
   'unknown SCOPE_UNKNOWN A:reads,B:writes executed=0',
   'same-basename NO_DECLARED_OVERLAP - executed=0',
+  'dot-alias SCOPE_INVALID A:writes executed=0',
+  'parent-alias SCOPE_INVALID A:writes executed=0',
+  'double-slash SCOPE_INVALID A:writes executed=0',
+  'absolute SCOPE_INVALID A:writes executed=0',
+  'windows-path SCOPE_INVALID B:reads executed=0',
+  'wildcard SCOPE_INVALID A:writes executed=0',
+  'directory-suffix SCOPE_INVALID A:writes executed=0',
+  'missing-field SCOPE_UNKNOWN A:writes executed=0',
+  'string-scope SCOPE_INVALID A:writes executed=0',
+  'list-scope SCOPE_INVALID A:writes executed=0',
+  'non-string-path SCOPE_INVALID A:writes executed=0',
+  'invalid-task SCOPE_INVALID A:task executed=0',
+  'mixed-invalid-unknown SCOPE_INVALID A:writes executed=0',
+  'known-empty NO_DECLARED_OVERLAP - executed=0',
+  'literal-route REVIEW_REQUIRED A-W/B-R:src/app/[id]/page.tsx executed=0',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -49,6 +64,7 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('عدم وجود تقاطع بين المسارات المعلنة');
+      await expect(example.locator('details')).toContainText('SCOPE_INVALID');
       await expect(example).toContainText('لا تمنح إذنًا بالتنفيذ المتوازي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -62,7 +78,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact frontend parallel scope source distinguishes read/write conflicts and detects four changed guards',async({page},testInfo)=>{
+test('exact frontend parallel scope source distinguishes read/write conflicts and detects deliberately changed guards',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -72,6 +88,9 @@ test('exact frontend parallel scope source distinguishes read/write conflicts an
     ['ignore-a-write','aw & br','set()',"AssertionError: ('reader-needs-input', ('NO_DECLARED_OVERLAP'"],
     ['ignore-b-write','bw & ar','set()',"AssertionError: ('reverse-reader', ('NO_DECLARED_OVERLAP'"],
     ['unknown-as-empty','if unknown:','if False:',"AssertionError: ('unknown', ('NO_DECLARED_OVERLAP'"],
+    ['skip-invalid','if invalid:','if False:',"AssertionError: ('dot-alias', ('NO_DECLARED_OVERLAP'"],
+    ['ignore-dot-parts','part not in ("", ".", "..")','part not in ("", "..")',"AssertionError: ('dot-alias', ('NO_DECLARED_OVERLAP'"],
+    ['ignore-parent-parts','part not in ("", ".", "..")','part not in ("", ".")',"AssertionError: ('parent-alias', ('NO_DECLARED_OVERLAP'"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);

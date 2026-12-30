@@ -469,7 +469,7 @@ for label, rows, expected in cases:
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة</strong><p class="mt-1 text-sm leading-7">قراءة نفس <bdi dir="ltr">DESIGN.md</bdi> في جذر المشروع مع كتابة مكوّنين مختلفين لا تكشف تقاطع كتابة في النطاق المعلن.</p></div>
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مشتركة أو كتابة/قراءة</strong><p class="mt-1 text-sm leading-7">لو المهمة تكتب <bdi dir="ltr">src/types/project.ts</bdi> والأخرى تكتبه أو تقرأه، راجع سبب الاعتماد وحدود المراجعة قبل البدء؛ اختلاف اسم المهمة لا يكفي.</p></div>
       </div>
-      <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>frontend_parallel_scope_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python frontend_parallel_scope_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). قوائم المسارات اصطناعية، كاملة ومطابقة في العينة؛ لا يقرأ النظام ملفات المشروع ولا يشغّل وكيلًا. <bdi dir="ltr">None</bdi> يعني نطاقًا غير معلوم وليس مجموعة فارغة.</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>frontend_parallel_scope_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python frontend_parallel_scope_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). المسارات اصطناعية ولا يقرأ النظام ملفات المشروع أو يشغّل وكيلًا. في هذا العقد التدريبي يُعلن كل نطاق بصيغة set من مسارات ملفات نسبية إلى جذر المشروع، بفاصل /، دون أجزاء . أو .. أو مسارات مطلقة أو wildcard أو فواصل Windows. لا نخمن الملف وراء اسم ملتبس؛ نرفض صيغة الإعلان ونطلب المسار المعتمد. <bdi dir="ltr">None</bdi> أو غياب الحقل يعني نطاقًا غير معلوم وليس مجموعة فارغة.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · frontend_parallel_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقاطع نطاق المهام">نسخ الكود</button></div>
@@ -477,14 +477,36 @@ for label, rows, expected in cases:
 if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
+def canonical_path(path):
+    # A deliberately limited syntax for explicit repo-relative file names.
+    # Do not resolve "..", case, symlinks, globs or a real filesystem here.
+    if not isinstance(path, str) or not path:
+        return False
+    if any(char in path for char in (chr(92), ":", "*", "?")):
+        return False
+    if any(ord(char) &lt; 32 or ord(char) == 127 for char in path):
+        return False
+    return all(part not in ("", ".", "..") and part == part.strip()
+               for part in path.split("/"))
+
 def inspect(a, b):
-    unknown = sorted(
-        name + ":" + field
-        for name, task in (("A", a), ("B", b))
-        for field in ("reads", "writes") if task[field] is None
-    )
+    invalid, unknown = [], []
+    for name, scope in (("A", a), ("B", b)):
+        if not isinstance(scope, dict):
+            invalid.append(name + ":task")
+            continue
+        for field in ("reads", "writes"):
+            paths = scope.get(field)
+            if paths is None:
+                unknown.append(name + ":" + field)
+            elif not isinstance(paths, set) or any(
+                not canonical_path(path) for path in paths
+            ):
+                invalid.append(name + ":" + field)
+    if invalid:
+        return "SCOPE_INVALID", sorted(invalid)
     if unknown:
-        return "SCOPE_UNKNOWN", unknown
+        return "SCOPE_UNKNOWN", sorted(unknown)
 
     ar, aw = a["reads"] or set(), a["writes"] or set()
     br, bw = b["reads"] or set(), b["writes"] or set()
@@ -524,6 +546,36 @@ cases = [
      ("SCOPE_UNKNOWN", ["A:reads", "B:writes"])),
     ("same-basename", task(set(), {"src/ui/Button.tsx"}),
      task(set(), {"src/features/Button.tsx"}), ("NO_DECLARED_OVERLAP", [])),
+    ("dot-alias", task(set(), {"./" + TYPES}), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("parent-alias", task(set(), {"src/types/../types/project.ts"}), task({TYPES}, set()),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("double-slash", task(set(), {"src//types/project.ts"}), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("absolute", task(set(), {"/workspace/" + TYPES}), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("windows-path", task(set(), {TYPES}), task({TYPES.replace("/", chr(92))}, set()),
+     ("SCOPE_INVALID", ["B:reads"])),
+    ("wildcard", task(set(), {"src/types/*"}), task({TYPES}, set()),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("directory-suffix", task(set(), {"src/types/"}), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("missing-field", {"reads": set()}, task(set(), {TYPES}),
+     ("SCOPE_UNKNOWN", ["A:writes"])),
+    ("string-scope", task(set(), ""), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("list-scope", task(set(), [TYPES]), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("non-string-path", task(set(), {1}), task(set(), {TYPES}),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("invalid-task", [], task(set(), {TYPES}), ("SCOPE_INVALID", ["A:task"])),
+    ("mixed-invalid-unknown", task(None, {" "}), task(None, set()),
+     ("SCOPE_INVALID", ["A:writes"])),
+    ("known-empty", task(set(), set()), task(set(), set()),
+     ("NO_DECLARED_OVERLAP", [])),
+    ("literal-route", task(set(), {"src/app/[id]/page.tsx"}),
+     task({"src/app/[id]/page.tsx"}, set()),
+     ("REVIEW_REQUIRED", ["A-W/B-R:src/app/[id]/page.tsx"])),
 ]
 for name, a, b, expected in cases:
     result = inspect(a, b)
@@ -533,8 +585,8 @@ for name, a, b, expected in cases:
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
         <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن التقاطعات وأسباب المراجعة</summary>
-        <p class="mt-2 leading-7"><bdi dir="ltr">WW</bdi>: كتابتان لنفس الملف. <bdi dir="ltr">A-W/B-R</bdi> أو <bdi dir="ltr">B-W/A-R</bdi>: أحدهما يكتب مدخل الآخر. الحالات الأربع التي فيها تقاطع تحتاج مراجعة، وقد يكون الملف نفسه سببًا لتعديل الخطة أو تجميع مهمة واحدة بدل تعارض التنفيذ. وجود اسم ملف متطابق في مجلّدين مختلفين لا يكفي لإثبات تقاطع.</p>
-        <p class="mt-2 leading-7"><bdi dir="ltr">SCOPE_UNKNOWN</bdi>: لم تُعرف قائمة القراءة أو الكتابة؛ لا تتعامل معها كقائمة فارغة. <bdi dir="ltr">NO_DECLARED_OVERLAP</bdi> تعني فقط عدم وجود تقاطع بين المسارات المعلنة. سجّل سبب القرار. جرّب تجاهل أحد اتجاهي كتابة/قراءة أو تجاهل النطاق المجهول؛ يفشل فحص الحالة المقابلة.</p>
+        <p class="mt-2 leading-7"><bdi dir="ltr">WW</bdi>: كتابتان لنفس الملف. <bdi dir="ltr">A-W/B-R</bdi> أو <bdi dir="ltr">B-W/A-R</bdi>: أحدهما يكتب مدخل الآخر. الحالات التي فيها تقاطع تحتاج مراجعة، وقد يكون الملف نفسه سببًا لتعديل الخطة أو تجميع مهمة واحدة بدل تعارض التنفيذ. وجود اسم ملف متطابق في مجلّدين مختلفين لا يكفي لإثبات تقاطع.</p>
+        <p class="mt-2 leading-7"><bdi dir="ltr">SCOPE_UNKNOWN</bdi>: لم تُعرف قائمة القراءة أو الكتابة؛ لا تتعامل معها كقائمة فارغة. <bdi dir="ltr">SCOPE_INVALID</bdi>: إعلان غير صالح، مثل <bdi dir="ltr">./src/types/project.ts</bdi> مقابل <bdi dir="ltr">src/types/project.ts</bdi>، أو مسار يحتوي .. أو wildcard. قد تشير الأسماء لملف واحد؛ لا تعلن عدم التقاطع قبل توحيد المسار فعليًا. نستخدم الأقواس [id] كاسم مجلد حرفي، لا كنمط بحث. إذا اجتمع إعلان خاطئ مع مجهول، نراجع الخاطئ أولًا ثم نعيد الفحص. <bdi dir="ltr">NO_DECLARED_OVERLAP</bdi> تعني فقط عدم وجود تقاطع بين المسارات المعلنة. سجّل سبب القرار. جرّب تجاهل أحد اتجاهي كتابة/قراءة أو تجاهل النطاق المجهول؛ يفشل فحص الحالة المقابلة.</p>
       </details>
       <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> ضع قائمة المدخلات التي تُقرأ والمخرجات التي تتغير ومعرّفات الاعتماديات. راجع مع الفريق/المستخدم المسارات الفعلية والملفات المولّدة والموارد المشتركة، وحدد من يعتمد العقد وأي نسخة. الفحص المحلي لا يحل روابط الملفات أو اختلاف حساسية الأحرف أو تعارض عمليات البناء أو الفروع؛ كل نتيجة <bdi dir="ltr">executed=0</bdi> ولا تمنح إذنًا بالتنفيذ المتوازي أو قبول الكود.</p>
       <p class="mt-2"><a href="#frontend-task-dependency-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لترتيب اعتماديات المهام</a> · <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع جاهزية المدخلات واعتماد نسختها</a></p>
