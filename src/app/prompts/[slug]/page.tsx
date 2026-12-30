@@ -95,7 +95,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
 
   return (
     <div className={`${styles.page} mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8`} dir="rtl">
-      <Link href="/prompts" className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+      <Link href="/prompts" data-prompt-catalog-return={slug} className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         <ArrowRight className="h-4 w-4" aria-hidden="true" /> العودة إلى مكتبة البرومبتات
       </Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-9">
@@ -255,7 +255,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
       <footer className="no-print mt-6 border-t border-[var(--border-color)] pt-4">
         <nav aria-label="الرجوع لمكتبة البرومبتات" className="flex flex-wrap gap-2">
           <a href={cardHref} className={jumpLinkClass} aria-describedby="prompt-catalog-position-help">ارجع لنفس بطاقة البرومبت</a>
-          <Link href={'/prompts#' + PROMPT_CATALOG_ID} prefetch={false} className={jumpLinkClass}>ارجع لقائمة البرومبتات</Link>
+          <Link href={'/prompts#' + PROMPT_CATALOG_ID} data-prompt-catalog-return={slug} prefetch={false} className={jumpLinkClass}>ارجع لقائمة البرومبتات</Link>
         </nav>
       </footer>
     </div>

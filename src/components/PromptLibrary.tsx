@@ -27,9 +27,68 @@ type CatalogueReturn = {
   view: ViewMode;
 };
 
-// A single same-document handoff for a visit to a result. Do not put the search
-// in a URL or storage; a new tab or full reload starts with the public default.
-let pendingCatalogueReturn: CatalogueReturn | null = null;
+// Keep a single in-memory handoff for the actual catalog visit. An unrelated
+// navigation to the catalog is not a return, even if the previous query is
+// still in memory. No search text is written to URLs, history or storage.
+type PendingCatalogueReturn = CatalogueReturn & {
+  originHref: string;
+  originEntryKey: string | undefined;
+  arrivalHref: string | null;
+};
+let pendingCatalogueReturn: PendingCatalogueReturn | null = null;
+
+function currentHistoryEntryKey() {
+  // Where Navigation API entry keys are available, distinguish two entries
+  // with the same URL. Otherwise require the actual popstate and exact URL.
+  return (window as Window & { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key;
+}
+
+function markCatalogueHistoryReturn() {
+  const pending = pendingCatalogueReturn;
+  if (!pending) return;
+  pending.arrivalHref = window.location.href === pending.originHref &&
+    (!pending.originEntryKey || currentHistoryEntryKey() === pending.originEntryKey)
+    ? pending.originHref : null;
+}
+
+function markExplicitCatalogueReturn(event: globalThis.MouseEvent) {
+  const pending = pendingCatalogueReturn;
+  if (!pending) return;
+  pending.arrivalHref = null;
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey ||
+      event.altKey || event.defaultPrevented || !(event.target instanceof Element)) return;
+  const link = event.target.closest<HTMLAnchorElement>('a[data-prompt-catalog-return]');
+  if (!link || (link.target && link.target !== '_self') ||
+      link.dataset.promptCatalogReturn !== pending.slug ||
+      window.location.pathname !== `/prompts/${pending.slug}` ||
+      link.origin !== window.location.origin || link.pathname !== '/prompts' ||
+      link.search || (link.hash && link.hash !== '#' + PROMPT_CATALOG_ID)) return;
+  pending.arrivalHref = link.href;
+}
+
+function stopCatalogueReturn() {
+  document.removeEventListener('click', markExplicitCatalogueReturn, true);
+  window.removeEventListener('popstate', markCatalogueHistoryReturn, true);
+  pendingCatalogueReturn = null;
+}
+
+function rememberCatalogueReturn(saved: CatalogueReturn) {
+  stopCatalogueReturn();
+  pendingCatalogueReturn = { ...saved, originHref: window.location.href,
+    originEntryKey: currentHistoryEntryKey(), arrivalHref: null };
+  document.addEventListener('click', markExplicitCatalogueReturn, true);
+  // Observe traversal before the router can synchronously remount the catalog.
+  window.addEventListener('popstate', markCatalogueHistoryReturn, true);
+}
+
+function takeCatalogueReturn() {
+  const saved = pendingCatalogueReturn;
+  stopCatalogueReturn();
+  if (!saved) return null;
+  const exactEntry = !!saved.originEntryKey && currentHistoryEntryKey() === saved.originEntryKey &&
+    window.location.href === saved.originHref;
+  return exactEntry || saved.arrivalHref === window.location.href ? saved : null;
+}
 
 const backendStarterText = STUDENT_BACKEND_PROMPTS[0].rawTemplate;
 const backendStarterDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(backendStarterText)}`;
@@ -102,22 +161,28 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const restoringResult = useRef(false);
 
   useEffect(() => {
-    setReady(true);
-    const saved = pendingCatalogueReturn;
-    pendingCatalogueReturn = null;
-    const targetAnchor = readLibraryAnchor();
-    if (!saved || targetAnchor === BACKEND_GENERATOR_ID) return;
-
-    restoringResult.current = true;
-    setQuery(saved.query);
-    setFileRole(saved.fileRole);
-    setPreviousSuggestionQuery(saved.previousSuggestionQuery);
-    setCategory(saved.category);
-    setOperation(saved.operation);
-    setSourceGroup(saved.sourceGroup);
-    setTopicFilter(saved.topicFilter);
-    setView(saved.view);
-    setReturnSlug(saved.slug);
+    const expected = pendingCatalogueReturn;
+    // A router can mount this component within the popstate dispatch itself.
+    // Let the native event finish before consuming its in-memory handoff,
+    // and keep search controls unmounted until the decision is complete.
+    const timer = window.setTimeout(() => {
+      const saved = pendingCatalogueReturn === expected ? takeCatalogueReturn() : null;
+      const targetAnchor = readLibraryAnchor();
+      if (saved && targetAnchor !== BACKEND_GENERATOR_ID) {
+        restoringResult.current = true;
+        setQuery(saved.query);
+        setFileRole(saved.fileRole);
+        setPreviousSuggestionQuery(saved.previousSuggestionQuery);
+        setCategory(saved.category);
+        setOperation(saved.operation);
+        setSourceGroup(saved.sourceGroup);
+        setTopicFilter(saved.topicFilter);
+        setView(saved.view);
+        setReturnSlug(saved.slug);
+      }
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -144,11 +209,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download') || link.origin !== window.location.origin) return;
     const record = prompts.find(prompt => link.pathname === `/prompts/${prompt.slug}`);
     if (!record) return;
-    pendingCatalogueReturn = { slug: record.slug, query, fileRole, previousSuggestionQuery, category, operation, sourceGroup, topicFilter, view };
+    rememberCatalogueReturn({ slug: record.slug, query, fileRole, previousSuggestionQuery, category, operation, sourceGroup, topicFilter, view });
   }
 
   useEffect(() => {
-    if (!anchor || restoringResult.current) return;
+    if (!ready || !anchor || restoringResult.current) return;
     const frame = requestAnimationFrame(() => {
       // The restored result takes precedence over the generic catalog anchor.
       if (restoringResult.current || readLibraryAnchor() !== anchor) return;
@@ -162,7 +227,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
       target.scrollIntoView({ behavior: 'instant', block: 'start' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [anchor]);
+  }, [anchor, ready]);
 
   function prepareAnchorFocus(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (event.detail !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
