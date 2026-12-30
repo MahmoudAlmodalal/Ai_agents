@@ -78,6 +78,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
   const drawerButtonRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const restoreDrawerFocus = useRef(false);
+  const desktopNavRef = useRef<HTMLElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dropdownButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -138,9 +139,9 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       }
       setIsMoreDropdownOpen(false);
     };
-    const desktop = window.matchMedia('(min-width: 1024px)');
+    const nav = desktopNavRef.current;
     function closeOnPhone() {
-      if (desktop.matches || !isMoreDropdownOpen) return;
+      if (!nav || nav.getClientRects().length > 0 || !isMoreDropdownOpen) return;
       const active = document.activeElement;
       setIsMoreDropdownOpen(false);
       // The desktop disclosure is now hidden. Keep the navigation reachable
@@ -151,18 +152,20 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    desktop.addEventListener('change', closeOnPhone);
+    const layoutObserver = new ResizeObserver(closeOnPhone);
+    if (nav) layoutObserver.observe(nav);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      desktop.removeEventListener('change', closeOnPhone);
+      layoutObserver.disconnect();
     };
   }, [isMoreDropdownOpen]);
 
   useEffect(() => {
     const drawer = drawerRef.current;
     if (!isDrawerOpen || !drawer) return;
-    const desktop = window.matchMedia('(min-width: 1024px)');
-    if (desktop.matches) {
+    const nav = desktopNavRef.current;
+    const isDesktop = () => Boolean(nav?.getClientRects().length);
+    if (isDesktop()) {
       setIsDrawerOpen(false);
       return;
     }
@@ -210,21 +213,22 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
     };
     let restoreOnDesktop = false;
     const closeOnDesktop = () => {
-      if (!desktop.matches) return;
+      if (!isDesktop()) return;
       const active = document.activeElement;
       restoreOnDesktop = drawer.contains(active) || active === document.body || active === document.documentElement;
       setIsDrawerOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
-    desktop.addEventListener('change', closeOnDesktop);
+    const layoutObserver = new ResizeObserver(closeOnDesktop);
+    if (nav) layoutObserver.observe(nav);
     return () => {
       window.cancelAnimationFrame(focusFrame);
       window.removeEventListener('keydown', handleKeyDown);
-      desktop.removeEventListener('change', closeOnDesktop);
+      layoutObserver.disconnect();
       document.body.style.overflow = originalOverflow;
       for (const { element, wasInert } of background) element.inert = wasInert;
-      if (restoreDrawerFocus.current && !desktop.matches) drawerButtonRef.current?.focus({ preventScroll: true });
-      if (restoreOnDesktop && desktop.matches) {
+      if (restoreDrawerFocus.current && !isDesktop()) drawerButtonRef.current?.focus({ preventScroll: true });
+      if (restoreOnDesktop && isDesktop()) {
         const active = document.activeElement;
         // The mobile opener is hidden at this breakpoint, so use the
         // desktop navigation's equivalent entry without opening its menu.
@@ -257,32 +261,33 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         dir="rtl"
         role="banner"
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-[12px] sm:px-[24px] lg:px-[32px]">
+          <div className="h-16 flex items-center justify-between gap-[8px] sm:gap-[16px]">
             
             {/* 1. Brand Logo & Identity (Right side in RTL) */}
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-[12px] shrink-0">
               <Link prefetch={prefetchNavigation}
                 href="/"
-                className="group flex min-h-[44px] items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg p-1 transition-transform active:scale-95"
+                className="group flex min-h-[44px] items-center gap-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg p-[4px] transition-transform active:scale-95"
                 aria-label="Ai_agents — الصفحة الرئيسية"
               >
-                <Image src="/ai-agents-mark.svg" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl shadow-sm transition-transform group-hover:scale-[1.03]" />
+                <Image src="/ai-agents-mark.svg" alt="" width={40} height={40} className="h-[36px] w-[36px] sm:h-[40px] sm:w-[40px] rounded-xl shadow-sm transition-transform group-hover:scale-[1.03]" />
 
                 <div className="flex flex-col text-right">
                   <span dir="ltr" className="font-brand text-sm sm:text-base font-extrabold text-[var(--text-main)] leading-tight group-hover:text-[var(--primary)] transition-colors">
                     Ai_agents
                   </span>
-                  <span className="hidden xl:block text-[10px] sm:text-[11px] font-medium text-[var(--text-muted)] tracking-tight">
+                  <span className="site-nav-tagline hidden text-[10px] sm:text-[11px] font-medium text-[var(--text-muted)] tracking-tight">
                     من الفكرة إلى النشر والعرض · Full-Stack
                   </span>
                 </div>
               </Link>
             </div>
 
-            {/* 2. Desktop Primary Navigation Links (Hidden on < lg) */}
+            {/* 2. Desktop Primary Navigation Links (only when adequate room remains) */}
             <nav
-              className="hidden lg:flex items-center gap-1 xl:gap-1.5 flex-1 justify-start max-w-4xl min-w-0 overflow-visible"
+              ref={desktopNavRef}
+              className="site-desktop-nav hidden items-center gap-1 xl:gap-1.5 flex-1 justify-start max-w-4xl min-w-0 overflow-visible"
               aria-label="شريط التنقل الرئيسي"
             >
               {primaryItems.map((item) => {
@@ -388,11 +393,11 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
             </nav>
 
             {/* 3. Action Utility Controls (Left side in RTL) — isolated above nav layer */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-10 bg-[var(--bg-surface)]">
+            <div className="flex items-center gap-[6px] sm:gap-[8px] shrink-0 relative z-10 bg-[var(--bg-surface)]">
               {/* Quick CTA Button (Desktop only) */}
               <Link prefetch={prefetchNavigation}
                 href="/start"
-                className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="site-nav-cta hidden min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <Rocket className="w-3.5 h-3.5" />
                 <span>ابدأ الآن</span>
@@ -424,7 +429,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 aria-controls="mobile-nav-drawer"
                 aria-haspopup="dialog"
                 aria-label="فتح قائمة التنقل الرئيسية"
-                className="lg:hidden size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="site-compact-nav size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <Menu className="w-5 h-5" />
               </button>
@@ -462,7 +467,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         id="mobile-nav-drawer"
         aria-hidden={!isDrawerOpen}
         inert={!isDrawerOpen}
-        className={`fixed inset-0 z-[var(--z-drawer)] lg:hidden transition-visibility duration-300 ${
+        className={`fixed inset-0 z-[var(--z-drawer)] transition-visibility duration-300 ${
           isDrawerOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
         }`}
       >
@@ -488,9 +493,9 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           }`}
         >
           {/* Drawer Header */}
-          <div className="h-16 px-4 border-b border-[var(--border-color)] flex items-center justify-between gap-3 bg-[var(--bg-card-subtle)]/50">
-            <div className="flex items-center gap-2.5">
-              <Image src="/ai-agents-mark.svg" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
+          <div className="min-h-16 shrink-0 px-[12px] border-b border-[var(--border-color)] flex items-center justify-between gap-[8px] bg-[var(--bg-card-subtle)]/50">
+            <div className="flex min-w-0 items-center gap-[8px]">
+              <Image src="/ai-agents-mark.svg" alt="" width={32} height={32} className="h-[32px] w-[32px] shrink-0 rounded-lg" />
               <div className="text-right">
                 <div dir="ltr" className="font-brand text-sm font-extrabold text-[var(--text-main)]">Ai_agents</div>
                 <div className="text-[10px] text-[var(--text-muted)]">من الفكرة إلى منتج برمجي</div>
@@ -509,7 +514,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           </div>
 
           {/* Drawer Body — Categorized Links */}
-          <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          <div className="flex-1 min-h-0 overflow-y-auto px-[12px] py-4 space-y-5">
             {/* Group 1: الأساسيات والمسار التعليمي */}
             <div>
               <div className="text-xs font-extrabold text-[var(--text-muted)] px-3 mb-1.5 uppercase tracking-wider">
@@ -524,19 +529,19 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
                       aria-current={active ? currentKind : undefined}
-                      className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      className={`flex min-h-[44px] items-center justify-between gap-[6px] p-[8px] rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
                           : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <item.icon className={`w-4 h-4 ${active ? 'text-[var(--action-text)]' : 'text-[var(--text-muted)]'}`} />
-                        <span>{item.title}</span>
+                      <div className="flex min-w-0 items-center gap-[6px]">
+                        <item.icon className={`w-[16px] h-[16px] shrink-0 ${active ? 'text-[var(--action-text)]' : 'text-[var(--text-muted)]'}`} />
+                        <span className="min-w-0 break-words">{item.title}</span>
                       </div>
                       {item.badge && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                          className={`max-w-[36%] shrink-0 break-words text-[10px] px-[4px] py-0.5 rounded font-mono ${
                             active ? 'bg-black/10 text-[var(--action-text)]' : 'bg-[var(--border-color)] text-[var(--text-muted)]'
                           }`}
                         >
@@ -563,19 +568,19 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
                       aria-current={active ? currentKind : undefined}
-                      className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      className={`flex min-h-[44px] items-center justify-between gap-[6px] p-[8px] rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
                           : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <item.icon className={`w-4 h-4 ${active ? 'text-[var(--action-text)]' : 'text-[var(--text-muted)]'}`} />
-                        <span>{item.title}</span>
+                      <div className="flex min-w-0 items-center gap-[6px]">
+                        <item.icon className={`w-[16px] h-[16px] shrink-0 ${active ? 'text-[var(--action-text)]' : 'text-[var(--text-muted)]'}`} />
+                        <span className="min-w-0 break-words">{item.title}</span>
                       </div>
                       {item.badge && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                          className={`max-w-[36%] shrink-0 break-words text-[10px] px-[4px] py-0.5 rounded font-mono ${
                             active ? 'bg-black/10 text-[var(--action-text)]' : 'bg-[var(--border-color)] text-[var(--text-muted)]'
                           }`}
                         >
@@ -602,19 +607,19 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
                       aria-current={active ? currentKind : undefined}
-                      className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      className={`flex min-h-[44px] items-center justify-between gap-[6px] p-[8px] rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
                           : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <item.icon className={`w-4 h-4 ${active ? 'text-[var(--action-text)]' : 'text-[var(--text-muted)]'}`} />
-                        <span>{item.title}</span>
+                      <div className="flex min-w-0 items-center gap-[6px]">
+                        <item.icon className={`w-[16px] h-[16px] shrink-0 ${active ? 'text-[var(--action-text)]' : 'text-[var(--text-muted)]'}`} />
+                        <span className="min-w-0 break-words">{item.title}</span>
                       </div>
                       {item.badge && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                          className={`max-w-[36%] shrink-0 break-words text-[10px] px-[4px] py-0.5 rounded font-mono ${
                             active ? 'bg-black/10 text-[var(--action-text)]' : 'bg-[var(--border-color)] text-[var(--text-muted)]'
                           }`}
                         >
@@ -629,7 +634,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-card-subtle)]/40 space-y-3">
+          <div className="shrink-0 p-[12px] border-t border-[var(--border-color)] bg-[var(--bg-card-subtle)]/40 space-y-3">
             <div className="text-center">
               <div className="text-[11px] font-bold text-[var(--accent)]">من الفكرة إلى منتج برمجي</div>
               <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Ai_agents © 2026</div>

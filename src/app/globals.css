@@ -494,6 +494,22 @@ body {
 
 .site-header-main {
   z-index: var(--z-header);
+  container: course-header / inline-size;
+}
+
+/* Keep the full menu only when its actual text scale has enough room.
+   A root font increase must not move links behind the utility controls. */
+.site-header-main .site-desktop-nav { display: none; }
+.site-header-main .site-nav-cta { display: none; }
+.site-header-main .site-compact-nav { display: flex; }
+
+@container course-header (min-width: 76rem) {
+  .site-header-main .site-desktop-nav { display: flex; }
+  .site-header-main .site-nav-cta { display: inline-flex; }
+  .site-header-main .site-compact-nav { display: none; }
+}
+@container course-header (min-width: 80rem) {
+  .site-header-main .site-nav-tagline { display: block; }
 }
 
 .site-header-sub {
