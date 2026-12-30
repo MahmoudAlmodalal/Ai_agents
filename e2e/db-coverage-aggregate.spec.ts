@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import {readFileSync} from 'node:fs';
 import {getTopicLearningContent} from '../src/lib/learningContent';
 
 const route = '/learn/database-performance-engineering';
@@ -19,6 +20,9 @@ function run(source: string) {
     "('C', 2, 0, 0, 2, 0, 0, None, 0, None)",
     "('D', 2, 2, 2, 0, 0, 0, 5, 5, 5)",
     "('E', 4, 4, 2, 0, 0, 2, 2, 3.5, None)",
+    'F coverage=2/2; SUM=9223372036854775807; exact=9223372036854775807; int(TOTAL)=9223372036854775808',
+    'G coverage=2/2; SUM=OVERFLOW; exact=9223372036854775809; int(TOTAL)=9223372036854775808',
+    'F/G TOTAL equal despite different exact sums: True',
     'SQLite fixtures only; real telemetry / PostgreSQL / speed: NOT RUN',
   ]);
   for(const [from,to] of [
@@ -27,6 +31,9 @@ function run(source: string) {
     ["SUM(valid_requests) AS known_subtotal","SUM(raw_requests) AS known_subtotal"],
     ["CASE WHEN COUNT(valid_requests) = COUNT(*)","CASE WHEN COUNT(raw_requests) = COUNT(*)"],
     ["THEN 'invalid-value'","THEN 'unknown-value'"],
+    ['aggregate = "OVERFLOW"','aggregate = 0'],
+    ['exact = sum(value for value, _ in values)','exact = int(db.execute("SELECT TOTAL(requests) FROM samples").fetchone()[0])'],
+    ['right = large_total(2)','right = large_total(0)'],
   ]){
     const altered=source.replace(from,to);expect(altered).not.toBe(source);
     const bad=spawnSync('python3',['-I','-c',altered],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:15000});
@@ -52,6 +59,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab.locator('details')).toContainText('المجموع الجزئي والكامل غير معلومَين');
       await expect(lab).toContainText('هذه رحلة اختبار منفصلة لم تُنفّذ هنا');
       await expect(lab).toContainText('أربعة سجلات واصلة، لكن فترتين صالحتين فقط');
+      await expect(lab).toContainText('خطأ integer overflow رغم التغطية 2/2');
       await expect(lab.getByRole('link',{name:'عقد SRS لحالات التقرير'})).toHaveAttribute('href','/learn/srs#srs-missing-report-proof');
       await expect(lab.getByRole('link',{name:'مختبر نوع التخزين في SQLite'})).toHaveAttribute('href','/learn/relational-erd-design#erd-quantity-storage-proof');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
@@ -96,7 +104,10 @@ test('both extracted ZIPs preserve the exact coverage aggregate source and expla
       run(source);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('المجموع الجزئي والكامل غير معلومَين');
+      await expect(lab).toContainText('TOTAL يرجع عددًا عشريًا تقريبيًا متساويًا في العينتين');
+      expect(readFileSync(root+'/course/topics/database-performance-engineering/learning-summary.md','utf8')).toContain('تغطية كاملة مع فشل حساب المجموع');
       await expect(lab).toContainText('أربعة سجلات واصلة، لكن فترتين صالحتين فقط');
+      await expect(lab).toContainText('خطأ integer overflow رغم التغطية 2/2');
       await lab.getByRole('link',{name:'عقد SRS لحالات التقرير'}).press('Enter');
       await expect(reader.locator('#srs-missing-report-proof')).toBeFocused();
       await reader.goBack();await expect(lab.getByRole('heading')).toBeVisible();
@@ -120,5 +131,6 @@ test('genuine saved coverage lesson keeps classified invalid values and exact ve
   const lab=fresh.getByRole('region',{name:title,exact:true});await expect(lab.getByRole('heading')).toBeFocused();
   const recovered=(await lab.locator('pre code').textContent())!;expect(recovered).toBe(source);run(recovered);
   await lab.locator('summary').press('Enter');await expect(lab).toContainText('أربعة سجلات واصلة، لكن فترتين صالحتين فقط');
+  await expect(lab).toContainText('خطأ integer overflow رغم التغطية 2/2');
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('database-performance-engineering')!.contentVersion));
 });

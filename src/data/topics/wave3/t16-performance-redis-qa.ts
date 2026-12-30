@@ -633,7 +633,36 @@ with closing(sqlite3.connect(":memory:")) as db:
     print("E slots:", detail_e)
     for row in totals:
         print(row)
-    print("SQLite fixtures only; real telemetry / PostgreSQL / speed: NOT RUN")</code></pre>
+
+# Independent, deliberately extreme fixture: all inputs are valid integers.
+# The exact sum can exceed SQLite's integer aggregate range.
+def large_total(second):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE samples(slot INTEGER PRIMARY KEY, requests INTEGER NOT NULL)")
+        db.executemany("INSERT INTO samples VALUES (?,?)",
+                       [(1, 2**63 - 1), (2, second)])
+        values = db.execute("SELECT requests, typeof(requests) FROM samples ORDER BY slot").fetchall()
+        assert values == [(2**63 - 1, "integer"), (second, "integer")]
+        assert db.execute("SELECT COUNT(requests) FROM samples").fetchone() == (2,)
+        exact = sum(value for value, _ in values)  # Independent Python integer reference.
+        try:
+            aggregate = db.execute("SELECT SUM(requests) FROM samples").fetchone()[0]
+        except sqlite3.OperationalError as error:
+            assert "integer overflow" in str(error).lower(), str(error)
+            aggregate = "OVERFLOW"
+        approximate = db.execute("SELECT TOTAL(requests) FROM samples").fetchone()[0]
+        assert type(approximate) is float
+        return aggregate, exact, approximate
+
+left = large_total(0)
+right = large_total(2)
+assert left[:2] == (9223372036854775807, 9223372036854775807)
+assert right[:2] == ("OVERFLOW", 9223372036854775809)
+assert left[2] == right[2] and int(left[2]) == 9223372036854775808
+for label, (aggregate, exact, approximate) in [("F", left), ("G", right)]:
+    print(f"{label} coverage=2/2; SUM={aggregate}; exact={exact}; int(TOTAL)={int(approximate)}")
+print("F/G TOTAL equal despite different exact sums:", left[2] == right[2])
+print("SQLite fixtures only; real telemetry / PostgreSQL / speed: NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف تفسير العدّ والمجموع</summary>
@@ -645,6 +674,7 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li><strong>D:</strong> 2 من 2 فترات مقاسة؛ المجموع الكامل 5.</li>
         <li><strong>E:</strong> أربعة سجلات واصلة، لكن فترتين صالحتين فقط. عدد القيم غير الصالحة 2، والمجموع الجزئي 2، والمجموع الكامل غير معلوم. العدّ الخام 4 والمجموع الخام 3.5 غير صالحين كدليل قبول.</li>
       </ul>
+      <p class="mt-2 leading-7"><strong>تغطية كاملة وحدّ المجموع:</strong> في عينتين حدوديتين منفصلتين F وG (ليستا أحجام طلبات حقيقية)، كلتا الفترتين صالحتان. في F العددان أكبر عدد صحيح مخزّن في SQLite وصفر؛ <bdi dir="ltr">SUM=9223372036854775807</bdi>. في G نضيف 2 بدل صفر، فيعطي SUM خطأ integer overflow رغم التغطية 2/2. مرجع Python الصحيح للمجموع <bdi dir="ltr">9223372036854775809</bdi>. TOTAL يرجع عددًا عشريًا تقريبيًا متساويًا في العينتين، وتحويله إلى int يعطي <bdi dir="ltr">9223372036854775808</bdi> لكليهما، وليس المجموع الصحيح لأي منهما. لا تحوّل خطأ التجميع إلى صفر أو تعتمد التقريب حلًا لدقة مطلوبة؛ سجّل فشل الحساب مع بقاء التغطية كاملة، ثم افحص نوع المجموع وحدوده وفق محرك مشروعك. حساب Python هنا مرجع لعينة من صفّين، وليس استراتيجية أداء جاهزة.</p>
       <p class="mt-2 leading-7"><bdi dir="ltr"><code>None</code></bdi> في ناتج Python يمثّل <bdi dir="ltr"><code>NULL</code></bdi>، لا العدد صفر. اذكر التغطية والمجموع الجزئي إن وُجد، منفصلًا عن المجموع الكامل. افحص غياب السجل، والقيمة المجهولة وغير الصالحة كل حالة على حدة. ترتيب أعمدة الناتج: المجموعة، المتوقع، الواصل، المقاس، الصفوف المفقودة، القيم المجهولة، القيم غير الصالحة، المجموع الجزئي، المجموع الخام، المجموع الكامل.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل القيم والتغطية قبل وبعد تحسين التقرير. تأكد أن الواجهة والتصدير يحتفظان بنفس الفترات الناقصة؛ هذه رحلة اختبار منفصلة لم تُنفّذ هنا. فحص النوع المخزّن لا يستعيد النوع الخام قبل تحويل SQLite للقيمة؛ راجع <a href="/learn/srs#srs-missing-report-proof" class="inline-flex min-h-[44px] items-center underline">عقد SRS لحالات التقرير</a> و<a href="/learn/relational-erd-design#erd-quantity-storage-proof" class="inline-flex min-h-[44px] items-center underline">مختبر نوع التخزين في SQLite</a>. راجع <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center underline">مختبر التجميع قبل الربط</a> حيث البيانات كاملة، و<a href="/learn/production/19#incident-coverage-example" class="inline-flex min-h-[44px] items-center underline">مثال حدود تغطية القياس في المحاضرة 19</a>. هذا فحص SQLite اصطناعي، لا قياس زمن أو تشغيل PostgreSQL أو رصد حقيقي.</p>
