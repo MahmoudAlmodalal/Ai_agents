@@ -547,6 +547,7 @@ print("Django SQLite fixtures only; PostgreSQL, migration and API NOT RUN")</cod
     <h4 id="django-partial-save-proof" class="text-lg font-black">مختبر Django: هل حفظ العنوان يحفظ الحقل المشتق معه؟</h4>
     <p class="mt-2 leading-7">نفترض في تمرين بسيط أن المعدّة تحمل عنوانًا ومفتاح بحث مشتقًا منه بأحرف إنجليزية صغيرة. استبدلنا سلوك <code dir="ltr">save()</code> لحساب المفتاح. لكن عند تحديد <code dir="ltr">update_fields</code> في الحفظ، لا تُكتب الحقول الأخرى حتى لو تغيرت داخل كائن Python. وعند استخدام <code dir="ltr">QuerySet.update()</code> أصلاً، لا يمر التعديل بدالّة الحفظ المخصصة أو إشارات الحفظ.</p>
     <p class="mt-2 leading-7">توقّع الفرق بين قراءة المفتاح من الكائن وبين قراءته من قاعدة البيانات. قيمة عدد الصفوف المطابقة التي يعيدها <code dir="ltr">update()</code> لا تثبت صحة الحقل المشتق. في المثال إصلاح صريح بتحديد الحقلين معًا، دون تغيير حقل عرض المعدّة أو الصف الثاني. هذه قاعدة تدريبية، وليست سياسة بحث كاملة أو قاعدة مفروضة في BorrowHub.</p>
+    <p class="mt-2 leading-7">نضيف حقل وقت التعديل <bdi dir="ltr"><code>updated_at = DateTimeField(auto_now=True)</code></bdi>. التحديث التلقائي جزء من مسار حفظ هذا الحقل في Django، وليس شرطًا تفرضه قاعدة البيانات على كل UPDATE. نثبت الفرق بأوقات UTC اصطناعية محددة، لا بانتظار ساعة الجهاز أو قياس الأداء.</p>
     <p class="mt-2 leading-7">انسخ إلى ملف مستقل <code dir="ltr">django_partial_save_lab.py</code> وشغّله بـ <code dir="ltr">python django_partial_save_lab.py</code> دون <code dir="ltr">-O</code> في بيئة Django 5.2 منفصلة، لا داخل <code dir="ltr">manage.py shell</code>. الإعداد يصرّح بـ SQLite بالذاكرة وينشئ جدولًا تجريبيًا وصفّين فقط؛ لا يقرأ إعدادات مشروعك ولا يتصل بقاعدة خارجية.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
@@ -555,6 +556,8 @@ print("Django SQLite fixtures only; PostgreSQL, migration and API NOT RUN")</cod
 if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
+from datetime import datetime, timezone
+from unittest.mock import patch
 import django
 from django.conf import settings
 
@@ -564,6 +567,7 @@ settings.configure(
         "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
     }},
     DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+    USE_TZ=True,
 )
 django.setup()
 
@@ -577,6 +581,7 @@ class Equipment(models.Model):
     title = models.CharField(max_length=80)
     lookup_key = models.CharField(max_length=80)
     listed = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         app_label = "training"
@@ -641,6 +646,51 @@ assert Equipment.objects.filter(pk=other.pk).values_list(
 assert Equipment.objects.count() == 2
 assert calls == signals == ["Camera", "Stand", "Mic", "Tripod", "Tripod"]
 print("explicit query update: Light / light; second row unchanged")
+
+# Fixed UTC times expose which write paths actually update auto_now.
+def fixed(hour):
+    return datetime(2026, 1, 1, hour, tzinfo=timezone.utc)
+
+def timestamp():
+    return target.values_list("updated_at", flat=True).get()
+
+item.refresh_from_db()
+other_time = other.updated_at
+with patch("django.utils.timezone.now", return_value=fixed(0)):
+    item.save(update_fields=["updated_at"])
+assert timestamp() == fixed(0)
+assert stored() == ("Light", "light", True)
+
+with patch("django.utils.timezone.now", return_value=fixed(1)):
+    item.title = "Shelf"
+    item.save(update_fields=["title", "lookup_key"])
+assert stored() == ("Shelf", "shelf", True)
+assert timestamp() == fixed(0)
+print("partial fields: Shelf saved; updated_at remains T0")
+
+with patch("django.utils.timezone.now", return_value=fixed(2)):
+    item.title = "Lamp"
+    item.save(update_fields=["title", "lookup_key", "updated_at"])
+assert stored() == ("Lamp", "lamp", True)
+assert timestamp() == fixed(2)
+print("explicit timestamp field: Lamp saved; updated_at T2")
+
+before = (calls.copy(), signals.copy())
+with patch("django.utils.timezone.now", return_value=fixed(3)):
+    matched = target.update(title="Book", lookup_key="book")
+assert matched == 1 and (calls, signals) == before
+assert stored() == ("Book", "book", True)
+assert timestamp() == fixed(2)
+print("query update at T3: Book saved; updated_at remains T2")
+
+matched = target.update(title="Book", lookup_key="book", updated_at=fixed(3))
+assert matched == 1 and (calls, signals) == before
+assert stored() == ("Book", "book", True)
+assert timestamp() == fixed(3)
+assert Equipment.objects.filter(pk=other.pk).values_list(
+    "title", "lookup_key", "listed", "updated_at"
+).get() == ("Stand", "stand", True, other_time)
+print("query explicit timestamp: updated_at T3; second row unchanged")
 connection.close()</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -650,9 +700,10 @@ connection.close()</code></pre>
         <li>حفظ حقل العنوان <bdi dir="ltr">Tripod</bdi> وحده: الكائن يحمل <bdi dir="ltr">tripod</bdi>، لكن القيمة المقروءة من الجدول لا تزال <bdi dir="ltr">mic</bdi>. خيار العرض يبقى true في الجدول رغم تغييره محليًا.</li>
         <li>تحديد العنوان والمفتاح معًا في <code dir="ltr">update_fields</code> يصحح المفتاح ويحافظ على خيار العرض المخزّن؛ لا نستخدم حفظًا كاملًا لاختصار الاختبار.</li>
         <li>مع <code dir="ltr">QuerySet.update(title="Light")</code> صف مطابق واحد، لكن المفتاح يبقى <bdi dir="ltr">tripod</bdi> ولم تحصل استدعاءات حفظ أو إشارة <code dir="ltr">post_save</code> إضافية. تحديد الحقلين في التحديث يصحح المفتاح دون تغيير الصف الثاني.</li>
+        <li>في تتمة العينة ثبّتنا الوقت <bdi dir="ltr">T0</bdi> (00:00 UTC). حفظ Shelf عند T1 مع العنوان والمفتاح فقط يغيرهما، لكن <bdi dir="ltr">updated_at</bdi> يبقى T0. حفظ Lamp عند T2 مع تحديد updated_at يغيّر الوقت إلى T2. عند T3 يكتب QuerySet.update عنوان Book ومفتاحه، لكن الوقت يبقى T2؛ تعيين updated_at صراحة في التحديث يغيّره إلى T3. نقرأ من الجدول بعد كل كتابة ونتحقق من غياب إشارات save في التحديثين، وبقاء الصف الثاني كما هو.</li>
       </ol>
     </details>
-    <p class="mt-3 text-sm leading-7">في مشروعك حدّد ما إذا كنت تحتاج حقلًا مشتقًا مخزّنًا أصلًا، ثم راجع كلّ مسارات الكتابة، بما فيها التحديث الجماعي والترحيل. هذا الإصلاح الصريح لا يفرض قيدًا دائمًا على كل كتابة؛ إذا كان الحقل قاعدة تخزين واجبة فصمّم آلية مناسبة لها واختبرها. لم نختبر PostgreSQL أو التنافس أو Unicode أو الترحيلات. سجّل ما قرأته فعليًا وما بقي Not Run. مراجع: <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#specifying-which-fields-to-save" class="underline">Django: تحديد الحقول المحفوظة</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update" class="underline">Django: تحديث الصفوف</a>.</p>
+    <p class="mt-3 text-sm leading-7">في مشروعك حدّد ما إذا كنت تحتاج حقلًا مشتقًا مخزّنًا أصلًا، ثم راجع كلّ مسارات الكتابة، بما فيها التحديث الجماعي والترحيل. حدد أيضًا هل updated_at يعني آخر تعديل لحقل معيّن أم كل كتابة، وكيف تتعامل مع update_fields والتحديثات الجماعية؛ وقت العينة ثابت لا يثبت وقتًا حقيقيًا أو ترتيب كتّاب متنافسين أو سجل تدقيق. هذا الإصلاح الصريح لا يفرض قيدًا دائمًا على كل كتابة؛ إذا كان الحقل قاعدة تخزين واجبة فصمّم آلية مناسبة لها واختبرها. لم نختبر PostgreSQL أو التنافس أو Unicode أو الترحيلات. سجّل ما قرأته فعليًا وما بقي Not Run. مراجع: <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#specifying-which-fields-to-save" class="underline">Django: تحديد الحقول المحفوظة</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update" class="underline">Django: تحديث الصفوف</a>.</p>
     <!-- reader-example-return:django-partial-save-proof -->
   </section>
 

@@ -55,7 +55,7 @@ const cases=[
   ["django-backend","django-queryset-cache-proof","django_queryset_cache_lab.py","61dd0beb8781d67f5c6e294b4f87d3c3ae5705096c52a7ad83d6dab009475cdd"],
   ["django-backend","django-update-invariant-proof","django_update_invariant_lab.py","99d77c9069751911e81c66449628bb39dd784dc1cab91c35a03553f7889e4a3d"],
   ["django-backend","django-bulk-conflicts-proof","django_bulk_conflicts_lab.py","7844daa78fd1f52c5e19ad3d5aa52a92ee86f40099140ddb8178da67d43c1ae0"],
-  ["django-backend","django-partial-save-proof","django_partial_save_lab.py","b68aa46681617d4b37908b5e766cff89bf77a9b4882299dc53693942dbba6d4d"],
+  ["django-backend","django-partial-save-proof","django_partial_save_lab.py","c9261c1f3389cb6245829fc479d7985cc68cbad8cafffef59d310820f2701702"],
   ["services-selectors","services-atomic-catch-proof","atomic_catch_lab.py","c8c68db91eac2b3b018821a25ead19a6f184558c90b3c964a2f6587e60a51480"],
   ["services-selectors","services-rollback-instance-proof","django_rollback_instance_lab.py","032cf876f3b736a5c32793084189a3d474c07ad26a85e8efe3c4295983339333"],
   ["services-selectors","services-on-commit-proof","commit_callback_lab.py","5244ae14326925839fe0231684e12bd5ee1f341581e54dd8dad48c9f48e96974"],
