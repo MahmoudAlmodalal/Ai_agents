@@ -567,18 +567,30 @@ INSPECT = (RUN, "inspect")
 CARD = (RUN, "card")
 
 def review(mode, selected, events, snapshot_complete):
+    # A malformed observation is not evidence of completion.
+    if type(snapshot_complete) is not bool:
+        return "invalid-evidence"
+    if not isinstance(events, list) or any(
+        not isinstance(event, tuple) or len(event) != 2
+        or any(not isinstance(value, str) or not value.strip()
+               for value in event)
+        for event in events
+    ):
+        return "invalid-evidence"
     if any(run != RUN for run, _ in events):
         return "mixed-runs"
     reached = {branch for _, branch in events}
     if not snapshot_complete:
         return "incomplete-evidence"
     if mode == "merge":
-        if selected not in {"scan", "manual"}:
+        if selected not in ("scan", "manual"):
             return "decision-unresolved"
         if reached - {selected}:
             return "unexpected-branch"
         return "ready" if selected in reached else "waiting"
     if mode == "join":
+        if selected is not None:
+            return "invalid-decision"
         required = {"inspect", "card"}
         if reached - required:
             return "unexpected-branch"
@@ -597,13 +609,25 @@ cases = [
     ("both-in-reverse-order", "join", None, [CARD, INSPECT], True, "ready"),
     ("different-runs", "join", None, [INSPECT, ("run-2", "card")], True, "mixed-runs"),
     ("partial-snapshot", "join", None, [INSPECT], False, "incomplete-evidence"),
+    ("both-but-partial", "join", None, [INSPECT, CARD], False, "incomplete-evidence"),
+    ("text-completeness", "join", None, [INSPECT, CARD], "false", "invalid-evidence"),
+    ("numeric-completeness", "join", None, [INSPECT, CARD], 1, "invalid-evidence"),
+    ("missing-completeness", "join", None, [INSPECT, CARD], None, "invalid-evidence"),
+    ("missing-events", "join", None, None, True, "invalid-evidence"),
+    ("short-event", "join", None, [("run-1",)], True, "invalid-evidence"),
+    ("blank-branch", "join", None, [INSPECT, (RUN, " ")], True, "invalid-evidence"),
+    ("missing-run", "join", None, [(None, "card")], True, "invalid-evidence"),
+    ("list-selection", "merge", [], [SCAN], True, "decision-unresolved"),
+    ("selection-at-join", "join", "scan", [INSPECT, CARD], True, "invalid-decision"),
+    ("unknown-branch", "join", None, [INSPECT, CARD, (RUN, "other")], True, "unexpected-branch"),
 ]
 for name, mode, selected, events, snapshot_complete, expected in cases:
     result = review(mode, selected, events, snapshot_complete)
     assert result == expected, (name, result)
     print(name, result, "product-test=not-run")</code></pre>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع:</strong> الدمج يسمح بالاستمرار بعد المسار المختار فقط؛ لا ينتظر الفرع البديل غير المنفّذ. المزامنة تنتظر الفرعين المختلفين. وصول حدثين مكررين لا يكملها، ومجيء البطاقة قبل الفحص لا يمنعها إذا اكتمل الاثنان لنفس المحاولة. عند غياب القرار أو نقص قراءة السجل لا تحوّل المجهول إلى نجاح أو فشل.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> الدمج يسمح بالاستمرار بعد المسار المختار فقط؛ لا ينتظر الفرع البديل غير المنفّذ. المزامنة تنتظر الفرعين المختلفين. وصول حدثين مكررين لا يكملها، ومجيء البطاقة قبل الفحص لا يمنعها إذا اكتمل الاثنان لنفس المحاولة. عند غياب القرار أو نقص قراءة السجل لا تحوّل المجهول إلى نجاح أو فشل. حتى رؤية الحدثين في قراءة ناقصة ليست تصريحًا بالاستمرار وفق هذا النموذج.</p>
+    <p class="mt-2 leading-7"><strong>راجع الدليل نفسه:</strong> لا يكفي أن تكون قيمة <bdi dir="ltr"><code>snapshot_complete</code></bdi> موجودة؛ يجب أن تكون قيمة منطقية فعلية. النص <bdi dir="ltr"><code>"false"</code></bdi> والرقم 1 وقيمة مفقودة ليست دليل اكتمال. الحدث الذي ينقصه معرّف المحاولة أو اسم الفرع يعطينا <bdi dir="ltr">invalid-evidence</bdi>، لا نجاحًا ولا فشلًا للعمل. في هذا النموذج الحدث زوج نصوص غير فارغة داخل قائمة، واختيار بديل عند نقطة مزامنة تناقض في وصف القرار (<bdi dir="ltr">invalid-decision</bdi>). هذا عقد بيانات العينة المطبّع مسبقًا، ولا يعني أن كل أنظمة الأحداث تستخدم صيغة Python نفسها.</p>
     <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required.issubset(reached)</code> إلى <code dir="ltr">bool(reached)</code>؛ يفشل اختبار فحص واحد فقط. ثم أعد الشرط وجرّب اعتبار عدد مرات الوصول مساويًا لعدد الفروع المطلوبة؛ يفشل اختبار الفحص المكرر. هذه محاكاة اعتماد خطوات لا اختبار تزامن فعلي أو إثبات تسجيل تسليم.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/activity-diagram.md</code></bdi> حدّد عند كل نقطة هل تنتظر مسارًا واحدًا مسمّى أم كل الفروع المطلوبة، وما مصدر القاعدة، وكيف تميّز محاولتين مختلفتين. مثال الإرجاع في BorrowHub يدمج فرعي السليم والتالف عند إغلاق الإرجاع، لكن أثر كل فرع على توفر المعدة مختلف؛ لا تعمم زيادة المخزون. سجّل نتائج التنفيذ الفعلي لاحقًا، وكل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="#activity-alternative-or-parallel" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح القرار والدمج والمزامنة</a></p>

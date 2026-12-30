@@ -1282,6 +1282,9 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('required.issubset(reached)');
     await expect(lab.locator('pre code')).toContainText('mixed-runs');
     await expect(lab).toContainText('وصول حدثين مكررين لا يكملها');
+    await expect(lab.locator('pre code')).toContainText('text-completeness');
+    await expect(lab.locator('pre code')).toContainText('both-but-partial');
+    await expect(lab).toContainText('ليست دليل اكتمال');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

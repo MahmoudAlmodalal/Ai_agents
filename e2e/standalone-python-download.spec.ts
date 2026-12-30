@@ -13,7 +13,7 @@ const expected = [
   [8, 'unanswered decision-unresolved product-test=not-run'],
   [17, 'observed link, max-zero sample-conflict (1, 0) product-test=not-run'],
   [10, 'partial-return incomplete-trace product-test=not-run'],
-  [11, 'partial-snapshot incomplete-evidence product-test=not-run'],
+  [22, 'unknown-branch unexpected-branch product-test=not-run'],
   [11, 'still-approved consistent product-test=not-run'],
   [6, "required_items ['accepted', 'rejected', 'rejected'] [(1, 1)]"],
   [13, 'partial-read incomplete-evidence product-test=not-run'],

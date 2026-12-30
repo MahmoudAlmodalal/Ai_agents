@@ -25,6 +25,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(code).toBeVisible();
       await expect(code).toContainText('required.issubset(reached)');
       await expect(example).toContainText('لا ينتظر الفرع البديل غير المنفّذ');
+      await expect(example).toContainText('ليست دليل اكتمال');
+      await expect(example).toContainText('invalid-evidence');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await example.getByRole('button', { name: 'نسخ مختبر الدمج والمزامنة' }).press('Enter');
@@ -76,8 +78,23 @@ test('the actual extracted Activity lab distinguishes merging alternatives from 
       'both-in-reverse-order ready product-test=not-run',
       'different-runs mixed-runs product-test=not-run',
       'partial-snapshot incomplete-evidence product-test=not-run',
+      'both-but-partial incomplete-evidence product-test=not-run',
+      'text-completeness invalid-evidence product-test=not-run',
+      'numeric-completeness invalid-evidence product-test=not-run',
+      'missing-completeness invalid-evidence product-test=not-run',
+      'missing-events invalid-evidence product-test=not-run',
+      'short-event invalid-evidence product-test=not-run',
+      'blank-branch invalid-evidence product-test=not-run',
+      'missing-run invalid-evidence product-test=not-run',
+      'list-selection decision-unresolved product-test=not-run',
+      'selection-at-join invalid-decision product-test=not-run',
+      'unknown-branch unexpected-branch product-test=not-run',
     ]);
     for (const [from, to, failure] of [
+      ['if type(snapshot_complete) is not bool:', 'if False:', "AssertionError: ('text-completeness'"],
+      ['if not snapshot_complete:', 'if not snapshot_complete and len(reached) < 2:', "AssertionError: ('both-but-partial'"],
+      ['or any(not isinstance(value, str) or not value.strip()', 'or any(not isinstance(value, str)', "AssertionError: ('blank-branch'"],
+      ['if selected is not None:', 'if False:', "AssertionError: ('selection-at-join'"],
       ['required.issubset(reached)', 'bool(reached)', "AssertionError: ('inspect-only'"],
       ['required.issubset(reached)', 'len(events) >= len(required)', "AssertionError: ('duplicate-inspection'"],
       ['if any(run != RUN for run, _ in events):', 'if False:', "AssertionError: ('different-runs'"],
