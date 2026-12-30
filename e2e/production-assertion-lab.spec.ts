@@ -20,6 +20,17 @@ function verifyPython(path: string, cwd: string) {
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
     expect(run.stdout.trimEnd()).toBe(PRODUCTION_ASSERTION_LAB_OUTPUT);
+    for(const [old,replacement] of [
+      ['self.skipTest("synthetic record not available")','return'],
+      ['raise ConnectionError("synthetic read unavailable")','return'],
+    ]){
+      const mutant=PRODUCTION_ASSERTION_LAB_SOURCE.replace(old,replacement);
+      expect(mutant).not.toBe(PRODUCTION_ASSERTION_LAB_SOURCE);
+      const bad=spawnSync('python3',['-I',...flags,'-B','-c',mutant],{cwd,encoding:'utf8',timeout:10000});
+      expect(bad.status,bad.stderr).not.toBe(0);
+      expect(bad.stderr).toContain('The training outcomes did not match the plan');
+      expect(bad.stdout).not.toContain('TRAINING CHECKS OK');
+    }
     expect(readdirSync(cwd).sort()).toEqual(before);
   }
 }
@@ -37,7 +48,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: هل وصل الاختبار لشرط التحقّق؟' });
-      await expect(lab).toContainText('حالتان لازم تفشلا في المختبر عمدًا');
+      await expect(lab).toContainText('في الحالات الستّ فشلان مقصودان');
       await expect(lab).toContainText('لا تحاكي متصفحًا ولا تشغّل طلب حفظ أو API أو قاعدة بيانات');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر وصول التحقّق', { exact: true }).textContent()).toBe(PRODUCTION_ASSERTION_LAB_SOURCE);
@@ -45,11 +56,16 @@ for (const javaScriptEnabled of [true, false]) {
       expect(await lab.getByLabel('مخرجات مختبر وصول التحقّق', { exact: true }).textContent()).toBe(PRODUCTION_ASSERTION_LAB_OUTPUT);
       await expect(lab).toContainText('الخروج المبكر مش تخطّي معلن');
       await expect(lab).toContainText('لا تسجّل أن العنوان فشل؛ لم يُفحص');
-      await expect(lab).toContainText('ليست تقرير نجاح للحالات الأربع');
+      await expect(lab).toContainText('ليست تقرير نجاح للحالات الستّ');
+      await expect(lab).toContainText('skipped=1');
+      await expect(lab).toContainText('errors=1 وfailures=0');
+      await expect(lab).toContainText('الخطأ مُحقن في الكود وليس انقطاع اتصال حقيقي');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر التحقّق: assertion_reach_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await context.setOffline(true);
       const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
       expect(file.suggestedFilename()).toBe(filename);

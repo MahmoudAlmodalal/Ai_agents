@@ -15,7 +15,7 @@ export function AssertionReachLab() {
     <ol className="list-decimal space-y-1 ps-6">
       <li>اقرأ الاختبار. شوف كيف النسخة الشرطية بتخرج لما المعرّف مش موجود بدون فشل، وقارنها بالنسخة اللي بتفرض وجوده.</li>
       <li>نزّل الملف لمجلد تدريب مستقل. تحتاج Python 3.11+ مع مكتبة <bdi dir="ltr">unittest</bdi> القياسية. شغّل يدويًا <bdi dir="ltr"><code>python3 assertion_reach_lab.py</code></bdi>.</li>
-      <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. حالتان لازم تفشلا في المختبر عمدًا.</li>
+      <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. في الحالات الستّ فشلان مقصودان لشرط التحقّق، وتخطٍّ معلن، وخطأ قراءة اصطناعي مقصود.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_ASSERTION_LAB_URL} download={PRODUCTION_ASSERTION_LAB_FILENAME} aria-label={`تنزيل مختبر التحقّق: ${PRODUCTION_ASSERTION_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ASSERTION_LAB_FILENAME}</bdi></a>
     <ProductionLabTrainingLog />
@@ -31,8 +31,10 @@ export function AssertionReachLab() {
         <div><dt>الثانية: نفس السجل الغائب</dt><dd>فشل شرط الوجود، ولم يصل لشرط العنوان. لا تسجّل أن العنوان فشل؛ لم يُفحص.</dd></div>
         <div><dt>الثالثة: عنوان خاطئ</dt><dd>الوجود نجح والعنوان فشل. هذا يلتقط خطأ مختلف عن غياب السجل.</dd></div>
         <div><dt>الرابعة: سجل مطابق</dt><dd>الشرطان نُفّذا ونجحا في بيانات التدريب.</dd></div>
+        <div><dt>الخامسة: تخطٍّ معلن</dt><dd><bdi dir="ltr"><code>skipTest</code></bdi> يعطي skipped=1. في هذه الحالة wasSuccessful=True لكن الوجود والعنوان لم يُفحصا. لا تعتمد التخطي لإخفاء فشل معيار مطلوب؛ سجّل السبب واتفق على إعادة فحصه.</dd></div>
+        <div><dt>السادسة: خطأ قراءة اصطناعي</dt><dd>أُطلق ConnectionError قبل أي تأكيد، فكانت errors=1 وfailures=0. نتيجة تشغيل الاختبار غير ناجحة؛ لا نعرف هل السجل موجود أو عنوانه صحيح لأن القراءة لم تتوفر. الخطأ مُحقن في الكود وليس انقطاع اتصال حقيقي.</dd></div>
       </dl>
-      <p>رسالة <bdi dir="ltr"><code>TRAINING CHECKS OK</code></bdi> تعني أن التجربة رصدت النتائج الأربع المتوقّعة بما فيها فشلان مقصودان. ليست تقرير نجاح للحالات الأربع.</p>
+      <p>رسالة <bdi dir="ltr"><code>TRAINING CHECKS OK</code></bdi> تعني أن التجربة رصدت النتائج الستّ المتوقّعة، بما فيها فشلان وتخطٍّ وخطأ مقصودة. ليست تقرير نجاح للحالات الستّ ولا لمشروعك. PASS وFAIL في السطور هنا تلخّصان wasSuccessful() لكل تشغيل منفصل، ولا تعنيان تنفيذ كل شروط القبول.</p>
     </details>
     <p><strong>حدّ الدليل:</strong> هذه اختبارات فعلية لقراءة اصطناعية، لا تحاكي متصفحًا ولا تشغّل طلب حفظ أو API أو قاعدة بيانات. في مشروعك جهّز بيانات مأذونة ومعيارًا مستقلًا، وثّق التحقّق من نتيجة الحفظ الفعلية ومن كل حقل مطلوب. اكتب «لم يُنفّذ» قبل الفحص.</p>
     <div className={styles.actions}>

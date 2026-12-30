@@ -85,6 +85,14 @@ for (const personal of [false, true]) {
         await expect(link).toHaveAttribute('href', './' + item.resource.filename);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(readFileSync(root + '/' + item.resource.path, 'utf8')).toBe(item.source);
+        if(item.resource.lesson===15){
+          // Execute the actual extracted specimen, not the imported expected text.
+          const actual=spawnSync('python3',['-I','-B',root+'/'+item.resource.path],{encoding:'utf8',timeout:10000});
+          expect(actual.status,actual.stderr).toBe(0);
+          expect(actual.stdout.trimEnd()).toBe(item.output);
+          expect(actual.stdout).toContain('explicit skip / missing: PASS; tests=1; failures=0; errors=0; skipped=1; presence=0; title=0');
+          expect(actual.stdout).toContain('read error / unmeasured: FAIL; tests=1; failures=0; errors=1; skipped=0; presence=0; title=0');
+        }
         if (!personal) {
           const back = article.getByRole('link', { name: 'ارجع لنفس بطاقة المختبر في فهرس الحزمة', exact: true });
           await back.press('Enter');
