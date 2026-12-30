@@ -13,6 +13,10 @@ const expected=[
   'legacy after observation ["BH-01","BH-02"]',
   'awaited before gate [["BH-01"],[],false]',
   'awaited after gate [["BH-01","BH-02"],["BH-01","BH-02"],true]',
+  'fail-fast ["rejected",["BH-01","BH-02"],["BH-01"]]',
+  'caught inside ["fulfilled",["BH-01","BH-02","BH-03"],["BH-01","BH-03"],["BH-02"]]',
+  'reported [{"id":"BH-01","status":"callback-fulfilled"},{"id":"BH-02","status":"callback-rejected"},{"id":"BH-03","status":"callback-fulfilled"}]',
+  'reported trace [["BH-01","BH-02","BH-03"],["BH-01","BH-03"]]',
   'Local promises only; storage and API NOT RUN',
 ];
 function compile(source:string,root:string){
@@ -51,6 +55,10 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('legacy returned [2,[]]');
       await expect(lab.locator('details')).toContainText('المستدعي لم ينتظرها');
+      await expect(lab.locator('details')).toContainText('الثالثة لم تبدأ');
+      await expect(lab.locator('details')).toContainText('نجاح انتظار Promise من نوع void مش تقرير نجاح لكل عنصر');
+      await expect(lab.locator('details')).toContainText('BH-02: callback-rejected');
+      await expect(lab).toContainText('لا تستنتج أن السجل لم يُكتب');
       await expect(lab).toContainText('لا API أو تخزين');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -81,6 +89,21 @@ test('the exact callback source compiles and detects an unawaited completion',as
   expect(bad.result.status,bad.result.stdout+bad.result.stderr).toBe(0);
   expect(bad.runtime?.status).not.toBe(0);
   expect(bad.runtime?.stderr).toContain('Error: awaited before gate');
+  for (const [name,before,after,diagnostic] of [
+    ['no-reject','if (id === "BH-02") throw new Error("fixture-rejected");','if (false) throw new Error("fixture-rejected");','fail-fast'],
+    ['false-fulfilled','settlement = "rejected";','settlement = "fulfilled";','fail-fast'],
+    ['hide-caught','caught.push(id);','void id;','caught inside'],
+    ['wrong-status','outcomes.push({ id, status: "callback-rejected" });','outcomes.push({ id, status: "callback-fulfilled" });','reported'],
+    ['stop-reported-loop','outcomes.push({ id, status: "callback-rejected" });','outcomes.push({ id, status: "callback-rejected" }); break;','reported'],
+  ]){
+    const altered=source.replace(before,after);
+    expect(altered).not.toBe(source);
+    const mutated=compile(altered,root+'/'+name);
+    expect(mutated.result.status,mutated.result.stdout+mutated.result.stderr).toBe(0);
+    expect(mutated.emitted).toBe(true);
+    expect(mutated.runtime?.status).not.toBe(0);
+    expect(mutated.runtime?.stderr).toContain('Error: '+diagnostic);
+  }
 });
 test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);
@@ -101,6 +124,8 @@ test('saved TypeScript lesson exposes the actual new source and revision offline
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('المستدعي لم ينتظرها');
+  await expect(lab).toContainText('BH-02: callback-rejected');
+  await expect(lab).toContainText('الثالثة لم تبدأ');
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 test('copy-only async callback source works from both extracted archives without network or scripts',async({page,browser},testInfo)=>{

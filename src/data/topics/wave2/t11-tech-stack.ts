@@ -572,6 +572,7 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-async-callback-proof">
     <h4 id="ts-async-callback-proof" class="text-lg font-black">مختبر TypeScript: استدعينا الدالة، هل انتظرنا اكتمالها؟</h4>
     <p class="mt-2 leading-7">دالة بتقبل callback يرجع <bdi dir="ltr"><code>void</code></bdi> ممكن تقبل دالة ترجع Promise لأن النداء لا يستخدم قيمتها. نجاح الترجمة ما يعني إن المستدعي انتظرها. إذا مرّر وكيل البرمجة دالة async إلى <bdi dir="ltr"><code>forEach</code></bdi>، بدء العمل مش إثبات إنه خلص. في المثال عندنا بطاقتان تدريبيتان ومهمتان محليتان، نتحكم في وقت السماح لهما بالإكمال بدل استخدام مهلة عشوائية.</p>
+    <p class="mt-2 leading-7">في الجزء الثاني نميّز كمان بين انتظار الوعد ونتيجة كل عنصر: ثلاث مهام اصطناعية ومتعمّد أن ترفض الثانية. توقّع مين بدأ ومين أكمل لو مرّرنا الرفض للمستدعي، ولو التقطته الدالة الداخلية، ولو أرجعنا نتيجة صريحة لكل معرّف. ما في كتابة أو تراجع فعلي.</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>async_callback_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js. استخدم مجلد إخراج جديد لكل تجربة، وشغّل الناتج فقط عند نجاح المترجم. لا اتصالات أو ملفات مشروع أو عمليات حفظ.</p>
     <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-callback async_callback_lab.ts
 node out-callback/async_callback_lab.js</pre>
@@ -598,6 +599,29 @@ function check(label: string, actual: unknown, expected: unknown) {
     throw new Error(label + ": " + JSON.stringify(actual));
   }
   console.log(label, JSON.stringify(actual));
+}
+
+type Trace = { started: string[]; completed: string[] };
+type ItemOutcome = { id: string; status: "callback-fulfilled" | "callback-rejected" };
+
+async function fixtureApply(id: string, trace: Trace): Promise&lt;void&gt; {
+  trace.started.push(id);
+  if (id === "BH-02") throw new Error("fixture-rejected");
+  trace.completed.push(id);
+}
+
+// A reported sequence continues only because this fixture's contract allows it.
+async function reportEach(ids: string[], apply: Apply): Promise&lt;ItemOutcome[]&gt; {
+  const outcomes: ItemOutcome[] = [];
+  for (const id of ids) {
+    try {
+      await apply(id);
+      outcomes.push({ id, status: "callback-fulfilled" });
+    } catch {
+      outcomes.push({ id, status: "callback-rejected" });
+    }
+  }
+  return outcomes;
 }
 
 async function main() {
@@ -638,6 +662,41 @@ async function main() {
   check("awaited after gate", [started, done, settled],
     [ids, ids, true]);
 
+  // Second fixture: the middle callback rejects; no database or writes.
+  const batch = ["BH-01", "BH-02", "BH-03"];
+  const failFast: Trace = { started: [], completed: [] };
+  let settlement = "fulfilled";
+  try {
+    await awaitedRun(batch, id =&gt; fixtureApply(id, failFast));
+  } catch {
+    settlement = "rejected";
+  }
+  check("fail-fast", [settlement, failFast.started, failFast.completed],
+    ["rejected", ["BH-01", "BH-02"], ["BH-01"]]);
+
+  const hidden: Trace = { started: [], completed: [] };
+  const caught: string[] = [];
+  // An outer Promise can fulfill even when one inner operation rejected.
+  await awaitedRun(batch, async id =&gt; {
+    try {
+      await fixtureApply(id, hidden);
+    } catch {
+      caught.push(id);
+    }
+  });
+  check("caught inside", ["fulfilled", hidden.started, hidden.completed, caught],
+    ["fulfilled", batch, ["BH-01", "BH-03"], ["BH-02"]]);
+
+  const reported: Trace = { started: [], completed: [] };
+  const outcomes = await reportEach(batch, id =&gt; fixtureApply(id, reported));
+  check("reported", outcomes, [
+    { id: "BH-01", status: "callback-fulfilled" },
+    { id: "BH-02", status: "callback-rejected" },
+    { id: "BH-03", status: "callback-fulfilled" },
+  ]);
+  check("reported trace", [reported.started, reported.completed],
+    [batch, ["BH-01", "BH-03"]]);
+
   if (false) {
     // @ts-expect-error Intentional Promise-return contract diagnostic.
     await awaitedRun(ids, (_id: string) =&gt; {});
@@ -656,10 +715,13 @@ main().catch(error =&gt; {
         <li>الدالة القديمة رجعت بينما المهمتان معلّقتان: <bdi dir="ltr"><code>legacy returned [2,[]]</code></bdi>. المترجم قبل callback لكن المستدعي لم ينتظرها. بعد فتح البوابة، مراقب الاختبار المستقل انتظر المهمتين وظهر المعرّفان.</li>
         <li>في المسار المتسلسل، قبل البوابة بدأت البطاقة الأولى فقط، ولا واحدة مكتملة والدالة لسه ما انتهت: <bdi dir="ltr"><code>[["BH-01"],[],false]</code></bdi>. بعد السماح بالإكمال، بدأت الثانية وانتهت الدالة بعد الاثنتين.</li>
         <li>تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> داخل فرع لا يعمل يثبت وجود تشخيص لدالة لا ترجع Promise عند طلب العقد الجديد. في نسخة مستقلة احذف التعليق وتوقّع رفض الترجمة. وفي نسخة أخرى غيّر جسم awaitedRun إلى <bdi dir="ltr"><code>ids.forEach(apply);</code></bdi>؛ العقد الخارجي لسه Promise، لكن اختبار ترتيب الإكمال يفشل.</li>
+        <li>في العينة الثانية، تمرير رفض البطاقة الثانية يوقف التسلسل: بدأت الأولى والثانية، أكملت الأولى وحدها، والثالثة لم تبدأ. رفض الوعد الكلي لا يمحو ما أكملته الأولى.</li>
+        <li>لو التقط callback الرفض وما رجّعه للمستدعي، الوعد الخارجي انتهى بحالة fulfilled وبدأت المهام الثلاث، لكن أكملت الأولى والثالثة فقط. نجاح انتظار Promise من نوع void مش تقرير نجاح لكل عنصر.</li>
+        <li>إذا عقد التمرين يسمح بالاستمرار بعد الخطأ، أرجع نتيجة مرتبطة بمعرّف كل عنصر؛ <bdi dir="ltr"><code>BH-02: callback-rejected</code></bdi> لا تختفي من التقرير. هذا يصف حسم الدوال في العينة، لا تثبيتًا أو تراجعًا لسجل حقيقي.</li>
       </ul>
       <p class="mt-2 leading-7">اختر التنفيذ المتسلسل لما الشرط يتطلب ترتيبًا محددًا. لو كانت المهام مستقلة قد يكون انتظار كل الوعود معًا مناسبًا؛ لا تستنتج من المثال أن الكتابات المتزامنة آمنة أو أن الحفظ المجمّع ذري. كل الوعود هنا اصطناعية ولا API أو تخزين.</p>
     </details>
-    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> سجّل توقيع callback، مَن ينتظر الوعد، دليل الإكمال لكل مهمة، والمتوقع والمشاهد عند تعليق العمل. افحص معالجة الأخطاء والحفظ وقراءة السجلات بشكل مستقل حسب عقد مشروعك. إذا ما شغّلت الفحص، سجّل «لم يُنفّذ».</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> سجّل توقيع callback، مَن ينتظر الوعد، دليل الإكمال لكل مهمة، والمتوقع والمشاهد عند تعليق العمل. افصل ما اكتمل وما رفض وما لم يبدأ حسب المعرّف. إذا رفض طلب حفظ حقيقي بعد أثر محتمل، لا تستنتج أن السجل لم يُكتب ولا تعِد إرساله تلقائيًا؛ افحص معالجة الأخطاء والحفظ وقراءة السجلات بشكل مستقل حسب عقد مشروعك. إذا ما شغّلت الفحص، سجّل «لم يُنفّذ».</p>
     <!-- reader-example-return:ts-async-callback-proof -->
   </section>
 
