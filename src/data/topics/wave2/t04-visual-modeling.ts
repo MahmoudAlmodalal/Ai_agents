@@ -695,6 +695,7 @@ export const topic09Html = `
     <h4 id="domain-multiplicity-local-lab" class="text-lg font-black">مختبر محلي: هل العينة تثبت تعددية العلاقة؟</h4>
     <p class="mt-2 leading-7">في BorrowHub، طلب الاستعارة والمعدة مفهومان بينهما علاقة «يحدد المطلوب». لكن هل يسمح طلب واحد بأكثر من معدة؟ عرض طلبين وكل طلب فيه معدة واحدة لا يحسم الحد الأقصى. وحتى قاعدة الحد لعدد الطلبات النشطة لا تجيب عن عدد المعدات داخل الطلب الواحد.</p>
     <p class="mt-2 leading-7">نستخدم أسماء رمزية لطلبين ومعدتين فقط، وليس مفاتيح قاعدة بيانات. القائمة تمثل ارتباطات مرصودة في عينة تدريبية. قد لا تصلنا كل العلاقات، وتكرار نفس الزوج لا يعني وجود معدتين مختلفتين. العدد المحسوب عدد الارتباطات المختلفة المرصودة، مش عدد القطع الحقيقي في المخزن.</p>
+    <p class="mt-2 leading-7"><strong>عقد هذه العينة المغلقة:</strong> الطلبات الرمزية A وB، والمعدتان الرمزيّتان camera وprojector. كل ارتباط زوج صحيح بينهما؛ قيمة مفقودة أو اسم خارج هذه العينة لا يُحسب كارتباط جديد. اكتمال الرصد قيمة منطقية صريحة، والحد الأقصى المفتوح أو عدد صحيح غير سالب. هذه القيود تخص التمرين فقط، مش قائمة معدات BorrowHub أو قيدًا على مشروعك.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>domain_multiplicity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python domain_multiplicity_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). <bdi dir="ltr">approved_max</bdi> يمثل حدًا مفترضًا معتمدًا في الحالة التدريبية فقط، و<code dir="ltr">None</code> يعني أن القرار مفتوح. لا نضع حدًا جديدًا في BorrowHub ولا نستخرج قاعدة من العينة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · domain_multiplicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية Domain Model">نسخ</button></div>
@@ -704,14 +705,26 @@ if not __debug__:
 
 # Synthetic concept relations; no database or real product policy.
 REQUESTS = ("request-A", "request-B")
+EQUIPMENT = ("camera", "projector")
 ONE = ("request-A", "camera")
 TWO = ("request-A", "projector")
 OTHER = ("request-B", "camera")
 
 def review(pairs, approved_max, complete):
+    # The training maximum is open or a nonnegative integer.
+    # A completeness flag must be Boolean, not text or a count.
+    if type(complete) is not bool or (
+        approved_max is not None and (
+            type(approved_max) is not int or approved_max &lt; 0
+        )
+    ):
+        return ("invalid-review", None)
     related = {request: set() for request in REQUESTS}
-    for request, equipment in pairs:
-        if request not in related:
+    for pair in pairs:
+        if type(pair) is not tuple or len(pair) != 2:
+            return ("invalid-sample", None)
+        request, equipment = pair
+        if request not in REQUESTS or equipment not in EQUIPMENT:
             return ("invalid-sample", None)
         related[request].add(equipment)
     observed = tuple(len(related[request]) for request in REQUESTS)
@@ -732,6 +745,15 @@ cases = [
     ("partial conflict", [ONE, TWO], 1, False, ("sample-conflict", (2, 0))),
     ("repeated pair", [ONE, ONE, OTHER], 1, True, ("sample-consistent", (1, 1))),
     ("unexpected request", [("request-X", "camera")], 1, True, ("invalid-sample", None)),
+    ("missing equipment", [("request-A", None)], 1, True, ("invalid-sample", None)),
+    ("unexpected equipment", [("request-A", "unknown")], 1, True, ("invalid-sample", None)),
+    ("malformed pair", [("request-A",)], 1, True, ("invalid-sample", None)),
+    ("text completeness", [ONE], 1, "false", ("invalid-review", None)),
+    ("Boolean maximum", [ONE], True, True, ("invalid-review", None)),
+    ("negative maximum", [], -1, True, ("invalid-review", None)),
+    ("complete empty, max-one", [], 1, True, ("sample-consistent", (0, 0))),
+    ("complete empty, max-zero", [], 0, True, ("sample-consistent", (0, 0))),
+    ("observed link, max-zero", [ONE], 0, True, ("sample-conflict", (1, 0))),
 ]
 for name, pairs, approved_max, complete, expected in cases:
     result = review(pairs, approved_max, complete)
@@ -742,6 +764,8 @@ for name, pairs, approved_max, complete, expected in cases:
       <li><strong>قرار مفتوح:</strong> لا تضع <bdi dir="ltr">1</bdi> أو <bdi dir="ltr">many</bdi> كتعددية معتمدة اعتمادًا على العينة وحدها، حتى لو شوهد ارتباطان لطلب واحد. اسأل صاحب المجال هل العينة صحيحة وما المسموح.</li>
       <li><strong>حد أقصى مفترض ومعتمد للتدريب:</strong> طلبان بارتباط واحد لكل منهما يتوافقان مع الحد في العينة، وليس إثباتًا أن التطبيق يمنع إضافة معدة ثانية لنفس الطلب. وارتباطان لنفس الطلب يتعارضان مع الحد، حتى لو العينة ناقصة، بشرط أن الارتباطين صحيحان.</li>
       <li><strong>نقص البيانات:</strong> صفر مرصود للطلب B لا يعني أنه لا يرتبط بأي معدة، ووجود تكرار يستدعي مراجعة المصدر؛ عدّ الأزواج المختلفة لا يثبت خلو البيانات من الأخطاء.</li>
+      <li><strong>مدخلات غير صالحة:</strong> قيمة معدة <bdi dir="ltr"><code>None</code></bdi> أو اسم لا ينتمي للعينة أو زوج ناقص تعطي <bdi dir="ltr"><code>invalid-sample</code></bdi> بلا عدّ مؤكد. قيمة اكتمال نصية مثل <bdi dir="ltr"><code>"false"</code></bdi> أو حد أقصى منطقي أو سالب تعطي <bdi dir="ltr"><code>invalid-review</code></bdi>؛ لا تخلطها مع عينة ناقصة لكنها صحيحة.</li>
+      <li><strong>حد أقصى فقط:</strong> عينة كاملة بدون ارتباطات تتوافق مع الحد الأقصى 1 المفترض، وحتى الحد 0 المفترض. وجود ارتباط واحد يتعارض مع الحد 0. لكن الحد الأدنى لم يُفحص؛ توافق العينة مع الحد الأقصى لا يثبت أن الطلب الفارغ مسموح.</li>
     </ul>
     <p class="mt-2 leading-7">جرّب تغيير <code dir="ltr">rule-open</code> إلى <code dir="ltr">sample-consistent</code> في فرع القرار المفتوح؛ يفشل أول اختبار لأنك خلطت بين الدليل والقاعدة. ثم أعده وغيّر المقارنة <code dir="ltr">&gt;</code> إلى <code dir="ltr">&gt;=</code>؛ يفشل الحد الصحيح بالضبط. كل الحالات <bdi dir="ltr">product-test=not-run</bdi>، وليست فحصًا لقاعدة بيانات أو سياسة فعلية في BorrowHub.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/domain-model.md</code></bdi> اكتب العبارة اللغوية للعلاقة ومصدرها والحد الأدنى/الأقصى فقط إن حُسم كل منهما؛ إذا لم يحسم الحد سجّله كسؤال مفتوح، ولا تنقل قيم العينة كقاعدة. ظلّ على المستوى المفاهيمي؛ تصميم جدول الربط والقيود يأتي لاحقًا في ERD.</p>
