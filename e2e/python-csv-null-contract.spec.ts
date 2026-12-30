@@ -18,6 +18,13 @@ function verify(source:string){
     "plain: [['E-01', ''], ['E-02', ''], ['E-03', 'NULL']]",
     "restored: [('E-01', None), ('E-02', ''), ('E-03', 'NULL'), ('E-04', 'ملاحظة')]",
     'unknown-flag FLAG','contradictory CONTRADICTORY','missing-column WIDTH','duplicate-id ID',
+    "complete: missing=[]; extra=[]; order=MATCH; wrong-values=[]",
+    "missing: missing=['E-02']; extra=[]; order=NOT_COMPARABLE; wrong-values=[]",
+    "same count replacement: missing=['E-02']; extra=['E-99']; order=NOT_COMPARABLE; wrong-values=[]",
+    "extra: missing=[]; extra=['E-99']; order=NOT_COMPARABLE; wrong-values=[]",
+    "reordered: missing=[]; extra=[]; order=MISMATCH; wrong-values=[]",
+    "swapped values: missing=[]; extra=[]; order=MATCH; wrong-values=['E-01', 'E-02']",
+    "header only: missing=['E-01', 'E-02', 'E-03', 'E-04']; extra=[]; order=NOT_COMPARABLE; wrong-values=[]",
     'Spreadsheet, actual import and database NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -25,6 +32,9 @@ function verify(source:string){
     ['None if present == "0" else note','note or None','AssertionError'],
     ['if present not in ("0", "1"):','if False:','unknown-flag unexpectedly accepted'],
     ['if present == "0" and note != "":','if False:','contradictory unexpectedly accepted'],
+    ['actual = compare_scope(decoded, rows)','actual = compare_scope(decoded, decoded)',"AssertionError: ('missing'"],
+    ['wrong = sorted(k for k in actual.keys() & expected.keys() if actual[k] != expected[k])','wrong = []',"AssertionError: ('swapped values'"],
+    ['order = "MATCH" if [k for k, _ in decoded] == [k for k, _ in reference] else "MISMATCH"','order = "MATCH"',"AssertionError: ('reordered'"],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -48,6 +58,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لا يمكن حل الالتباس من الخانة نفسها');
       await expect(lab.locator('details')).toContainText('لا يستخدم كلمة NULL كعلامة سرية');
+      await expect(lab.locator('details')).toContainText('العدد نفسه لا يثبت نفس المعرّفات');
       await expect(lab).toContainText('لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -58,6 +69,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#reader-example-index-link-'+anchor)).toBeFocused();
       await lab.getByRole('link',{name:'ارجع لفحص السجلات والحقول'}).press('Enter');
       await expect(page.locator('#python-csv-roundtrip-proof')).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize="32px");
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -112,6 +125,7 @@ test('both extracted ZIPs preserve nullable CSV source, summary and blank eviden
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا يمكن حل الالتباس من الخانة نفسها');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('القيمة المجهولة والنص الفارغ في CSV');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نفس المعرفات والترتيب لا يثبتان ربط القيم');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

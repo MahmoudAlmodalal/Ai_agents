@@ -678,6 +678,39 @@ for label, records, expected in bad_cases:
         print(label, expected)
     else:
         raise AssertionError(label + " unexpectedly accepted")
+# Valid individual rows are not proof of a complete, correctly ordered file.
+# Compare with an independently agreed reference for this synthetic exercise.
+def compare_scope(decoded, reference):
+    actual, expected = dict(decoded), dict(reference)
+    missing = sorted(set(expected) - set(actual))
+    extra = sorted(set(actual) - set(expected))
+    if missing or extra:
+        order = "NOT_COMPARABLE"
+    else:
+        order = "MATCH" if [k for k, _ in decoded] == [k for k, _ in reference] else "MISMATCH"
+    wrong = sorted(k for k in actual.keys() &amp; expected.keys() if actual[k] != expected[k])
+    return missing, extra, order, wrong
+
+scope_cases = [
+    ("complete", rows, ([], [], "MATCH", [])),
+    ("missing", [rows[0], *rows[2:]],
+     (["E-02"], [], "NOT_COMPARABLE", [])),
+    ("same count replacement", [rows[0], ("E-99", ""), *rows[2:]],
+     (["E-02"], ["E-99"], "NOT_COMPARABLE", [])),
+    ("extra", [*rows, ("E-99", None)],
+     ([], ["E-99"], "NOT_COMPARABLE", [])),
+    ("reordered", [rows[1], rows[0], *rows[2:]],
+     ([], [], "MISMATCH", [])),
+    ("swapped values", [("E-01", ""), ("E-02", None), *rows[2:]],
+     ([], [], "MATCH", ["E-01", "E-02"])),
+    ("header only", [], (["E-01", "E-02", "E-03", "E-04"], [], "NOT_COMPARABLE", [])),
+]
+for label, records, expected in scope_cases:
+    decoded = decode(encode(records))  # All rows satisfy the field contract.
+    actual = compare_scope(decoded, rows)
+    assert actual == expected, (label, actual)
+    missing, extra, order, wrong = actual
+    print(f"{label}: missing={missing}; extra={extra}; order={order}; wrong-values={wrong}")
 print("Spreadsheet, actual import and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -685,10 +718,11 @@ print("Spreadsheet, actual import and database NOT RUN")</code></pre>
       <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
         <li>القارئ العادي استعاد النص الفارغ للمعرّفين E-01 وE-02 رغم أن الأول None والثاني فارغ مقصود. لا يمكن حل الالتباس من الخانة نفسها.</li>
         <li>العقد المضاف يعيد الأربع قيم كما كانت: None و"" و"NULL" والملاحظة العربية، مع نفس المعرفات والترتيب. لا يستخدم كلمة NULL كعلامة سرية قد تكون نصًا فعليًا.</li>
-        <li>القيمة 2 في عمود الحالة تُرفض، و0 مع نص غير فارغ تُرفض بسبب التناقض. العمود الناقص أو المعرّف المتكرر يُرفض بدل افتراض قيمة. رفض هذه الحالات لا يعني أن كل ملف مستورد صحيح أو أن قائمة كاملة موجودة.</li>
+        <li>القيمة 2 في عمود الحالة تُرفض، و0 مع نص غير فارغ تُرفض بسبب التناقض. العمود الناقص أو المعرّف المتكرر يُرفض بدل افتراض قيمة. رفض هذه الحالات لا يعني أن كل ملف مستورد صحيح أو أن قائمة كاملة موجودة.
+        <li><strong>فحص النطاق والقيم بعد قبول الصفوف:</strong> ملف بأربعة صفوف صالحة للعقد قد يحذف E-02 ويضيف E-99؛ العدد نفسه لا يثبت نفس المعرّفات. رأس فقط لا يعني أن المصدر فارغ: في المرجع المستقل أربع سجلات وكلها غائبة من التصدير. عند اختلاف المجموعة، مقارنة الترتيب NOT_COMPARABLE. حتى مع نفس المجموعة والترتيب قد نبدّل None والنص الفارغ بين E-01 وE-02؛ نكتشف القيم الخاطئة لكل معرّف بدل مقارنة مجموعة القيم وحدها. الترتيب مطلوب في عقد هذه العينة فقط.</li></li>
       </ul>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هل الحقل مجهول أو فارغ أو غير موجود في سجل أصلًا، وكيف يمثل ذلك في ملف التبادل وفق العقد المعتمد. اختبر بايتات المصدر والقارئ المقصود، ومعرّفات الصفوف والقيم والأنواع المتوقعة والمرصودة؛ لو كان مستهلك قديم يعتمد رأسًا من عمودين، راجع التوافق قبل تغييره. المثال محلي في الذاكرة، لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي أو فحص أمان شامل. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://docs.python.org/3.11/library/csv.html#csv.writer" class="underline">مرجع Python لكتابة CSV</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هل الحقل مجهول أو فارغ أو غير موجود في سجل أصلًا، وكيف يمثل ذلك في ملف التبادل وفق العقد المعتمد. اختبر بايتات المصدر والقارئ المقصود، ومعرّفات الصفوف والقيم والأنواع المتوقعة والمرصودة. استخرج قائمة المعرفات/القيم المتوقعة من مرجع مستقل موثوق، لا من الصفوف الواردة؛ إذا غاب المرجع فلا تعتبر قبول شكل الملف دليل اكتمال أو ترتيب؛ لو كان مستهلك قديم يعتمد رأسًا من عمودين، راجع التوافق قبل تغييره. المثال محلي في الذاكرة، لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي أو فحص أمان شامل. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://docs.python.org/3.11/library/csv.html#csv.writer" class="underline">مرجع Python لكتابة CSV</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
     <!-- reader-example-return:python-csv-null-contract-proof -->
   </section>
 
