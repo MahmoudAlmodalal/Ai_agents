@@ -26,6 +26,11 @@ function verify(source:string){
     "mean of groups=8.333; integer=12",
     "known weighted=12.857; zero-imputed=9.000",
     "C only: expected=2 known=0 known mean=None",
+    "overlapping tags: [('X', 4, 3, 30), ('Y', 7, 5, 80)]",
+    "overlap pooled: expected=11 known=8 total=110 mean=13.750",
+    "shared identity: [('B', 1, 2)]",
+    "unique slots: expected=10 known=7 total=90 mean=12.857",
+    "SUM(DISTINCT duration)=30, not the total 90",
     "SQLite fixtures only; real latency, PostgreSQL and UI NOT RUN",
   ]);
   for(const [before,after,diagnostic] of [
@@ -34,6 +39,11 @@ function verify(source:string){
     ['1.0*SUM(total)/NULLIF(SUM(n),0),','SUM(total)/NULLIF(SUM(n),0),','weighted known mean'],
     ['CASE WHEN SUM(n)=SUM(expected)','CASE WHEN 1=1','combined full mean'],
     ['AVG(duration) AS mean','COALESCE(AVG(duration),0) AS mean','group coverage'],
+    ['SELECT DISTINCT batch,slot FROM membership','SELECT batch,slot FROM membership','unique pooled slots'],
+    ['SELECT DISTINCT batch,slot FROM membership','SELECT batch,slot FROM membership GROUP BY slot','unique pooled slots'],
+    ['COUNT(s.duration), SUM(s.duration), AVG(s.duration),','COUNT(s.duration), SUM(DISTINCT s.duration), AVG(s.duration),','unique pooled slots'],
+    ['HAVING COUNT(*) > 1','HAVING COUNT(*) > 2','overlap identity'],
+    ['ON s.batch=m.batch AND s.slot=m.slot','ON s.slot=m.slot','tag rows'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -57,6 +67,9 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('هو متوسط المعلوم فقط');
       await expect(lab.locator('details')).toContainText('المقام صفر');
+      await expect(lab.locator('details')).toContainText('قياس B-1 محسوب مرتين');
+      await expect(lab.locator('details')).toContainText('SUM(DISTINCT duration)');
+      await expect(lab.locator('details')).toContainText('لا تخلط هوية القياس مع قيمته');
       await expect(lab).toContainText('لم يُنفّذ PostgreSQL أو واجهة أو قياس زمن فعلي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -97,6 +110,8 @@ test('both actual extracted ZIPs preserve exact SQLite weighted mean fixture and
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('المقام صفر');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('المتوسط المعلوم الحقيقي 90/7');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('11 عضوية، 8 معلومة، مجموع 110');
+      await expect(lab).toContainText('قياس B-1 محسوب مرتين');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
@@ -126,7 +141,9 @@ test('genuine saved database lesson keeps weighted mean source and authoritative
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const cached=(await lab.locator('pre code').textContent())!;
+  expect(cached).toBe(source);
+  verify(cached);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('المقام صفر');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));

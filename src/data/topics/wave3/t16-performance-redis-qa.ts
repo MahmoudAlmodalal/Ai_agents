@@ -655,6 +655,7 @@ with closing(sqlite3.connect(":memory:")) as db:
     <h4 id="db-weighted-mean-proof" class="text-lg font-black">مختبر SQL: هل متوسط متوسطات المجموعات هو المتوسط الكلي؟</h4>
     <p class="mt-2 leading-7">في تقرير تدريبي عن مدة عمليات منفصلة بالمللي ثانية، عندنا عشرة مواضع قياس معروفة مسبقًا؛ سبعة قياسات معلومة وثلاثة NULL. كل صف يمثل محاولة واحدة، والصفر قيمة مرصودة لا غياب. المجموعة A نتائجها 0 و10 ومجهول، B أربع مرات 20، C مجهول مرتين، D صفر. نريد متوسط القياسات المعروفة، لا ادعاء متوسط كامل لكل المحاولات ولا عدد مستخدمين.</p>
     <p class="mt-2 leading-7">في SQL، <bdi dir="ltr"><code>AVG(duration)</code></bdi> يتجاهل NULL ويعطي NULL إن لم توجد قيمة معلومة. متوسط متوسطات المجموعات يعطي كل مجموعة ذات متوسط معلوم نفس الوزن، حتى لو اختلف عدد قياساتها. لحساب متوسط كل القياسات المعلومة من تقارير المجموعات نحتاج مجموع القيم وعدد القيم المعلومة، وليس المتوسط وحده.</p>
+    <p class="mt-2 leading-7">في الجزء الثاني نضع نفس المواضع العشرة تحت تصنيفين متداخلين X وY: القياس (B، 1) بقيمة 20 ينتمي لكليهما. مجموع وعدد كل تصنيف صحيحان ضمنه؛ هل جمع الملخصين يعطي متوسط المواضع الأصلية؟ انتبه أن معرّف المشاهدة هنا زوج (المجموعة، رقم الموضع)، وأن قيمتين متساويتين قد تكونان قياسين مختلفين.</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>weighted_mean_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python weighted_mean_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاعدة SQLite بالذاكرة وصفوف اصطناعية فقط. نقارن الاستعلام على الصفوف الخام بتجميعها ثم إعادة جمع المجموع والعدّ، لا نقيس وقت استعلام فعلي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -725,7 +726,57 @@ with closing(sqlite3.connect(":memory:")) as db:
     empty = db.execute(combined + " WHERE batch='C'").fetchone()
     assert empty == (2,0,None,None,None,None,None), "zero known"
     print("C only: expected=2 known=0 known mean=None")
-    # Read-only reports; the original ten slots are unchanged.
+    # A second reporting dimension: tags can overlap on the same slot.
+    db.executescript("""
+      CREATE TABLE membership (
+        tag TEXT NOT NULL, batch TEXT NOT NULL, slot INTEGER NOT NULL,
+        PRIMARY KEY(tag,batch,slot)
+      );
+      INSERT INTO membership VALUES
+        ('X','A',1),('X','A',2),('X','A',3),('X','B',1),
+        ('Y','B',1),('Y','B',2),('Y','B',3),('Y','B',4),
+        ('Y','C',1),('Y','C',2),('Y','D',1);
+    """)
+    tag_groups = """
+      SELECT m.tag, COUNT(*) AS expected, COUNT(s.duration) AS n,
+             SUM(s.duration) AS total
+      FROM membership m JOIN slots s
+        ON s.batch=m.batch AND s.slot=m.slot
+      GROUP BY m.tag
+    """
+    by_tag = db.execute(tag_groups + " ORDER BY m.tag").fetchall()
+    assert by_tag == [('X',4,3,30), ('Y',7,5,80)], "tag rows"
+    print("overlapping tags:", by_tag)
+    tag_total = db.execute("""
+      WITH grouped AS (""" + tag_groups + """)
+      SELECT SUM(expected), SUM(n), SUM(total),
+             1.0*SUM(total)/NULLIF(SUM(n),0)
+      FROM grouped
+    """).fetchone()
+    assert tag_total == (11,8,110,13.75), "overlap counted twice"
+    print("overlap pooled: expected=11 known=8 total=110 mean=13.750")
+
+    # Find overlaps and deduplicate identity, not duration.
+    overlap = db.execute("""
+      SELECT batch,slot,COUNT(*) FROM membership
+      GROUP BY batch,slot HAVING COUNT(*) &gt; 1
+      ORDER BY batch,slot
+    """).fetchall()
+    assert overlap == [('B',1,2)], "overlap identity"
+    print("shared identity:", overlap)
+    unique = db.execute("""
+      WITH member_ids AS (SELECT DISTINCT batch,slot FROM membership)
+      SELECT COUNT(*), COUNT(s.duration), SUM(s.duration), AVG(s.duration),
+             SUM(DISTINCT s.duration)
+      FROM member_ids m JOIN slots s
+        ON s.batch=m.batch AND s.slot=m.slot
+    """).fetchone()
+    assert unique[:4] == raw[:4], "unique pooled slots"
+    assert unique[4] == 30, "distinct values are not distinct observations"
+    print(f"unique slots: expected={unique[0]} known={unique[1]} "
+          f"total={unique[2]} mean={unique[3]:.3f}")
+    print("SUM(DISTINCT duration)=30, not the total 90")
+    # The original ten measurements are unchanged; tags are separate.
     assert db.execute("SELECT COUNT(*) FROM slots").fetchone() == (10,)
     print("SQLite fixtures only; real latency, PostgreSQL and UI NOT RUN")</code></pre>
     </div>
@@ -736,11 +787,13 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li>المجموع المعلوم 90، وعدد القياسات المعلومة 7 من 10؛ <bdi dir="ltr">90/7 ≈ 12.857</bdi> هو متوسط المعلوم فقط، يطابق AVG على الصفوف نفسها. لا يكفي لادّعاء متوسط المحاولات العشر.</li>
         <li>تحويل NULL لصفر يجعل المقام 10 ويعطي <bdi dir="ltr">90/10 = 9</bdi>؛ هذا متوسط لبيانات غُيّرت، وليس دليل أن المفقود استغرق صفرًا.</li>
         <li>في SQLite هنا قسمة عددين صحيحين تعطي 12 بدل 12.857؛ استخدم قسمة حقيقية صريحة حسب محركك. وعند اختيار C وحدها، المقام صفر؛ نحافظ على NULL بدل قسمة غير معرّفة أو رقم صفر مخترع.</li>
+        <li>التصنيف X: 4 متوقعة، 3 معلومة، مجموع 30. التصنيف Y: 7 متوقعة، 5 معلومة، مجموع 80. جمعهما يعطي 11 عضوية و8 قياسات معلومة محسوبة بالعضوية، ومجموع 110 ومتوسط 13.750. قياس B-1 محسوب مرتين؛ هذا ليس متوسط المحاولات الفريدة.</li>
+        <li>إزالة تكرار زوج <bdi dir="ltr"><code>(batch, slot)</code></bdi> قبل الربط تعيد 10 مواضع فريدة و7 قياسات معلومة ومجموع 90؛ المتوسط 12.857. أما <bdi dir="ltr"><code>SUM(DISTINCT duration)</code></bdi> فيعطي 30 لأنه يحذف قيم 20 المتساوية لمشاهدات مختلفة. لا تخلط هوية القياس مع قيمته.</li>
       </ul>
       <p class="mt-2 leading-7">نحتاج نفس تعريف العينة والوحدة والفترات غير المتداخلة، وعدم تكرار الصفوف. هذا صحيح للمتوسط الحسابي، وليس طريقة لحساب p95 من متوسطات المئينات. المقارنة بين مجموعات مختلفة التركيب تحتاج قرار قياس مستقل. نعرض تقريب ثلاث منازل للقراءة فقط؛ التأكيد يقارن القيمة غير المقربة.</p>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب تغييرات مقصودة:</strong> استبدل COUNT(duration) بـ COUNT(*)، أو استخدم AVG(mean) بدل نسبة المجموع والعدّ، أو احذف التحويل للقسمة الحقيقية، أو أعطِ نتيجة كاملة دون فحص التغطية. يجب أن تفشل التأكيدات. لا تُسقط سجلات مجهولة أو تعدّلها لتجعل النتيجة أجمل.</p>
-    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق تعريف المشاهدة، المقام والمجموع والتغطية، والفرق بين المتوقع والمرصود. افحص أن التصدير والواجهة لا يفقدان حدّ التغطية. لم يُنفّذ PostgreSQL أو واجهة أو قياس زمن فعلي أو تغطية مشروع.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق تعريف المشاهدة، مفتاحها، وهل المجموعات متباينة أم متداخلة، والمقام والمجموع والتغطية، والفرق بين المتوقع والمرصود. إذا المتاح ملخصات مجموعات متداخلة فقط، قد لا تستطيع استعادة متوسط المشاهدات الفريدة من المجاميع والعدادات وحدها؛ لا تخمّن. افحص أن التصدير والواجهة لا يفقدان حدّ التغطية. لم يُنفّذ PostgreSQL أو واجهة أو قياس زمن فعلي أو تغطية مشروع.</p>
     <a href="#db-coverage-aggregate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفترات الناقصة والصفر المؤكد</a>
     <!-- reader-example-return:db-weighted-mean-proof -->
   </section>
