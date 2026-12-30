@@ -115,6 +115,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [historyChangeNotice, setHistoryChangeNotice] = React.useState<{kind: 'attempt' | 'history'} | null>(null);
   const quizReviewReturn = React.useRef<{ index: number; attemptId: string; button: HTMLButtonElement } | null>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
+  // undefined = first read has not selected a saved result yet; null = no
+  // matching attempt was available at that read. Never silently switch IDs.
+  const [savedFeedbackAttemptId, setSavedFeedbackAttemptId] = React.useState<string | null | undefined>(undefined);
+  const savedFeedbackFocusRequested = React.useRef(false);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
   const instanceId = React.useId().replace(/:/gu, '');
   const quizHeadingId = readerAnchors ? READER_ANCHORS.quiz : `${instanceId}-quiz`;
@@ -191,6 +195,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     submittedScope.current = null;
     setSubmittedAttemptId(null);
     setShowSavedFeedback(true);
+    setSavedFeedbackAttemptId(undefined);
+    savedFeedbackFocusRequested.current = false;
     setSubmittedRecordMissing(false);
     setHistoryChangeNotice(null);
     quizHistoryFocusBeforeRead.current = null;
@@ -303,18 +309,37 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const hasNonmatchingAttempts = currentAttempts.length !== quizAttempts.length;
   const latestAttempt = currentAttempts[currentAttempts.length - 1];
   const submittedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId);
+  const savedFeedbackAttempt = savedFeedbackAttemptId === undefined ? latestAttempt
+    : currentAttempts.find(attempt => attempt.attemptId === savedFeedbackAttemptId);
+  const reviewingSavedFeedback = !submittedAttemptId && showSavedFeedback && Object.keys(answers).length === 0;
   const displayedAttempt = submittedAttemptId ? submittedAttempt
-    : (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
+    : (reviewingSavedFeedback ? savedFeedbackAttempt : undefined);
   const submittedRecordDisappeared = Boolean(submittedScope.current === quizScope && submittedAttemptId && !submittedAttempt && quizStorageStatus === 'available');
+  const savedRecordDisappeared = Boolean(reviewingSavedFeedback && savedFeedbackAttemptId && !savedFeedbackAttempt && quizStorageStatus === 'available');
+
+  React.useLayoutEffect(() => {
+    if (!ready || savedFeedbackAttemptId !== undefined) return;
+    // A failed read with no available session result is not an empty history.
+    if (quizStorageStatus !== 'available' && !latestAttempt) return;
+    setSavedFeedbackAttemptId(latestAttempt?.attemptId ?? null);
+  }, [ready, savedFeedbackAttemptId, quizStorageStatus, latestAttempt?.attemptId]);
+
+  React.useLayoutEffect(() => {
+    if (!savedFeedbackFocusRequested.current || !reviewingSavedFeedback || !displayedAttempt) return;
+    savedFeedbackFocusRequested.current = false;
+    const result = quizResultRef.current;
+    result?.focus({preventScroll:true});
+    result?.scrollIntoView({block:'nearest',behavior:'instant'});
+  }, [reviewingSavedFeedback, displayedAttempt?.attemptId]);
   React.useLayoutEffect(() => {
     const prior = quizFeedbackFocusBeforeRead.current;
     quizFeedbackFocusBeforeRead.current = null;
     const notice = missingAttemptNoticeRef.current;
-    if (!submittedRecordDisappeared || !prior || prior.isConnected || !notice ||
+    if ((!submittedRecordDisappeared && !savedRecordDisappeared) || !prior || prior.isConnected || !notice ||
         document.activeElement !== document.body) return;
     notice.focus({ preventScroll: true });
     notice.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, [quizAttempts, quizStorageStatus, submittedRecordDisappeared]);
+  }, [quizAttempts, quizStorageStatus, submittedRecordDisappeared, savedRecordDisappeared]);
 
   React.useLayoutEffect(() => {
     const previous = quizHistoryFocusBeforeRead.current;
@@ -516,8 +541,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
           </p>
         </div>}
-        {(submittedRecordMissing || submittedRecordDisappeared) && <p ref={missingAttemptNoticeRef} tabIndex={-1} role="status" className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-          نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء لهذا الفحص. اختيارات الجلسة ما زالت متاحة، ولم نعد إرسالها. إذا بدك تصحّحها، اضغط إرسال الإجابات لتسجيل محاولة جديدة؛ النتائج الأخرى في السجل ليست نتيجة هذه المحاولة.
+        {(submittedRecordMissing || submittedRecordDisappeared || savedRecordDisappeared) && <p ref={missingAttemptNoticeRef} tabIndex={-1} role="status" className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {savedRecordDisappeared
+            ? 'المحاولة المحفوظة اللي كنت تراجعها لم تعد موجودة في السجل المقروء لهذا الفحص. ما استبدلناها بمحاولة ثانية ولا غيّرنا إجاباتك. إذا في محاولة مطابقة أخرى، اختَر عرضها صراحة من آخر نتيجة محفوظة.'
+            : 'نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء لهذا الفحص. اختيارات الجلسة ما زالت متاحة، ولم نعد إرسالها. إذا بدك تصحّحها، اضغط إرسال الإجابات لتسجيل محاولة جديدة؛ النتائج الأخرى في السجل ليست نتيجة هذه المحاولة.'}
         </p>}
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
           <div ref={quizReadingRef} className="space-y-3">
@@ -698,6 +725,18 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             {' '}{latestAttempt.score} / {latestAttempt.maxScore}
           </p>
           <p className="mt-1 text-xs text-[var(--text-muted)]">نسخة الاختبار {latestAttempt.quizVersion} · {formatTimestamp(latestAttempt.submittedAt)}{latestAttempt.previewOnly ? ' · معاينة' : ''}</p>
+          {!readingQuiz && reviewingSavedFeedback && quizStorageStatus === 'available' && savedFeedbackAttemptId !== undefined && latestAttempt.attemptId !== savedFeedbackAttemptId && <>
+            <p id={`${instanceId}-saved-result-change`} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{displayedAttempt ? 'المحاولة المعروضة أعلاه ثابتة، وفي السجل محاولة أحدث.' : 'في السجل محاولة مطابقة متاحة للقراءة.'} فتح النتيجة لا يسجّل محاولة جديدة ولا يغيّر الإجابات.</p>
+            <button type="button" aria-describedby={`${instanceId}-saved-result-change`}
+              onClick={()=>{
+                quizReviewReturn.current=null;
+                savedFeedbackFocusRequested.current=true;
+                setSavedFeedbackAttemptId(latestAttempt.attemptId);
+              }}
+              className="mt-1 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              اعرض آخر محاولة محفوظة
+            </button>
+          </>}
         </div>}
         {historyChangeNotice && <p ref={historyChangeNoticeRef} tabIndex={-1} role="status" onBlur={() => setHistoryChangeNotice(null)} className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           {historyChangeNotice.kind === 'attempt' ? 'المحاولة اللي كنت تراجعها لم تعد موجودة في السجل المقروء. ما غيّرنا إجاباتك أو سجّلنا محاولة جديدة.' : 'سجلّ المحاولات المقروء لم يعد يحتوي على محاولات لهذا الدرس. ما غيّرنا إجاباتك أو سجّلنا محاولة جديدة.'}

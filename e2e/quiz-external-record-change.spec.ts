@@ -140,3 +140,75 @@ test('history focus survives external removal of a reviewed attempt, including t
   expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(allRemoved);
   expect(await learner.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a restored saved result remains the same attempt until the learner explicitly chooses a newer one',async({context})=>{
+  const learner=await context.newPage(),other=await context.newPage();
+  const route='/learn/'+slug+'#reader-quiz';
+  await learner.setViewportSize({width:320,height:800});
+  const quiz=(page:typeof learner)=>page.getByRole('region',{name:'فحص ذاتي للمفاهيم',exact:true});
+  const result=(page:typeof learner)=>quiz(page).getByRole('status',{name:/نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/});
+  const read=()=>other.evaluate(({key,slug})=>JSON.parse(localStorage.getItem(key)!).byTopic[slug],{key,slug});
+  await other.goto(route);
+  await quiz(other).getByRole('radio',{name:answerLabel}).check();
+  await quiz(other).getByRole('button',{name:'إرسال الإجابات',exact:true}).press('Enter');
+  await expect(result(other)).toContainText('صحيح: 1');
+  const original=(await read())[0];
+  await learner.goto(route);
+  await expect(result(learner)).toContainText('صحيح: 1');
+  await expect(quiz(learner).getByText(/هاي نتيجة محاولة سابقة/)).toBeVisible();
+  const review=quiz(learner).getByRole('button',{name:'راجع السؤال 2',exact:true});
+  await review.press('Enter');
+  const back=quiz(learner).getByRole('button',{name:'ارجع لملخّص نتيجة الفحص',exact:true});
+  await back.focus();
+  await expect(back).toBeFocused();
+
+  await quiz(other).getByRole('button',{name:'إعادة المحاولة',exact:true}).press('Enter');
+  await quiz(other).getByRole('button',{name:'إرسال الإجابات',exact:true}).press('Enter');
+  await expect(result(other)).toContainText('بلا إجابة: 2');
+  await expect(quiz(learner).getByText('عرض سجل المحاولات (2)',{exact:true})).toBeVisible();
+  // The newly read record must not replace the attempt under review.
+  await expect(result(learner)).toContainText('صحيح: 1');
+  await expect(back).toBeFocused();
+  const notice=quiz(learner).getByText(/المحاولة المحفوظة اللي كنت تراجعها لم تعد موجودة/);
+  const newer=(await read()).find((a:{attemptId:string})=>a.attemptId!==original.attemptId);
+  const remaining=await other.evaluate(({key,slug,id})=>{
+    const doc=JSON.parse(localStorage.getItem(key)!);
+    doc.byTopic[slug]=doc.byTopic[slug].filter((a:{attemptId:string})=>a.attemptId!==id);
+    const raw=JSON.stringify(doc);localStorage.setItem(key,raw);return raw;
+  },{key,slug,id:original.attemptId});
+  await expect(result(learner)).toHaveCount(0);
+  await expect(notice).toBeFocused();
+  await expect(notice).toBeInViewport();
+  await expect(quiz(learner).locator('input:checked')).toHaveCount(0);
+  const openLatest=quiz(learner).getByRole('button',{name:'اعرض آخر محاولة محفوظة',exact:true});
+  await openLatest.press('Enter');
+  await expect(result(learner)).toContainText('بلا إجابة: 2');
+  await expect(result(learner)).toBeFocused();
+  await expect(notice).toHaveCount(0);
+  expect(await read()).toEqual([newer]);
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(remaining);
+  expect(await learner.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a new result in another tab does not appear over an initially blank quiz, and reading it is explicit',async({context})=>{
+  const learner=await context.newPage(),other=await context.newPage();
+  const route='/learn/'+slug+'#reader-quiz';
+  const quiz=(page:typeof learner)=>page.getByRole('region',{name:'فحص ذاتي للمفاهيم',exact:true});
+  const result=(page:typeof learner)=>quiz(page).getByRole('status',{name:/نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/});
+  await learner.goto(route);await other.goto(route);
+  const submit=quiz(learner).getByRole('button',{name:'إرسال الإجابات',exact:true});
+  await expect(submit).toBeEnabled();
+  await submit.focus();
+  await quiz(other).getByRole('button',{name:'إرسال الإجابات',exact:true}).press('Enter');
+  await expect(result(other)).toBeVisible();
+  await expect(quiz(learner).getByText('عرض سجل المحاولات (1)',{exact:true})).toBeVisible();
+  await expect(result(learner)).toHaveCount(0);
+  await expect(submit).toBeFocused();
+  const raw=await other.evaluate(key=>localStorage.getItem(key),key);
+  const open=quiz(learner).getByRole('button',{name:'اعرض آخر محاولة محفوظة',exact:true});
+  await expect(open).toHaveAccessibleDescription(/لا يسجّل محاولة جديدة ولا يغيّر الإجابات/);
+  await open.press('Enter');
+  await expect(result(learner)).toContainText('بلا إجابة: 2');
+  await expect(result(learner)).toBeFocused();
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+});
