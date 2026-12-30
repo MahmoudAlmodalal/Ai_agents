@@ -1014,7 +1014,7 @@ export const topic13Html = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="state-transition-local-lab">
     <h4 id="state-transition-local-lab" class="text-lg font-black">مختبر محلي: هل الحالة النهائية تثبت صحة الانتقالات؟</h4>
     <p class="mt-2 leading-7">تخيّل أن طلبين يظهران بحالة <bdi dir="ltr">Returned</bdi>. الأول انتقل من <bdi dir="ltr">Approved</bdi> إلى <bdi dir="ltr">Active</bdi> بعد التسليم المؤكد، ثم أُعيد وفُحص. في سجل الثاني قفز الطلب مباشرة من الموافقة إلى الإرجاع. النتيجة الظاهرة واحدة لكن التاريخ مختلف؛ صحة آخر حالة وحدها لا تثبت صحة المسار.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>state_transition_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python state_transition_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع جزءًا محددًا من المخطط: من نقطة بداية معروفة Approved، وحدثي التسليم والإرجاع المباشر فقط. كل صف يمثل تغييرًا مسجلًا، مش مجرد محاولة إجراء مرفوضة. نفترض ترتيب السجل كما قُرئ من المصدر، ونعرف هل القراءة كاملة منذ نقطة البداية. هذا ليس سجل BorrowHub حقيقيًا.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>state_transition_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python state_transition_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع جزءًا محددًا من المخطط: من نقطة بداية معروفة Approved، وحدثي التسليم والإرجاع المباشر فقط. كل صف يمثل تغييرًا مسجلًا، مش مجرد محاولة إجراء مرفوضة. نفترض ترتيب السجل كما قُرئ من المصدر، ونعرف هل القراءة كاملة منذ نقطة البداية. القراءة النهائية زوج من معرّف الطلب وحالته، وليست مجرد نص الحالة. هذا ليس سجل BorrowHub حقيقيًا.</p>
     <p class="mt-2 leading-7">لكل تغيير نراجع معرّف الطلب، الحالة السابقة، الحدث، الدور، نتيجة الشرط الحارس والحالة اللاحقة. القيمة <code dir="ltr">True</code> تعني افتراضيًا تحقق جميع شروط ذلك السهم (مثل الهوية والمهلة والتسليم، أو الفحص وتسجيل التلف عند الإرجاع). <code dir="ltr">False</code> شرط غير متحقق، و<code dir="ltr">None</code> دليل غير معلوم. لا نخترع قاعدة عند نقص الدليل. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · state_transition_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الانتقالات">نسخ</button></div>
@@ -1032,6 +1032,11 @@ RULES = {
 def review(events, snapshot, complete):
     if not complete:
         return "incomplete-evidence"
+    snapshot_request, snapshot_state = snapshot
+    if snapshot_request is None:
+        return "unknown-snapshot-request"
+    if snapshot_request != REQUEST:
+        return "wrong-snapshot-request"
     current = "Approved"
     for request, before, event, actor, guard, after in events:
         if request != REQUEST:
@@ -1051,22 +1056,25 @@ def review(events, snapshot, complete):
         if after != target:
             return "wrong-target"
         current = after
-    return "consistent" if current == snapshot else "snapshot-mismatch"
+    return "consistent" if current == snapshot_state else "snapshot-mismatch"
 
 HANDOVER = (REQUEST, "Approved", "handover", "staff", True, "Active")
 RETURN = (REQUEST, "Active", "inspect-return", "staff", True, "Returned")
 cases = [
-    ("valid-history", [HANDOVER, RETURN], "Returned", True, "consistent"),
-    ("skipped-handover", [(REQUEST, "Approved", "inspect-return", "staff", True, "Returned")], "Returned", True, "invalid-transition"),
-    ("student-handover", [(REQUEST, "Approved", "handover", "student", True, "Active"), RETURN], "Returned", True, "wrong-actor"),
-    ("failed-guard", [(REQUEST, "Approved", "handover", "staff", False, "Active"), RETURN], "Returned", True, "failed-guard"),
-    ("unknown-guard", [(REQUEST, "Approved", "handover", "staff", None, "Active"), RETURN], "Returned", True, "unknown-guard"),
-    ("wrong-target", [(REQUEST, "Approved", "handover", "staff", True, "Returned")], "Returned", True, "wrong-target"),
-    ("broken-chain", [RETURN], "Returned", True, "broken-chain"),
-    ("different-request", [HANDOVER, ("training-2", *RETURN[1:])], "Returned", True, "wrong-request"),
-    ("missing-history", [RETURN], "Returned", False, "incomplete-evidence"),
-    ("snapshot-mismatch", [HANDOVER], "Returned", True, "snapshot-mismatch"),
-    ("still-approved", [], "Approved", True, "consistent"),
+    ("valid-history", [HANDOVER, RETURN], (REQUEST, "Returned"), True, "consistent"),
+    ("skipped-handover", [(REQUEST, "Approved", "inspect-return", "staff", True, "Returned")], (REQUEST, "Returned"), True, "invalid-transition"),
+    ("student-handover", [(REQUEST, "Approved", "handover", "student", True, "Active"), RETURN], (REQUEST, "Returned"), True, "wrong-actor"),
+    ("failed-guard", [(REQUEST, "Approved", "handover", "staff", False, "Active"), RETURN], (REQUEST, "Returned"), True, "failed-guard"),
+    ("unknown-guard", [(REQUEST, "Approved", "handover", "staff", None, "Active"), RETURN], (REQUEST, "Returned"), True, "unknown-guard"),
+    ("wrong-target", [(REQUEST, "Approved", "handover", "staff", True, "Returned")], (REQUEST, "Returned"), True, "wrong-target"),
+    ("broken-chain", [RETURN], (REQUEST, "Returned"), True, "broken-chain"),
+    ("different-request", [HANDOVER, ("training-2", *RETURN[1:])], (REQUEST, "Returned"), True, "wrong-request"),
+    ("missing-history", [RETURN], (REQUEST, "Returned"), False, "incomplete-evidence"),
+    ("snapshot-mismatch", [HANDOVER], (REQUEST, "Returned"), True, "snapshot-mismatch"),
+    ("other-snapshot", [HANDOVER, RETURN], ("training-2", "Returned"), True, "wrong-snapshot-request"),
+    ("unidentified-snapshot", [HANDOVER, RETURN], (None, "Returned"), True, "unknown-snapshot-request"),
+    ("other-approved", [], ("training-2", "Approved"), True, "wrong-snapshot-request"),
+    ("still-approved", [], (REQUEST, "Approved"), True, "consistent"),
 ]
 for name, events, snapshot, complete, expected in cases:
     result = review(events, snapshot, complete)
@@ -1074,7 +1082,15 @@ for name, events, snapshot, complete, expected in cases:
     print(name, result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> المسار الصحيح يطابق الحالة النهائية، بعكس القفز المباشر أو تغيير الطلب على يد دور غير مطلوب أو بشرط لم يتحقق. سجل ناقص لا يعني أن التسليم لم يحصل؛ نعيد النتيجة غير محسومة لهذا الفحص بدل إصدار حكم على المسار. حتى السجل المتسق لا يثبت حصول التسليم فعليًا أو صحة كل بيان في السجل.</p>
-    <p class="mt-2 leading-7">بدّل في نسختك التدريبية شرط <code dir="ltr">actor != required_actor</code> إلى <code dir="ltr">False</code>؛ ينبغي أن يفشل اختبار تسليم الطالب. ثم أعده وجرّب قبول الشرط المجهول كأنه محقق؛ يفشل اختبار الدليل المفقود.</p>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <p class="font-bold">تطابق الحالة بس مش تطابق الطلب</p>
+      <p class="mt-2 text-sm leading-7">سجل <bdi dir="ltr">training-1</bdi> مكوّن من تسليم ثم إرجاع صحيحين بحسب العينة. تقرأ بعدها <bdi dir="ltr">training-2: Returned</bdi> أو تقرأ Returned دون معرّف. هل صار سجل الطلب الأول متسقًا مع قراءته النهائية؟</p>
+      <details class="mt-2">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف نتيجة التحقق من هوية القراءة</summary>
+        <p class="mt-2 text-sm leading-7">لا: الطلب الثاني له حالة مطابقة لكن معرّف مختلف (<bdi dir="ltr">wrong-snapshot-request</bdi>)، والقراءة بلا معرّف لا يمكن ربطها بالطلب (<bdi dir="ltr">unknown-snapshot-request</bdi>). حتى عند عدم وجود انتقالات، قراءة Approved لطلب آخر لا تكفي. اقرأ الحالة والمعرّف من نفس السجل، ولا تلصق معرّف الطلب المقصود بقراءة غير معروفة المصدر.</p>
+      </details>
+    </div>
+    <p class="mt-2 leading-7">بدّل في نسختك التدريبية شرط <code dir="ltr">actor != required_actor</code> إلى <code dir="ltr">False</code>؛ ينبغي أن يفشل اختبار تسليم الطالب. ثم أعده وجرّب قبول الشرط المجهول كأنه محقق؛ يفشل اختبار الدليل المفقود. جرّب أيضًا تعطيل فحص معرّف القراءة النهائية؛ يجب أن ترفض الفحوص هذا التغيير.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/state-diagrams.md</code></bdi> اربط كل سهم بحدث ودور وشرط موثق، وسجّل في اختبار مشروعك الحالة قبل وبعد، والتغييرات المرتبطة بالطلب نفسه، وحدود قراءة المصدر. هذا المختبر لا يفحص صلاحيات الخادم أو قاعدة البيانات أو المخزون أو التزامن؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. ارجع إلى مثال رفض التسليم أعلاه لتوثيق ما بقي دون تغيير عند رفض إجراء غير مسموح.</p>
     <p class="mt-2"><a href="#state-rejected-handover-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى اختبار رفض التسليم</a></p>
     <!-- reader-example-return:state-transition-local-lab -->

@@ -1095,7 +1095,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toBe('7');
+    expect(version).toBe('8');
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
@@ -1139,6 +1139,14 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('RULES.get((current, event))');
     await expect(lab.locator('pre code')).toContainText('unknown-guard');
     await expect(lab).toContainText('سجل ناقص لا يعني أن التسليم لم يحصل');
+    await lab.getByText('اكشف نتيجة التحقق من هوية القراءة',{exact:true}).press('Enter');
+    await expect(lab).toContainText('حتى عند عدم وجود انتقالات، قراءة Approved لطلب آخر لا تكفي');
+    const [download] = await Promise.all([fresh.waitForEvent('download'), lab.getByRole('link',{name:'تنزيل ملف المختبر: state_transition_lab.py',exact:true}).press('Enter')]);
+    const source = await readFile(await download.path(),'utf8');
+    expect(source).toBe(await lab.locator('pre code').textContent());
+    const actual = spawnSync('python3',['-I','-c',source],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000});
+    expect(actual.status,actual.stderr).toBe(0);
+    expect(actual.stdout).toContain('unidentified-snapshot unknown-snapshot-request product-test=not-run');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
