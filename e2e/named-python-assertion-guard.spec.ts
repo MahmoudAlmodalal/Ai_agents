@@ -52,7 +52,7 @@ const cases=[
   ["project-operations-runbook","backup-identity-proof","backup_identity_lab.py","1bd1a4ccf706b0fce2cecd72319b9029d8de97c05c9593c8497d479068f354d3"],
   ["project-operations-runbook","restore-relation-proof","restore_relations_lab.py","f145557ad0620c635ed6f25b6426344e64e44c5dab69862d8178619e89faa0e9"],
   ["project-operations-runbook","restore-id-history-proof","restore_id_history_lab.py","5e41e54e5daa5eb8904342277c47683a5fd5f0be8fad79e41ad358ba83c25779"],
-  ["project-operations-runbook","backup-export-snapshot-proof","export_snapshot_lab.py","5dd45c4a4e9049456ab63bead59944242b925ae38c3b16ab3528b11f7b785757"],
+  ["project-operations-runbook","backup-export-snapshot-proof","export_snapshot_lab.py","a7752d1ef5c1cbeb8509a1b1c47b46300d204119d490f67bc2aeee8588c5d2b7"],
   ["project-handoff-package","handoff-archive-name-case-proof","handoff_name_case.py","23c4bfcd091a2163b910a23d1608febc97d89d589a80f703b11a0518ebd60130"],
   ["project-handoff-package","handoff-independent-digest-proof","handoff_digest.py","27c708d21def5ac11f618e8f4e98ccd7845aa4afb3cd33589decf2ed82695f5d"],
   ["project-portfolio-entry","portfolio-sample-mix-proof","portfolio_sample_mix_lab.py","bd397bfa1a62b5d3e2f786d468b2754d6f6e4f3fbfdea08ed08dba8b0885504f"],

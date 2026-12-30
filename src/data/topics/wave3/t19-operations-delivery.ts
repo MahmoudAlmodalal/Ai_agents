@@ -402,7 +402,7 @@ with (closing(sqlite3.connect(":memory:")) as source,
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backup-export-snapshot-proof">
     <h4 id="backup-export-snapshot-proof" class="text-lg font-black">مختبر الاستعادة: القراءتان نجحتا، بس هل تمثلان نفس نقطة البيانات؟</h4>
     <p class="mt-2 leading-7">افترض تصديرًا تدريبيًا يدويًا لجدولين مرتبطين. عند البداية قطعة واحدة متاحة وطلب بحالة pending؛ ثم تغيّر الجدولان معًا في معاملة كتابة واحدة إلى صفر وapproved. لو قرأنا المخزون قبل الالتزام والطلب بعده بقراءتين منفصلتين فقد نجمع حالة لم توجد أصلاً في المصدر. ترتيب التجربة مقصود ولا يفترض قاعدة استعارة جديدة في BorrowHub.</p>
-    <p class="mt-2 leading-7">نكرر التجربة في ملف SQLite جديد بوضع <bdi dir="ltr">WAL</bdi> لكل حالة، باتصال قارئ وآخر كاتب. نُدخل نفس معاملة الكتابة بين القراءتين، ونقارن قراءة منفصلة بمعاملة قراءة واحدة أنشأت لقطة قبل الالتزام. ثم نبني من الصفين قاعدة تدريبية مستقلة في الذاكرة ونفحص سلامة بنيتها والمفتاح الأجنبي وقاعدة الزوج المتفق عليها لهذا المثال. انسخ إلى <bdi dir="ltr"><code>export_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python export_snapshot_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، SQLite محلية تدعم WAL). يعمل فقط في مجلدات مؤقتة وذاكرة؛ لا تستخدم ملف مشروعك أو بيانات حقيقية.</p>
+    <p class="mt-2 leading-7">نكرر التجربة في ملف SQLite جديد بوضع <bdi dir="ltr">WAL</bdi> لكل حالة، باتصال قارئ وآخر كاتب. نُدخل نفس معاملة الكتابة بين القراءتين في الحالتين الأوليين، ثم نجرب حالة ثالثة تبدأ فيها معاملة القراءة المؤجلة قبل التزام الكاتب، لكن القراءة الأولى نفسها بعده. ثم نبني من الصفين قاعدة تدريبية مستقلة في الذاكرة ونفحص سلامة بنيتها والمفتاح الأجنبي وقاعدة الزوج المتفق عليها لهذا المثال. انسخ إلى <bdi dir="ltr"><code>export_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python export_snapshot_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، SQLite محلية تدعم WAL). يعمل فقط في مجلدات مؤقتة وذاكرة؛ لا تستخدم ملف مشروعك أو بيانات حقيقية.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · export_snapshot_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اتساق لقطة التصدير">نسخ الكود</button></div>
@@ -442,7 +442,7 @@ def inspect_copy(equipment_row, request_row):
         assert integrity == "ok" and not foreign_errors
         return pair, valid_pair
 
-def export(label, use_snapshot, expected):
+def export(label, use_snapshot, expected, read_before_commit=True):
     with TemporaryDirectory(prefix="snapshot-training-") as folder:
         path = Path(folder) / "training.sqlite3"
         with closing(sqlite3.connect(path, isolation_level=None)) as writer:
@@ -453,13 +453,15 @@ def export(label, use_snapshot, expected):
             writer.execute("INSERT INTO requests VALUES ('R101','BH-01','pending')")
             with closing(sqlite3.connect(path, isolation_level=None)) as reader:
                 if use_snapshot:
-                    reader.execute("BEGIN")
-                equipment_row = stock(reader)
-                # Deterministic interleaving: one atomic writer commit.
+                    reader.execute("BEGIN DEFERRED")
+                equipment_row = stock(reader) if read_before_commit else None
+                # Deterministic order: one atomic writer commit.
                 writer.execute("BEGIN IMMEDIATE")
                 writer.execute("UPDATE equipment SET available=0 WHERE id='BH-01'")
                 writer.execute("UPDATE requests SET status='approved' WHERE id='R101'")
                 writer.execute("COMMIT")
+                if equipment_row is None:
+                    equipment_row = stock(reader)
                 request_row = request(reader)
                 if reader.in_transaction:
                     reader.execute("COMMIT")
@@ -474,6 +476,8 @@ def export(label, use_snapshot, expected):
 
 export("separate reads", False, ((1, "approved"), False))
 export("one read transaction", True, ((1, "pending"), True))
+export("deferred first read after commit", True, ((0, "approved"), True),
+       read_before_commit=False)
 print("Synthetic sequential export only; real backup and service restore NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -481,11 +485,12 @@ print("Synthetic sequential export only; real backup and service restore NOT RUN
       <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءتان منفصلتان</strong><p><bdi dir="ltr">available=1 status=approved</bdi>. البنية سليمة ولا أخطاء مفاتيح أجنبية، لكن الزوج لم يمثل نقطة البيانات قبل الكتابة أو بعدها؛ <bdi dir="ltr">rule-valid=False</bdi>.</p></div>
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>معاملة قراءة واحدة</strong><p><bdi dir="ltr">available=1 status=pending</bdi>، زوج يطابق لقطة البداية، وتنجح القاعدة. بعد انتهاء معاملة القراءة، القراءة الجديدة في المثال تقرأ <bdi dir="ltr">available=0 status=approved</bdi>.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 sm:col-span-2"><strong>معاملة مؤجلة، أول قراءة بعد الالتزام</strong><p><bdi dir="ltr">BEGIN DEFERRED → COMMIT (writer) → SELECT (reader)</bdi>. نقرأ <bdi dir="ltr">available=0 status=approved</bdi>، والزوج صحيح أيضًا. في وضع WAL هنا، بدء المعاملة المؤجلة وحده لم يثبت لقطة البداية؛ القراءة الأولى من قاعدة البيانات هي التي حددت اللقطة.</p></div>
       </div>
-      <p class="mt-2 leading-7">سلامة البنية والعلاقات المصرح بها لا تثبت اتساق القيم عبر جداول التقرير أو أن التصدير حديث. معاملة القراءة هنا تضمن اللقطة لهذه القراءتين في الظروف المحددة، لا كل قاعدة أو تخزين خارجي.</p>
+      <p class="mt-2 leading-7">سلامة البنية والعلاقات المصرح بها لا تثبت اتساق القيم عبر جداول التقرير أو أن التصدير حديث. معاملة القراءة هنا تضمن اتساق اللقطة لهذه القراءتين في الظروف المحددة؛ لا تفترض أن توقيت BEGIN هو توقيت البيانات، ولا تعمم النتيجة على كل قاعدة أو تخزين خارجي.</p>
     </details>
-    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> أوقف بدء معاملة القراءة في الحالة الثانية؛ يفشل توقع الزوج الموافق للقطة. أعده واعتبر أي ملف مرّ من فحص integrity والمفتاح الأجنبي زوجًا صحيحًا؛ تفشل حالة القراءتين المنفصلتين. لا تجعل قاعدة الزوج أكثر تساهلاً لمجرد جعل التقرير أخضر.</p>
-    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> وثّق مصدر اللقطة ونقطتها وطريقة نسخ البيانات والعلاقات التي يجب أن تتوافق بعد الاستعادة، ثم افحص رحلة من نفس نقطة البيانات داخل هدف معزول وفق طريقة المزود الموثقة. هذه مقارنة تصدير صفين ثم إعادة بنائهما محليًا بتداخل متتالٍ، وليست اختبار أداة backup حقيقية أو تعافٍ أو نسخ ملفات SQLite قيد التشغيل أو PostgreSQL أو RPO/RTO أو حمل متزامن.</p>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> أوقف بدء معاملة القراءة في الحالة الثانية؛ يفشل توقع الزوج الموافق للقطة. أعده واعتبر أي ملف مرّ من فحص integrity والمفتاح الأجنبي زوجًا صحيحًا؛ تفشل حالة القراءتين المنفصلتين. وأجبر الحالة الثالثة على القراءة قبل الالتزام؛ يفشل توقع الزوج الحديث حتى لو ظل الزوج متسقًا. لا تجعل قاعدة الزوج أكثر تساهلاً لمجرد جعل التقرير أخضر.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> وثّق مصدر اللقطة ونقطتها (كيف ثبتت ومتى حدثت القراءة الأولى، لا مجرد وقت بدء المعاملة) وطريقة نسخ البيانات والعلاقات التي يجب أن تتوافق بعد الاستعادة، ثم افحص رحلة من نفس نقطة البيانات داخل هدف معزول وفق طريقة المزود الموثقة. هذه مقارنة تصدير صفين ثم إعادة بنائهما محليًا بتداخل متتالٍ، وليست اختبار أداة backup حقيقية أو تعافٍ أو نسخ ملفات SQLite قيد التشغيل أو PostgreSQL أو RPO/RTO أو حمل متزامن.</p>
     <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع التحقق من هوية النسخة قبل الاستعادة</a>
     <!-- reader-example-return:backup-export-snapshot-proof -->
   </section>
