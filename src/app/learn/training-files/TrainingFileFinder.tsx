@@ -5,7 +5,7 @@ import { useEffect,useRef,useState,type MouseEvent } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 import { useDirectoryFragmentAlignment } from '@/src/hooks/useDirectoryFragmentAlignment';
 import type { OnlineTrainingListing } from '@/src/lib/onlineTrainingFiles';
-import { searchTrainingFiles, findTrainingCodeReferences, savedTrainingFileLessonSlug, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
+import { searchTrainingFiles, findTrainingCodeReferences, trainingPackReadmeChoices, savedTrainingFileLessonSlug, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
 import { savedLessonFragment,savedExampleFragmentFromReaderHref,savedFileFragment } from '@/src/lib/savedLessonFragment';
 import { TrainingFilePath } from './TrainingFilePath';
 import { TRAINING_FILE_GROUPS, trainingFileContextId, TRAINING_PACK_EXTRACTION_NOTE } from '@/src/lib/trainingFileIndex';
@@ -25,6 +25,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
   const list=useRef<HTMLUListElement>(null);
   const codeList=useRef<HTMLUListElement>(null);
   const recoveryLink=useRef<HTMLAnchorElement>(null);
+  const firstReadmeChoice=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
     if(previous){setQuery(previous.query);setReturnPath(previous.path);setRestoredExpanded(previous.expanded);setShowOtherCode(previous.showOtherCode===true);}
@@ -47,6 +48,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
   const matchingCode=result.mode==='none'||result.mode==='partial'?findTrainingCodeReferences(query,codeReferences):[];
   const mixed=result.mode==='partial'&&matchingCode.length>0;
   const codeMatches=result.mode==='none'||(mixed&&showOtherCode)?matchingCode:[];
+  const readmeChoices=result.mode==='none'&&codeMatches.length===0?trainingPackReadmeChoices(query,entries):[];
   const extraCount=result.files.filter(file=>file.kind==='supplemental-examples').length;
   const dataCount=result.files.filter(file=>file.kind==='production-data').length;
   const caseCount=result.files.filter(file=>file.kind==='case-study-drafts').length;
@@ -83,7 +85,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
           if(event.key==='Enter'){
             event.preventDefault();
             if(!event.repeat){
-              const first=list.current?.querySelector('a')??codeList.current?.querySelector('a')??recoveryLink.current;
+              const first=list.current?.querySelector('a')??codeList.current?.querySelector('a')??firstReadmeChoice.current??recoveryLink.current;
               first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});
             }
           }
@@ -91,10 +93,22 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
     </div>
-    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط فهرس الأمثلة عند عدم المطابقة، دون فتحه؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات ومسودات BorrowHub ومواد مقارنة الموديلات تظهر بأنواع منفصلة.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?(codeMatches.length?<>لا يوجد ملف تنزيل مطابق في الفهرس. أسماء رؤوس الكود المطابقة: <bdi dir="ltr">{codeMatches.length}</bdi></>:'ما لقينا اسم ملف مطابق في فهرس التدريب.'):<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}{caseCount>0&&<> · منها <bdi dir="ltr">{caseCount}</bdi> ملف مسودات دراسة الحالة</>}{comparisonCount>0&&<> · منها <bdi dir="ltr">{comparisonCount}</bdi> من مواد مقارنة الموديلات</>}{mixed&&<> · أمثلة كود إضافية مطابقة للنسخ: <bdi dir="ltr">{matchingCode.length}</bdi> (مش ملفات تنزيل).</>}</>}</p>
-    {result.mode==='none'&&codeMatches.length===0&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك. إذا كان الاسم أو المسار التدريبي المطابق مكتوبًا في رأس كود مثال للنسخ، جرّب <Link ref={recoveryLink} href="/learn/examples" prefetch={false} onClick={rememberExamplesDirectory} className={action}>فهرس أمثلة الشرح</Link> وابحث بنفس الاسم.</p>}
-    {(result.mode==='idle'||(result.mode==='none'&&codeMatches.length===0))&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، أو خيار مسار تعليمات README عند كتابة الاسم المشترك، أو لرابط فهرس الأمثلة عند عدم المطابقة، دون فتحه؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات ومسودات BorrowHub ومواد مقارنة الموديلات تظهر بأنواع منفصلة.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?(codeMatches.length?<>لا يوجد ملف تنزيل مطابق في الفهرس. أسماء رؤوس الكود المطابقة: <bdi dir="ltr">{codeMatches.length}</bdi></>:readmeChoices.length?<><bdi dir="ltr">README.md</bdi> اسم تعليمات مشترك بين <bdi dir="ltr">{readmeChoices.length}</bdi> حزم مصادر؛ لا يوجد اسم تنزيل مطابق بذاته.</>:'ما لقينا اسم ملف مطابق في فهرس التدريب.'):<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}{caseCount>0&&<> · منها <bdi dir="ltr">{caseCount}</bdi> ملف مسودات دراسة الحالة</>}{comparisonCount>0&&<> · منها <bdi dir="ltr">{comparisonCount}</bdi> من مواد مقارنة الموديلات</>}{mixed&&<> · أمثلة كود إضافية مطابقة للنسخ: <bdi dir="ltr">{matchingCode.length}</bdi> (مش ملفات تنزيل).</>}</>}</p>
+    {readmeChoices.length>0&&<div role="group" aria-label="اختَر تعليمات حزمة المصادر" className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+      <p className="text-xs leading-6 text-[var(--text-muted)]">اختَر الحزمة حسب اسم ZIP واسم الموضوع. كل خيار يضع مسار README المنشور كاملًا في البحث لتمييز الحزمة، ولا يفتح التعليمات أو ينزّل ZIP أو يقرأ ملفات جهازك.</p>
+      <div className="mt-1 grid min-w-0 gap-2 sm:grid-cols-2">
+        {readmeChoices.map((file,index)=><button key={file.path} ref={index===0?firstReadmeChoice:undefined}
+          type="button" aria-label={'اختَر مسار تعليمات: '+file.filename} onClick={()=>{updateQuery(file.path);focusSearch();}}
+          className={action.replace('inline-flex','block').replace('items-center','')+' min-w-0 w-full rounded-lg border border-[var(--border-color)] text-start [overflow-wrap:anywhere]'}>
+          <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{file.filename}</bdi>
+          <span className="block text-xs leading-6 text-[var(--text-main)]"><BidiText text={file.label}/></span>
+          <code dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{file.path}</code>
+        </button>)}
+      </div>
+    </div>}
+    {result.mode==='none'&&codeMatches.length===0&&readmeChoices.length===0&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك. إذا كان الاسم أو المسار التدريبي المطابق مكتوبًا في رأس كود مثال للنسخ، جرّب <Link ref={recoveryLink} href="/learn/examples" prefetch={false} onClick={rememberExamplesDirectory} className={action}>فهرس أمثلة الشرح</Link> وابحث بنفس الاسم.</p>}
+    {(result.mode==='idle'||(result.mode==='none'&&codeMatches.length===0&&readmeChoices.length===0))&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
       {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{updateQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
     </div>}
     {result.files.some(file=>savedTrainingFileLessonSlug(file))&&<><p id="training-download-saved-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فحص نسخة الدرس المحفوظة يفتح بطاقة الموضوع في هذا المتصفح فقط؛ لا يؤكد وجود الملف ولا ينزّله. هناك ابحث باسم الملف الكامل بدون بادئة «كود:» لتفحص رابط التنزيل الموجود في نسختك.</p>

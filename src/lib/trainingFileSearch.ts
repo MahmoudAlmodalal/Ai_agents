@@ -14,6 +14,15 @@ export function exactTrainingFileMatches<T extends Pick<OnlineTrainingListing,'f
   return filenames.length?{mode:'exact-name' as const,files:filenames}:null;
 }
 
+/** README.md is an extraction-entry convention, not a downloadable pack
+ * filename. Offer only known complete instructions, never guess a local path. */
+export function trainingPackReadmeChoices(query:string,entries:readonly OnlineTrainingListing[]){
+  if(normalizePastedFilename(query)!=='readme.md'||exactTrainingFileMatches(query,entries))return [];
+  return entries.filter(file=>file.kind==='core-packs'&&file.path.endsWith('/README.md')
+    &&exactTrainingFileMatches(file.path,entries)?.files.length===1)
+    .sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'));
+}
+
 export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
   if(!query.trim())return { mode:'idle' as const, files:[] };
   const exact=exactTrainingFileMatches(query,entries);

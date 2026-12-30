@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onlineTrainingFiles } from './onlineTrainingFiles';
 import { getAllTopics } from './topicRegistry';
-import { searchTrainingFiles, exactTrainingFileMatches } from './trainingFileSearch';
+import { searchTrainingFiles, exactTrainingFileMatches, trainingPackReadmeChoices } from './trainingFileSearch';
 
 const entries=onlineTrainingFiles(getAllTopics());
 test('training filename search resolves published names and complete archive paths without guessing',()=>{
@@ -137,4 +137,22 @@ test('exact file recovery uses only projected names and paths without partial or
   const other={...projection,path:'course/other/README.md',href:'/directory#other-entry'};
   assert.deepEqual(exactTrainingFileMatches(pack.filename,[projection,other])?.files,[projection,other]);
   assert.deepEqual(exactTrainingFileMatches(other.path,[projection,other])?.files,[other]);
+});
+
+test('bare README offers actual pack instruction paths without treating it as an exact file result',()=>{
+  for(const query of ['README.md','«README.MD»،','\u200eREADME.md\u200f']){
+    const choices=trainingPackReadmeChoices(query,entries);
+    assert.deepEqual(choices.map(item=>item.filename),['next-layout-lab-sources.zip','next-public-build-sources.zip','react-row-keys-sources.zip']);
+    assert.equal(searchTrainingFiles(query,entries).mode,'none');
+    for(const choice of choices){
+      assert.match(choice.path,/^course\/topics\/.+\/README\.md$/);
+      assert.deepEqual(exactTrainingFileMatches(choice.path,entries)?.files,[choice]);
+    }
+  }
+  for(const query of ['README','/tmp/README.md','https://example.invalid/README.md','docs/README.md','README.md.bak']){
+    assert.deepEqual(trainingPackReadmeChoices(query,entries),[],query);
+  }
+  const pack=entries.find(item=>item.kind==='core-packs')!;
+  assert.ok(!trainingPackReadmeChoices('README.md',[...entries,{...pack}]).some(item=>item.path===pack.path));
+  assert.deepEqual(trainingPackReadmeChoices('README.md',[]),[]);
 });

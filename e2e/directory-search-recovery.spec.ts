@@ -315,3 +315,59 @@ test('exact training file pasted in templates reaches its reviewed directory car
   await fresh.close();
   expect(downloads).toBe(0);
 });
+
+test('bare README in training file search offers real pack instruction paths without guessing which pack', async ({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/training-files');
+  const finder=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
+  const field=finder.getByRole('searchbox');
+  const chooser=finder.getByRole('group',{name:'اختَر تعليمات حزمة المصادر'});
+  let downloads=0;page.on('download',()=>downloads++);
+  const names=['next-layout-lab-sources.zip','next-public-build-sources.zip','react-row-keys-sources.zip'];
+  for(const name of names){
+    await field.fill('«README.MD»،');
+    await expect(finder.locator('a[data-file-result]')).toHaveCount(0);
+    await expect(chooser.getByRole('button')).toHaveCount(3);
+    await expect(finder.getByRole('status')).toContainText('README.md اسم تعليمات مشترك');
+    const choice=chooser.getByRole('button',{name:'اختَر مسار تعليمات: '+name,exact:true});
+    const address=(await choice.locator('code').textContent())!;
+    expect(address).toMatch(/^course\/topics\/.+\/README\.md$/);
+    await expect(choice.locator('code')).toHaveAttribute('dir','ltr');
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await field.press('Enter');
+    await expect(chooser.getByRole('button').first()).toBeFocused();
+    await expect(page).toHaveURL('/learn/training-files');
+    await choice.press('Escape');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('«README.MD»،');
+    await choice.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(address);
+    await expect(chooser).toHaveCount(0);
+    await expect(finder.getByRole('status')).toHaveText('مطابقة مسار داخل الحزمة: 1');
+    const result=finder.getByRole('link',{name:'افتح شرح نتيجة البحث: '+name,exact:true});
+    await expect(result).toHaveCount(1);
+    await expect(result).not.toHaveAttribute('download');
+    await field.press('Enter');await expect(result).toBeFocused();
+    const href=(await result.getAttribute('href'))!;
+    await result.press('Enter');
+    await expect(page).toHaveURL(href);
+    await expect(page.locator('a[download="'+name+'"]')).toHaveCount(1);
+    await page.goBack();
+    await expect(field).toHaveValue(address);
+    await expect(result).toBeFocused();
+    expect(downloads).toBe(0);
+  }
+  await field.fill('README.md');
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  for(const miss of ['/tmp/README.md','private/README.md','https://example.invalid/README.md','README.md.bak']){
+    await field.fill(miss);
+    await expect(chooser).toHaveCount(0);
+    await expect(finder.locator('a[data-file-result]')).toHaveCount(0);
+  }
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('private/README.md');
+  const fresh=await context.newPage();await fresh.goto('/learn/training-files');
+  await expect(fresh.getByRole('searchbox')).toHaveValue('');await fresh.close();
+  expect(downloads).toBe(0);
+});
