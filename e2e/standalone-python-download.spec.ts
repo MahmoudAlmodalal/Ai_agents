@@ -18,7 +18,7 @@ const expected = [
   [6, "required_items ['accepted', 'rejected', 'rejected'] [(1, 1)]"],
   [13, 'partial-read incomplete-evidence product-test=not-run'],
   [11, 'partial-diagram incomplete-design implementation-test=not-run'],
-  [13, 'wrong-stock stock-effect-mismatch implementation-test=not-run'],
+  [25, 'invalid-source source-invalid implementation-test=not-run'],
   [12, 'missing-observation evidence-incomplete stitch-run=not-run approval=pending'],
   [8, 'Current no observation match not-run'],
   [10, 'Matching read matches-fixture'],

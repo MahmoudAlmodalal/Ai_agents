@@ -1543,17 +1543,33 @@ BASE = {
 DATA = {"loanId", "inspectionResult"}
 
 def review(row, inspection):
+    if not isinstance(row, dict):
+        return "invalid-row"
     for key in ("screen", "route", "role", "action"):
         if row.get(key) != BASE[key]:
             return key + "-mismatch"
-    if not row.get("source"):
+    source = row.get("source")
+    if source is None or (isinstance(source, str) and not source.strip()):
         return "source-unconfirmed"
-    if row["source"] != BASE["source"]:
+    if not isinstance(source, str) or source != source.strip():
+        return "source-invalid"
+    if source != BASE["source"]:
         return "source-mismatch"
     if inspection not in ("sound", "damaged"):
         return "inspection-unconfirmed"
     required = DATA | ({"damageNote"} if inspection == "damaged" else set())
-    fields = set(row.get("requiredData", []))
+    # Distinguish an unreviewed field list from a reviewed empty list.
+    data = row.get("requiredData")
+    if data is None:
+        return "data-unconfirmed"
+    if not isinstance(data, list) or any(
+        not isinstance(field, str) or not field.strip() or field != field.strip()
+        for field in data
+    ):
+        return "invalid-data-list"
+    if len(data) != len(set(data)):
+        return "duplicate-data"
+    fields = set(data)
     if required - fields:
         return "missing-data"
     if fields - required:
@@ -1583,6 +1599,23 @@ cases = [
     ("unknown-inspection", DAMAGED, None, "inspection-unconfirmed"),
     ("wrong-result", dict(DAMAGED, result="active"), "damaged", "result-mismatch"),
     ("wrong-stock", dict(DAMAGED, stockEffect="increase"), "damaged", "stock-effect-mismatch"),
+    ("missing-row", None, "damaged", "invalid-row"),
+    ("absent-data", {key: value for key, value in DAMAGED.items() if key != "requiredData"},
+     "damaged", "data-unconfirmed"),
+    ("null-data", dict(DAMAGED, requiredData=None), "damaged", "data-unconfirmed"),
+    ("empty-data", dict(DAMAGED, requiredData=[]), "damaged", "missing-data"),
+    ("map-data", dict(DAMAGED, requiredData=dict.fromkeys(DAMAGED["requiredData"])),
+     "damaged", "invalid-data-list"),
+    ("text-data", dict(DAMAGED, requiredData="loanId"), "damaged", "invalid-data-list"),
+    ("nested-data", dict(DAMAGED, requiredData=[["loanId"]]), "damaged", "invalid-data-list"),
+    ("blank-field", dict(DAMAGED, requiredData=DAMAGED["requiredData"] + [" "]),
+     "damaged", "invalid-data-list"),
+    ("padded-field", dict(DAMAGED, requiredData=DAMAGED["requiredData"] + [" loanId"]),
+     "damaged", "invalid-data-list"),
+    ("duplicate-field", dict(DAMAGED, requiredData=DAMAGED["requiredData"] + ["damageNote"]),
+     "damaged", "duplicate-data"),
+    ("blank-source", dict(DAMAGED, source=" "), "damaged", "source-unconfirmed"),
+    ("invalid-source", dict(DAMAGED, source=8), "damaged", "source-invalid"),
 ]
 for name, row, inspection, expected in cases:
     result = review(row, inspection)
@@ -1590,6 +1623,7 @@ for name, row, inspection, expected in cases:
     print(name, result, "implementation-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> العقد الذي يطلب نفس الحقول للحالتين قد يفوّت تسجيل التلف. والعقد الذي يضيف صورة إلزامية يحوّل سؤالًا مفتوحًا إلى شرط. الإجراء داخل شاشة الفحص لا يتحول لمسار جديد فقط لتصوّره في التصميم. عند غياب نتيجة الفحص لا نفترض أن القطعة سليمة؛ وعند غياب رابط القاعدة لا ندّعي أنها معتمدة.</p>
+    <p class="mt-2 leading-7"><strong>راجع شكل الجرد قبل مقارنة الحقول:</strong> القائمة الغائبة أو <bdi dir="ltr"><code>None</code></bdi> تعني أن المطلوب لم يُحسم (<bdi dir="ltr">data-unconfirmed</bdi>). أما قائمة فارغة نعرف محتواها في المسودة فتعني عدم تغطية البيانات اللازمة (<bdi dir="ltr">missing-data</bdi>). في هذا العقد التدريبي نتوقع قائمة من أسماء حقل غير فارغة ومطبّعة؛ القاموس أو النص أو القائمة المتداخلة ليست بديلًا عنها. مجموعة <bdi dir="ltr"><code>set</code></bdi> مفيدة لمقارنة أسماء الحقول، لكنها تُخفي التكرار؛ لذلك افحصه أولًا (<bdi dir="ltr">duplicate-data</bdi>). رقم المصدر أو نص فارغ لا يثبت اعتماد القاعدة. الحالات الـ12 الإضافية تراجع هذه الفروق، لا قيم الحقول في واجهة حقيقية ولا صحة وثيقة المصدر نفسها.</p>
     <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">if fields - required:</code> إلى <code dir="ltr">if False:</code>؛ يفشل اختبار الصورة الإلزامية. ثم أعده واحذف الفرق المشروط بين بيانات السليم والتالف؛ يفشل أحد اختبارات البيانات. هذه مراجعة صفوف جرد مصغّرة، لا اختبار تنفيذ الإرجاع أو المخزون الفعلي أو صلاحيات المستخدم.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> اربط إجراءً بشاشته ودوره ومصدره، وحدّد البيانات المطلوبة حسب الفرع والنتيجة المرئية والأثر المتوقع منفصلًا. اترك حقلًا أو مسارًا غير معتمد كسؤال. لا تنقل نتيجة هذا المختبر إلى تقرير اختبار مشروعك؛ الحالات جميعها <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="#screen-inventory-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب جرد الشاشات</a></p>

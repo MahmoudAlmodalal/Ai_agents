@@ -25,6 +25,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(code).toBeVisible();
       await expect(code).toContainText('fields - required');
       await expect(example).toContainText('إذا تغير القرار فعلاً حدّث العقد ومصدره');
+      await expect(example).toContainText('راجع شكل الجرد قبل مقارنة الحقول');
+      await expect(example).toContainText('تُخفي التكرار');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await example.getByRole('button', { name: 'نسخ مختبر عقد الشاشة' }).press('Enter');
@@ -78,8 +80,25 @@ test('the actual extracted Screen inventory lab checks scoped data and condition
       'unknown-inspection inspection-unconfirmed implementation-test=not-run',
       'wrong-result result-mismatch implementation-test=not-run',
       'wrong-stock stock-effect-mismatch implementation-test=not-run',
+      'missing-row invalid-row implementation-test=not-run',
+      'absent-data data-unconfirmed implementation-test=not-run',
+      'null-data data-unconfirmed implementation-test=not-run',
+      'empty-data missing-data implementation-test=not-run',
+      'map-data invalid-data-list implementation-test=not-run',
+      'text-data invalid-data-list implementation-test=not-run',
+      'nested-data invalid-data-list implementation-test=not-run',
+      'blank-field invalid-data-list implementation-test=not-run',
+      'padded-field invalid-data-list implementation-test=not-run',
+      'duplicate-field duplicate-data implementation-test=not-run',
+      'blank-source source-unconfirmed implementation-test=not-run',
+      'invalid-source source-invalid implementation-test=not-run',
     ]);
     for (const [from, to, failure] of [
+      ['if not isinstance(row, dict):', 'if False:', 'AttributeError'],
+      ['if data is None:', 'if False:', "AssertionError: ('absent-data'"],
+      ['if not isinstance(data, list) or any(', 'if False and any(', "AssertionError: ('map-data'"],
+      ['if len(data) != len(set(data)):', 'if False:', "AssertionError: ('duplicate-field'"],
+      ['if source is None or (isinstance(source, str) and not source.strip()):', 'if source is None:', "AssertionError: ('blank-source'"],
       ['if fields - required:', 'if False:', "AssertionError: ('required-photo'"],
       ['required = DATA | ({"damageNote"} if inspection == "damaged" else set())', 'required = DATA', "AssertionError: ('damaged'"],
       ['if row.get(key) != BASE[key]:', 'if key != "role" and row.get(key) != BASE[key]:', "AssertionError: ('wrong-role'"],

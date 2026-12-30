@@ -1222,6 +1222,8 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('fields - required');
     await expect(lab.locator('pre code')).toContainText('photo-decision-unconfirmed');
     await expect(lab).toContainText('عند غياب نتيجة الفحص لا نفترض أن القطعة سليمة');
+    await expect(lab.locator('pre code')).toContainText('duplicate-field');
+    await expect(lab).toContainText('راجع شكل الجرد قبل مقارنة الحقول');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
