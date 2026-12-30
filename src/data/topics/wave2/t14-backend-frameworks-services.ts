@@ -313,7 +313,7 @@ class Equipment(models.Model):
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-choices-constraint-proof">
     <h4 id="django-choices-constraint-proof" class="text-lg font-black">مختبر Django: هل choices وحدها تمنع قيمة غير مسموحة من الحفظ؟</h4>
     <p class="mt-2 leading-7">إذا كانت خيارات حالة المعدّة مضبوطة في <code dir="ltr">choices</code>، فإن فحص النموذج يستطيع رفض حالة غير معرفة. لكن في Django 5.2، <code dir="ltr">save()</code> لا يستدعي <code dir="ltr">full_clean()</code> تلقائيًا. وإذا كتب تطبيق آخر أو مسار تحديث مختلف إلى الجدول، نحتاج قيد قاعدة البيانات للقاعدة التي يجب أن تبقى صحيحة دائمًا. التحقق في النموذج والقيد في التخزين يتكاملان؛ لا يغنيان عن الصلاحيات أو منطق العمل.</p>
-    <p class="mt-2 leading-7">المختبر يستخدم حالتين تدريبيتين فقط، وليس إعادة تعريف حالات BorrowHub. إذا اخترت Django، استخدم بيئة تدريبية مستقلة فيها Django 5.2، وانسخ المقطع إلى ملف جديد <code dir="ltr">django_choices_lab.py</code> وشغّله بـ <code dir="ltr">python django_choices_lab.py</code> دون <code dir="ltr">-O</code>، وليس داخل <code dir="ltr">manage.py shell</code>. الإعداد يحدد SQLite بالذاكرة صراحةً، لا يقرأ إعدادات مشروعك ولا يتصل بـ PostgreSQL، ويُنشئ جدولين مؤقتين فقط. لا تستخدم schema_editor بهذه الطريقة لترحيلات مشروعك الحقيقي.</p>
+    <p class="mt-2 leading-7">المختبر يستخدم حالتين تدريبيتين فقط، وليس إعادة تعريف حالات BorrowHub. إذا اخترت Django، استخدم بيئة تدريبية مستقلة فيها Django 5.2، وانسخ المقطع إلى ملف جديد <code dir="ltr">django_choices_lab.py</code> وشغّله بـ <code dir="ltr">python django_choices_lab.py</code> دون <code dir="ltr">-O</code>، وليس داخل <code dir="ltr">manage.py shell</code>. الإعداد يحدد SQLite بالذاكرة صراحةً، لا يقرأ إعدادات مشروعك ولا يتصل بـ PostgreSQL، ويُنشئ ثلاثة جداول مؤقتة فقط. لا تستخدم schema_editor بهذه الطريقة لترحيلات مشروعك الحقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_choices_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خيارات Django وقيد التخزين">نسخ الكود</button></div>
@@ -357,11 +357,25 @@ class Checked(models.Model):
             )
         ]
 
+class NullableChecked(models.Model):
+    status = models.CharField(max_length=20, choices=choices, null=True)
+
+    class Meta:
+        app_label = "training"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=allowed),
+                name="nullable_training_status_valid",
+            )
+        ]
+
+
 assert connection.vendor == "sqlite"
 assert connection.settings_dict["NAME"] == ":memory:"
 with connection.schema_editor() as schema:
     schema.create_model(ChoiceOnly)
     schema.create_model(Checked)
+    schema.create_model(NullableChecked)
 
 bad = ChoiceOnly(status="not_defined")
 try:
@@ -390,6 +404,42 @@ good.full_clean()
 good.save()
 assert list(Checked.objects.values_list("status", flat=True)) == ["available"]
 print("constraint valid save: one exact row")
+
+# The IN predicate is UNKNOWN for SQL NULL in this SQLite fixture.
+with connection.cursor() as cursor:
+    cursor.execute("SELECT NULL IN (%s, %s)", allowed)
+    observed = cursor.fetchone()
+assert observed == (None,), "NULL predicate unknown"
+print("NULL IN allowed: SQL NULL")
+
+# No model validation here: compare the actual storage guarantees.
+missing = NullableChecked.objects.create(status=None)
+known = NullableChecked.objects.create(status="maintenance")
+nullable_rows = list(NullableChecked.objects.order_by("pk").values_list("pk", "status"))
+assert nullable_rows == [(missing.pk, None), (known.pk, "maintenance")], "nullable rows"
+print("nullable CHECK: NULL and maintenance stored")
+
+try:
+    with transaction.atomic():
+        NullableChecked.objects.create(status="")
+except IntegrityError as exc:
+    assert "CHECK constraint failed" in str(exc)
+    print("nullable CHECK: empty string rejected")
+else:
+    raise AssertionError("Expected rejection of empty string")
+
+try:
+    with transaction.atomic():
+        Checked.objects.create(status=None)
+except IntegrityError as exc:
+    assert "NOT NULL constraint failed" in str(exc)
+    print("NOT NULL: missing status rejected")
+else:
+    raise AssertionError("Expected NOT NULL rejection")
+assert list(Checked.objects.values_list("pk", "status")) == [(good.pk, "available")]
+assert list(NullableChecked.objects.order_by("pk").values_list("pk", "status")) == nullable_rows
+assert list(ChoiceOnly.objects.values_list("pk", "status")) == [(bad.pk, "not_defined")]
+print("all three tables unchanged after rejected writes")
 connection.close()</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -398,6 +448,8 @@ connection.close()</code></pre>
         <li>النموذج الأول: <code dir="ltr">full_clean()</code> يرفض القيمة غير المعروفة. لكن الحفظ المتعمد بدون الفحص ينجح في الجدول الأول ويعيد نفس القيمة غير الصحيحة.</li>
         <li>النموذج الثاني: <code dir="ltr">CheckConstraint</code> المطبق في الجدول يرفض حفظ نفس القيمة حتى دون فحص النموذج. التقط <code dir="ltr">IntegrityError</code> خارج atomic، وتأكد من أن الجدول لا يحتوي صفًا مرفوضًا.</li>
         <li>الحالة المسموحة بعد الفحص والحفظ: صف واحد وقراءة قيمة <bdi dir="ltr">available</bdi> بالضبط، لا مجرد نجاح الاستدعاء.</li>
+        <li>جدول ثالث: نفس شرط القيم المسموحة، لكن الحقل يقبل <bdi dir="ltr"><code>NULL</code></bdi>. الاستعلام الفعلي يعيد NULL عند فحص NULL ضمن القائمة (نتيجة غير معلومة، لا true أو false). قيد CHECK في SQLite يرفض النتيجة false، ولا يرفض UNKNOWN؛ لذلك تُخزَّن القيمة الغائبة، وتُخزَّن maintenance. النص الفارغ قيمة نصية مختلفة عن NULL، ويفشل شرط القائمة.</li>
+        <li>عندما يكون الحقل مطلوبًا في عقد مشروعك، يلزم قيد <bdi dir="ltr"><code>NOT NULL</code></bdi> إضافةً إلى قيد القائمة. الحقل في الجدول الثاني غير nullable بالفعل: محاولة تخزين None تُرفض، وتظل قيمة available الأصلية بالهوية نفسها. نقارن الصفوف والمعرّفات في الجداول الثلاثة بعد الرفض. إذا كان الغياب مسموحًا في المتطلبات، وثّق معناه بدل اعتباره حالة معلومة أو قيمة فارغة.</li>
       </ol>
     </details>
     <p class="mt-3 text-sm leading-7">في مشروعك اختر القيد من ERD والمتطلبات، وافحص مدخلات API باستقلال عن قيد الجدول. ولّد migration وراجعه ثم اختبر القيد على قاعدة تطوير معزولة قبل الإصدار؛ نجاح تشغيل هذا المختبر بالذاكرة ليس دليل تطبيق ترحيل PostgreSQL أو حماية من تعارض الحجوزات. سجّل نتائجك الفعلية أو Not Run. <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#validating-objects" class="underline">مرجع Django 5.2: التحقق من النماذج</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/constraints/#checkconstraint" class="underline">CheckConstraint</a>.</p>

@@ -2350,6 +2350,8 @@ test.describe('production offline bundles', () => {
     await expect(example.locator('summary')).toBeFocused();
     await expect(example.locator('details')).toContainText('دون فحص النموذج');
     await expect(example.locator('pre code')).toContainText('assert Checked.objects.count() == 0');
+    await expect(example.locator('details')).toContainText('النص الفارغ قيمة نصية مختلفة عن NULL');
+    await expect(example.locator('pre code')).toContainText('NOT NULL: missing status rejected');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });

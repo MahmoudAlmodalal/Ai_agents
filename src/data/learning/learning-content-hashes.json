@@ -12,7 +12,7 @@
   "design-md-spec": "2b563223a762db5dfdffe2a729bb32f039aa0eb1842e3cde19e086e6711e69d2",
   "design-system-rules": "5050f82d2f0745764aebbe03f5467064e09e7680ed181d2d325f347687d8bed0",
   "discovery-grill-me": "a1f890e0ac72220b97c159babff4fe91c93bf81bdb2bfc252fa602f6a3aa3e76",
-  "django-backend": "b99febffeb217bb5603ea04b7cdba19bf94deec9347936bcdab7d275223118ae",
+  "django-backend": "d13c5152aa47223562fbf8ed15f381b5a2cc6c9de7a5c022026212015f574f6c",
   "docker-container-workflow": "e0216cf2e70ceb63a2d1383bbd17f09d5e084a53c7a7892313da4912f556ee62",
   "fastapi-backend": "ff9318de936f949352bfcda0c2680c9c49798154c00026671e163279d39a2f84",
   "frontend-architecture-planning": "a9446581d754ef4a6c5c0c1c2c86a17964623cd67398c1395ab6273215b4c600",

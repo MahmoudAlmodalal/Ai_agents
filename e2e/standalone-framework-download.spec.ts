@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLabArchivePath } from '../src/data/standaloneFrameworkLabs';
 
 const expected = [
-  ['choices full_clean: rejected', 'choices save: invalid row stored', 'constraint save: rejected', 'constraint valid save: one exact row'],
+  ['choices full_clean: rejected', 'choices save: invalid row stored', 'constraint save: rejected', 'constraint valid save: one exact row', 'NULL IN allowed: SQL NULL', 'nullable CHECK: NULL and maintenance stored', 'nullable CHECK: empty string rejected', 'NOT NULL: missing status rejected', 'all three tables unchanged after rejected writes'],
   ['number 200 200', 'numeric-string 200 422', 'boolean 200 422', 'extra 200 422', 'zero 422 422', 'fraction 422 422', 'missing 422 422', 'accepted responses: exact public fields'],
   ['closed connection: 200 | 503 | 503', 'missing table: 200 | 200 | 503', 'old schema: 200 | 200 | 503', 'required columns: 200 | 200 | 200',
     'expected marker: ready=200 | marker=matching | fixture id=101',
@@ -79,6 +79,13 @@ test('both extracted archives include reviewed framework source files without bu
         await expect(link).toHaveAttribute('href', './labs/' + lab.filename);
         await expect(section).toContainText(lab.setup === 'django-5.2' ? 'لا تُرفق الحزمة نفسها' : 'لا تُرفق الحزم نفسها');
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        if(lab.filename==='django_choices_lab.py' && process.env.AI_DJANGO_TEST_PATH){
+          const executed=spawnSync('python3',['-s',join(root,path)],{
+            encoding:'utf8',timeout:20000,env:{NODE_ENV:'test',PATH:process.env.PATH!,PYTHONPATH:process.env.AI_DJANGO_TEST_PATH},
+          });
+          expect(executed.status,executed.stderr).toBe(0);
+          expect(executed.stdout.trim().split('\n')).toEqual(expected[0]);
+        }
         if(lab.filename==='schema_readiness_lab.py' && process.env.AI_FASTAPI_TEST==='1'){
           const executed=spawnSync('python3',['-I',join(root,path)],{
             encoding:'utf8',timeout:20000,env:{NODE_ENV:'test',PATH:process.env.PATH!},

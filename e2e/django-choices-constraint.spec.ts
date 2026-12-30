@@ -31,6 +31,8 @@ for (const javaScriptEnabled of [true, false]) {
       await summary.press('Enter');
       await expect(summary).toBeFocused();
       await expect(example.locator('details')).toContainText('صف واحد');
+      await expect(example.locator('details')).toContainText('النص الفارغ قيمة نصية مختلفة عن NULL');
+      await expect(example.locator('details')).toContainText('NOT NULL');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await example.getByRole('button', { name: 'نسخ مختبر خيارات Django وقيد التخزين' }).press('Enter');
@@ -39,6 +41,8 @@ for (const javaScriptEnabled of [true, false]) {
       await example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
       await expect(page.locator('#reader-example-index-link-' + id)).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
@@ -50,12 +54,29 @@ test('run the exact Django choices lab against an isolated installed Django 5.2 
   await page.goto(route + '#' + id);
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
   expect(source).not.toBeNull();
-  const run = spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + source], {
-    env: { NODE_ENV: 'test', PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH! }, encoding: 'utf8', timeout: 10000,
+  const execute=(code:string)=>spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + code], {
+    env: { NODE_ENV: 'test', PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH! }, encoding: 'utf8', timeout: 15000,
   });
+  const run=execute(source!);
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split('\n')).toEqual([
     'choices full_clean: rejected', 'choices save: invalid row stored',
     'constraint save: rejected', 'constraint valid save: one exact row',
+    'NULL IN allowed: SQL NULL', 'nullable CHECK: NULL and maintenance stored',
+    'nullable CHECK: empty string rejected', 'NOT NULL: missing status rejected',
+    'all three tables unchanged after rejected writes',
   ]);
+  for(const [before,after,diagnostic] of [
+    ['class Checked(models.Model):\n    status = models.CharField(max_length=20, choices=choices)','class Checked(models.Model):\n    status = models.CharField(max_length=20, choices=choices, null=True)','Expected NOT NULL rejection'],
+    ['choices=choices, null=True','choices=choices, null=False','NOT NULL constraint failed'],
+    ['condition=models.Q(status__in=allowed),\n                name="nullable_training_status_valid"','condition=models.Q(status__in=allowed) | models.Q(status=""),\n                name="nullable_training_status_valid"','Expected rejection of empty string'],
+    ['assert observed == (None,)','assert observed == (False,)','NULL predicate unknown'],
+  ]){
+    const changed=source!.replace(before,after);
+    expect(changed).not.toBe(source);
+    const bad=execute(changed);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain(diagnostic);
+    expect(bad.stdout).not.toContain('all three tables unchanged after rejected writes');
+  }
 });
