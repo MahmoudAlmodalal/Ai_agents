@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
+import {useRouter} from 'next/navigation';
 import { useToast } from '@/src/components/Toast';
 import type { TopicItem } from '@/src/types/topic';
 import { attachAuthoredTableScroll, prepareAuthoredTableFallback } from '@/src/lib/authoredTableScroll';
 import { attachAuthoredCodeWrap } from '@/src/lib/authoredCodeWrap';
 import { attachLegacyHtmlChecklist } from '@/src/lib/legacyHtmlChecklist';
+import { attachAuthoredOnlineLinks } from '@/src/lib/authoredOnlineLinks';
 
 function revealManualCodeCopy(block: HTMLElement) {
   if (block.querySelector('.manual-code-copy')) return;
@@ -77,6 +79,7 @@ function selectCodeText(code: HTMLElement) {
 /** Shared interaction layer for the authored HTML in either reader. */
 export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<TopicItem, 'id' | 'slug'> }) {
   const { showToast } = useToast();
+  const router=useRouter();
   const tableIdPrefix = React.useId();
   const [copyReady, setCopyReady] = React.useState(false);
   const [copyPending, setCopyPending] = React.useState(false);
@@ -112,6 +115,11 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     if (!root.current) return;
     return attachAuthoredCodeWrap(root.current, tableIdPrefix);
   }, [html, tableIdPrefix]);
+
+  React.useEffect(() => {
+    if (!root.current) return;
+    return attachAuthoredOnlineLinks(root.current, tableIdPrefix, href=>router.push(href));
+  }, [html, tableIdPrefix, router]);
 
   React.useEffect(() => {
     const timers = resetTimers.current;
