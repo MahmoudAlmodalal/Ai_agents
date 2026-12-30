@@ -7,6 +7,20 @@ import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
 
 type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'read-unavailable' | 'not-found' | 'different-request' | 'found';
+type TracePhase = Exclude<Phase,'idle'>;
+type SaveRun = {phase:Phase; events:TracePhase[]; total:number};
+const traceLimit=8;
+const traceLabels:Record<TracePhase,string>={
+  pending:'إرسال الحفظ',
+  confirmed:'قبول صريح',
+  rejected:'رفض صريح',
+  uncertain:'انقطاع الرد',
+  'read-unavailable':'تعذّر القراءة',
+  'not-found':'قراءة بلا سجل',
+  'different-request':'قراءة لطلب مختلف',
+  found:'قراءة مطابقة',
+};
+
 
 const simulatedRequest = 'REQ-A17';
 const otherRequest = 'REQ-B24';
@@ -43,7 +57,7 @@ function WrittenSaveScenarios() {
 }
 
 export function SavePreviewPractice() {
-  const [phase, setPhase] = useState<Phase>('idle');
+  const [{phase,events,total},setRun]=useState<SaveRun>({phase:'idle',events:[],total:0});
   const [ready, setReady] = useState(false);
   const result = useRef<HTMLParagraphElement>(null);
   const moveFocus = useRef(false);
@@ -58,8 +72,13 @@ export function SavePreviewPractice() {
   }, [phase]);
 
   function show(next: Phase) {
+    if(next===phase)return;
     moveFocus.current = true;
-    setPhase(next);
+    setRun(previous=>{
+      if(previous.phase===next)return previous;
+      if(next==='idle')return {phase:'idle',events:[],total:0};
+      return {phase:next,events:[...previous.events,next].slice(-traceLimit),total:previous.total+1};
+    });
   }
 
   return <section className={styles.workedTrace} aria-labelledby={SAVE_PREVIEW_ID}>
@@ -108,7 +127,20 @@ export function SavePreviewPractice() {
       </>}
       {phase !== 'idle' && <button type="button" className={styles.secondary} aria-describedby="save-preview-reset-scope" onClick={() => show('idle')}>ارجع لبداية المحاكاة</button>}
     </div>
-    {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
+    {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين وتسلسلها المحلي بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
+    {total>0 && <details data-save-preview-history className={`${styles.releaseAnswer} min-w-0 mt-3`}>
+      <summary>راجع تسلسل المحاولة الحالية (<bdi dir="ltr">{total}</bdi>)</summary>
+      <p className="text-sm">هاي أحداث المحاكاة للطلب <RequestId value={simulatedRequest} /> فقط. النتيجة الأخيرة ما بتمسح حالات عدم التأكيد السابقة. ما بنسجّل طلبًا جديدًا عند كل قراءة، وما بنحفظ التسلسل خارج الصفحة.</p>
+      {total>events.length && <p className="text-sm"><bdi dir="ltr">{total-events.length}</bdi> أحداث أقدم لا تظهر؛ معروض آخر <bdi dir="ltr">{events.length}</bdi> أحداث فقط، مش التقرير الكامل.</p>}
+      <ol aria-label="تسلسل أحداث المحاولة الحالية" start={total-events.length+1} className="list-decimal min-w-0 space-y-2 ps-4 sm:ps-6 mt-2 text-sm leading-7 [overflow-wrap:anywhere]">
+        {events.map((event,index)=><li key={total-events.length+index+1} className="min-w-0 border-t border-[var(--line)] pt-2">
+          <strong>{traceLabels[event]}</strong>
+          {(event==='found'||event==='different-request') && <> · معرّف القراءة: <RequestId value={event==='found'?simulatedRequest:otherRequest}/></>}
+          <p>{steps[event].row} · مؤكّد: {steps[event].count}</p>
+        </li>)}
+      </ol>
+      <p className="mt-2 text-sm">سجّل في قالب مشروعك النتائج المرصودة من فحص مشروعك نفسه؛ هاي مش نتيجة خادم أو قاعدة بيانات. الرجوع للبداية أو تحديث الصفحة يمسح التسلسل.</p>
+    </details>}
     </div>}
     <div className={`${styles.traceTakeaways} no-print mt-3`}>
       <p>المحاكاة بتدرّبك على قراءة الحالات، مش دليل إن مشروعك حفظ واجبًا. في القالب سجّل اللي شفته في اختبار مشروعك، أو اتركه «لم يُشغّل».</p>
