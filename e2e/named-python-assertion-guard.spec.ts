@@ -14,7 +14,7 @@ const cases=[
   ["class-diagram-design","class-instance-history-proof","class_history_lab.py","ebb0274740e29ac61db87b237559e4c231ccf18e0d2ab07ba3599534c559d932"],
   ["screen-inventory","screen-case-trace-proof","screen_trace_lab.py","d1e5a5c986c89081e70f1f245c1ae055cd37e1e8d5e570cca6c32e81f3bd77e4"],
   ["screen-inventory","screen-address-state-proof","screen_inventory_states_lab.py","167df6c91a3deaeafabe3db98a97e7341be8f60307a70c883f42ebd57016985f"],
-  ["ai-coding-agent","agent-test-contract-proof","agent_test_contract.py","70e2d257685904c3eb48b0a1ceba8e6da4c56de1e39b0dc186db35f33ca8d8da"],
+  ["ai-coding-agent","agent-test-contract-proof","agent_test_contract.py","aefce5c57ec573739121cc6cfb891d2c5c3c3fb5695d132f257ff9b2e0916ce0"],
   ["ai-coding-agent","agent-context-budget-proof","agent_context_budget_lab.py","02c0ed6fa139702a0ebe6b5c90387a9489f013138ade141175badd92d3b81ef4"],
   ["agent-skills","skill-reference-fingerprint-proof","skill_package_lab.py","863a1a5c4eb4203a0ab9bfdbb8a5980f1e20b1792bc4562dd45225e765dfe429"],
   ["agent-skills","skill-trigger-matrix-proof","skill_trigger_matrix_lab.py","ba571c654c8b7f9784e5d0a3d8b523b3b7f12947c5e2b7415b214d2b66c06e0a"],

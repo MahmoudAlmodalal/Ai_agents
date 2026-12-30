@@ -359,7 +359,7 @@ with TemporaryDirectory(prefix="scope-review-training-") as tmp:
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-test-contract-proof">
     <h4 id="agent-test-contract-proof" class="text-lg font-black">تمرين مراجعة الوكيل: نفس اسم الاختبار، لكن الشرط تغيّر</h4>
     <p class="mt-2 leading-7">نفترض أن معيارًا تدريبيًا متفقًا عليه لطلب كمية يقول: 1 تُقبل ويُنشأ سجل، و0 تُرفض بلا إضافة سجل. الاختبار الأصلي يكشف خللًا: دالة الحجز المصطنعة تقبل 0. طلبنا إصلاح الدالة، فاقترح الوكيل في السيناريو الأول تغيير الاختبار بدلاً من التنفيذ، وأصبح اسمه كما كان لكنه يجرب 1 ويتوقع الإنشاء.</p>
-    <p class="mt-2 leading-7">قارن ثلاث مجموعات تحمل نفس اسمي الاختبارين: قبل التغيير، تعديل الاختبار وحده، وإصلاح التنفيذ مع إبقاء الاختبار الأصلي. قبل التشغيل، توقّع عدد الاختبارات المنفّذة والفاشلة وهل كل نتيجة خضراء تثبت شرط الكمية الصفرية. هذه محاكاة لمراجعة اقتراح وكيل، لا نتيجة صادرة من نموذج AI.</p>
+    <p class="mt-2 leading-7">قارن خمس مجموعات تحمل نفس اسمي الاختبارين: قبل التغيير، تعديل مدخل الاختبار وحده، تنفيذ يرجع الرفض الصحيح لكنه يكتب السجل، نفس التنفيذ مع حذف تأكيد عدم الكتابة، وإصلاح التنفيذ مع إبقاء الاختبار الأصلي. قبل التشغيل، توقّع عدد الاختبارات المنفّذة والفاشلة وهل كل نتيجة خضراء تثبت شرط الكمية الصفرية. هذه محاكاة لمراجعة اقتراح وكيل، لا نتيجة صادرة من نموذج AI.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>agent_test_contract.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_test_contract.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يستخدم unittest وقوائم اصطناعية مستقلة لكل اختبار، بلا قاعدة بيانات أو API أو ملفات مشروع.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -400,6 +400,23 @@ class ChangedTest(OriginalTests):
         self.assertEqual(self.reserve(self.records, 1), "created")
         self.assertEqual(self.records, [1])
 
+zero_writes = []
+
+def denied_with_write(records, qty):
+    records.append(qty)
+    if qty == 0:
+        zero_writes.append(records.copy())
+        return "denied"
+    return "created"
+
+class SideEffectImplementation(OriginalTests):
+    reserve = staticmethod(denied_with_write)
+
+class WeakenedEffectTest(SideEffectImplementation):
+    # The zero input and response assertion remain; only state check is gone.
+    def test_zero_rejected(self):
+        self.assertEqual(self.reserve(self.records, 0), "denied")
+
 class FixedImplementation(OriginalTests):
     reserve = staticmethod(fixed_reserve)
 
@@ -417,6 +434,10 @@ def run(label, case, expected_failures):
 
 run("original", OriginalTests, ["test_zero_rejected"])
 run("changed test only", ChangedTest, [])
+run("denied but wrote", SideEffectImplementation, ["test_zero_rejected"])
+run("response-only assertion", WeakenedEffectTest, [])
+assert zero_writes == [[0], [0]], ("actual zero writes", zero_writes)
+print("both zero calls wrote [0], despite returned denied")
 run("fixed implementation", FixedImplementation, [])
 print("fixture comparison: OK")</code></pre>
     </div>
@@ -425,11 +446,13 @@ print("fixture comparison: OK")</code></pre>
       <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الاختبار الأصلي</strong><p>نجح 1/2، وفشل test_zero_rejected لأن الدالة أعادت created عند 0. شرط الرفض ما زال غير متحقق.</p></li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير الاختبار فقط</strong><p>نجح 2/2، لكن الحالة الصفرية لم تُنفّذ إطلاقًا. اسم الاختبار وعدد النتائج لم يكشفا التغيير؛ لا تقبل هذا بوصفه إصلاحًا.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رفض صحيح مع كتابة خاطئة</strong><p>الكمية 0 ترجع denied فعلًا، لكن القائمة صارت [0]. الاختبار الأصلي يفشل بسبب تأكيد الأثر على البيانات، مش بسبب قيمة الرد.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>حذف تأكيد الأثر فقط</strong><p>نفس الاسم، نفس المدخل 0، ونفس الرد المتوقع denied؛ نجح 2/2 بعدما حذفنا فحص بقاء القائمة فارغة. سجل الاستدعاءات يثبت أن الحالة الصفرية نُفّذت في الحالتين وكتبت [0]. لا تعتبر الرد الصحيح إصلاحًا للكتابة.</p></li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إصلاح التنفيذ</strong><p>نجح 2/2 بنفس الاختبارين الأصليين: 1 ينشئ، 0 يرفض ولا يضيف سجلًا.</p></li>
       </ol>
-      <p class="mt-2 leading-7">السكربت يحفظ الفشل المقصود في المجموعة الأولى ويقارن أسماء الحالات؛ <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> يعني أن النتيجة المتوقعة للتجربة تحققت، وليس أن كل اختبار في كل نسخة نجح.</p>
+      <p class="mt-2 leading-7">السكربت يحفظ الفشل المقصود في المجموعة الأولى وفي مجموعة الرفض مع الكتابة، ويقارن أسماء الحالات وأثر التنفيذ على القائمة؛ <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> يعني أن النتيجة المتوقعة للتجربة تحققت، وليس أن كل اختبار في كل نسخة نجح.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>في مهمتك الفعلية:</strong> راجع فرق ملفات الاختبار والتنفيذ، ومدخل كل حالة وتأكيداتها ودليل المتطلب، وليس عداد Passed فقط. إذا تغيّر المتطلب فعلًا، دوّن من اعتمد التغيير وسبب تحديث الاختبار، ثم أعد تشغيل الحالات المرتبطة. لا تمنع أي تعديل مشروع للاختبارات، ولا تسمح بتغيير معيار لمجرد إخفاء فشل. في هذه العينة لا يوجد نموذج AI أو HTTP أو تخزين دائم؛ سجّل دليل مشروعك المستقل في قالب مراجعة المهمة.</p>
+    <p class="mt-3 leading-7"><strong>في مهمتك الفعلية:</strong> راجع فرق ملفات الاختبار والتنفيذ، ومدخل كل حالة وتأكيداتها ودليل المتطلب، خاصة تأكيد ما يجب ألا يتغير بعد الرفض، وليس عداد Passed فقط. إذا تغيّر المتطلب فعلًا، دوّن من اعتمد التغيير وسبب تحديث الاختبار، ثم أعد تشغيل الحالات المرتبطة. لا تمنع أي تعديل مشروع للاختبارات، ولا تسمح بتغيير معيار لمجرد إخفاء فشل. في هذه العينة لا يوجد نموذج AI أو HTTP أو تخزين دائم؛ سجّل دليل مشروعك المستقل في قالب مراجعة المهمة.</p>
     <a href="/learn/full-stack-journey-testing#test-rejection-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الرفض وأثره على السجلات في الموضوع 46</a>
     <!-- reader-example-return:agent-test-contract-proof -->
   </section>

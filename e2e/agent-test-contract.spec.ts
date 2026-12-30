@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/ai-coding-agent';
 const id = 'agent-test-contract-proof';
@@ -15,9 +17,24 @@ function run(source: string) {
   expect(result.stdout.trim().split('\n')).toEqual([
     "original ran: 2 failed: ['test_zero_rejected']",
     'changed test only ran: 2 failed: []',
+    "denied but wrote ran: 2 failed: ['test_zero_rejected']",
+    'response-only assertion ran: 2 failed: []',
+    'both zero calls wrote [0], despite returned denied',
     'fixed implementation ran: 2 failed: []',
     'fixture comparison: OK',
   ]);
+  for(const [before,after] of [
+    ['reserve = staticmethod(denied_with_write)','reserve = staticmethod(fixed_reserve)'],
+    ['class WeakenedEffectTest(SideEffectImplementation):','class WeakenedEffectTest(OriginalTests):'],
+    ['run("response-only assertion", WeakenedEffectTest, [])','run("response-only assertion", SideEffectImplementation, [])'],
+  ]){
+    const variant=source.replace(before,after);
+    expect(variant).not.toBe(source);
+    const bad=spawnSync('python3',['-I','-c',variant],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000});
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError');
+    expect(bad.stdout).not.toContain('fixture comparison: OK');
+  }
 }
 
 for (const javaScriptEnabled of [true,false]) {
@@ -33,7 +50,11 @@ for (const javaScriptEnabled of [true,false]) {
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(3);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.locator('details')).toContainText('لا تعتبر الرد الصحيح إصلاحًا للكتابة');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       await expect(lab.locator('details')).toContainText('الحالة الصفرية لم تُنفّذ إطلاقًا');
       await expect(lab.locator('details')).toContainText('0 يرفض ولا يضيف سجلًا');
       await expect(lab).toContainText('إذا تغيّر المتطلب فعلًا');
@@ -71,9 +92,37 @@ test('both extracted course archives preserve agent test contract example', asyn
       run((await lab.locator('pre code').textContent())!);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الحالة الصفرية لم تُنفّذ إطلاقًا');
+      await expect(lab).toContainText('لا تعتبر الرد الصحيح إصلاحًا للكتابة');
+      expect(readFileSync(root+'/course/topics/ai-coding-agent/learning-summary.md','utf8')).toContain('راجع تأكيد الأثر لا رد الرفض وحده');
+      expect(readFileSync(root+'/course/topics/ai-coding-agent/rubric-evidence-ai-coding-agent.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('the cached agent lesson preserves weakened-state-test evidence and exact source offline',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);run(recovered);
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('لا تعتبر الرد الصحيح إصلاحًا للكتابة');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('ai-coding-agent')!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
