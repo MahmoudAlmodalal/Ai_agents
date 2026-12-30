@@ -14,6 +14,10 @@ const output=[
   'shared/failure: 3 errors, 1 source read, no cache',
   'after recovery: source reads 2 cached Camera',
   'next hit: no additional source read',
+  'direct: A and B canceled; C Camera; 2 source reads',
+  'next hit: no additional source read',
+  'shielded: A canceled; B and C Camera; 1 source read',
+  'next hit: no additional source read',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -29,6 +33,18 @@ function run(source:string){
   const failed=execute(wrong);
   expect(failed.status).not.toBe(0);
   expect(failed.stderr).toContain('AssertionError');
+  for(const [before,after,diagnostic] of [
+    ['return await asyncio.shield(task)','return await task','shared work alive'],
+    ['return await asyncio.shield(task)','try:\n                return await asyncio.shield(task)\n            finally:\n                pending.pop(key,None)','shared reference retained'],
+    ['if pending.get(key) is asyncio.current_task():','if False:','AssertionError'],
+  ]){
+    const changed=source.replace(before,after);
+    expect(changed).not.toBe(source);
+    const mutant=execute(changed);
+    expect(mutant.status).not.toBe(0);
+    expect(mutant.stderr).toContain(diagnostic);
+  }
+
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -54,7 +70,8 @@ for(const javaScriptEnabled of [true,false]){
       expect(await result.evaluate(el=>[getComputedStyle(el).direction,el.scrollWidth<=el.clientWidth])).toEqual(['ltr',true]);
       await expect(lab).toContainText('لم نكرر الطلبات السابقة آليًا');
       await expect(lab).toContainText('لا تثبت تنسيقًا بين عمليات أو أجهزة');
-      await expect(lab).toContainText('لم نختبر إلغاء أحد المنتظرين');
+      await expect(lab).toContainText('لم نختبر إلغاء جميع المنتظرين');
+      await expect(lab).toContainText('C ينضم لنفس المهمة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر دمج قراءة المخبأ'}).press('Enter');
@@ -64,6 +81,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#reader-example-index-link-'+anchor)).toBeFocused();
       await lab.getByRole('link',{name:'راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال'}).press('Enter');
       await expect(page.locator('#cache-late-refill-proof')).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -99,4 +118,35 @@ test('both extracted offline ZIPs preserve exact source and limitations of the s
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('saved lesson exposes shared waiter cancellation proof in genuine offline reader',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/'+slug+'#'+anchor);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const source=(await lab.locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto('/learn/'+slug+'#'+anchor))?.fromServiceWorker()).toBe(true);
+  const offline=fresh.getByRole('region',{name:title,exact:true});
+  await expect(offline.getByRole('heading')).toBeFocused();
+  expect(await offline.locator('pre code').textContent()).toBe(source);
+  run(source);
+  await offline.locator('summary').press('Enter');
+  expect(await offline.getByLabel('مخرجات دمج قراءة المخبأ المتوقعة').textContent()).toBe(output);
+  await expect(offline).toContainText('لم نختبر إلغاء جميع المنتظرين');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version','13');
+  await fresh.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
