@@ -32,7 +32,7 @@ export default function RubricWorksheetDirectory() {
     <a href="/learn#learn-rubric-worksheets" className={action}>ارجع لمسار التعلم</a>
     <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h1 className="text-2xl font-black leading-relaxed">فهرس أوراق دليل التقييم</h1>
-      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{entries.length} ورقة فارغة تحتوي {entries.reduce((sum, entry) => sum + entry.sheet.criteria, 0)} معيارًا من المواضيع الأساسية. لكل ورقة صيغة Markdown للتحرير ونسخة HTML للطباعة A4 عند توفرها؛ المعايير نفسها، وليست ورقتين مختلفتين. لا تشمل تقييماتك المحفوظة، ولا قوالب محاضرات الإنتاج أو ملفات المختبرات.</p>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{entries.length} ورقة فارغة تحتوي {entries.reduce((sum, entry) => sum + entry.sheet.criteria, 0)} معيارًا من المواضيع الأساسية. لكل ورقة صيغة Markdown للتحرير ونسخة HTML للطباعة A4 عند توفرها؛ المعايير نفسها، وليست ورقتين مختلفتين. لا تشمل تقييماتك المحفوظة، ولا قوالب محاضرات الإنتاج أو ملفات المختبرات. البحث بالاسم الدقيق لقالب إنتاج يوصلك لقسمه المنفصل ولا يضيفه لعدد أوراق التقييم.</p>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر نطاق رقم الموضوع أو استخدم بحث المتصفح باسم الموضوع أو الملف. افتح قسم التقييم في الدرس لتقرأ المعيار وتنزّل الورقة المطابقة. لا يبدأ تنزيل ولا يتغير تقييمك عند فتح الفهرس.</p>
       <aside className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">
         <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ورقة التقييم في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>

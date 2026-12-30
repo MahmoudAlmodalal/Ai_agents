@@ -437,6 +437,15 @@ test('no-match template search suggests real files without downloading or naviga
   ] as const) {
     await page.goto('/templates');
     await field.fill('unlisted-template.md');
+    const recovery = search.getByRole('link', { name: 'ابحث في فهرس أسماء ملفات التدريب', exact: true });
+    await expect(recovery).toHaveAttribute('href', '/learn/training-files');
+    await field.press('Enter');
+    await expect(recovery).toBeFocused();
+    await recovery.press('Escape');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('unlisted-template.md');
+    await field.fill('unknown-private-reference-987');
+    await expect(recovery).toHaveCount(0);
     await expect(search.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
     const references = search.getByRole('group', { name: 'جرّب بحثًا عن مرجع معروف' });
     await expect(references.getByRole('button')).toHaveCount(3);
@@ -451,25 +460,25 @@ test('no-match template search suggests real files without downloading or naviga
     }
     await expect(firstSuggestion).toBeFocused();
     await expect(firstSuggestion).toBeInViewport();
-    await expect(field).toHaveValue('unlisted-template.md');
+    await expect(field).toHaveValue('unknown-private-reference-987');
     await page.keyboard.down('Escape');
     try {
       await expect(field).toBeFocused();
       await page.keyboard.down('Escape');
-      await expect(field).toHaveValue('unlisted-template.md');
+      await expect(field).toHaveValue('unknown-private-reference-987');
     } finally {
       await page.keyboard.up('Escape');
     }
     await expect(field).toBeInViewport();
     await field.press('Escape');
     await expect(field).toHaveValue('');
-    await field.fill('unlisted-template.md');
+    await field.fill('unknown-private-reference-987');
     await firstSuggestion.press('Enter');
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('جرد الشاشات');
     await search.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' }).press('Enter');
     await expect(field).toBeFocused();
-    await expect(field).toHaveValue('unlisted-template.md');
+    await expect(field).toHaveValue('unknown-private-reference-987');
     await expect(files.getByRole('button')).toHaveCount(5);
     await expect(files.getByRole('button', { name: /^نسخة الطباعة: rubric-evidence-.*-print\.html$/ })).toBeVisible();
     const choice = files.getByRole('button', { name: `${kind}: ${filename}`, exact: true });
@@ -477,7 +486,7 @@ test('no-match template search suggests real files without downloading or naviga
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await choice.press('Escape');
     await expect(field).toBeFocused();
-    await expect(field).toHaveValue('unlisted-template.md');
+    await expect(field).toHaveValue('unknown-private-reference-987');
     await choice.press('Enter');
     await expect(page).toHaveURL('/templates');
     await expect(field).toBeFocused();

@@ -254,3 +254,56 @@ test('explicit production lecture search leads directly to its own blank workshe
   expect(await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('exact production worksheet filenames and archive paths route to templates without treating them as core rubrics', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const search = page.getByRole('search', { name: 'بحث أوراق دليل التقييم' });
+  const field = search.getByRole('searchbox');
+  const direct = search.locator('[data-production-worksheet-result]');
+  const before = await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'));
+  let downloads = 0; page.on('download', () => downloads++);
+  const cases = [
+    [14, 'integration-review.md', 'integration-review-worksheet'],
+    [15, 'qa-evidence.md', 'qa-evidence-worksheet'],
+    [16, 'ai-evaluation.md', 'ai-evaluation-worksheet'],
+    [17, 'local-deployment.md', 'clean-start-worksheet'],
+    [18, 'release-checklist.md', 'release-decision-worksheet'],
+    [19, 'runbook.md', 'incident-runbook-worksheet'],
+    [20, 'case-study.md', 'demo-case-study-worksheet'],
+  ] as const;
+  for (const [lesson, filename, anchor] of cases) {
+    const path = 'resources/production-worksheets/' + filename;
+    for (const [query, kind] of [[filename, 'name'], [path, 'path']] as const) {
+      await field.fill(query);
+      await expect(search.getByRole('status')).toContainText(kind === 'name' ? 'مطابقة اسم قالب محاضرة إنتاج' : 'مطابقة مسار قالب محاضرة إنتاج');
+      await expect(direct).toHaveAttribute('href', '/learn/production/' + lesson + '#' + anchor);
+      await expect(direct).toHaveAccessibleName('افتح قالب محاضرة ' + lesson + ': ' + filename);
+      await expect(search.locator('[data-rubric-result]')).toHaveCount(0);
+      await expect(search.locator('[data-production-worksheet-archive-path]')).toHaveText(path);
+      await expect(search.locator('[data-production-worksheet-archive-path]')).toHaveAttribute('dir', 'ltr');
+      await field.press('Enter');
+      await expect(direct).toBeFocused();
+      await expect(page).toHaveURL(route);
+      expect(downloads).toBe(0);
+      await direct.press('Enter');
+      await expect(page.locator('#' + anchor)).toBeFocused();
+      await page.goBack();
+      await expect(field).toHaveValue(query);
+      await expect(direct).toBeFocused();
+    }
+  }
+  for (const query of ['/tmp/qa-evidence.md', 'https://example.invalid/resources/production-worksheets/qa-evidence.md', 'docs/runbook.md', 'qa-evidence.md.bak', 'resources/production-worksheets/private-practice.md']) {
+    await field.fill(query);
+    await expect(search.getByRole('status')).toHaveText('ما لقينا ورقة مطابقة بالفهرس.');
+    await expect(direct).toHaveCount(0);
+  }
+  await field.fill('«CASE-STUDY.MD»،');
+  await expect(direct).toHaveAttribute('href', '/learn/production/20#demo-case-study-worksheet');
+  expect(await page.evaluate(() => JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('private-practice.md');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
+  await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
+  const box = (await direct.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

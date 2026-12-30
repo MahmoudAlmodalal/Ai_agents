@@ -1,5 +1,5 @@
 import { PRODUCTION_WORKSHEETS } from './productionAnchors';
-import { buildTopicSearchFields,compileTopicMatcher,matchRubricWorksheetFilename,normalizeArabic,normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseProductionLectureNumber,parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields,compileTopicMatcher,matchRubricWorksheetFilename,matchProductionWorksheetResource,normalizeArabic,normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseProductionLectureNumber,parseTopicNumberQuery } from '@/src/utils/searchUtils';
 
 export type RubricDirectoryEntry={
   slug:string;
@@ -23,10 +23,15 @@ export function searchRubricDirectory(query:string,entries:readonly RubricDirect
       && (printName===entry.printFilename||printName==='course/topics/'+entry.slug+'/'+entry.printFilename));
     if(matches.length===1)return {mode:printName===matches[0].printFilename?'exact-print-name' as const:'exact-print-path' as const,entries:matches};
   }
+  const resource=matchProductionWorksheetResource(trimmed);
+  if(resource){
+    const worksheets=PRODUCTION_WORKSHEETS.filter(item=>item.lesson===resource.lesson&&item.id===resource.id&&item.artifact===resource.filename);
+    if(worksheets.length===1)return {mode:'production' as const,entries:[],worksheet:worksheets[0],match:printName===resource.path?'path' as const:'name' as const,archivePath:resource.path};
+  }
   const lectureNumber=parseProductionLectureNumber(trimmed);
   if(lectureNumber!==null){
     const worksheet=PRODUCTION_WORKSHEETS.find(item=>String(item.lesson)===lectureNumber);
-    return worksheet?{mode:'production' as const,entries:[],worksheet}:{mode:'production-not-found' as const,entries:[]};
+    return worksheet?{mode:'production' as const,entries:[],worksheet,match:'lecture' as const,archivePath:matchProductionWorksheetResource(worksheet.artifact)?.path}:{mode:'production-not-found' as const,entries:[]};
   }
   const number=parseTopicNumberQuery(trimmed)??normalizeTopicNumber(trimmed);
   if(number!==null){

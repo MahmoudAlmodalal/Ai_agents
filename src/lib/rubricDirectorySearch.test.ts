@@ -41,7 +41,7 @@ test('exact rubric name or actual extracted path selects the matching authored w
   }
   const path='course/topics/python-backend-foundation/rubric-evidence-python-backend-foundation.md';
   assert.equal(searchRubricDirectory(path,items).mode,'exact-path');
-  for(const input of ['https://example.test/'+path,'/tmp/'+path,'wrong/'+path,'rubric-evidence-python-backend-foundation.md.bak','qa-evidence.md','quantity_lab.py','\\tmp\\rubric-evidence-python-backend-foundation.md']){
+  for(const input of ['https://example.test/'+path,'/tmp/'+path,'wrong/'+path,'rubric-evidence-python-backend-foundation.md.bak','quantity_lab.py','\\tmp\\rubric-evidence-python-backend-foundation.md']){
     assert.equal(searchRubricDirectory(input,items).mode,'none',input);
   }
 });
@@ -72,4 +72,25 @@ test('print filenames and actual extracted paths resolve separately from Markdow
   for(const query of ['/tmp/'+filename,'https://example.test/'+path,'wrong/'+path,filename+'.bak']){
     assert.equal(searchRubricDirectory(query,items).mode,'none');
   }
+});
+
+
+test('seven production templates resolve exact published names and paths separately from core rubric entries',()=>{
+  for(const worksheet of PRODUCTION_WORKSHEETS){
+    const path='resources/production-worksheets/'+worksheet.artifact;
+    for(const [query,match] of [[worksheet.artifact,'name'],['«'+worksheet.artifact.toUpperCase()+'»،','name'],[path,'path'],['\u200e'+path+'\u200f','path']] as const){
+      const result=searchRubricDirectory(query,items);
+      assert.equal(result.mode,'production',query);
+      if(result.mode==='production'){
+        assert.equal(result.worksheet,worksheet);
+        assert.equal(result.match,match);
+        assert.equal(result.archivePath,path);
+      }
+      assert.deepEqual(result.entries,[]);
+    }
+    for(const query of ['/tmp/'+worksheet.artifact,'https://example.invalid/'+path,'docs/'+worksheet.artifact,worksheet.artifact+'.bak',path+'?download=1']){
+      assert.equal(searchRubricDirectory(query,items).mode,'none',query);
+    }
+  }
+  assert.equal(searchRubricDirectory('resources/production-worksheets/private-practice.md',items).mode,'none');
 });
