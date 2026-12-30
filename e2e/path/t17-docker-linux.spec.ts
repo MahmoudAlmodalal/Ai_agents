@@ -136,7 +136,7 @@ test('the Docker volume example distinguishes a restart from deletion with JavaS
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`Linux local umask lab limits the exercise to new files (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`Linux local umask lab limits writes to its own training files (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
@@ -151,6 +151,10 @@ for (const javaScriptEnabled of [true, false]) {
       expect(source).toContain('umask 077');
       expect(source).toContain('umask 027');
       expect(source).toContain('Previously created file:');
+      expect(source).toContain('027 mktemp file:');
+      expect(source).toContain('077 after rewriting existing file:');
+      await expect(lab).toContainText('القناع يحذف بتات من الوضع المطلوب عند الإنشاء، ولا يضيف بتات');
+      await expect(lab).toContainText('القناع وحده ليس طريقة لحماية ملف موجود');
       expect(source).not.toMatch(/sudo|chmod|chown|rm -rf|\/etc\//);
       await expect(lab).toContainText('المجلد 700 والملف 600');
       await expect(lab).toContainText('المجلد 750 والملف 640');

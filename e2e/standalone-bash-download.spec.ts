@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { STANDALONE_BASH_LABS } from '../src/data/standaloneBashLabs';
 
@@ -46,7 +46,33 @@ function runDownloadedBash(directory: string, file: string, i: number, temp: str
     expect(readFileSync(join(training, 'work', 'card.txt'), 'utf8')).toBe('label=Request loan\npadding=8\nfocus=none\n');
   } else {
     expect(lines.slice(1)).toEqual(['077 directory: 700', '077 file: 600', '027 directory: 750', '027 file: 640',
-      'Previously created file: 640', 'Expected creation modes matched']);
+      '027 mktemp file: 600', 'Previously created file: 640', '077 after rewriting existing file: 640', 'Expected creation modes matched']);
+    const group = join(training, 'group-read');
+    expect(readFileSync(join(group, 'sample.txt'), 'utf8')).toBe('rewritten training text\n');
+    expect(statSync(join(group, 'sample.txt')).mode & 0o777).toBe(0o640);
+    const restricted = readdirSync(group).filter(name => name.startsWith('restricted.'));
+    expect(restricted).toHaveLength(1);
+    expect(statSync(join(group, restricted[0])).mode & 0o777).toBe(0o600);
+    const source = readFileSync(file, 'utf8');
+    const probeRoot = join(temp, 'umask-probes');
+    mkdirSync(probeRoot, { recursive: true });
+    const run = (program: string) => spawnSync('bash', ['-s'], {
+      input: program, cwd: directory, encoding: 'utf8', timeout: 10000,
+      env: { NODE_ENV: 'test', PATH: process.env.PATH!, HOME: directory, TMPDIR: probeRoot },
+    });
+    const independent = run('umask 022\n' + source + '\nprintf "Parent mask: %s\\n" "$(umask)"\n');
+    expect(independent.status, independent.stderr).toBe(0);
+    expect(independent.stdout.trim().split('\n').at(-1)).toBe('Parent mask: 0022');
+    const mutations = [
+      source.replace('restricted=$(mktemp "$lab/group-read/restricted.XXXXXX")', 'restricted="$lab/group-read/ordinary.txt"\ntouch "$restricted"'),
+      source.replace(' "rewritten training text" > "$lab/group-read/sample.txt"', ' "not the intended rewrite" > "$lab/group-read/sample.txt"'),
+    ];
+    for (const wrong of mutations) {
+      expect(wrong).not.toBe(source);
+      const rejected = run(wrong);
+      expect(rejected.status).not.toBe(0);
+      expect(rejected.stdout).not.toContain('Expected creation modes matched');
+    }
   }
 }
 
@@ -155,4 +181,43 @@ test('both extracted archives include reviewed Bash lab files and the public dir
       }
     }
   } finally { await context.close(); }
+});
+
+test('the saved Linux umask lab downloads exact source and runs while genuinely offline', async ({ page, context }, testInfo) => {
+  const lab = STANDALONE_BASH_LABS[3];
+  const route = '/learn/' + lab.slug + '#' + lab.anchor;
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const locator = `[aria-labelledby="${lab.anchor}"]`;
+  const source = (await page.locator(locator).locator('pre code').textContent())!;
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20000 }).toBe(true);
+  await page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).click();
+  const saved = page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true });
+  const error = page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({ timeout: 90000 });
+  if (await error.isVisible()) throw Error(await error.innerText());
+  const fresh = await context.newPage();
+  await fresh.setViewportSize({ width: 320, height: 800 });
+  const cdp = await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+  const section = fresh.locator(locator);
+  expect(await section.locator('pre code').textContent()).toBe(source);
+  const { getTopicLearningContent } = await import('../src/lib/learningContent');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(lab.slug)!.contentVersion));
+  const link = section.getByRole('link', { name: 'تنزيل ملف المختبر: ' + lab.filename, exact: true });
+  const [download] = await Promise.all([fresh.waitForEvent('download'), link.press('Enter')]);
+  expect(download.suggestedFilename()).toBe(lab.filename);
+  const bytes = readFileSync(await download.path());
+  expect(bytes).toEqual(Buffer.from(source, 'utf8'));
+  const directory = testInfo.outputPath('training');
+  mkdirSync(directory, { recursive: true });
+  const file = join(directory, lab.filename);
+  writeFileSync(file, bytes);
+  runDownloadedBash(directory, file, 3, testInfo.outputPath('temporary-training'));
+  await fresh.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+  expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
