@@ -2211,6 +2211,9 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('product-test=not-run');
     await expect(lab.locator('pre code')).toContainText('decision-unresolved');
     await expect(lab).toContainText('نقطتا توقف للرصد في هذا النموذج');
+    await expect(lab.locator('pre code')).toContainText('missing-expected-edge');
+    await expect(lab.locator('pre code')).toContainText('explicit-null');
+    await expect(lab).toContainText('المسار المارّ به فقط');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

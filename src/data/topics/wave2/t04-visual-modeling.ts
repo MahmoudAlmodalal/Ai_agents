@@ -394,10 +394,20 @@ FLOW = {
 }
 ENDS = {"stop-account", "stop-stock", "stop-limit", "wait-review",
         "stop-reject", "wait-handover", "active"}
+# Reviewed answer labels, independent of the draft edges.
+ALLOWED = {
+    "account": {"yes", "no"}, "stock": {"yes", "no"},
+    "limit": {"yes", "no"}, "review": {"pending", "reject", "approve"},
+    "handover": {"staff-confirmed", "not-confirmed"},
+}
 
 def walk(flow, answers):
     node = "account"
     path = []
+    if not isinstance(flow, dict):
+        return "invalid-flow", path
+    if not isinstance(answers, dict):
+        return "invalid-answers", path
     while True:
         if node in path:
             return "cycle-needs-review", path
@@ -406,12 +416,22 @@ def walk(flow, answers):
             return node, path
         if node not in flow:
             return "unknown-node", path
-        if node not in answers:
+        if node not in ALLOWED:
+            return "unknown-decision", path
+        edges = flow[node]
+        if not isinstance(edges, dict):
+            return "invalid-flow", path
+        branch = answers.get(node)
+        if branch is None:
             return "decision-unresolved", path
-        branch = answers[node]
-        if branch not in flow[node]:
+        if not isinstance(branch, str) or branch not in ALLOWED[node]:
+            return "invalid-answer", path
+        if branch not in edges:
             return "missing-branch", path
-        node = flow[node][branch]
+        destination = edges[branch]
+        if not isinstance(destination, str) or not destination.strip():
+            return "invalid-destination", path
+        node = destination
 
 ELIGIBLE = {"account": "yes", "stock": "yes", "limit": "yes"}
 cases = [
@@ -435,9 +455,40 @@ for name, answers, expected_path in cases:
     print(name, "→".join(path), "product-test=not-run")
 result, path = walk(FLOW, {"account": "yes"})
 assert (result, path) == ("decision-unresolved", ["account", "stock"])
-print("unanswered", result, "product-test=not-run")</code></pre>
+print("unanswered", result, "product-test=not-run")
+
+# Only visited decisions and chosen edges are reviewed by one walk.
+checks = [
+    ("explicit-null", FLOW, {"account": None},
+     "decision-unresolved", ["account"]),
+    ("invalid-label", FLOW, {"account": "maybe"},
+     "invalid-answer", ["account"]),
+    ("blank-answer", FLOW, {"account": " "},
+     "invalid-answer", ["account"]),
+    ("list-answer", FLOW, {"account": ["yes"]},
+     "invalid-answer", ["account"]),
+    ("missing-answer-map", FLOW, None, "invalid-answers", []),
+    ("missing-flow-map", None, {}, "invalid-flow", []),
+    ("missing-expected-edge", {**FLOW, "account": {"no": "stop-account"}},
+     {"account": "yes"}, "missing-branch", ["account"]),
+    ("bad-edge-map", {**FLOW, "account": None}, {"account": "yes"},
+     "invalid-flow", ["account"]),
+    ("bad-destination", {**FLOW, "account": {"yes": []}}, {"account": "yes"},
+     "invalid-destination", ["account"]),
+    ("unknown-destination", {**FLOW, "account": {"yes": "typo"}}, {"account": "yes"},
+     "unknown-node", ["account", "typo"]),
+    ("unknown-decision", {**FLOW, "account": {"yes": "extra"}, "extra": {}},
+     {"account": "yes"}, "unknown-decision", ["account", "extra"]),
+    ("early-stop", FLOW, {"account": "no", "stock": ["yes"]},
+     "stop-account", ["account", "stop-account"]),
+]
+for name, flow, answers, expected, expected_path in checks:
+    result, path = walk(flow, answers)
+    assert (result, path) == (expected, expected_path), (name, result, path)
+    print(name, result, "→".join(path) or "-", "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> ثلاث بوابات رفض قبل الإرسال؛ انتظار قرار المراجعة؛ رفض بعد المراجعة؛ انتظار التسليم بعد الموافقة؛ ومسار نجاح واحد بعد تأكيد المسؤول. الحالة الثامنة توقف التتبّع عند جواب غير محدد. ما دام القرار «لم يُحسم»، النتيجة ليست فشلًا تقنيًا في النظام.</p>
+    <p class="mt-2 leading-7"><strong>ثلاث حالات مختلفة:</strong> جواب مفقود أو <bdi dir="ltr"><code>None</code></bdi> يعني <bdi dir="ltr">decision-unresolved</bdi>. جواب خارج قائمة الإجابات المعتمدة للعقدة (مثل <bdi dir="ltr">maybe</bdi> بدل yes/no) يعني <bdi dir="ltr">invalid-answer</bdi>؛ أما جواب مقبول لا نجد له سهمًا في مسودة المخطط فيعني <bdi dir="ltr">missing-branch</bdi>. لهذا فصلنا قائمة الإجابات التدريبية <bdi dir="ltr"><code>ALLOWED</code></bdi> عن روابط المخطط <bdi dir="ltr"><code>FLOW</code></bdi>. الوجهة التالفة لا تعطي نتيجة نجاح ولا توقف البرنامج باستثناء غير متوقع. الـ12 حالة الإضافية تختبر هذه الفروق؛ والتتبّع الواحد يراجع المسار المارّ به فقط. لو رفضنا الحساب أولًا، لا نتظاهر بأننا تحقّقنا من جواب التوفّر غير المستخدم. راجع بقية الفروع في حالات مستقلة.</p>
     <p class="mt-2 leading-7">افحص نسختك التدريبية: غيّر وجهة <code dir="ltr">"no": "stop-stock"</code> إلى <code dir="ltr">"no": "review"</code>. يجب أن يفشل اختبار عدم التوفّر ولو بقيت بقية العقد سليمة. أعدها ثم غيّر وجهة <code dir="ltr">"not-confirmed": "wait-handover"</code> إلى <code dir="ltr">"not-confirmed": "active"</code>؛ يجب أن يفشل اختبار الموافقة بدون تسليم. الحلقة التي ترجع لنقطة زرتها تحتاج مراجعة في هذا التتبّع المحدود؛ ليست كل حلقات إعادة المحاولة أخطاء في تصميم حقيقي.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi> اختَر رحلة واحدة واكتب تعريف البداية والفعل وصاحب القرار والنتيجة المرئية لكل فرع، واربطها بالمصدر المعتمد أو السؤال المفتوح. سجّل التغطية كمراجعة للمخطط فقط. كل سطر تدريبي فيه <bdi dir="ltr">product-test=not-run</bdi>: لا يثبت أن الواجهة تعرض هذه الرسائل أو أن الخادم طبّق القاعدة أو أن الحجز محفوظ فعلًا.</p>
     <p class="mt-2"><a href="#user-flow-pickup-clock" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى الفرق بين الاعتماد وبدء مهلة الاستلام</a></p>

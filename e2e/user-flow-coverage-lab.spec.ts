@@ -25,6 +25,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(code).toBeVisible();
       await expect(code).toContainText('assert (result, path)');
       await expect(example).toContainText('الحالة الثامنة توقف التتبّع عند جواب غير محدد');
+      await expect(example).toContainText('فصلنا قائمة الإجابات التدريبية');
+      await expect(example).toContainText('المسار المارّ به فقط');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await example.getByRole('button', { name: 'نسخ مختبر تغطية User Flow' }).press('Enter');
@@ -73,8 +75,24 @@ test('the actual extracted User Flow lab checks seven paths, uncertainty and cha
       'approved-only account→stock→limit→review→handover→wait-handover product-test=not-run',
       'handed-over account→stock→limit→review→handover→active product-test=not-run',
       'unanswered decision-unresolved product-test=not-run',
+      'explicit-null decision-unresolved account product-test=not-run',
+      'invalid-label invalid-answer account product-test=not-run',
+      'blank-answer invalid-answer account product-test=not-run',
+      'list-answer invalid-answer account product-test=not-run',
+      'missing-answer-map invalid-answers - product-test=not-run',
+      'missing-flow-map invalid-flow - product-test=not-run',
+      'missing-expected-edge missing-branch account product-test=not-run',
+      'bad-edge-map invalid-flow account product-test=not-run',
+      'bad-destination invalid-destination account product-test=not-run',
+      'unknown-destination unknown-node account→typo product-test=not-run',
+      'unknown-decision unknown-decision account→extra product-test=not-run',
+      'early-stop stop-account account→stop-account product-test=not-run',
     ]);
     for (const [from, to, failure] of [
+      ['if branch is None:', 'if node not in answers:', "AssertionError: ('explicit-null'"],
+      ['if not isinstance(branch, str) or branch not in ALLOWED[node]:', 'if not isinstance(branch, str):', "AssertionError: ('invalid-label'"],
+      ['if branch not in edges:', 'if False:', 'KeyError'],
+      ['if not isinstance(destination, str) or not destination.strip():', 'if False:', 'TypeError'],
       ['"no": "stop-stock"', '"no": "review"', "AssertionError: ('unavailable', 'decision-unresolved'"],
       ['"not-confirmed": "wait-handover"', '"not-confirmed": "active"', "AssertionError: ('approved-only', 'active'"],
       ['"pending": "wait-review"', '"pending": "review"', "AssertionError: ('review-pending', 'cycle-needs-review'"],

@@ -10,7 +10,7 @@ const expected = [
   [8, 'Conflicting approvals needs-review display=draft duration=hold product-test=not-run'],
   [8, 'Different conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run'],
   [4, 'above-limit LIMIT_REACHED 3 3 product-test=not-run'],
-  [8, 'unanswered decision-unresolved product-test=not-run'],
+  [20, 'early-stop stop-account account→stop-account product-test=not-run'],
   [17, 'observed link, max-zero sample-conflict (1, 0) product-test=not-run'],
   [10, 'partial-return incomplete-trace product-test=not-run'],
   [22, 'unknown-branch unexpected-branch product-test=not-run'],
