@@ -35,6 +35,8 @@ const storageMessages = {
   'clear-error': 'تعذّر مسح بيانات المشروع المحفوظة. لم تتغير الحقول الحالية؛ يمكنك إعادة المحاولة.',
   cleared: 'مُسحت بيانات هذا المولّد من المتصفح وعادت حقول المثال.',
   retried: 'تم حفظ الحقول المتبقية في هذا المتصفح.',
+  'replacement-changed': 'تغيّرت النسخة المحفوظة أثناء التأكيد. لم تُمسح ولم تُستبدل أي حقول. راجع القيم الحالية ثم افتح التأكيد من جديد إذا بقي هذا قصدك.',
+  'replacement-unavailable': 'تعذّرت إعادة قراءة النسخة المحفوظة للتأكد منها. لم تُمسح ولم تُستبدل أي حقول. أعد المحاولة بعد عودة التخزين.',
 };
 type StorageStatus = keyof typeof storageMessages | 'normal';
 const projectFields = Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[];
@@ -84,6 +86,7 @@ export function PromptCustomizerWidget() {
   const replacementDialog = useRef<HTMLDialogElement>(null);
   const replacementCancel = useRef<HTMLButtonElement>(null);
   const replacementOpener = useRef<HTMLButtonElement | null>(null);
+  const reviewedReplacementRaw = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (!pendingReplacement || !replacementDialog.current) return;
@@ -207,7 +210,8 @@ export function PromptCustomizerWidget() {
   }
 
   const choosePreset = (preset: typeof presetActions[number], opener: HTMLButtonElement) => {
-    const latest = projectStorage.read();
+    const snapshot = projectStorage.readSnapshot();
+    const latest = snapshot.project;
     const persisted = latest.status === 'restored' ? latest.variables : latest.status === 'none' ? BORROWHUB_PRESET : null;
     const current = persisted ? { ...persisted, ...pendingFields.current } : visibleVariables.current;
     const hasPending = Object.keys(pendingFields.current).length > 0;
@@ -217,6 +221,11 @@ export function PromptCustomizerWidget() {
       updateProject(preset.values);
       return;
     }
+    if (snapshot.raw === undefined) {
+      setStorageStatus('replacement-unavailable');
+      return;
+    }
+    reviewedReplacementRaw.current = snapshot.raw;
     replacementOpener.current = opener;
     setPendingReplacement(preset);
   };
@@ -225,6 +234,7 @@ export function PromptCustomizerWidget() {
     setPendingReplacement(null);
     replacementOpener.current?.focus();
     replacementOpener.current = null;
+    reviewedReplacementRaw.current = undefined;
   };
 
   const handleReset = () => {
@@ -235,6 +245,38 @@ export function PromptCustomizerWidget() {
       showVariables(BORROWHUB_PRESET);
     }
   };
+
+  const openReset = (opener: HTMLButtonElement) => {
+    const snapshot = projectStorage.readSnapshot();
+    if (snapshot.raw === undefined) {
+      setStorageStatus('replacement-unavailable');
+      return;
+    }
+    const latest = snapshot.project;
+    if (latest.status === 'restored' || latest.status === 'none') {
+      showVariables({ ...(latest.status === 'restored' ? latest.variables : BORROWHUB_PRESET), ...pendingFields.current });
+    }
+    reviewedReplacementRaw.current = snapshot.raw;
+    replacementOpener.current = opener;
+    setPendingReplacement('reset');
+  };
+
+  function confirmReplacement() {
+    if (!pendingReplacement) return;
+    // A dialog can remain open while another tab saves or clears the project.
+    // Compare the exact record read when opening before any destructive action.
+    // localStorage has no atomic compare-and-swap; this is a fresh-read guard.
+    const snapshot = projectStorage.readSnapshot();
+    if (snapshot.raw === undefined || snapshot.raw !== reviewedReplacementRaw.current) {
+      const latest = snapshot.project;
+      if (latest.status === 'restored' || latest.status === 'none') {
+        showVariables({ ...(latest.status === 'restored' ? latest.variables : BORROWHUB_PRESET), ...pendingFields.current });
+      }
+      setStorageStatus(snapshot.raw === undefined ? 'replacement-unavailable' : 'replacement-changed');
+    } else if (pendingReplacement === 'reset') handleReset();
+    else updateProject(pendingReplacement.values);
+    replacementDialog.current?.close();
+  }
 
   const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
     // Prevent a slow earlier write from overwriting a later one in the actual clipboard.
@@ -336,7 +378,7 @@ export function PromptCustomizerWidget() {
             type="button"
             disabled={!projectReady}
             aria-haspopup="dialog"
-            onClick={event => { replacementOpener.current = event.currentTarget; setPendingReplacement('reset'); }}
+            onClick={event => openReset(event.currentTarget)}
             className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400 hover:border-red-500/30 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             title="مسح بيانات المولّد المحفوظة والرجوع إلى مثال BorrowHub"
           >
@@ -356,16 +398,12 @@ export function PromptCustomizerWidget() {
           {confirmReset
             ? 'التأكيد بيمسح حقول هذا المولّد المحفوظة في هذا المتصفح وبيرجع مثال BorrowHub. تخصيصات البرومبتات الأخرى ما بتتغيّر، لكن تبويبات هذا المولّد بتتحدّث.'
             : `التأكيد بيستبدل الحقول الحالية بـ «${pendingReplacement?.label ?? ''}» وبيحاول يحفظها بهالمتصفح بكل تبويباته.`}
-          {' '}الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
+          {' '}إذا تغيّرت النسخة المحفوظة أثناء فتح التأكيد، بتحتاج تراجعها وتفتح التأكيد من جديد. الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button ref={replacementCancel} type="button" onClick={() => replacementDialog.current?.close()}
             className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">خلّي حقولي</button>
-          <button type="button" onClick={() => {
-            if (pendingReplacement === 'reset') handleReset();
-            else if (pendingReplacement) updateProject(pendingReplacement.values);
-            replacementDialog.current?.close();
-          }}
+          <button type="button" onClick={confirmReplacement}
             className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 text-sm font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{confirmReset ? 'امسح الحقول وارجع للمثال' : 'استبدل الحقول بالمثال'}</button>
         </div>
       </dialog>

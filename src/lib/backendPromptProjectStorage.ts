@@ -59,14 +59,19 @@ export function createBackendPromptProjectStorage(getStorage: () => ProjectStora
     }
   }
 
+  function readSnapshot(): { raw: string | null; project: StoredProject } | { raw: undefined; project: { status: 'read-error' } } {
+    try {
+      const raw = getStorage().getItem(BACKEND_PROMPT_PROJECT_KEY);
+      return { raw, project: parseProject(raw) };
+    } catch {
+      return { raw: undefined, project: { status: 'read-error' } };
+    }
+  }
+
   return {
-    read() {
-      try {
-        return parseProject(getStorage().getItem(BACKEND_PROMPT_PROJECT_KEY));
-      } catch {
-        return { status: 'read-error' as const };
-      }
-    },
+    read() { return readSnapshot().project; },
+    // Exact bytes are useful even when a malformed record is intentionally cleared.
+    readSnapshot,
     save(variables: ProjectVariables) {
       // A confirmed preset replacement intentionally supplies all fields.
       return savePatch(variables).status;

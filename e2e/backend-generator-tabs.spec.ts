@@ -136,3 +136,104 @@ test('remote backend field edit invalidates an older delayed copy without changi
   await expect(status).toContainText('تم نسخ النص إلى الحافظة.');
   await b.close();
 });
+
+for (const action of ['reset', 'replace'] as const) {
+  test(`stale generator ${action} confirmation cannot discard a newer project record`, async ({ page, context }) => {
+    const b = await context.newPage();
+    const a = await openGenerator(page);
+    const other = await openGenerator(b);
+    await a.name.fill('Reviewed synthetic project');
+    await expect(other.name).toHaveValue('Reviewed synthetic project');
+    const opener = a.generator.getByRole('button', { name: action === 'reset' ? 'إعادة تعيين' : 'مثال متجر Candy Loz', exact: true });
+    const dialog = a.generator.getByRole('dialog');
+    const confirm = dialog.getByRole('button', { name: action === 'reset' ? 'امسح الحقول وارجع للمثال' : 'استبدل الحقول بالمثال', exact: true });
+    const stored = () => page.evaluate(key => localStorage.getItem(key), BACKEND_PROMPT_PROJECT_KEY);
+    await page.evaluate(() => localStorage.setItem('unrelated-check', 'keep'));
+    await opener.press('Enter');
+    await expect(dialog.getByRole('button', { name: 'خلّي حقولي' })).toBeFocused();
+    await other.name.fill('Newer project from B');
+    await expect(a.name).toHaveValue('Newer project from B');
+    const newer = await stored();
+    await confirm.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    expect(await stored()).toBe(newer);
+    await expect(a.name).toHaveValue('Newer project from B');
+    await expect(a.status).toContainText('تغيّرت النسخة المحفوظة');
+    await expect(opener).toBeFocused();
+    // A fresh confirmation is an explicit decision against the newer record.
+    await opener.press('Enter');
+    await confirm.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(a.name).toHaveValue(action === 'reset' ? 'BorrowHub' : 'Candy Loz');
+    if (action === 'reset') expect(await stored()).toBeNull();
+    else expect(JSON.parse((await stored())!).projectName).toBe('Candy Loz');
+    expect(await page.evaluate(() => localStorage.getItem('unrelated-check'))).toBe('keep');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await b.close();
+  });
+}
+
+test('stale reset preserves a pending local field and exact saved bytes even without a storage event', async ({ page }) => {
+  const a = await openGenerator(page);
+  await a.name.fill('Previously saved name');
+  await page.evaluate(key => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(k, value) {
+      if (k === key && document.documentElement.hasAttribute('data-block-generator')) throw new DOMException('Quota', 'QuotaExceededError');
+      return write.call(this, k, value);
+    };
+    document.documentElement.setAttribute('data-block-generator', '');
+  }, BACKEND_PROMPT_PROJECT_KEY);
+  await a.domain.fill('Pending unsaved domain');
+  const retry = a.generator.getByRole('button', { name: 'أعد محاولة حفظ الحقول غير المحفوظة' });
+  await expect(retry).toBeVisible();
+  const opener = a.generator.getByRole('button', { name: 'إعادة تعيين', exact: true });
+  await opener.press('Enter');
+  const dialog = a.generator.getByRole('dialog');
+  const newer = '{"projectName":"New exact revision","domainSummary":"Saved domain","unknownField":true}';
+  await page.evaluate(({ key, newer }) => {
+    document.documentElement.removeAttribute('data-block-generator');
+    // Same-document fixture deliberately emits no storage event.
+    localStorage.setItem(key, newer);
+  }, { key: BACKEND_PROMPT_PROJECT_KEY, newer });
+  await dialog.getByRole('button', { name: 'امسح الحقول وارجع للمثال' }).press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect(a.status).toContainText('تغيّرت النسخة المحفوظة');
+  await expect(a.name).toHaveValue('New exact revision');
+  await expect(a.domain).toHaveValue('Pending unsaved domain');
+  await expect(a.preview).toContainText('Pending unsaved domain');
+  await expect(retry).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), BACKEND_PROMPT_PROJECT_KEY)).toBe(newer);
+  await retry.press('Enter');
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), BACKEND_PROMPT_PROJECT_KEY)).toMatchObject({
+    projectName: 'New exact revision', domainSummary: 'Pending unsaved domain', unknownField: true,
+  });
+});
+
+test('confirmation refuses reset if the reviewed record becomes unreadable', async ({ page }) => {
+  const a = await openGenerator(page);
+  await a.name.fill('Keep while read blocked');
+  const opener = a.generator.getByRole('button', { name: 'إعادة تعيين', exact: true });
+  await opener.press('Enter');
+  const dialog = a.generator.getByRole('dialog');
+  const readSaved = () => page.evaluate(key => localStorage.getItem(key), BACKEND_PROMPT_PROJECT_KEY);
+  const original = await readSaved();
+  await page.evaluate(key => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function(k) {
+      if (k === key && document.documentElement.hasAttribute('data-block-generator-read')) throw new DOMException('Denied', 'SecurityError');
+      return get.call(this, k);
+    };
+    document.documentElement.setAttribute('data-block-generator-read', '');
+  }, BACKEND_PROMPT_PROJECT_KEY);
+  await dialog.getByRole('button', { name: 'امسح الحقول وارجع للمثال' }).press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(a.status).toContainText('تعذّرت إعادة قراءة النسخة المحفوظة');
+  await expect(a.name).toHaveValue('Keep while read blocked');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-block-generator-read'));
+  expect(await readSaved()).toBe(original);
+  await opener.press('Enter');
+  await dialog.getByRole('button', { name: 'امسح الحقول وارجع للمثال' }).press('Enter');
+  expect(await readSaved()).toBeNull();
+});

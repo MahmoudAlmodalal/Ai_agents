@@ -90,3 +90,18 @@ test('field patch refuses invalid or blocked storage and does not silently write
   assert.equal(recovered.savePatch({ projectName: 'pending B' }).status, 'saved');
   assert.equal(JSON.parse(valid.values.get(BACKEND_PROMPT_PROJECT_KEY)!).domainSummary, 'new domain');
 });
+
+test('review snapshot distinguishes missing, malformed, exact bytes, and inaccessible records without writing', () => {
+  const { storage, values } = memoryStorage();
+  const project = createBackendPromptProjectStorage(() => storage);
+  assert.deepEqual(project.readSnapshot(), { raw: null, project: { status: 'none' } });
+  values.set(BACKEND_PROMPT_PROJECT_KEY, '{bad');
+  assert.deepEqual(project.readSnapshot(), { raw: '{bad', project: { status: 'invalid' } });
+  const raw = '{ "projectName":"", "legacyKey":true }';
+  values.set(BACKEND_PROMPT_PROJECT_KEY, raw);
+  assert.equal(project.readSnapshot().raw, raw);
+  assert.equal(values.get(BACKEND_PROMPT_PROJECT_KEY), raw);
+  const blocked = createBackendPromptProjectStorage(() => { throw new Error('Denied'); });
+  assert.deepEqual(blocked.readSnapshot(), { raw: undefined, project: { status: 'read-error' } });
+  assert.equal(values.get('unrelated'), 'keep');
+});
