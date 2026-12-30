@@ -2236,6 +2236,36 @@ for static_first in (False, True):
         assert malformed.json()["detail"][0]["loc"] == ["path", "item_id"]
         print(label + ": invalid 422")
 
+# Same exact path and method: compare dispatch with the published operation.
+def archived_current():
+    return {"handler": "archived", "id": 42}
+
+implementations = {
+    "current_choice": (current, {"handler": "current", "id": 41}),
+    "archived_choice": (archived_current, {"handler": "archived", "id": 42}),
+}
+
+for order in (("current_choice", "archived_choice"),
+              ("archived_choice", "current_choice"),
+              ("current_choice",)):
+    app = FastAPI()
+    for operation in order:
+        handler, _ = implementations[operation]
+        app.add_api_route(STATIC, handler, methods=["GET"],
+                          operation_id=operation)
+    with TestClient(app) as client:
+        reply = client.get(STATIC)
+        spec = client.get("/openapi.json")
+        assert reply.status_code == spec.status_code == 200
+        assert reply.json() == implementations[order[0]][1]
+        documented = spec.json()["paths"][STATIC]["get"]["operationId"]
+        assert documented == order[-1]
+        count = sum(route.path == STATIC and "GET" in route.methods
+                    for route in app.routes)
+        assert count == len(order)
+        print("registered " + str(count) + ": runtime " + order[0]
+              + "; documented " + documented)
+
 print("Local ASGI route matching only; no database, auth or network server")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -2244,9 +2274,10 @@ print("Local ASGI route matching only; no database, auth or network server")</co
         <li>المسار المتغير أولًا: current يطابق item_id ثم يفشل تحقق int بـ422 وموضع الخطأ path/item_id. لا ينتقل الموجّه تلقائيًا للمسار الثابت التالي.</li>
         <li>المسار الثابت أولًا: current يرجع 200 من معالج current ومعرّف 41. رقم 7 يرجع 200 من معالج by_id ومعرّف 7 في التطبيقين؛ قيمة not-a-number ترجع 422 في التطبيقين. نختبر جسم الرد، لا الرمز فقط.</li>
         <li>المساران موجودان في OpenAPI في التطبيقين. وجود التوثيق ليس دليل الوصول للمعالج، ولا يكفي أن ينجح اختبار المسار الرقمي وحده.</li>
+        <li>حالة مستقلة بعد دمج وحدتين: نسجّل نفس GET ونفس المسار current مرتين بمعالجين مختلفين. في النسخة المقاسة يرجع الطلب 200 ومعرّف 41 من المعالج الأول، بينما العملية الموثّقة هي archived_choice الأخيرة. عند عكس التسجيل يرجع 42 وتتبدل العملية الموثّقة أيضًا. تعداد التسجيلات اثنان لكن في المواصفة مفتاح GET واحد. بعد الإبقاء على تسجيل current_choice وحده نطابق المعالج والتوثيق والمعرّف 41. لا يكفي رمز 200 أو فحص وجود المفتاح.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">في مشروعك افحص المسارات المتداخلة قبل تسجيل router وأعد اختبار الثابت والرقمي وغير الصالح بعد دمج المسارات. الحل هنا تسجيل الأكثر تحديدًا قبل المتداخل معه؛ قد تختار مسارات غير متداخلة أو matcher مقيّدًا بحسب العقد، لكن ذلك قد يغيّر 422 إلى 404 للمدخل غير الصالح ويحتاج قرارًا واختبارًا مستقلين. هذا المختبر ستة طلبات اصطناعية وقراءتان للمواصفة داخل العملية عبر TestClient، لا قراءة كتالوج حقيقي أو مصادقة أو قاعدة بيانات أو proxy أو خادم شبكة. سجّل «لم يُنفّذ» لما لم تختبره على مشروعك. راجع أيضًا <a href="/learn/fastapi-backend#fastapi-query-cardinality-proof" class="underline">عقد تكرار معامل query</a>.</p>
+    <p class="mt-3 leading-7">في مشروعك افحص المسارات المتداخلة قبل تسجيل router وأعد اختبار الثابت والرقمي وغير الصالح بعد دمج المسارات. الحل هنا تسجيل الأكثر تحديدًا قبل المتداخل معه؛ قد تختار مسارات غير متداخلة أو matcher مقيّدًا بحسب العقد، لكن ذلك قد يغيّر 422 إلى 404 للمدخل غير الصالح ويحتاج قرارًا واختبارًا مستقلين. افحص أيضًا تكرار الزوج (الطريقة، المسار) بعد دمج الوحدات؛ قد يكون هناك GET وPOST مشروعان لنفس المسار، فلا تخلط بينهما. حدد المعالج المصرح به في عقد المشروع ثم أزل التسجيل المكرر واختبر الاستجابة والمواصفة من جديد. هذا المختبر تسعة طلبات اصطناعية وخمس قراءات للمواصفة داخل العملية عبر TestClient، لا قراءة كتالوج حقيقي أو مصادقة أو قاعدة بيانات أو proxy أو خادم شبكة. سجّل «لم يُنفّذ» لما لم تختبره على مشروعك. راجع أيضًا <a href="/learn/fastapi-backend#fastapi-query-cardinality-proof" class="underline">عقد تكرار معامل query</a>.</p>
     <!-- reader-example-return:fastapi-route-order-proof -->
   </section>
 

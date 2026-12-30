@@ -25,12 +25,18 @@ function verify(source:string){
     "static first: current 200",
     "static first: numeric 200",
     "static first: invalid 422",
+    "registered 2: runtime current_choice; documented archived_choice",
+    "registered 2: runtime archived_choice; documented current_choice",
+    "registered 1: runtime current_choice; documented current_choice",
     "Local ASGI route matching only; no database, auth or network server",
   ]);
   for(const mutated of [
     source.replace('if not static_first:', 'if False:'),
     source.replace('if not static_first:', 'if True:'),
     source.replace('return {"handler": "current", "id": 41}', 'return {"handler": "current", "id": 42}'),
+    source.replace('for operation in order:', 'for operation in reversed(order):'),
+    source.replace('documented == order[-1]', 'documented == order[0]'),
+    source.replace('return {"handler": "archived", "id": 42}', 'return {"handler": "archived", "id": 41}'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -53,7 +59,13 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(3);
+      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.locator('details')).toContainText('تعداد التسجيلات اثنان');
+      if(javaScriptEnabled){
+        await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+        await page.evaluate(()=>document.documentElement.style.fontSize='');
+      }
       await expect(lab.locator('details')).toContainText('لا ينتقل الموجّه تلقائيًا');
       await expect(lab.locator('details')).toContainText('وجود التوثيق ليس دليل الوصول للمعالج');
       await expect(lab).toContainText('لا قراءة كتالوج حقيقي');
