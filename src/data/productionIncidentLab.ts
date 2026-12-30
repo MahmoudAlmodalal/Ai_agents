@@ -73,6 +73,22 @@ report("duplicates and conflict", ids[:10], conflicting,
 
 report("empty window", [], [], (0, 0, 0, 0, 0, 0, 0, 0))
 
+# Nonempty intake, but no trustworthy outcome is not an empty window.
+report("no measured outcomes", ids[:4], [], (4, 0, 0, 0, 4, 0, 0, 0))
+report("one measured failure", ids[:4], [(ids[0], "failure")],
+       (4, 1, 1, 1, 3, 0, 0, 0))
+
+# The denominator is supposed to come from independently unique intake IDs.
+# Do not silently turn two uncertain intake records into one attempt.
+try:
+    summarize([ids[0], ids[0]], [(ids[0], "success")])
+except AssertionError as error:
+    check(str(error) == "intake must have unique IDs", "unexpected intake error")
+    print("duplicate intake rejected: no denominator reported")
+else:
+    raise AssertionError("duplicate intake accepted")
+
+
 # Ten independently known save operations. Two have a second network
 # attempt after a failed attempt. Final outcomes come from a separate
 # fictional confirmation log; never infer final success from a retry.
@@ -100,6 +116,11 @@ duplicates and conflict: intake=10; rows=12; measured=9; failed=1; unknown=1; du
   coverage=90.0%; measured failure=11.1%; all-outcome possible range=10.0%..20.0%
 empty window: intake=0; rows=0; measured=0; failed=0; unknown=0; duplicate=0; outside=0; conflict=0
   coverage=N/A; measured failure=N/A; all-outcome possible range=N/A
+no measured outcomes: intake=4; rows=0; measured=0; failed=0; unknown=4; duplicate=0; outside=0; conflict=0
+  coverage=0.0%; measured failure=N/A; all-outcome possible range=0.0%..100.0%
+one measured failure: intake=4; rows=1; measured=1; failed=1; unknown=3; duplicate=0; outside=0; conflict=0
+  coverage=25.0%; measured failure=100.0%; all-outcome possible range=25.0%..100.0%
+duplicate intake rejected: no denominator reported
 network attempts: intake=12; rows=12; measured=12; failed=2; unknown=0; duplicate=0; outside=0; conflict=0
   coverage=100.0%; measured failure=16.7%; all-outcome possible range=16.7%..16.7%
 final operations: intake=10; rows=10; measured=10; failed=0; unknown=0; duplicate=0; outside=0; conflict=0

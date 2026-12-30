@@ -21,6 +21,19 @@ function verifyPython(path: string, cwd: string) {
     expect(run.stderr).toBe('');
     expect(run.stdout.trimEnd()).toBe(PRODUCTION_INCIDENT_LAB_OUTPUT);
     expect(readdirSync(cwd).sort()).toEqual(before);
+    for(const [from,to,diagnostic] of [
+      ['check(len(ids) == len(intake), "intake must have unique IDs")','pass','duplicate intake accepted'],
+      ['[(ids[0], "failure")],\n       (4, 1, 1, 1, 3, 0, 0, 0)','[(ids[0], "success")],\n       (4, 1, 1, 1, 3, 0, 0, 0)','one measured failure'],
+    ] as const){
+      const changed=PRODUCTION_INCIDENT_LAB_SOURCE.replace(from,to);
+      expect(changed).not.toBe(PRODUCTION_INCIDENT_LAB_SOURCE);
+      const rejected=spawnSync('python3',['-I',...flags,'-c',changed],{cwd,encoding:'utf8',timeout:30000});
+      expect(rejected.status).not.toBe(0);
+      expect(rejected.stderr).toContain('AssertionError');
+      expect(rejected.stderr).toContain(diagnostic);
+      expect(rejected.stdout).not.toContain('TRAINING ONLY: unknown outcomes remain unknown');
+      expect(readdirSync(cwd).sort()).toEqual(before);
+    }
   }
 }
 
@@ -37,7 +50,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: التغطية ونسبة الفشل من نفس المحاولات' });
-      await expect(lab).toContainText('سبع حالات اصطناعية');
+      await expect(lab).toContainText('تسع حالات اصطناعية');
       await expect(lab).toContainText('لا يوجد اتصال بمراقبة حيّة');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر تغطية الحادث', { exact: true }).textContent()).toBe(PRODUCTION_INCIDENT_LAB_SOURCE);
@@ -46,6 +59,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('0 فشل من 60 مقاسة، 40 مجهولة');
       await expect(lab).toContainText('العدد الخام ما بيثبت التطابق');
       await expect(lab).toContainText('لا تستنتج نجاحها من محاولة شبكة');
+      await expect(lab).toContainText('الفشل المقاس غير قابل للحساب (0 من 0)');
+      await expect(lab).toContainText('الفشل المقاس 100% من محاولة مقاسة واحدة');
+      await expect(lab).toContainText('نوقف حساب المقام');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر تغطية الحادث: incident_coverage_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
@@ -114,7 +130,7 @@ for (const [path, fieldName, regionName] of [
   });
 }
 
-test('extracted materials include the six production supplements, not extra core lab or worksheet counts', async ({ page, browser }, testInfo) => {
+test('both archives keep the incident lab exact, with no extra core lab or worksheet counts', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
   const [archive] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).press('Enter')]);
@@ -127,6 +143,13 @@ test('extracted materials include the six production supplements, not extra core
   expect(manifest.includedProductionSupplementLabs).toEqual(PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource));
   const path = root + '/' + PRODUCTION_INCIDENT_LAB_RESOURCE.path;
   verifyPython(path, root + '/resources/production-labs');
+  const [personal] = await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'تنزيل الحزمة مع سجلاتي',exact:true}).press('Enter')]);
+  const personalRoot=testInfo.outputPath('personal');
+  const unpacked=spawnSync('python3',['-m','zipfile','-e',(await personal.path())!,personalRoot],{encoding:'utf8'});
+  expect(unpacked.status,unpacked.stderr).toBe(0);
+  const personalManifest=JSON.parse(readFileSync(personalRoot+'/resources/availability-manifest.json','utf8'));
+  expect(personalManifest.includedProductionSupplementLabs).toEqual(manifest.includedProductionSupplementLabs);
+  verifyPython(personalRoot+'/'+PRODUCTION_INCIDENT_LAB_RESOURCE.path,personalRoot+'/resources/production-labs');
   const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const reader = await context.newPage();
