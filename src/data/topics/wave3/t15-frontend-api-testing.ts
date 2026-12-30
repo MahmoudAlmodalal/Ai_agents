@@ -258,17 +258,21 @@ function panel(result) {
   if (result.status === "rejected") {
     return { state: "ERROR", rows: null };
   }
-  return {
-    state: result.value.length ? "READY" : "EMPTY",
-    rows: result.value,
-  };
+  // Fulfilled is a promise state, not evidence of valid panel data.
+  // The local fixture expects an array of nonblank strings.
+  const rows = result.value;
+  if (!Array.isArray(rows) ||
+      ![...rows].every(row => typeof row === "string" && row.trim())) {
+    return { state: "INVALID_DATA", rows: null };
+  }
+  return { state: rows.length ? "READY" : "EMPTY", rows };
 }
 function start() {
   const events = [];
   const reads = [read("catalog", events), read("notices", events)];
   const promises = reads.map(item => item.promise);
   const combined = Promise.all(promises).then(
-    () => "ALL_OK",
+    () => "ALL_FULFILLED",
     () => "GROUP_REJECTED"
   );
   let allDone = false;
@@ -312,7 +316,7 @@ console.log("other failure: catalog=READY(Camera); notices=ERROR");
 const third = start();
 third.reads[1].resolve([]);
 third.reads[0].resolve(["Camera"]);
-assert.equal(await third.combined, "ALL_OK");
+assert.equal(await third.combined, "ALL_FULFILLED");
 assert.deepEqual(await third.settled, {
   catalog: { state: "READY", rows: ["Camera"] },
   notices: { state: "EMPTY", rows: [] },
@@ -320,6 +324,34 @@ assert.deepEqual(await third.settled, {
 assert.deepEqual(third.events,
   ["catalog:start", "notices:start", "notices:ok", "catalog:ok"]);
 console.log("reverse completion: catalog=READY(Camera); notices=EMPTY");
+
+// Both promises fulfill, but one panel receives an invalid fixture value.
+const malformed = [
+  ["string", "Camera"], ["object", {}], ["null", null],
+  ["bad row", ["Camera", null]], ["blank", [" "]], ["sparse", Array(1)],
+];
+for (const [label, payload] of malformed) {
+  const run = start();
+  run.reads[0].resolve(payload);
+  run.reads[1].resolve(["Notice"]);
+  assert.equal(await run.combined, "ALL_FULFILLED");
+  assert.deepEqual(await run.settled, {
+    catalog: { state: "INVALID_DATA", rows: null },
+    notices: { state: "READY", rows: ["Notice"] },
+  }, "fulfilled invalid: " + label);
+  console.log("fulfilled " + label + ": catalog=INVALID_DATA; notices=READY");
+}
+
+// Reverse which panel receives the invalid value.
+const invalidNotice = start();
+invalidNotice.reads[0].resolve(["Camera"]);
+invalidNotice.reads[1].resolve({ rows: [] });
+assert.equal(await invalidNotice.combined, "ALL_FULFILLED");
+assert.deepEqual(await invalidNotice.settled, {
+  catalog: { state: "READY", rows: ["Camera"] },
+  notices: { state: "INVALID_DATA", rows: null },
+}, "independent invalid notice");
+console.log("fulfilled invalid notice: catalog=READY; notices=INVALID_DATA");
 console.log("Local promises only; HTTP, UI, writes and cancellation NOT RUN");`;
 
 const sessionSwitchLab = `import assert from "node:assert/strict";
@@ -1408,7 +1440,7 @@ Date required</pre>
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-parallel-read-proof">
     <h4 id="integration-parallel-read-proof" class="text-lg font-black">مختبر قراءتين: فشل واحد، هل توقّف الطلب الثاني؟</h4>
     <p class="mt-2 leading-7">في لوحة تدريبية، قائمة المعدات والتنبيهات العامة مستقلتان وفق عقد العرض: نسمح بعرض نتيجة أي قراءة ناجحة حتى لو فشلت الثانية. بدأنا القراءتين معًا. <bdi dir="ltr"><code>Promise.all</code></bdi> يرفض عند أول رفض يصله؛ لا يلغي العمليات الأخرى التي بدأت. رفض المجموعة لا يعني أن الكل فشل أو انتهى.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>parallel_read_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node parallel_read_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). نبدأ وعود قراءتين اصطناعيتين مرة واحدة، ثم نراقب نفس الوعود بـ <bdi dir="ltr"><code>Promise.all</code></bdi> و<bdi dir="ltr"><code>Promise.allSettled</code></bdi>؛ المراقبة لا تبدأ طلبًا جديدًا. نتحكم في حسمها مباشرة دون مؤقتات أو شبكة. لا نفترض أن كل قراءة حقيقية تنتهي وحدها.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>parallel_read_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node parallel_read_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). نبدأ وعود قراءتين اصطناعيتين مرة واحدة، ثم نراقب نفس الوعود بـ <bdi dir="ltr"><code>Promise.all</code></bdi> و<bdi dir="ltr"><code>Promise.allSettled</code></bdi>؛ المراقبة لا تبدأ طلبًا جديدًا. نتحكم في حسمها مباشرة دون مؤقتات أو شبكة. لا نفترض أن كل قراءة حقيقية تنتهي وحدها. عقد بيانات هذا المختبر فقط: كل لوحة تستقبل مصفوفة، وكل عنصر فيها نص غير فارغ بعد فحص المسافات (من دون تغيير النص نفسه). المصفوفة الفارغة الصحيحة تعني EMPTY. بيانات التطبيق الفعلية قد تكون كائنات، ويجب اعتماد عقدها الخاص.</p>
     ${copyableCode(parallelReadLab, 'نسخ مختبر القراءتين المستقلتين', 'JavaScript · parallel_read_lab.mjs · Node.js محلي')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف شو بقي معلقًا ونتيجة كل لوحة</summary>
@@ -1416,11 +1448,12 @@ Date required</pre>
         <li>فشل المعدات أولًا: رفضت المجموعة، والتنبيهات لا تزال معلقة. بعد حسم التنبيهات بنجاح بقائمة فارغة، حالة المعدات <bdi dir="ltr">ERROR</bdi> وحالة التنبيهات <bdi dir="ltr">EMPTY</bdi>. لا تنشئ قائمة فارغة بدل نتيجة فاشلة.</li>
         <li>نجحت المعدات بكاميرا ثم فشلت التنبيهات: المجموعة مرفوضة، لكن نتيجة المعدات <bdi dir="ltr">READY(Camera)</bdi> محفوظة في نتائج الفحص. حالة التنبيهات خطأ.</li>
         <li>القراءتان نجحتا والتنبيهات انتهت أولًا: نتائج <bdi dir="ltr">allSettled</bdi> مرتبة حسب مدخلاتها لا حسب وقت اكتمالها؛ اربط النتيجة بمصدرها الصحيح.</li>
+        <li>الوعود حُسمت بالنجاح (<bdi dir="ltr"><code>ALL_FULFILLED</code></bdi>) لكن وصلت قيمة غير صالحة لإحدى اللوحتين: نص منفرد، كائن بدل المصفوفة، null، عنصر غير نصي، نص مسافات، أو مصفوفة فيها خانة غير موجودة. النتيجة <bdi dir="ltr"><code>INVALID_DATA</code></bdi> للوحة المعنية، وتبقى نتيجة اللوحة الأخرى صحيحة. المصفوفة الفارغة الصحيحة فقط هي EMPTY؛ لا تستبدل القيمة التالفة بمصفوفة فارغة.</li>
       </ol>
       <p class="mt-2 leading-7">ينتظر <bdi dir="ltr">allSettled</bdi> حسم كل الوعود، ويعطي لكل نتيجة حالة fulfilled أو rejected. لا يعني نجاح وعد القراءة أن عقد HTTP والبيانات صحيحان؛ الدالة التي تستخدمها في مشروعك تحتاج فحصًا قبل اعتبار الرد صالحًا. إذا كان العرض يشترط نجاح كل القراءات معًا، لا تعرض جزءًا كأنه نتيجة كاملة. للعرض التدريجي المستقل تتبع حالة كل قراءة عند حسمها؛ لا تنتظر المجموعة فقط. ضع مهلة واضحة للقراءة ولا تفترض أن رفض المجموعة ألغى الشبكة.</p>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> حوّل نتيجة الرفض إلى EMPTY، أو اعكس ترتيب ربط نتائج الوعود باللوحات، أو استبدل allSettled بـ all. قارن التأكيدات والنتائج الفعلية، مش عدد الطلبات فقط.</p>
-    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> حدّد في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> هل القراءتان مستقلتان؟ افصل pending وready وempty وerror لكل مصدر وسجّل وقت حسمه في الاختبار. اختبر سياق الجلسة وأحدث طلب قبل تحديث العرض. المثال لا يجري HTTP أو واجهة متصفح أو كتابة أو إلغاء طلب أو rollback فعليًا، ولا يثبت صلاحية أي رد من مشروعك.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> حدّد في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> هل القراءتان مستقلتان؟ افصل pending وready وempty وerror وinvalid-data لكل مصدر وسجّل وقت حسمه في الاختبار. اختبر سياق الجلسة وأحدث طلب قبل تحديث العرض. المثال لا يجري HTTP أو واجهة متصفح أو كتابة أو إلغاء طلب أو rollback فعليًا، ولا يثبت صلاحية أي رد من مشروعك.</p>
     <a href="#integration-session-switch-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع وصول قراءة من جلسة انتهت</a>
     ${integrationDecisionReturn('integration-parallel-read-proof')}
     <!-- reader-example-return:integration-parallel-read-proof -->

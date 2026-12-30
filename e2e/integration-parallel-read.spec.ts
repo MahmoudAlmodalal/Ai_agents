@@ -22,13 +22,24 @@ function verify(source:string){
     'later: catalog=ERROR; notices=EMPTY',
     'other failure: catalog=READY(Camera); notices=ERROR',
     'reverse completion: catalog=READY(Camera); notices=EMPTY',
+    'fulfilled string: catalog=INVALID_DATA; notices=READY',
+    'fulfilled object: catalog=INVALID_DATA; notices=READY',
+    'fulfilled null: catalog=INVALID_DATA; notices=READY',
+    'fulfilled bad row: catalog=INVALID_DATA; notices=READY',
+    'fulfilled blank: catalog=INVALID_DATA; notices=READY',
+    'fulfilled sparse: catalog=INVALID_DATA; notices=READY',
+    'fulfilled invalid notice: catalog=READY; notices=INVALID_DATA',
     'Local promises only; HTTP, UI, writes and cancellation NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['return { state: "ERROR", rows: null };','return { state: "EMPTY", rows: [] };','failed vs empty'],
     ['panel(results[index])','panel(results[1-index])','failed vs empty'],
     ['Promise.allSettled(promises)','Promise.all(promises)','fixture catalog failure'],
-    ['() => "GROUP_REJECTED"','() => "ALL_OK"','GROUP_REJECTED'],
+    ['() => "GROUP_REJECTED"','() => "ALL_FULFILLED"','GROUP_REJECTED'],
+    ['!Array.isArray(rows) ||','false ||','fulfilled invalid: string'],
+    ['![...rows].every','!rows.every','fulfilled invalid: sparse'],
+    ['typeof row === "string" && row.trim()','typeof row === "string"','fulfilled invalid: blank'],
+    ['return { state: "INVALID_DATA", rows: null };','return { state: "EMPTY", rows: [] };','fulfilled invalid: string'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -52,6 +63,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('رفضت المجموعة، والتنبيهات لا تزال معلقة');
       await expect(lab.locator('details')).toContainText('مرتبة حسب مدخلاتها لا حسب وقت اكتمالها');
+      await expect(lab.locator('details')).toContainText('ALL_FULFILLED');
+      await expect(lab.locator('details')).toContainText('المصفوفة الفارغة الصحيحة فقط هي EMPTY');
       await expect(lab).toContainText('المثال لا يجري HTTP أو واجهة متصفح أو كتابة أو إلغاء طلب');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -91,6 +104,7 @@ test('both actual extracted ZIPs preserve exact parallel read fixture and limita
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('مرتبة حسب مدخلاتها لا حسب وقت اكتمالها');
+      await expect(lab).toContainText('INVALID_DATA');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('Promise.all يرفض قبل حسم قراءة أخرى');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
@@ -122,6 +136,7 @@ test('genuine saved integration lesson keeps parallel read source and authoritat
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify((await lab.locator('pre code').textContent())!);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('مرتبة حسب مدخلاتها لا حسب وقت اكتمالها');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
