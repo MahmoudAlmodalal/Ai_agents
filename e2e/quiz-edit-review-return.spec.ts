@@ -1,0 +1,110 @@
+import { expect, test } from '@playwright/test';
+import { getTopicLearningContent } from '../src/lib/learningContent';
+
+const slug='project-idea-mvp';
+const key='ai-agents-quiz-attempts-v1';
+const content=getTopicLearningContent(slug)!;
+for(const action of ['change','clear'] as const){
+  test('editing a reviewed answer returns to the unsent summary without changing history: '+action,async({page})=>{
+    await page.setViewportSize({width:320,height:800});
+    await page.goto('/learn/'+slug);
+    const quiz=page.getByRole('region',{name:content.quiz.title,exact:true});
+    const question=quiz.locator('fieldset').first();
+    const other=quiz.locator('fieldset').nth(1);
+    const firstCorrect=content.quiz.questions[0].options.find(option=>option.id===content.quiz.questions[0].correctOptionId)!;
+    const firstWrong=content.quiz.questions[0].options.find(option=>option.id!==content.quiz.questions[0].correctOptionId)!;
+    const otherCorrect=content.quiz.questions[1].options.find(option=>option.id===content.quiz.questions[1].correctOptionId)!;
+    const chosen=question.getByRole('radio',{name:firstWrong.text,exact:true});
+    const fixed=question.getByRole('radio',{name:firstCorrect.text,exact:true});
+    const otherChoice=other.getByRole('radio',{name:otherCorrect.text,exact:true});
+    await chosen.check();
+    await otherChoice.check();
+    await quiz.getByRole('button',{name:'إرسال الإجابات',exact:true}).press('Enter');
+    const result=quiz.getByRole('status',{name:/نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/});
+    await expect(result).toBeFocused();
+    const original=await page.evaluate(key=>localStorage.getItem(key),key);
+    expect(original).not.toBeNull();
+    await quiz.getByRole('button',{name:'راجع السؤال 1',exact:true}).press('Enter');
+    await expect(question).toBeFocused();
+    if(action==='change'){
+      await fixed.focus();
+      await page.keyboard.press('Space');
+      await expect(fixed).toBeChecked();
+      await expect(fixed).toBeFocused();
+    }else{
+      await question.getByRole('button',{name:'مسح إجابة السؤال 1',exact:true}).press('Enter');
+      await expect(chosen).toBeFocused();
+      await expect(chosen).not.toBeChecked();
+    }
+    await expect(otherChoice).toBeChecked();
+    await expect(result).toHaveCount(0);
+    await expect(question.getByRole('button',{name:'ارجع لملخّص نتيجة الفحص',exact:true})).toHaveCount(0);
+    const back=question.getByRole('button',{name:'ارجع لملخّص الإجابات قبل الإرسال',exact:true});
+    await expect(back).toBeVisible({timeout:5000});
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    await back.press('Enter');
+    const progress=quiz.locator('p[id$="-quiz-progress"]');
+    await expect(progress).toBeFocused();
+    await expect(progress).toContainText(action==='change'?'اخترت إجابة لـ 2 من 2':'بلا إجابة قبل الإرسال: 1');
+    await expect(back).toHaveCount(0);
+    expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(original);
+    await expect(quiz.getByText('عرض سجل المحاولات (1)',{exact:true})).toBeVisible();
+    await quiz.getByRole('button',{name:'إرسال الإجابات',exact:true}).press('Enter');
+    await expect(result).toBeFocused();
+    await expect(quiz.getByText('عرض سجل المحاولات (2)',{exact:true})).toBeVisible();
+    await expect(back).toHaveCount(0);
+    const changed=await page.evaluate(key=>localStorage.getItem(key),key);
+    expect(changed).not.toBe(original);
+  });
+}
+
+test('a saved result on reload leads to the new draft summary, never copies the old answers',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const route='/learn/'+slug;
+  await page.goto(route);
+  const quiz=page.getByRole('region',{name:content.quiz.title,exact:true});
+  const first=quiz.locator('fieldset').first(),second=quiz.locator('fieldset').nth(1);
+  const wrong=content.quiz.questions[0].options.find(option=>option.id!==content.quiz.questions[0].correctOptionId)!;
+  const correct=content.quiz.questions[0].options.find(option=>option.id===content.quiz.questions[0].correctOptionId)!;
+  await first.getByRole('radio',{name:wrong.text,exact:true}).check();
+  await second.getByRole('radio').first().check();
+  await quiz.getByRole('button',{name:'إرسال الإجابات',exact:true}).press('Enter');
+  const original=await page.evaluate(key=>localStorage.getItem(key),key);
+  expect(original).not.toBeNull();
+  // A genuine saved topic, not a forced cached HTTP response.
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+  const offlineQuiz=fresh.getByRole('region',{name:content.quiz.title,exact:true});
+  const result=offlineQuiz.getByRole('status',{name:/نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/});
+  await expect(result).toContainText('هاي نتيجة محاولة سابقة');
+  const q1=offlineQuiz.locator('fieldset').first(),q2=offlineQuiz.locator('fieldset').nth(1);
+  await expect(q1.locator('input:checked')).toHaveCount(0);
+  await expect(q2.locator('input:checked')).toHaveCount(0);
+  await offlineQuiz.getByRole('button',{name:'راجع السؤال 1',exact:true}).press('Enter');
+  await expect(q1).toBeFocused();
+  await q1.getByRole('radio',{name:correct.text,exact:true}).check();
+  await expect(q2.locator('input:checked')).toHaveCount(0);
+  const back=q1.getByRole('button',{name:'ارجع لملخّص الإجابات قبل الإرسال',exact:true});
+  await back.press('Enter');
+  const progress=offlineQuiz.locator('p[id$="-quiz-progress"]');
+  await expect(progress).toBeFocused();
+  await expect(progress).toContainText('بلا إجابة قبل الإرسال: 2');
+  await expect(result).toHaveCount(0);
+  expect(await fresh.evaluate(key=>localStorage.getItem(key),key)).toBe(original);
+  await expect(offlineQuiz.getByText('عرض سجل المحاولات (1)',{exact:true})).toBeVisible();
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

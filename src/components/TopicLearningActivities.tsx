@@ -192,6 +192,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   React.useEffect(() => {
     setAnswers({});
+    setPreSubmitQuestion(null);
+    quizReviewReturn.current = null;
     submittedAnswers.current = false;
     submittedScope.current = null;
     setSubmittedAttemptId(null);
@@ -221,6 +223,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     submittedScope.current = quizScope;
     setSubmittedRecordMissing(false);
     setPreSubmitQuestion(null);
+    quizReviewReturn.current = null;
     const attemptAnswers = content.quiz.questions.map((question) => {
       const selectedOptionId = answers[question.id] ?? null;
       const correctness = selectedOptionId === null
@@ -401,6 +404,17 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const unansweredNumbers = content.quiz.questions.flatMap((question, index) => answers[question.id] ? [] : [index + 1]);
   const responseCount = content.quiz.questions.length - unansweredNumbers.length;
   const firstUnansweredNumber = unansweredNumbers[0];
+
+  function beginQuizEdit(questionIndex: number) {
+    // Editing a displayed result starts an unsent draft. The old result
+    // and its review shortcut disappear; provide the matching draft return
+    // on the edited question without saving or replacing any past attempt.
+    if (displayedAttempt) setPreSubmitQuestion(questionIndex + 1);
+    quizReviewReturn.current = null;
+    submittedAnswers.current = false;
+    setSubmittedAttemptId(null);
+    setShowSavedFeedback(false);
+  }
 
   React.useEffect(() => {
     // Only a submission in this view moves focus. Restoring a saved attempt
@@ -603,9 +617,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                       checked={answers[question.id] === option.id}
                       onChange={() => {
                         setAnswers((current) => ({ ...current, [question.id]: option.id }));
-                        submittedAnswers.current = false;
-                        setSubmittedAttemptId(null);
-                        setShowSavedFeedback(false);
+                        beginQuizEdit(questionIndex);
                       }}
                       className="mt-1 h-4 w-4 shrink-0 accent-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2"
                     />
@@ -628,9 +640,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                       delete updated[question.id];
                       return updated;
                     });
-                    submittedAnswers.current = false;
-                    setSubmittedAttemptId(null);
-                    setShowSavedFeedback(false);
+                    beginQuizEdit(questionIndex);
                   }}
                 >مسح إجابة هذا السؤال</button>
               )}
@@ -702,6 +712,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                 firstQuestion?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
                 firstQuestion?.scrollIntoView({ block: 'start', behavior: 'instant' });
                 setAnswers({});
+                setPreSubmitQuestion(null);
+                quizReviewReturn.current = null;
                 submittedAnswers.current = false;
                 setSubmittedAttemptId(null);
                 setShowSavedFeedback(false);
