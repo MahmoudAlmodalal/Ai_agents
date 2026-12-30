@@ -547,3 +547,49 @@ test('a visited checklist remains directly reachable when another tab removes th
     await other.close();
   }
 });
+
+test('clearing the last self-rating in another tab preserves focus on the visited lesson rubric', async ({page,context}) => {
+  const slug='project-idea-mvp', route='/learn/'+slug+'#reader-rubric';
+  const key='ai-agents-practical-assessments-v1';
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const criterion='صياغة المشكلة ودليلها';
+  const initial=page.getByRole('group',{name:criterion}).getByLabel('اختيارك للتقييم الذاتي');
+  await initial.selectOption('ready-for-review');
+  await expect.poll(()=>page.evaluate(key=>localStorage.getItem(key),key)).toContain('ready-for-review');
+  await page.goto('/dashboard');
+  const visit=page.getByTestId('section-recent-views').locator('[data-dashboard-reading-entry]').filter({has:page.locator('a[href="/learn/'+slug+'"]')});
+  const saved=visit.getByRole('link',{name:/^اعرض سجل التقييم المحفوظ:/});
+  const direct=visit.getByRole('link',{name:/^افتح معايير مراجعة التمرين/});
+  await expect(saved).toBeVisible();
+  const other=await context.newPage();
+  try {
+    await other.goto(route);
+    const rating=other.getByRole('group',{name:criterion}).getByLabel('اختيارك للتقييم الذاتي');
+    await expect(rating).toHaveValue('ready-for-review');
+    await saved.focus();
+    await expect(saved).toBeFocused();
+    await rating.selectOption('');
+    await expect(saved).toHaveCount(0);
+    await expect(direct).toBeFocused({timeout:1500});
+    await expect(direct).toBeInViewport();
+    expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByTestId('metric-assessments')).toContainText('0');
+    const current=await page.evaluate(key=>localStorage.getItem(key),key);
+    expect(JSON.parse(current!).byTopic[slug].ratings).toEqual([]);
+    expect(JSON.parse(current!).byTopic[slug].history).toEqual([]);
+    await rating.selectOption('ready-for-review');
+    await expect(saved).toBeVisible();
+    await expect(direct).toBeFocused();
+    await rating.selectOption('');
+    await expect(saved).toHaveCount(0);
+    await expect(direct).toBeFocused();
+    const before=await page.evaluate(key=>localStorage.getItem(key),key);
+    await direct.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(page.locator('#reader-rubric')).toBeFocused();
+    await expect(initial).toHaveValue('');
+    expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(before);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  } finally {await other.close();}
+});

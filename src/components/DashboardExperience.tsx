@@ -161,6 +161,31 @@ function RecentChecklistActions({ topic, hasSaved }: { topic: DashboardTopic; ha
   </>;
 }
 
+function RecentAssessmentActions({ topic, hasSaved }: { topic: DashboardTopic; hasSaved: boolean }) {
+  const direct = useRef<HTMLAnchorElement>(null);
+  const saved = useRef<HTMLAnchorElement>(null);
+  const setSaved = useCallback((node: HTMLAnchorElement | null) => {
+    const previous = saved.current;
+    // Clearing the last rating in another tab can remove the shortcut while
+    // it holds keyboard focus. Keep the learner in this visit, not at the top.
+    if (!node && previous && document.activeElement === previous) {
+      const replacement = direct.current?.isConnected ? direct.current :
+        previous.closest('[data-dashboard-reading-entry]')?.querySelector<HTMLAnchorElement>(`a[href="/learn/${topic.slug}"]`);
+      if (replacement?.isConnected) {
+        replacement.focus({ preventScroll: true });
+        replacement.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+    }
+    saved.current = node;
+  }, [topic.slug]);
+  return <>
+    {hasSaved && <a ref={setSaved} id={`dashboard-visit-assessment-${topic.slug}`} href={`#dashboard-saved-assessment-${topic.slug}`}
+      aria-label={`اعرض سجل التقييم المحفوظ: ${topic.title}`}
+      className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض سجل التقييم المحفوظ</a>}
+    {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" linkRef={direct} />}
+  </>;
+}
+
 type RecentPlaceView =
   | { state: 'loading' | 'empty' | 'stale' | 'newer' | 'invalid' | 'unavailable' }
   | { state: 'saved'; id: string; label: string };
@@ -787,12 +812,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               </a>
             )}
             {topic.checklist.length > 0 && <RecentChecklistActions topic={topic} hasSaved={topicsWithSavedChecklist.has(topic.slug)} />}
-            {recentAssessmentSlugs.has(topic.slug) && (
-              <a id={`dashboard-visit-assessment-${topic.slug}`} href={`#dashboard-saved-assessment-${topic.slug}`}
-                aria-label={`اعرض سجل التقييم المحفوظ: ${topic.title}`}
-                className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض سجل التقييم المحفوظ</a>
-            )}
-            {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
+            <RecentAssessmentActions topic={topic} hasSaved={recentAssessmentSlugs.has(topic.slug)} />
             <DashboardBlankRubricLink topic={topic} />
           </li>;
         })}</ol></div> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
