@@ -16,13 +16,30 @@ function verifyFilter(source:string){
   expect(result.stdout.trim().split('\n')).toEqual([
     "path-only: ([('E-1', 'E-3'), ('E-1', 'E-3'), ('E-1', 'E-3')], 1)",
     "with-status: ([('E-1', 'E-3'), ('E-2',), ('E-1', 'E-3')], 2)",
+    "raw query: valid results, 5 reads, 5 keys",
+    "status only: desc returned ('E-1', 'E-3') instead of ('E-3', 'E-1')",
+    "effective query: [('ok', ('E-1', 'E-3')), ('ok', ('E-1', 'E-3')), ('ok', ('E-1', 'E-3')), ('ok', ('E-3', 'E-1')), ('ok', ('E-2',)), ('ok', ('E-3', 'E-1'))] 3 reads, 3 keys",
+    "invalid: [('repeated-field', None), ('unknown-field', None), ('invalid-value', None)] no additional reads or keys",
     "Redis, DB, authorization and latency NOT RUN",
   ]);
-  const bad=source.replace('("/equipment", status)','"/equipment"');
-  expect(bad).not.toBe(source);
-  const mutated=run(bad);
-  expect(mutated.status).not.toBe(0);
-  expect(mutated.stderr).toContain('AssertionError');
+  for (const [before, after] of [
+    ['("/equipment", status)', '"/equipment"'],
+    ['normalized = trial_queries(lambda pairs, effective: ("/equipment", effective))',
+     'normalized = trial_queries(lambda pairs, effective: ("/equipment", effective[0]))'],
+    ['normalized = trial_queries(lambda pairs, effective: ("/equipment", effective))',
+     'normalized = trial_queries(lambda pairs, effective: ("/equipment", pairs))'],
+    ['if name not in ("status", "sort"):', 'if False:'],
+    ['if name in fields:', 'if False:'],
+    ['if status not in source or order not in ("asc", "desc"):', 'if status not in source:'],
+    ['reverse=order == "desc"', 'reverse=False'],
+    ['fields.get("sort", "asc")','fields.get("sort", "desc")'],
+  ]){
+    const bad=source.replace(before,after);
+    expect(bad).not.toBe(source);
+    const mutated=run(bad);
+    expect(mutated.status).not.toBe(0);
+    expect(mutated.stderr).toContain('AssertionError');
+  }
 }
 
 const run=(source:string)=>spawnSync('python3',['-I','-c',source],{
@@ -102,6 +119,11 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.getByRole('list')).toContainText('هذه نتيجة غير صحيحة، لا نجاح للأداء');
       await expect(example.getByRole('list')).toContainText('قراءتان للمصدر');
+      await expect(example).toContainText('قبل البحث في المخبأ');
+      await expect(example.getByRole('list')).toContainText('5 قراءات و5 مفاتيح');
+      await expect(example.getByRole('list')).toContainText('تساوي مجموعة المعرّفات لا يثبت صحة ترتيب القائمة');
+      await expect(example.getByRole('list')).toContainText('بثلاث قراءات وثلاثة مفاتيح');
+      await expect(example.getByRole('list')).toContainText('لا تضيف قراءة مصدر أو مفتاحًا');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر مفتاح الفلتر'}).press('Enter');
@@ -188,7 +210,10 @@ test('both extracted archives preserve cache confirmed absence source, example a
       await expect(filter.getByRole('heading')).toBeFocused();
       expect(await filter.locator('pre code').textContent()).toBe(filterSource);
       verifyFilter(filterSource);
-      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مفتاح المخبأ حسب عوامل الرد');
+      const summary=readFileSync(folder+'learning-summary.md','utf8');
+      expect(summary).toContain('مفتاح المخبأ حسب عوامل الرد');
+      expect(summary).toContain('3 قراءات ومفاتيح مقابل 5');
+      expect(summary).toContain('تُرفض قبل البحث ولا تضيف قراءات أو مفاتيح');
       const auth=filter.getByRole('link',{name:'جرّب مثال المخبأ عند تغيّر صلاحية المستخدم'});
       await expect(auth).toHaveAttribute('href','../auth-permissions/lesson.html#auth-cache-scope-proof');
       await auth.press('Enter');

@@ -1894,6 +1894,7 @@ print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</co
     <h4 id="cache-filter-key-proof" class="text-lg font-black">مختبر: نفس رابط القائمة، لكن الفلتر مختلف</h4>
     <p class="mt-2 leading-7">نفترض قائمة معدات عامة ببيانات اصطناعية ثابتة: الفلتر <bdi dir="ltr"><code>available</code></bdi> يرجع <bdi dir="ltr">E-1, E-3</bdi>، والفلتر <bdi dir="ltr"><code>reserved</code></bdi> يرجع <bdi dir="ltr">E-2</bdi>. نفس المسار مش بالضرورة نفس النتيجة، حتى لو ما تغيّر المستخدم ولا البيانات ولا انتهت الصلاحية.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا خزّنّا قائمة المتاح بمفتاح المسار وحده، ماذا ترجع قراءة المحجوز؟ هل انخفاض عدد قراءات المصدر من اثنتين إلى واحدة يعتبر تحسّنًا إذا تغيّرت النتيجة؟</p>
+    <p class="mt-2 leading-7">الجزء الثاني يثبت عقدًا تدريبيًا محددًا: غياب <bdi dir="ltr">status</bdi> يعني <bdi dir="ltr">available</bdi> وغياب <bdi dir="ltr">sort</bdi> يعني <bdi dir="ltr">asc</bdi>. ترتيب اسمي الحقلين في الطلب غير مؤثر، لكن ترتيب معرّفات الرد مهم؛ <bdi dir="ltr">desc</bdi> يعكس ترتيب المتاح. تمثّل العينة معاملات مفكّكة أصلًا كأزواج مرتبة، لا محلل HTTP. ارفض الاسم المجهول والتكرار والقيمة غير المسموحة قبل البحث في المخبأ، حتى لو كانت نتيجة الطلب الصحيح موجودة.</p>
     <p class="mt-2 leading-7">انسخ المثال إلى ملف جديد <bdi dir="ltr"><code>cache_filter_key_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_filter_key_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). القاموسان في الذاكرة، ولا اتصال أو بيانات فعلية. هذا مثال قابل للنسخ، مش ملف تنزيل مستقلًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1924,6 +1925,72 @@ assert path_only[0] != expected
 assert with_status == (expected, 2)
 print("path-only:", path_only)
 print("with-status:", with_status)
+
+# Second contract: omitted status=available, omitted sort=asc.
+# The order of parameter names does not matter, but result order does.
+query_samples = (
+    (),
+    (("status", "available"), ("sort", "asc")),
+    (("sort", "asc"), ("status", "available")),
+    (("status", "available"), ("sort", "desc")),
+    (("status", "reserved"), ("sort", "asc")),
+    (("status", "available"), ("sort", "desc")),
+    (("status", "available"), ("status", "reserved")),
+    (("statuz", "available"),),
+    (("sort", "sideways"),),
+)
+
+def validate_query(pairs):
+    fields = {}
+    for name, value in pairs:
+        if name not in ("status", "sort"):
+            return "unknown-field", None
+        if name in fields:
+            return "repeated-field", None
+        fields[name] = value
+    status = fields.get("status", "available")
+    order = fields.get("sort", "asc")
+    if status not in source or order not in ("asc", "desc"):
+        return "invalid-value", None
+    return "ok", (status, order)
+
+def trial_queries(key_for):
+    cache = {}
+    reads, results, read_counts = 0, [], []
+    for pairs in query_samples:
+        outcome, effective = validate_query(pairs)
+        if outcome != "ok":
+            results.append((outcome, None))
+            read_counts.append(reads)
+            continue
+        key = key_for(pairs, effective)
+        status, order = effective
+        if key not in cache:
+            reads += 1
+            rows = source[status]
+            cache[key] = tuple(sorted(rows, reverse=order == "desc"))
+        results.append(("ok", cache[key]))
+        read_counts.append(reads)
+    return results, read_counts, len(cache)
+
+raw = trial_queries(lambda pairs, effective: ("/equipment", pairs))
+status_only = trial_queries(lambda pairs, effective: ("/equipment", effective[0]))
+normalized = trial_queries(lambda pairs, effective: ("/equipment", effective))
+
+ascending = ("ok", ("E-1", "E-3"))
+descending = ("ok", ("E-3", "E-1"))
+reserved = ("ok", ("E-2",))
+errors = [("repeated-field", None), ("unknown-field", None), ("invalid-value", None)]
+expected_queries = [ascending] * 3 + [descending, reserved, descending] + errors
+
+assert raw == (expected_queries, [1, 2, 3, 4, 5, 5, 5, 5, 5], 5)
+assert status_only == ([ascending] * 4 + [reserved, ascending] + errors,
+                       [1, 1, 1, 1, 2, 2, 2, 2, 2], 2)
+assert normalized == (expected_queries, [1, 1, 1, 2, 3, 3, 3, 3, 3], 3)
+print("raw query: valid results, 5 reads, 5 keys")
+print("status only: desc returned", status_only[0][3][1], "instead of", descending[1])
+print("effective query:", normalized[0][:6], "3 reads, 3 keys")
+print("invalid:", normalized[0][6:], "no additional reads or keys")
 print("Redis, DB, authorization and latency NOT RUN")</code></pre>
     </div>
     <details class="my-3 rounded-lg border border-[var(--border-color)] p-3">
@@ -1931,10 +1998,13 @@ print("Redis, DB, authorization and latency NOT RUN")</code></pre>
       <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
         <li>مفتاح المسار فقط: قراءة مصدر واحدة، لكن طلب المحجوز أعاد <bdi dir="ltr">E-1, E-3</bdi> بدل <bdi dir="ltr">E-2</bdi>. هذه نتيجة غير صحيحة، لا نجاح للأداء.</li>
         <li>مفتاح المسار والفلتر: قراءتان للمصدر، وكل مجموعة معرّفات تطابق المتوقع. الطلب الثالث يعيد استخدام نتيجة المتاح.</li>
-        <li>في مشروعك، ضمّن في المفتاح كل عامل يغيّر الرد، مثل الفلتر والفرز والصفحة أو اللغة عند تأثيرها. وحّد القيم المتكافئة فقط حسب العقد، ولا تضع أسرارًا في المفاتيح.</li>
+        <li>المفتاح الذي يستخدم أزواج الطلب الخام يحافظ على ترتيب الرد الصحيح لكنه يستهلك 5 قراءات و5 مفاتيح؛ الطلب الافتراضي والصريح والمعكوس في ترتيب الاسمين متكافئة حسب هذا العقد.</li>
+        <li>حذف الفرز يوصلنا إلى قراءتين فقط لكن طلب <bdi dir="ltr">desc</bdi> يعيد <bdi dir="ltr">E-1, E-3</bdi> بدل <bdi dir="ltr">E-3, E-1</bdi>. تساوي مجموعة المعرّفات لا يثبت صحة ترتيب القائمة.</li>
+        <li>مفتاح القيم الفعلية بعد التحقق يعطي النتائج المرتبة الصحيحة بثلاث قراءات وثلاثة مفاتيح. الطلبات الثلاثة غير الصالحة تُرفض ولا تضيف قراءة مصدر أو مفتاحًا؛ لا نحوّل حقلاً مجهولًا أو مكررًا إلى افتراضي صالح.</li>
+        <li>في مشروعك، ضمّن في المفتاح كل عامل يغيّر الرد، مثل الفلتر والفرز والصفحة أو اللغة عند تأثيرها. وحّد القيم المتكافئة فقط حسب العقد، ولا تضع أسرارًا في المفاتيح. لو كان ترتيب قيم فلتر متعدد مؤثرًا، لا تفرزها تلقائيًا.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> حدّد طلبين يختلفان بفلتر واحد، ومعرّفات النتائج المتوقعة والمرصودة مع مخبأ بارد ودافئ وعدد قراءات المصدر. إذا ما شغّلت النظام الفعلي اكتب «لم يُنفّذ». العدّ هنا لا يقيس الزمن ولا يثبت Redis أو قاعدة أو تزامنًا حقيقيًا. فصل الفلاتر لا يضمن عزل المستخدمين أو صلاحياتهم: <a href="/learn/auth-permissions#auth-cache-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب مثال المخبأ عند تغيّر صلاحية المستخدم</a> بشكل منفصل.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> حدّد طلبين يختلفان بفلتر واحد، وطلبات متكافئة حسب القيم الافتراضية، وطلب فرز مختلفًا وطلبًا غير صالح. سجّل معرّفات النتائج بترتيبها المتوقع والمرصود مع مخبأ بارد ودافئ، وعدد قراءات المصدر والمفاتيح. إذا ما شغّلت النظام الفعلي اكتب «لم يُنفّذ». العدّ هنا لا يقيس الزمن ولا يثبت Redis أو قاعدة أو تزامنًا حقيقيًا. فصل الفلاتر لا يضمن عزل المستخدمين أو صلاحياتهم: <a href="/learn/auth-permissions#auth-cache-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب مثال المخبأ عند تغيّر صلاحية المستخدم</a> بشكل منفصل.</p>
     <!-- reader-example-return:cache-filter-key-proof -->
   </section>
 
