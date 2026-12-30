@@ -136,8 +136,11 @@ test('only the three exact agent review lab return slots offer the blank project
     const rendered = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
     assert.equal(rendered.split(dataUrl).length - 1, step ? 1 : 0, topic.slug);
     assert.equal(rendered.includes('href="/learn#' + AGENT_TASK_REVIEW_ID + '"'), Boolean(step));
+    const witnessLinks=[...rendered.matchAll(/href="\/learn#(agent-task-step-[1-3])"/g)].map(m=>m[1]);
+    assert.deepEqual(witnessLinks,step?[step.onlineAnchor]:[],topic.slug);
     if (!step) continue;
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id]) => id !== step.anchor), topic.slug).includes(dataUrl));
+    assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id])=>id!==step.anchor),topic.slug).includes('/learn#'+step.onlineAnchor));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes(dataUrl));
   }
 });

@@ -1,7 +1,7 @@
 {
   "activity-diagram": "c54a297f823e83d8d8c57f545cbe03a3d692ab85373269b825d094ae341b9265",
-  "agent-skills": "5b4c7a805f7675967742ffebe00e4e4d0b83c9849231b56b866391c4906898db",
-  "ai-coding-agent": "8c43bdbdaf24efd03e654853a7f3d41fe9d6ee22c6aeb1e91815ebdaaefe1c31",
+  "agent-skills": "f469067fc07b80106f48c526e9e9c41149cf48067b74eff5f2ef94c5f204a445",
+  "ai-coding-agent": "82dbf914e7d941600268a3e1057e07845401dd433d14ab8207199055498ad467",
   "auth-permissions": "c0758e120834c3152455a9126f4cd3ebda663c6372763490c5dfe2a77e01ecf9",
   "backend-architecture-api-contracts": "f1b07d3629f0e1c0cc11a1f999e8b99d0a8be80fc8507a91090a11e1bb1139ca",
   "backend-database-deployment": "d640e700f65c25ee9d02e3f624e180a079823d30391ff61328001ef45ff36a2d",
@@ -25,7 +25,7 @@
   "integrated-project-qa": "2d83edc7f19dcaa36e0dd19e253f1eb055642caa6eea28b526dc963b9dd004fb",
   "interactive-prototype": "244de846fddbdd5e982ceea0e744b070cfa72d1fb2e172ceb1a2f396daa18535",
   "linux-server-operations": "9907d2effd2f2d57432e2c6749b5b6de00cdf37442bf13a633cfa49bca6bb560",
-  "mcp-protocol": "13c3d4e1d640ff5cec250080e5040fec0327999f6c58db67c38290353d433cd9",
+  "mcp-protocol": "ccb588d5e96ff7e645ae54131a4e5fb6245aebac9839bd77170faacf73b4523c",
   "mermaid-syntax": "f7517d53e3281d0884f2809a32ef0f1186e0c5121425c04fefa52b3c4a73243e",
   "netlify-frontend-deployment": "7719597c19e3437f90ea90db87dc8e4643d4fe9260aa1c686952f9f25aca12fe",
   "nextjs-app-router": "8a4c24723af2ad20365f6d4f5c87a26e537bb72d9ec537f2db6dcb2c87617d6e",

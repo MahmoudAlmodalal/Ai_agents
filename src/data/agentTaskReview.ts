@@ -32,10 +32,10 @@ const checkpoints = [
   },
 ] as const;
 
-export const AGENT_TASK_REVIEW_STEPS = checkpoints.map(step => {
+export const AGENT_TASK_REVIEW_STEPS = checkpoints.map((step, index) => {
   const lab = LOCAL_LABS.find(item => item.slug === step.slug);
   if (!lab) throw new Error('Missing review lab: ' + step.slug);
-  return { ...step, anchor: lab.anchor };
+  return { ...step, anchor: lab.anchor, position: index + 1, onlineAnchor: "agent-task-step-" + (index + 1) };
 });
 
 export const AGENT_TASK_REVIEW_QUESTION = 'القرار النهائي قبل كشف الإجابة: هل تعتمد المهمة وتدفعها، أم تعلّق الاعتماد؟ اذكر دليلًا واحدًا مؤيدًا وثلاثة أمور ناقصة، ثم حدّد الفحص التالي.';
@@ -48,8 +48,12 @@ export const AGENT_TASK_REVIEW_TRANSFER = [
   'فحص فعلي ونتيجته أو لم يُنفّذ، والقرار والخطوة التالية:',
 ] as const;
 
+export function agentTaskReviewStepFor(slug: string | undefined, anchor: string) {
+  return AGENT_TASK_REVIEW_STEPS.find(step => step.slug === slug && step.anchor === anchor);
+}
+
 export function isAgentTaskReviewLab(slug: string | undefined, anchor: string) {
-  return AGENT_TASK_REVIEW_STEPS.some(step => step.slug === slug && step.anchor === anchor);
+  return Boolean(agentTaskReviewStepFor(slug, anchor));
 }
 
 export function hasAgentTaskReviewLabs(labs: readonly { slug: string; anchor: string }[]) {

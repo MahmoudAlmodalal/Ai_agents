@@ -4,9 +4,10 @@ const returned = createLocalNavigationReturn<{index:number;href:string}>();
 const onlineNote = 'فتح هذه الصفحة يحتاج اتصالًا بالإنترنت؛ حفظ الدرس وحده لا يضمن توفرها.';
 const offlineNote = 'المتصفح بدون اتصال. ابقَ في الدرس؛ يرجع الرابط عند عودة الاتصال.';
 
-const onlinePath = (path:string) =>
-  path==='/templates' || path==='/prompts' || path.startsWith('/prompts/') ||
-  path==='/learn/training-files';
+const witnessReturn = (url:URL) => url.pathname==='/learn' && /^#agent-task-step-[1-3]$/.test(url.hash);
+const onlinePath = (url:URL) =>
+  url.pathname==='/templates' || url.pathname==='/prompts' || url.pathname.startsWith('/prompts/') ||
+  url.pathname==='/learn/training-files' || witnessReturn(url);
 
 function restoreAttribute(element:HTMLElement,name:string,value:string|null){
   if(value===null)element.removeAttribute(name);
@@ -22,7 +23,7 @@ export function attachAuthoredOnlineLinks(root:HTMLElement,prefix:string,navigat
     const href=link.getAttribute('href');
     if(!href||!href.startsWith('/')||href.startsWith('//')||link.hasAttribute('download'))return [];
     const url=new URL(href,window.location.href);
-    if(url.origin!==window.location.origin||!onlinePath(url.pathname))return [];
+    if(url.origin!==window.location.origin||!onlinePath(url))return [];
     return [{link,href,attributes:new Map(['href','role','tabindex','aria-disabled','aria-describedby','class'].map(name=>[name,link.getAttribute(name)] as const))}];
   });
   if(!entries.length)return ()=>{};
@@ -67,7 +68,8 @@ export function attachAuthoredOnlineLinks(root:HTMLElement,prefix:string,navigat
     const entry=entries[index];
     // The long file directory already uses native document navigation for
     // exact fragment alignment. Keep that online path unchanged.
-    if(new URL(entry.href,window.location.href).pathname==='/learn/training-files')return;
+    const destination=new URL(entry.href,window.location.href);
+    if(destination.pathname==='/learn/training-files'||witnessReturn(destination))return;
     if(event.type!=='click'||event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.shiftKey||event.metaKey||
       (entry.link.target&&entry.link.target!=='_self'))return;
     event.preventDefault();

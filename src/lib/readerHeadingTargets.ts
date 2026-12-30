@@ -18,7 +18,7 @@ import { standaloneBashLab, standaloneBashLabSetup } from '@/src/data/standalone
 import { standaloneNodeLab, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
 import { standalonePythonLab, standalonePythonLabSetup } from '@/src/data/standalonePythonLabs';
 import { labEvidenceRoundFor } from '@/src/data/labEvidenceActivity';
-import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
+import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, agentTaskReviewStepFor } from '@/src/data/agentTaskReview';
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string, includeRubricLink = false) {
@@ -100,9 +100,11 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '" class="' + action + '">ارجع لنفس المثال في فهرس الدرس</a>';
     const lab = LOCAL_LABS.find(item => item.slug === topicSlug && item.anchor === id);
     const text = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const agentReviewLinks = lab && isAgentTaskReviewLab(topicSlug, id) ? '<div class="mt-2 border-t border-[var(--border-color)] pt-2" role="group" aria-label="مراجعة مهمة وكيل من مشروعك">' +
+    const witness = lab ? agentTaskReviewStepFor(topicSlug, id) : undefined;
+    const agentReviewLinks = witness ? '<div class="mt-2 border-t border-[var(--border-color)] pt-2" role="group" aria-label="مراجعة مهمة وكيل من مشروعك">' +
       '<p id="agent-project-review-scope" class="text-sm leading-7 text-[var(--text-muted)]">سجلّ المختبر فوق خاص بكود التدريب. لمراجعة مهمة وكيل من مشروعك، نزّل قالبًا فارغًا مستقلًا: الإذن، نسخة المصدر، الفرق والفحص والقرار. لا يتضمن إجابات الحالة أو نتائج مفترضة، ولا يمنح إذنًا بالدفع أو النشر.</p>' +
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(AGENT_TASK_PROJECT_TEXT) + '" download="' + AGENT_TASK_PROJECT_FILENAME + '" aria-describedby="agent-project-review-scope">نزّل قالب مراجعة مهمة مشروعك الفعلي</a>' +
+      '<a class="' + action + '" href="/learn#' + witness.onlineAnchor + '">ارجع للشاهد ' + witness.position + ' في مراجعة المهمة عند الاتصال</a>' +
       '<a class="' + action + '" href="/learn#' + AGENT_TASK_REVIEW_ID + '">راجع الحالة المتكاملة للوكيل عند الاتصال</a></div>' : '';
     const evidenceRound = lab ? labEvidenceRoundFor(topicSlug, id) : undefined;
     const evidenceRoundLink = evidenceRound ? '<div class="mt-2 border-t border-[var(--border-color)] pt-2" role="group" aria-label="جولة مزاد الدليل المرتبطة بالمختبر">' +

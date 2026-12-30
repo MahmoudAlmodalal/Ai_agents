@@ -1168,7 +1168,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(review.getByRole('article')).toHaveCount(3);
       for (const [index, step] of AGENT_TASK_REVIEW_STEPS.entries()) {
         const card = review.getByRole('article').nth(index);
-        const link = card.getByRole('link');
+        const link = card.getByRole('link', { name: /راجع المختبر المرتبط/ });
         await expect(link).toHaveAttribute('href', `/learn/${step.slug}#${step.anchor}`);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
