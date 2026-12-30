@@ -1026,3 +1026,88 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+test('FAQ rule sandbox explicitly protects an unrun question before replacing it with a preset', async ({page,context}) => {
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/production/16#draft-case-faq-baseline');
+  const panel=page.getByRole('region',{name:'جرّب القاعدتين بنفسك على سؤال تدريبي'});
+  const input=panel.getByRole('textbox',{name:'السؤال التدريبي'});
+  const preset=panel.getByRole('combobox',{name:'اختَر سؤالًا جاهزًا'});
+  const load=panel.getByRole('button',{name:'ضع السؤال المختار في الحقل'});
+  const run=panel.getByRole('button',{name:'شغّل القاعدتين'});
+  const results=panel.getByRole('group',{name:'نتيجة آخر تشغيل للقاعدتين'});
+  await expect(input).toBeEnabled();
+  await context.setOffline(true);
+  await load.press('Enter');
+  await run.press('Enter');
+  await expect(results).toContainText('آخر وقت لتسليم أ امتى؟');
+  await input.fill('PRIVATE-UNRUN-FIXTURE-71');
+  await preset.selectOption('Q6');
+  await load.press('Enter');
+  await expect(input).toHaveValue('PRIVATE-UNRUN-FIXTURE-71');
+  const confirm=panel.getByRole('group',{name:'استبدال السؤال غير المشغّل؟'});
+  await expect(confirm).toBeVisible();
+  const keep=confirm.getByRole('button',{name:'خلي سؤالي'});
+  const replace=confirm.getByRole('button',{name:'استبدل بالسؤال الجاهز'});
+  await expect(keep).toBeFocused();
+  await expect(confirm).toContainText('Q6');
+  await expect(results).toContainText('آخر وقت لتسليم أ امتى؟');
+  // Repeated Enter from the insertion button cannot activate the newly focused cancel control.
+  expect(await keep.evaluate(node=>!node.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true})))).toBe(true);
+  await expect(confirm).toBeVisible();
+  await keep.press('Escape');
+  await expect(confirm).toBeHidden();
+  await expect(load).toBeFocused();
+  await expect(input).toHaveValue('PRIVATE-UNRUN-FIXTURE-71');
+  await load.press('Enter');
+  await preset.selectOption('Q1');
+  await expect(confirm).toBeHidden();
+  await expect(input).toHaveValue('PRIVATE-UNRUN-FIXTURE-71');
+  await load.press('Enter');
+  await expect(confirm).toContainText('Q1');
+  await input.fill('PRIVATE-NEWER-FIXTURE-72');
+  await expect(confirm).toBeHidden();
+  await expect(input).toHaveValue('PRIVATE-NEWER-FIXTURE-72');
+  await load.press('Enter');
+  await replace.press('Enter');
+  await expect(input).toHaveValue('متى تسليم المجموعة أ؟');
+  await expect(input).toBeFocused();
+  await expect(results).toContainText('آخر وقت لتسليم أ امتى؟');
+  await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
+  await expect(confirm).toBeHidden();
+  await run.press('Enter');
+  await expect(results).toContainText('متى تسليم المجموعة أ؟');
+  expect(await page.evaluate(()=>JSON.stringify({local:{...localStorage},session:{...sessionStorage},history:history.state}))).not.toMatch(/PRIVATE-(UNRUN|NEWER)-FIXTURE/);
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  await input.fill('PRIVATE-ENLARGED-FIXTURE-73');
+  await load.press('Enter');
+  for (const button of [keep,replace]) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await button.boundingBox())!.x).toBeGreaterThanOrEqual(0);
+  }
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await keep.press('Enter');
+  await expect(input).toHaveValue('PRIVATE-ENLARGED-FIXTURE-73');
+  await expect(load).toBeFocused();
+});
+
+test('FAQ rule sandbox reset returns keyboard focus to the blank question', async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/production/16#draft-case-faq-baseline');
+  const panel=page.getByRole('region',{name:'جرّب القاعدتين بنفسك على سؤال تدريبي'});
+  const input=panel.getByRole('textbox',{name:'السؤال التدريبي'});
+  const run=panel.getByRole('button',{name:'شغّل القاعدتين'});
+  const clear=panel.getByRole('button',{name:'امسح السؤال والنتيجة'});
+  await expect(input).toBeEnabled();
+  await input.fill('PRIVATE-CLEAR-FIXTURE');
+  await run.press('Enter');
+  await clear.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+  await expect(clear).toBeDisabled();
+  await expect(panel.getByRole('group',{name:'نتيجة آخر تشغيل للقاعدتين'})).toHaveCount(0);
+  await expect(panel.getByRole('status')).toContainText('انمسح السؤال ونتيجة التشغيل');
+  await input.fill('سؤال تدريبي جديد');
+  await expect(panel.getByRole('status')).not.toContainText('انمسح السؤال ونتيجة التشغيل');
+  await expect(run).toBeEnabled();
+});
