@@ -15,7 +15,7 @@ function verifySyntax(source:string){
   expect(syntax.status,syntax.stderr).toBe(0);
   expect(source).toContain('new PGlite("memory://")');
 }
-function verifyRuntime(source:string){
+function verifyObserved(source:string){
   verifySyntax(source);
   const good=run(source);
   expect(good.status,good.stderr).toBe(0);
@@ -27,18 +27,26 @@ function verifyRuntime(source:string){
     "commit rejected 23503; BOTH new rows rolled back",
     "early check: pending violation rejected 23503",
     "next transaction immediate; exactly 2 items and 2 loans",
+    "caught 23503; read still rejected 25P02",
+    "savepoint recovered; exact items 1,2,6 and loans 10,20,61",
   ]);
+}
+function verifyRuntime(source:string){
+  verifyObserved(source);
   for(const [mutated,error] of [
     [source.replace('DEFERRABLE INITIALLY IMMEDIATE','DEFERRABLE INITIALLY DEFERRED'),'AssertionError'],
     [source.replace('SET CONSTRAINTS loan_item_fk DEFERRED','SET CONSTRAINTS loan_item_fk IMMEDIATE'),'23503'],
     [source.replace('await db.exec("COMMIT");','await db.exec("ROLLBACK");'),'AssertionError'],
     [source.replace('INSERT INTO training_loans VALUES (30, 99)','INSERT INTO training_loans VALUES (30, 3)'),'AssertionError'],
+    [source.replace('await db.exec("ROLLBACK TO SAVEPOINT optional_loan");',''),'25P02'],
+    [source.replace('ROLLBACK TO SAVEPOINT optional_loan','ROLLBACK'),'25P01'],
+    [source.replace('INSERT INTO training_loans VALUES (60, 99)','INSERT INTO training_loans VALUES (60, 6)'),'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
-    expect(bad.stdout).not.toContain('exactly 2 items and 2 loans');
+    expect(bad.stdout).not.toContain('savepoint recovered; exact items 1,2,6 and loans 10,20,61');
   }
 }
 
@@ -55,9 +63,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('ظهرا داخل المعاملة، لكن COMMIT يفشل');
       await expect(lab.locator('details')).toContainText('اختفى السجلان الجديدان');
+      await expect(lab.locator('details')).toContainText('25P02');
+      await expect(lab.locator('details')).toContainText('المعدات 1، 2، 6 والاستعارات 10، 20، 61');
       await expect(lab).toContainText('لا تنطبق على CHECK أو NOT NULL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -100,6 +110,8 @@ test('PostgreSQL deferred foreign key is preserved by genuine saved lesson navig
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('اختفى السجلان الجديدان');
+  await expect(lab.locator('details')).toContainText('25P02');
+  if(process.env.AI_PGLITE_TEST_PATH) verifyObserved((await lab.locator('pre code').textContent())!);
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -127,9 +139,12 @@ test('both extracted archives preserve exact PostgreSQL deferred foreign key sou
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
+      if(process.env.AI_PGLITE_TEST_PATH) verifyObserved(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('اختفى السجلان الجديدان');
+      await expect(lab).toContainText('25P02');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نجاح الكتابة أثناء المعاملة من نجاح COMMIT');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('25P02');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

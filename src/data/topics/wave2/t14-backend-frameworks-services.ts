@@ -3680,6 +3680,24 @@ try {
   assert.deepEqual(await items(), committedItems);
   assert.deepEqual(await loans(), committedLoans);
   console.log("next transaction immediate; exactly 2 items and 2 loans");
+
+  // Optional independent loan attempt, not a required part of the outer write.
+  await db.exec("BEGIN");
+  await db.exec("INSERT INTO training_items VALUES (6)");
+  await db.exec("SAVEPOINT optional_loan");
+  await rejected("INSERT INTO training_loans VALUES (60, 99)");
+  await assert.rejects(() =&gt; items(), { code: "25P02" });
+  console.log("caught 23503; read still rejected 25P02");
+  await db.exec("ROLLBACK TO SAVEPOINT optional_loan");
+  await db.exec("RELEASE SAVEPOINT optional_loan");
+  const finalItems = [...committedItems, { id: 6 }];
+  assert.deepEqual(await items(), finalItems);
+  assert.deepEqual(await loans(), committedLoans);
+  await db.exec("INSERT INTO training_loans VALUES (61, 6)");
+  await db.exec("COMMIT");
+  assert.deepEqual(await items(), finalItems);
+  assert.deepEqual(await loans(), [...committedLoans, { id: 61, item_id: 6 }]);
+  console.log("savepoint recovered; exact items 1,2,6 and loans 10,20,61");
 } finally {
   await db.close();
 }</code></pre>
@@ -3690,9 +3708,11 @@ try {
         <li>الفحص الفوري: إدخال الاستعارة 20 قبل المعدّة 2 يفشل بالرمز <bdi dir="ltr">23503</bdi>؛ بعد التراجع تبقى السجلات الأصلية فقط.</li>
         <li>الفحص المؤجل: تظهر الاستعارة 20 داخل المعاملة قبل المعدّة 2، ثم تُنشأ المعدّة داخل المعاملة نفسها ويُلتزم بنجاح؛ القراءة اللاحقة تثبت وجود السجلين.</li>
         <li>فشل الالتزام: أدخلنا المعدّة 3 والاستعارة 30 لمعدّة 99 غير الموجودة. ظهرا داخل المعاملة، لكن COMMIT يفشل بالرمز نفسه. اختفى السجلان الجديدان، وليس الاستعارة المخالفة وحدها.</li>
-        <li>يمكن إعادة الفحص مبكرًا باستخدام <code dir="ltr">SET CONSTRAINTS ... IMMEDIATE</code>؛ يفشل إذا بقي مرجع غير صالح. وبعد انتهاء المعاملة يعود الوضع الافتراضي الفوري في المعاملة التالية؛ القراءة النهائية معدّتان واستعارتان بمعرّفات محددة.</li>
+        <li>يمكن إعادة الفحص مبكرًا باستخدام <code dir="ltr">SET CONSTRAINTS ... IMMEDIATE</code>؛ يفشل إذا بقي مرجع غير صالح. وبعد انتهاء المعاملة يعود الوضع الافتراضي الفوري في المعاملة التالية؛ حتى هذه الخطوة لدينا معدّتان واستعارتان بمعرّفات محددة.</li>
+          <li>في معاملة جديدة أضفنا المعدّة 6 ثم أنشأنا نقطة حفظ لجزء اختياري مستقل. محاولة الاستعارة 60 للمعدّة 99 ترفض بـ<bdi dir="ltr">23503</bdi>. رغم التقاط الخطأ في JavaScript، حتى استعلام القراءة التالي يفشل بـ<bdi dir="ltr">25P02</bdi> (المعاملة في حالة فشل). بعد <bdi dir="ltr"><code>ROLLBACK TO SAVEPOINT</code></bdi> وrelease، نقرأ بقاء المعدّة 6 وغياب الاستعارة 60. نكتب استعارة مستقلة صالحة 61 للمعدّة 6 ثم نلتزم ونفحص كل المعرّفات: المعدات 1، 2، 6 والاستعارات 10، 20، 61. إذا كانت العملية الفاشلة جزءًا إلزاميًا من قاعدة العمل، يجب تراجع المعاملة كاملة بدل قبول جزء منها.</li>
       </ol>
     </details>
+    <p class="mt-3 leading-7"><strong>فرق المحرك مهم:</strong> التقاط الاستثناء في لغة التطبيق لا يعيد المعاملة لحالة قابلة للكتابة. في تجربة PostgreSQL هذه نحتاج تراجعًا كاملًا أو تراجعًا إلى نقطة حفظ أنشئت قبل الخطأ. <a href="#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن نجاح الالتزام الجزئي في مثال SQLite للدفعة</a>. لا تعمّم سلوك محرك على الآخر، ولا تستخدم نقطة الحفظ لتجاوز قاعدة إلزامية.</p>
     <p class="mt-3 text-sm leading-7">في مشروعك اعرف هل قاعدة العمل تحتاج مرجعًا مؤجلًا حقًا، وسجّل متى يتأكد نجاح المعاملة ومن يتعامل مع الالتزام الفاشل. الطريقة تخص القيود التي تدعم التأجيل؛ لا تنطبق على CHECK أو NOT NULL في PostgreSQL. المختبر يختبر محركًا مضمّنًا باتصال واحد ومعاملات متتالية؛ لا يقيس سلوك الأقفال، التزامن، زمن الالتزام، الحفظ الدائم، تشغيل خدمات خارجية أو نشر PostgreSQL. مراجع: <a href="https://www.postgresql.org/docs/19/sql-set-constraints.html" class="underline">PostgreSQL: توقيت فحص القيود</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite: المحرك المضمّن</a>. إذا تعذر التجهيز سجّل «لم يُنفّذ».</p>
     <!-- reader-example-return:postgres-deferred-fk-proof -->
   </section>
