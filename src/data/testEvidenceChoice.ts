@@ -15,7 +15,7 @@ export const TEST_EVIDENCE_CHOICES=[
     {anchor:'test-pairwise-coverage-proof',question:'كل زوج من المدخلات مفحوص؛ هل توجد تركيبة كاملة لم تُشغّل؟',runtime:'Python 3.11+ · itertools',scope:'مثالان اصطناعيان لتغطية الأزواج الممكنة والرفض؛ لا تنفيذ متصفح أو شبكة.'},
   ]},
   {title:'سلامة تشغيل المجموعة وتقريرها',items:[
-    {anchor:'test-fixture-isolation-proof',question:'ينجح الاختبار مع المجموعة؛ هل ينجح وحده وبترتيب مختلف؟',runtime:'Python 3.11+ · unittest',scope:'مجموعات في الذاكرة، لا حذف أو تنظيف قاعدة مشروع.'},
+    {anchor:'test-fixture-isolation-proof',question:'هل ينجح الاختبار وحده وبترتيب مختلف، وهل يُنظّف المورد عند فشل التجهيز؟',runtime:'Python 3.11+ · unittest',scope:'مجموعات وموارد اصطناعية في الذاكرة، لا حذف أو تنظيف قاعدة مشروع.'},
     {anchor:'test-expected-failure-proof',question:'المجموعة خضراء؛ هل الفشل المتوقّع أو التخطي مسجلان منفصلين؟',runtime:'Python 3.11+ · unittest',scope:'خمس مجموعات اصطناعية؛ قارن الفئات وسبب الاستثناء.'},
     {anchor:'test-pipeline-status-proof',question:'حُفظ سجل الاختبار؛ هل رمز خروج الاختبار نفسه نجح؟',runtime:'Bash · Linux / WSL · tee · cmp',scope:'سلسلة محلية وهمية وملفان مؤقتان؛ ليست بوابة CI الفعلية.'},
   ]},
