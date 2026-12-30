@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { getTopicLearningContent } from '../src/lib/learningContent';
+import {readFileSync} from 'node:fs';
 const route = '/learn/services-selectors';
 const id = 'services-on-commit-proof';
 const title = 'مختبر Django: متى نطلق التنبيه بعد الحفظ؟';
@@ -24,6 +25,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(summary).toBeFocused();
       await expect(example.locator('details')).toContainText('لا تعاود تنفيذ عملية الحفظ');
       await expect(example.locator('details')).toContainText('الدالة التالية المستقلة تعمل');
+      await expect(example.locator('details')).toContainText('عدد الدوال وحده لا يثبت هوية السجل');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       await expect(example).toContainText('لا بريد أو شبكة أو خدمة فعلية');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -46,6 +51,8 @@ function verify(source:string) {
   expect(run.stdout.trim().split('\n')).toEqual([
     'commit: row and callback','rollback: neither new row nor callback','savepoint: outer only',
     'callback failure: committed row remains','default: later callback skipped','robust: committed row, error logged, later callback ran',
+    'late binding: 2 saved rows, callbacks late-B late-B',
+    'bound values: 2 saved rows, callbacks bound-A bound-B',
   ]);
 }
 
@@ -58,6 +65,8 @@ test('execute rendered on_commit example with an isolated Django 5.2 runtime', a
     ['transaction.on_commit(simulated_delivery_failure, robust=True)','transaction.on_commit(simulated_delivery_failure)','RuntimeError: synthetic delivery failure'],
     ['transaction.on_commit(simulated_delivery_failure)\n','transaction.on_commit(simulated_delivery_failure, robust=True)\n','AssertionError: Expected callback failure'],
     ['transaction.on_commit(lambda: events.append("robust-later"))','pass','AssertionError'],
+    ['transaction.on_commit(lambda label=label: loop_events.append(label))','transaction.on_commit(lambda: loop_events.append(label))',"AssertionError: ('bound values'"],
+    ['transaction.on_commit(lambda: loop_events.append(label))','transaction.on_commit(lambda label=label: loop_events.append(label))',"AssertionError: ('late binding'"],
   ] as const){
     const changed=source.replace(from,to);
     expect(changed).not.toBe(source);
@@ -91,6 +100,9 @@ test('both extracted archives contain the exact runnable callback order and logg
       verify(actual);
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example.locator(':scope > details')).toContainText('الدالة التالية المستقلة تعمل');
+      await expect(example.locator(':scope > details')).toContainText('عدد الدوال وحده لا يثبت هوية السجل');
+      expect(readFileSync(root+'/course/topics/services-selectors/learning-summary.md','utf8')).toContain('التقاط قيمة الاسم النصية وقت التسجيل');
+      expect(readFileSync(root+'/course/topics/services-selectors/rubric-evidence-services-selectors.md','utf8')).toContain('لم يُفحص بعد');
       await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
     }
@@ -112,5 +124,8 @@ test('a fresh saved callback lesson preserves exact source with the current cont
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const actual=(await fresh.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   expect(actual).toBe(source);verify(actual);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('عدد الدوال وحده لا يثبت هوية السجل');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('services-selectors')!.contentVersion));
 });
