@@ -2153,7 +2153,7 @@ export const topic17Html = `
     <h4 id="class-operation-local-lab" class="text-lg font-black">مختبر محلي: هل العملية موجودة عند الكلاس المستقبِل؟</h4>
     <p class="mt-2 leading-7">في مخطط Sequence السابق ترسل الواجهة <bdi dir="ltr"><code>submitLoanRequest(userId, equipmentId)</code></bdi> إلى المشارك المنطقي <bdi dir="ltr">LoanService</bdi>. مخطط الكلاسات أعلاه لا يعرض كلاسًا يطابق هذا المشارك مباشرة؛ لا يكفي وجود <bdi dir="ltr">LoanRequest</bdi> أو تشابه الأسماء. سجّل فجوة في توزيع المسؤوليات وراجعها مع صاحب التصميم، بدل افتراض أن كل مشارك لازم يصير كلاسًا بنفس الاسم.</p>
     <p class="mt-2 leading-7">للتدريب فقط، افترض أن قرار توزيع المسؤولية في مثال مصغّر هو ربط الرسالة بكلاس <bdi dir="ltr">LoanService</bdi> وعملية عامة تستقبل معرّف المستخدم ثم معرّف المعدة من نوع UUID، وتعيد <bdi dir="ltr">SubmissionResult</bdi> (اسم نوع نتيجة مقترح في التدريب، وليس عقد API معتمدًا). الاسم وترتيب المعاني مهمان: لو عكست معرّفي UUID قد تبقى الأنواع صحيحة ويصبح العقد مختلفًا.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_operation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_operation_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نمثّل توقيعات عمليات مرسومة بقواميس، ونقارنها بعقد مفترض؛ لا نستدعي أي طريقة حقيقية ولا نستنتج صلاحيات النظام من كون العملية عامة. اكتمال التصميم هنا يعني أن جزء المخطط المطلوب للمراجعة موجود، وليس اكتمال المشروع. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_operation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_operation_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نمثّل توقيعات عمليات مرسومة بقواميس، ونقارنها بعقد مفترض؛ لا نستدعي أي طريقة حقيقية ولا نستنتج صلاحيات النظام من كون العملية عامة. اكتمال التصميم هنا يعني أن جزء المخطط المطلوب للمراجعة موجود، وليس اكتمال المشروع. نستخدم True وFalse فقط للدليل المحسوم، وNone لما لا نعرف. نراجع العملية المختارة عند المستقبِل المحدد فقط، لا كل الكلاسات. في تمثيل Python التدريبي، غياب مفتاح العملية من قاموس مكتمل يختلف عن وجود المفتاح بقيمة None (التوقيع غير موثق). إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · class_operation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مسؤولية العملية">نسخ</button></div>
       <pre class="code-content"><code># Run the evidence checks, not just the example output.
@@ -2167,17 +2167,55 @@ RESULT = "SubmissionResult"
 SIGNATURE = ("public", PARAMETERS, RESULT)
 OWNER = "LoanService"
 
+def text(value):
+    return isinstance(value, str) and bool(value.strip())
+
 def review(classes, receiver, complete):
     if receiver is None:
         return "mapping-unresolved"
+    if not text(receiver):
+        return "invalid-design"
+    if complete is None:
+        return "coverage-unconfirmed"
+    if type(complete) is not bool:
+        return "invalid-design"
     if not complete:
         return "incomplete-design"
+    if not isinstance(classes, dict):
+        return "invalid-design"
     if receiver not in classes:
         return "missing-receiver"
-    signature = classes[receiver].get(OPERATION)
-    if signature is None:
+    methods = classes[receiver]
+    if methods is None:
+        return "operations-unconfirmed"
+    if not isinstance(methods, dict):
+        return "invalid-design"
+    if OPERATION not in methods:
         return "missing-operation"
+    signature = methods[OPERATION]
+    if signature is None:
+        return "signature-unconfirmed"
+    if not isinstance(signature, tuple) or len(signature) != 3:
+        return "invalid-design"
     visibility, parameters, result = signature
+    if visibility not in (None, "public", "private", "protected", "package"):
+        return "invalid-design"
+    if result is not None and not text(result):
+        return "invalid-design"
+    if parameters is not None:
+        if not isinstance(parameters, tuple) or any(
+            not isinstance(pair, tuple) or len(pair) != 2
+            or any(field is not None and not text(field) for field in pair)
+            for pair in parameters
+        ):
+            return "invalid-design"
+        names = [name for name, _ in parameters if name is not None]
+        if len(names) != len(set(names)):
+            return "invalid-design"
+    if visibility is None or parameters is None or result is None:
+        return "signature-unconfirmed"
+    if any(field is None for pair in parameters for field in pair):
+        return "signature-unconfirmed"
     if visibility != "public":
         return "not-public"
     if parameters != PARAMETERS:
@@ -2201,13 +2239,31 @@ cases = [
     ("private-method", design(("private", PARAMETERS, RESULT)), OWNER, True, "not-public"),
     ("mapping-open", design(SIGNATURE), None, True, "mapping-unresolved"),
     ("partial-diagram", {"Equipment": {}}, OWNER, False, "incomplete-design"),
+    ("listed-no-signature", design(None), OWNER, True, "signature-unconfirmed"),
+    ("unknown-return", design(("public", PARAMETERS, None)), OWNER, True, "signature-unconfirmed"),
+    ("unknown-parameters", design(("public", None, RESULT)), OWNER, True, "signature-unconfirmed"),
+    ("unknown-visibility", design((None, PARAMETERS, RESULT)), OWNER, True, "signature-unconfirmed"),
+    ("unknown-type", design(("public", (("userId", None), PARAMETERS[1]), RESULT)), OWNER, True, "signature-unconfirmed"),
+    ("unknown-methods", {OWNER: None}, OWNER, True, "operations-unconfirmed"),
+    ("zero-parameters", design(("public", (), RESULT)), OWNER, True, "parameter-mismatch"),
+    ("blank-receiver", design(SIGNATURE), " ", True, "invalid-design"),
+    ("list-receiver", design(SIGNATURE), [OWNER], True, "invalid-design"),
+    ("text-coverage", design(SIGNATURE), OWNER, "false", "invalid-design"),
+    ("unknown-coverage", design(SIGNATURE), OWNER, None, "coverage-unconfirmed"),
+    ("absent-classes", None, OWNER, True, "invalid-design"),
+    ("bad-methods", {OWNER: []}, OWNER, True, "invalid-design"),
+    ("short-signature", design(("public", PARAMETERS)), OWNER, True, "invalid-design"),
+    ("bad-parameter", design(("public", (("userId",),), RESULT)), OWNER, True, "invalid-design"),
+    ("duplicate-name", design(("public", (PARAMETERS[0], PARAMETERS[0]), RESULT)), OWNER, True, "invalid-design"),
+    ("blank-result", design(("public", PARAMETERS, " ")), OWNER, True, "invalid-design"),
+    ("bad-visibility", design(("published", PARAMETERS, RESULT)), OWNER, True, "invalid-design"),
 ]
 for name, classes, receiver, complete, expected in cases:
     result = review(classes, receiver, complete)
     assert result == expected, (name, result)
     print(name, result, "implementation-test=not-run")</code></pre>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع:</strong> عملية بالاسم نفسه عند كلاس مختلف لا تسد الفجوة إذا بقي ربط المستقبِل المعتمد كما هو. تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة. غياب قرار الربط أو جزء من المخطط لا يعني أن العملية غير موجودة؛ المراجعة غير محسومة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> عملية بالاسم نفسه عند كلاس مختلف لا تسد الفجوة إذا بقي ربط المستقبِل المعتمد كما هو. تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة. غياب قرار الربط أو جزء من المخطط لا يعني أن العملية غير موجودة؛ المراجعة غير محسومة. وجود اسم العملية دون توقيع أو نوع نتيجة يعطي <bdi dir="ltr">signature-unconfirmed</bdi>؛ غياب قائمة العمليات يعطي <bdi dir="ltr">operations-unconfirmed</bdi>. قائمة مدخلات فارغة معروفة (<bdi dir="ltr">()</bdi>) تعني صفر مدخلات، وليست قائمة غير موثقة (None). راجع التوقيع غير المكتمل قبل تأكيد الاتساق أو المخالفة. إذا كانت البنية غير صالحة أو مؤشر الاكتمال نصًا بدل قيمة منطقية، يعطي المختبر <bdi dir="ltr">invalid-design</bdi> لا حكمًا على تنفيذ الكلاس.</p>
     <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">parameters != PARAMETERS</code> إلى مقارنة الأنواع فقط <code dir="ltr">tuple(t for _, t in parameters) != tuple(t for _, t in PARAMETERS)</code>؛ يفشل اختبار تبديل المعرّفين. أعد الشرط وجرّب البحث عن اسم العملية في كل الكلاسات دون احترام الكلاس المستقبِل؛ يفشل اختبار توزيع المسؤولية.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/class-diagram.md</code></bdi> اختَر رسالة من Sequence واكتب مصدرها، المستقبِل المنطقي، قرار توزيع المسؤولية، اسم العملية، معاني وأنواع المدخلات بالترتيب، والنتيجة. إذا بقي قرار التوزيع مفتوحًا لا تضف كلاسًا مفترضًا باعتباره معتمدًا. اتساق التوقيع وصف تصميمي فقط، وليس اختبار تنفيذ أو API أو قاعدة بيانات؛ كل الحالات <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="/learn/sequence-diagram-modeling#sequence-message-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مختبر الرسائل في Sequence Diagram</a></p>

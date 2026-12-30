@@ -1076,6 +1076,12 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('parameters != PARAMETERS');
     await expect(lab.locator('pre code')).toContainText('mapping-unresolved');
     await expect(lab).toContainText('تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة');
+    await expect(lab.locator('pre code')).toContainText('listed-no-signature');
+    await expect(lab.locator('pre code')).toContainText('zero-parameters');
+    await expect(lab).toContainText('signature-unconfirmed');
+    const source = lab.getByRole('link', { name: 'تنزيل ملف المختبر: class_operation_lab.py', exact: true });
+    const [download] = await Promise.all([fresh.waitForEvent('download'), source.press('Enter')]);
+    expect(await readFile(await download.path())).toEqual(Buffer.from((await lab.locator('pre code').textContent())!, 'utf8'));
     const history = fresh.getByRole('region', { name: 'مختبر الكلاسات: طلبان من نفس الكلاس، ليش ظهر سجل الأول عند الثاني؟' });
     await expect(history.locator('pre code')).toContainText('shared = a.events is b.events');
     await expect(history.locator('pre code')).toContainText('Synthetic Python objects only; persistence and API NOT RUN');
