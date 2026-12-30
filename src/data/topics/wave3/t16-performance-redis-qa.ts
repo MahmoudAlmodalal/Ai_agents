@@ -1475,6 +1475,39 @@ try {
   );
   assert.deepEqual(totals.map(r =&gt; [r.item,r.total]), [["A",5],["B",5]]);
   console.log("both final totals: A=5 B=5");
+
+  // Show only tick 11, but distinguish the two report contracts.
+  const window = "CAST(SUM(delta) OVER (PARTITION BY item ORDER BY tick, seq " +
+    "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS int) AS cumulative";
+  const select = "SELECT item,tick,seq,delta," + window + " FROM movement";
+  const period = await db.query(select + " WHERE tick = 11 ORDER BY item,seq");
+  const fullThenFilter = await db.query(
+    "WITH calculated AS (" + select + ") " +
+    "SELECT * FROM calculated WHERE tick = 11 ORDER BY item,seq"
+  );
+  const values = result =&gt; result.rows.map(r =&gt; [r.item,r.tick,r.seq,r.delta,r.cumulative]);
+  assert.deepEqual(values(period), [["A",11,13,4,4],["B",11,22,-2,-2]],
+    "period-only movement");
+  assert.deepEqual(values(fullThenFilter), [["A",11,13,4,5],["B",11,22,-2,5]],
+    "history retained before display filter");
+  console.log("tick 11 period-only: A=4 B=-2");
+  console.log("tick 11 full history: A=5 B=5");
+
+  const opening = await db.query(
+    "SELECT item,CAST(SUM(delta) AS int) AS prior FROM movement " +
+    "WHERE tick &lt; 11 GROUP BY item ORDER BY item"
+  );
+  assert.deepEqual(opening.rows.map(r =&gt; [r.item,r.prior]), [["A",1],["B",7]],
+    "known prior history");
+  for (const row of fullThenFilter.rows) {
+    const prior = opening.rows.find(r =&gt; r.item === row.item).prior;
+    const within = period.rows.find(r =&gt; r.seq === row.seq);
+    assert.equal(row.cumulative, prior + within.cumulative);
+  }
+  assert.deepEqual((await db.query(
+    "SELECT item,tick,seq,delta FROM movement ORDER BY item,tick,seq"
+  )).rows.map(r =&gt; [r.item,r.tick,r.seq,r.delta]), expected.map(row =&gt; row.slice(0,4)));
+  console.log("known prior A=1 B=7; same 2 displayed events, all 5 rows unchanged");
   console.log("PGlite memory fixture only; actual inventory and performance NOT RUN");
 } finally {
   await db.close();
@@ -1485,11 +1518,12 @@ try {
       <ul class="space-y-2 text-sm leading-7">
         <li>المعدّة A: ترتيب الأحداث 11، 12، 13. حسب اللحظة: 1، 1، 5. حسب الحدث: 2، 1، 5. كلاهما ينتهي بـ 5، لكن قراءة الحدث الأول اختلفت.</li>
         <li>المعدّة B: 7 ثم 5 في الطريقتين؛ تجميع A وB معًا يخالف نطاق التقرير. ترتيب إدخال الصفوف في المختبر مختلف عن ترتيب العقد.</li>
-        <li>في نسخة تدريبية غيّر إطار الحدث إلى ترتيب اللحظة فقط والإطار الافتراضي، أو احذف PARTITION BY من أحد المجموعين. التأكيدات على المعرّفات والقيم في كل صف تكشف الفرق حتى لو الإجمالي العام بقي 10.</li>
+        <li>لو كان التقرير يعرض لحظة 11 فقط، يظهر نفس الحدثين 13 و22 في الحالتين. فلترة WHERE قبل النافذة تحسب حركة الفترة: A=4 وB=-2. أما حساب كامل التاريخ ثم اختيار لحظة 11 من CTE فيعطي المجموع منذ البداية المفترضة: A=5 وB=5. مجموع ما سبق الفترة A=1 وB=7؛ نثبت الفرق مع بقاء الصفوف الخمسة دون تغيير. كلا الاستعلامين صحيح لعقد مختلف.</li>
+        <li>في نسخة تدريبية غيّر إطار الحدث إلى ترتيب اللحظة فقط والإطار الافتراضي، أو احذف PARTITION BY من أحد المجموعين. التأكيدات على المعرّفات والقيم في كل صف تكشف الفرق حتى لو الإجمالي العام بقي 10. جرّب أيضًا نقل فلتر لحظة 11 إلى داخل CTE؛ يفشل فحص التراكم منذ البداية.</li>
       </ul>
-      <p class="mt-2 leading-7">لو ما عندك قاعدة موثوقة لترتيب الأحداث المتعادلة، لا تختر معرّفًا اعتباطيًا وتصفه بأنه التاريخ الحقيقي؛ اتّفق على معنى التقرير أو سجّل ترتيب الحدث «غير مؤكّد». ORDER BY الخارجي يحدد ترتيب عرض الناتج، لكن ORDER BY داخل OVER يحدد إطار الحساب. تحويل المجموع إلى int مناسب فقط للأعداد الصغيرة في العينة؛ لا تضيّق نوع مجاميع مشروعك بلا مراجعة حدودها.</p>
+      <p class="mt-2 leading-7">لو ما عندك قاعدة موثوقة لترتيب الأحداث المتعادلة، لا تختر معرّفًا اعتباطيًا وتصفه بأنه التاريخ الحقيقي؛ اتّفق على معنى التقرير أو سجّل ترتيب الحدث «غير مؤكّد». ORDER BY الخارجي يحدد ترتيب عرض الناتج، لكن ORDER BY داخل OVER يحدد إطار الحساب. لا تسمّي حركة الفترة رصيدًا منذ البداية؛ إذا لم يُعرف الرصيد الابتدائي أو كان التاريخ ناقصًا، لا تختر صفرًا لتكميله. تحويل المجموع إلى int مناسب فقط للأعداد الصغيرة في العينة؛ لا تضيّق نوع مجاميع مشروعك بلا مراجعة حدودها.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق نطاق المجموعة، إطار النافذة وقاعدة التعادل، وافحص كل صف قبل مقارنة زمن التنفيذ، لا المجموع الأخير فقط. هذا محرك PostgreSQL مضمّن بمعطيات ثابتة، لا قياس أداء أو تزامن أو خادم خارجي أو API أو قاعدة مشروع فعلية. اكتب «لم يُنفّذ» إن لم تشغّل المثال.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق نطاق المجموعة، إطار النافذة وقاعدة التعادل، وفترة الحساب وفترة عرض النتائج، وافحص كل صف قبل مقارنة زمن التنفيذ، لا المجموع الأخير فقط. هذا محرك PostgreSQL مضمّن بمعطيات ثابتة، لا قياس أداء أو تزامن أو خادم خارجي أو API أو قاعدة مشروع فعلية. اكتب «لم يُنفّذ» إن لم تشغّل المثال.</p>
     <a href="#db-order-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع عقد الترتيب عند التعادل</a>
     <!-- reader-example-return:db-postgres-running-total-proof -->
   </section>
