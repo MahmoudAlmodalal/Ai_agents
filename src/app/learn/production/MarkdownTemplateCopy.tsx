@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from '@/src/components/ReaderOnlineDestinations';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath, productionWorksheetCardPath, productionWorksheetContentsId } from '@/src/lib/productionAnchors';
 
 function hasFullSelection(source: HTMLTextAreaElement) {
@@ -127,19 +128,22 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         <span role="status">{notice}</span>
       </div>
       {(practiceHref || worksheet) && <nav className={`${styles.evidenceSheetActions} no-print`} aria-label="من القالب إلى المحاضرة">
+        <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. روابط المحاضرة الداخلية والنص الفارغ والتنزيل ما زالت متاحة في هذه الصفحة المفتوحة؛ انتظر الاتصال لفهارس الموقع.">
         {worksheet && 'examplesId' in worksheet && <a href={`#${worksheet.examplesId}`} className={styles.secondary}>{worksheet.examplesLabel}</a>}
         {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
         {worksheet && 'worksheetExamplesId' in worksheet && <a href={`#${worksheet.worksheetExamplesId}`} className={styles.secondary}>ارجع لفهرس أمثلة القالب</a>}
         {worksheet && <a href="#lesson-entry" className={styles.secondary}>راجع شو تجهّز قبل تعبئة القالب</a>}
         {worksheet && <a href={`#${PRODUCTION_GATE_ID}`} className={styles.secondary}>راجع شروط تسليم المحاضرة</a>}
         {worksheet && <a href={`#${PRODUCTION_OUTPUT_ID}`} className={styles.secondary}>شوف شو المطلوب في مخرج المحاضرة</a>}
-        {worksheet && <a href={productionLessonCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{worksheet.lesson}</bdi> في الخريطة</a>}
+        {worksheet && <p id={`${id}-online-scope`} className="basis-full max-w-full text-xs leading-6 text-[var(--text-muted)]">خريطة المحاضرات وفهرس القوالب وفهرس الإنجاز صفحات أخرى تحتاج اتصالًا بالإنترنت. القالب المفتوح وروابطه داخل المحاضرة لا تحتاج انتقالًا إلى صفحة أخرى.</p>}
+        {worksheet && <ReaderOnlineDestinationLink href={productionLessonCardPath(worksheet.lesson)} className={styles.secondary} describedBy={`${id}-online-scope`}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{worksheet.lesson}</bdi> في الخريطة</ReaderOnlineDestinationLink>}
         {worksheet && <a href={`#${productionWorksheetContentsId(worksheet.lesson)}`} className={styles.secondary}>ارجع لموضع القالب داخل المحاضرة</a>}
-        {worksheet && <a href={productionWorksheetCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة القالب في الفهرس</a>}
+        {worksheet && <ReaderOnlineDestinationLink href={productionWorksheetCardPath(worksheet.lesson)} className={styles.secondary} describedBy={`${id}-online-scope`}>ارجع لبطاقة القالب في الفهرس</ReaderOnlineDestinationLink>}
         {worksheet && <div className="basis-full">
           <p id={`${id}-portfolio-help`} className="text-xs leading-6 text-[var(--text-muted)]">إذا صار عندك دليل من مشروعك، اربط النتيجة والنسخة ومعرّف الحالة في فهرس الإنجاز. الفهرس اختياري؛ فتحه ما بينقل ملفاتك ولا بيحسب الفحص ناجح.</p>
-          <a href={PORTFOLIO_SHEET_PATH} aria-describedby={`${id}-portfolio-help`} className={styles.secondary}>جهّز رابطًا لهالدليل في فهرس الإنجاز</a>
+          <ReaderOnlineDestinationLink href={PORTFOLIO_SHEET_PATH} describedBy={`${id}-portfolio-help ${id}-online-scope`} className={styles.secondary}>جهّز رابطًا لهالدليل في فهرس الإنجاز</ReaderOnlineDestinationLink>
         </div>}
+        </ReaderOnlineDestinations>
       </nav>}
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}
     </>
