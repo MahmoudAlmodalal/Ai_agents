@@ -2323,7 +2323,7 @@ print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</co
     <p class="mt-2 leading-7">نفترض قائمة معدات عامة ببيانات اصطناعية ثابتة: الفلتر <bdi dir="ltr"><code>available</code></bdi> يرجع <bdi dir="ltr">E-1, E-3</bdi>، والفلتر <bdi dir="ltr"><code>reserved</code></bdi> يرجع <bdi dir="ltr">E-2</bdi>. نفس المسار مش بالضرورة نفس النتيجة، حتى لو ما تغيّر المستخدم ولا البيانات ولا انتهت الصلاحية.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا خزّنّا قائمة المتاح بمفتاح المسار وحده، ماذا ترجع قراءة المحجوز؟ هل انخفاض عدد قراءات المصدر من اثنتين إلى واحدة يعتبر تحسّنًا إذا تغيّرت النتيجة؟</p>
     <p class="mt-2 leading-7">الجزء الثاني يثبت عقدًا تدريبيًا محددًا: غياب <bdi dir="ltr">status</bdi> يعني <bdi dir="ltr">available</bdi> وغياب <bdi dir="ltr">sort</bdi> يعني <bdi dir="ltr">asc</bdi>. ترتيب اسمي الحقلين في الطلب غير مؤثر، لكن ترتيب معرّفات الرد مهم؛ <bdi dir="ltr">desc</bdi> يعكس ترتيب المتاح. تمثّل العينة معاملات مفكّكة أصلًا كأزواج مرتبة، لا محلل HTTP. ارفض الاسم المجهول والتكرار والقيمة غير المسموحة قبل البحث في المخبأ، حتى لو كانت نتيجة الطلب الصحيح موجودة.</p>
-    <p class="mt-2 leading-7">انسخ المثال إلى ملف جديد <bdi dir="ltr"><code>cache_filter_key_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_filter_key_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). القاموسان في الذاكرة، ولا اتصال أو بيانات فعلية. هذا مثال قابل للنسخ، مش ملف تنزيل مستقلًا.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف جديد <bdi dir="ltr"><code>cache_filter_key_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_filter_key_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). القواميس في الذاكرة، ولا اتصال أو بيانات فعلية. الجزء الثالث قائمة ثابتة مستقلة من أربعة معرّفات مرتبة، مع رقم صفحة وحجم صفحة متحقق منهما مسبقًا حسب عقد تدريبي يبدأ من 1. هذا ليس محلل طلب أو عقد مؤشر. هذا مثال قابل للنسخ، مش ملف تنزيل مستقلًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_filter_key_lab.py · response variants</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مفتاح الفلتر">نسخ الكود</button></div>
@@ -2419,6 +2419,42 @@ print("raw query: valid results, 5 reads, 5 keys")
 print("status only: desc returned", status_only[0][3][1], "instead of", descending[1])
 print("effective query:", normalized[0][:6], "3 reads, 3 keys")
 print("invalid:", normalized[0][6:], "no additional reads or keys")
+# Third contract: same verified filter/sort, fixed data, one-based pages.
+# Page and size are already validated fixture integers, not parsed HTTP input.
+ordered = ("E-1", "E-3", "E-4", "E-5")
+page_requests = ((1, 2), (2, 2), (2, 1), (2, 2), (3, 2), (3, 2))
+expected_pages = [
+    ("E-1", "E-3"), ("E-4", "E-5"), ("E-3",),
+    ("E-4", "E-5"), (), (),
+]
+
+def trial_pages(key_for):
+    cache = {}
+    results, reads_at = [], []
+    reads = 0
+    for page, size in page_requests:
+        key = key_for(page, size)
+        if key not in cache:
+            reads += 1
+            start = (page - 1) * size
+            cache[key] = ordered[start:start + size]
+        results.append(cache[key])
+        reads_at.append(reads)
+    return results, reads_at, len(cache)
+
+# All three keys already contain the same path, filter and sort.
+no_page = trial_pages(lambda page, size: ("/equipment", "available", "asc", size))
+no_size = trial_pages(lambda page, size: ("/equipment", "available", "asc", page))
+complete = trial_pages(lambda page, size: ("/equipment", "available", "asc", page, size))
+assert no_page == ([ordered[:2], ordered[:2], ("E-3",), ordered[:2], ordered[:2], ordered[:2]],
+                   [1, 1, 2, 2, 2, 2], 2), "missing page"
+assert no_size == ([ordered[:2], ordered[2:], ordered[2:], ordered[2:], (), ()],
+                   [1, 2, 2, 2, 3, 3], 3), "missing size"
+assert complete == (expected_pages, [1, 2, 3, 3, 4, 4], 4), "page identity and empty hit"
+print("no page: page 2 size 2 returned", no_page[0][1], "instead of", expected_pages[1])
+print("no size: page 2 size 1 returned", no_size[0][2], "instead of", expected_pages[2])
+print("complete pages:", complete[0], "4 reads, 4 keys; empty hit")
+
 print("Redis, DB, authorization and latency NOT RUN")</code></pre>
     </div>
     <details class="my-3 rounded-lg border border-[var(--border-color)] p-3">
@@ -2429,10 +2465,11 @@ print("Redis, DB, authorization and latency NOT RUN")</code></pre>
         <li>المفتاح الذي يستخدم أزواج الطلب الخام يحافظ على ترتيب الرد الصحيح لكنه يستهلك 5 قراءات و5 مفاتيح؛ الطلب الافتراضي والصريح والمعكوس في ترتيب الاسمين متكافئة حسب هذا العقد.</li>
         <li>حذف الفرز يوصلنا إلى قراءتين فقط لكن طلب <bdi dir="ltr">desc</bdi> يعيد <bdi dir="ltr">E-1, E-3</bdi> بدل <bdi dir="ltr">E-3, E-1</bdi>. تساوي مجموعة المعرّفات لا يثبت صحة ترتيب القائمة.</li>
         <li>مفتاح القيم الفعلية بعد التحقق يعطي النتائج المرتبة الصحيحة بثلاث قراءات وثلاثة مفاتيح. الطلبات الثلاثة غير الصالحة تُرفض ولا تضيف قراءة مصدر أو مفتاحًا؛ لا نحوّل حقلاً مجهولًا أو مكررًا إلى افتراضي صالح.</li>
+        <li>في الجزء الثالث، حتى مع نفس الفلتر والفرز، حذف رقم الصفحة يجعل طلب الصفحة 2 بحجم 2 يعيد معرّفات الصفحة 1. حذف الحجم يجعل الصفحة 2 بحجم 1 تعيد E-4 وE-5 بدل E-3. المفتاح الكامل يعطي أربع قراءات وأربعة مفاتيح مع القيم الصحيحة؛ الصفحة 3 بحجم 2 فارغة، واستخدامها مرة ثانية hit بلا قراءة إضافية. الصفحات هنا من قائمة ثابتة، لا تثبت اتساق الصفحات مع تغيّر البيانات.</li>
         <li>في مشروعك، ضمّن في المفتاح كل عامل يغيّر الرد، مثل الفلتر والفرز والصفحة أو اللغة عند تأثيرها. وحّد القيم المتكافئة فقط حسب العقد، ولا تضع أسرارًا في المفاتيح. لو كان ترتيب قيم فلتر متعدد مؤثرًا، لا تفرزها تلقائيًا.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> حدّد طلبين يختلفان بفلتر واحد، وطلبات متكافئة حسب القيم الافتراضية، وطلب فرز مختلفًا وطلبًا غير صالح. سجّل معرّفات النتائج بترتيبها المتوقع والمرصود مع مخبأ بارد ودافئ، وعدد قراءات المصدر والمفاتيح. إذا ما شغّلت النظام الفعلي اكتب «لم يُنفّذ». العدّ هنا لا يقيس الزمن ولا يثبت Redis أو قاعدة أو تزامنًا حقيقيًا. فصل الفلاتر لا يضمن عزل المستخدمين أو صلاحياتهم: <a href="/learn/auth-permissions#auth-cache-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب مثال المخبأ عند تغيّر صلاحية المستخدم</a> بشكل منفصل.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> حدّد طلبين يختلفان بفلتر واحد، وطلبات متكافئة حسب القيم الافتراضية، وطلب فرز مختلفًا وطلبًا غير صالح. إذا كانت القائمة مقسّمة، افصل رقم الصفحة وحجمها ومحتواها، وافحص إعادة قراءة صفحة فارغة. سجّل معرّفات النتائج بترتيبها المتوقع والمرصود مع مخبأ بارد ودافئ، وعدد قراءات المصدر والمفاتيح. إذا ما شغّلت النظام الفعلي اكتب «لم يُنفّذ». العدّ هنا لا يقيس الزمن ولا يثبت Redis أو قاعدة أو تزامنًا حقيقيًا. فصل الفلاتر لا يضمن عزل المستخدمين أو صلاحياتهم: <a href="/learn/auth-permissions#auth-cache-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب مثال المخبأ عند تغيّر صلاحية المستخدم</a> بشكل منفصل.</p>
     <!-- reader-example-return:cache-filter-key-proof -->
   </section>
 

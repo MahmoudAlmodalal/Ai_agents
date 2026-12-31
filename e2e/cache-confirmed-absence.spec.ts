@@ -20,6 +20,9 @@ function verifyFilter(source:string){
     "status only: desc returned ('E-1', 'E-3') instead of ('E-3', 'E-1')",
     "effective query: [('ok', ('E-1', 'E-3')), ('ok', ('E-1', 'E-3')), ('ok', ('E-1', 'E-3')), ('ok', ('E-3', 'E-1')), ('ok', ('E-2',)), ('ok', ('E-3', 'E-1'))] 3 reads, 3 keys",
     "invalid: [('repeated-field', None), ('unknown-field', None), ('invalid-value', None)] no additional reads or keys",
+    "no page: page 2 size 2 returned ('E-1', 'E-3') instead of ('E-4', 'E-5')",
+    "no size: page 2 size 1 returned ('E-4', 'E-5') instead of ('E-3',)",
+    "complete pages: [('E-1', 'E-3'), ('E-4', 'E-5'), ('E-3',), ('E-4', 'E-5'), (), ()] 4 reads, 4 keys; empty hit",
     "Redis, DB, authorization and latency NOT RUN",
   ]);
   for (const [before, after] of [
@@ -33,6 +36,9 @@ function verifyFilter(source:string){
     ['if status not in source or order not in ("asc", "desc"):', 'if status not in source:'],
     ['reverse=order == "desc"', 'reverse=False'],
     ['fields.get("sort", "asc")','fields.get("sort", "desc")'],
+    ['complete = trial_pages(lambda page, size: ("/equipment", "available", "asc", page, size))','complete = trial_pages(lambda page, size: ("/equipment", "available", "asc", page))'],
+    ['complete = trial_pages(lambda page, size: ("/equipment", "available", "asc", page, size))','complete = trial_pages(lambda page, size: ("/equipment", "available", "asc", size))'],
+    ['if key not in cache:\n            reads += 1\n            start =','if not cache.get(key):\n            reads += 1\n            start ='],
   ]){
     const bad=source.replace(before,after);
     expect(bad).not.toBe(source);
@@ -129,11 +135,15 @@ for(const javaScriptEnabled of [true,false]){
       await expect(example.getByRole('list')).toContainText('تساوي مجموعة المعرّفات لا يثبت صحة ترتيب القائمة');
       await expect(example.getByRole('list')).toContainText('بثلاث قراءات وثلاثة مفاتيح');
       await expect(example.getByRole('list')).toContainText('لا تضيف قراءة مصدر أو مفتاحًا');
+      await expect(example.getByRole('list')).toContainText('الصفحة 3 بحجم 2 فارغة');
+      await expect(example.getByRole('list')).toContainText('hit بلا قراءة إضافية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر مفتاح الفلتر'}).press('Enter');
         await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(code);
       }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       const auth=example.getByRole('link',{name:'جرّب مثال المخبأ عند تغيّر صلاحية المستخدم'});
       expect((await auth.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -221,6 +231,7 @@ test('both extracted archives preserve cache confirmed absence source, example a
       expect(summary).toContain('مفتاح المخبأ حسب عوامل الرد');
       expect(summary).toContain('3 قراءات ومفاتيح مقابل 5');
       expect(summary).toContain('تُرفض قبل البحث ولا تضيف قراءات أو مفاتيح');
+      expect(summary).toContain('حذف رقم الصفحة أو حجمها يعيد معرّفات خاطئة');
       const auth=filter.getByRole('link',{name:'جرّب مثال المخبأ عند تغيّر صلاحية المستخدم'});
       await expect(auth).toHaveAttribute('href','../auth-permissions/lesson.html#auth-cache-scope-proof');
       await auth.press('Enter');
