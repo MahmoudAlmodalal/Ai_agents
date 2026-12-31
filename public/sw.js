@@ -14,6 +14,21 @@ const SHELL_POINTER_URL = new URL(META_PATH + 'shell-active', self.location.orig
 const cancelledBundleIds = new Set();
 const inFlightBundleIds = new Set();
 const inFlightTopicOperations = new Map();
+// Optional home requests must not keep the required /saved shell waiting
+// indefinitely. The bound applies per request/body, not to the whole install.
+const OPTIONAL_HOME_REQUEST_TIMEOUT_MS = 8000;
+
+async function withOptionalHomeRequest(operation) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), OPTIONAL_HOME_REQUEST_TIMEOUT_MS);
+  try {
+    const result = await operation(controller.signal);
+    if (controller.signal.aborted) throw new Error('Optional home request timed out');
+    return result;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function absoluteUrl(path) {
   return new URL(path, self.location.origin).href;
@@ -342,10 +357,10 @@ async function readProvenEntryAsset(shellSource, url, allowNetwork) {
   }
 }
 
-async function fetchRequiredAsset(cache, url, data, firstStoredAsset, shellSource) {
+async function fetchRequiredAsset(cache, url, data, firstStoredAsset, shellSource, signal) {
   if (data.bundleId && cancelledBundleIds.has(data.bundleId)) throw new Error('Offline save was cancelled');
   const response = await readReusableShellAsset(shellSource, url) ||
-    await fetch(url, { cache: 'reload', credentials: 'same-origin' });
+    await fetch(url, { cache: 'reload', credentials: 'same-origin', signal });
   if (data.bundleId && cancelledBundleIds.has(data.bundleId)) throw new Error('Offline save was cancelled');
   if (!response.ok) throw new Error('Failed to fetch dependent asset: ' + url + ' (' + response.status + ')');
   await cache.put(url, response.clone());
@@ -362,14 +377,15 @@ async function fetchRequiredAsset(cache, url, data, firstStoredAsset, shellSourc
   return new Set();
 }
 
-async function cacheDependencyGraph(cache, initialUrls, data, shellSource) {
+async function cacheDependencyGraph(cache, initialUrls, data, shellSource, optionalHome = false) {
   const queue = Array.from(initialUrls);
   const visited = new Set();
   while (queue.length) {
     const url = queue.shift();
     if (visited.has(url)) continue;
     visited.add(url);
-    const dependencies = await fetchRequiredAsset(cache, url, data, visited.size === 1, shellSource);
+    const load = signal => fetchRequiredAsset(cache, url, data, visited.size === 1, shellSource, signal);
+    const dependencies = optionalHome ? await withOptionalHomeRequest(load) : await load();
     for (const dependency of dependencies) {
       if (!visited.has(dependency)) queue.push(dependency);
     }
@@ -640,10 +656,12 @@ async function cacheShellRoutes() {
     // Home is useful offline too, but /saved is the required entry point.
     try {
       const homeUrl = absoluteUrl('/');
-      const homeResponse = await fetch(homeUrl, { cache: 'reload', credentials: 'same-origin' });
-      if (homeResponse.ok) {
-        const homeHtml = await homeResponse.clone().text();
-        for (const url of await cacheDependencyGraph(stage, assetsFromHtml(homeHtml, homeUrl), { bundleId })) assets.add(url);
+      const homeHtml = await withOptionalHomeRequest(async signal => {
+        const response = await fetch(homeUrl, { cache: 'reload', credentials: 'same-origin', signal });
+        return response.ok ? await response.text() : null;
+      });
+      if (homeHtml !== null) {
+        for (const url of await cacheDependencyGraph(stage, assetsFromHtml(homeHtml, homeUrl), { bundleId }, undefined, true)) assets.add(url);
         routes['/'] = homeHtml;
       }
     } catch {
