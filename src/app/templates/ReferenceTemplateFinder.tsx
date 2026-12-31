@@ -6,14 +6,14 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { isExampleCodeReference } from '@/src/lib/exampleCodeFilename';
 import {exactTrainingFileMatches} from '@/src/lib/trainingFileSearch';
 import type {TrainingDirectoryShortcut} from '@/src/lib/onlineTrainingFiles';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
-const templateFinderReturn = createLocalNavigationReturn<{ href: string; query: string; previous: string | null }>();
+const templateFinderReturn = createHistoryScopedNavigationReturn<{ href: string; query: string; previous: string | null }>();
 const exampleFileQueries = [
   ['مسودة مشروع', 'docs/TEST_RESULTS.md'],
   ['قالب محاضرة', 'runbook.md'],
@@ -90,15 +90,14 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
     fragmentReturn.current={from:window.location.href,to:link.href,query,link};
     // Native history contains only the public fragment, never the query.
   }
-  useEffect(() => {
-    const previous = templateFinderReturn.take(window.location.href);
+  useEffect(() => templateFinderReturn.takeAfterTraversal(window.location.href, previous => {
     if (previous) {
       setQuery(previous.query);
       setQueryBeforeSuggestion(previous.previous);
       setReturnHref(previous.href);
     }
     setReady(true);
-  }, []);
+  }), []);
   useEffect(() => {
     if (!returnHref) return;
     const frame = window.requestAnimationFrame(() => {
