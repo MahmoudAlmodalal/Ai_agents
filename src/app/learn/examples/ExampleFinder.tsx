@@ -23,6 +23,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
   const [practiceOnly,setPracticeOnly]=useState(false);
   const [practiceGroup,setPracticeGroup]=useState('');
   const [returnKey,setReturnKey]=useState<string|null>(null);
+  const [pendingEntry,setPendingEntry]=useState<string|null>(null);
   const input=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
   const trainingRecovery=useRef<HTMLDivElement>(null);
@@ -103,7 +104,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
   // directory only when no example matches, and the file is exact.
   const fileMatches=query.trim()&&allMatches.length===0?exactTrainingFileMatches(query,trainingFiles)?.files??[]:[];
   function focusSearch(clear=false){
-    if(clear)setQuery('');
+    if(clear){setQuery('');setPendingEntry(null);}
     input.current?.focus({preventScroll:true});
     input.current?.scrollIntoView({behavior:'instant',block:'center'});
   }
@@ -117,7 +118,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
     <label htmlFor="course-example-query" className="block text-sm font-black">ابحث بعنوان المثال أو رقم الموضوع أو اسم ملف الكود</label>
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <input id="course-example-query" ref={input} type="search" dir="auto" value={query} aria-describedby="course-example-query-help" aria-keyshortcuts="Enter Escape" placeholder="مثل: quantity_lab.py أو درس ٥١"
-        onChange={event=>setQuery(event.target.value)}
+        onChange={event=>{setQuery(event.target.value);setPendingEntry(null);}}
         onKeyDown={event=>{
           if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
           if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
@@ -129,13 +130,13 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+focus}>امسح البحث</button>}
     </div>
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button type="button" aria-pressed={codeOnly} onClick={()=>setCodeOnly(value=>!value)} className={'min-h-[44px] min-w-0 rounded-lg border px-3 text-start text-sm font-bold [overflow-wrap:anywhere] '+(codeOnly?'border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--primary)]':'border-[var(--border-color)]')+' '+focus}>فقط العناوين اللي فيها اسم ملف كود{codeOnly&&<span aria-hidden="true"> (مفعّل)</span>}</button>
-      <button type="button" aria-pressed={practiceOnly} aria-describedby="course-example-practice-filter-help" onClick={()=>setPracticeOnly(value=>!value)} className={'min-h-[44px] min-w-0 rounded-lg border px-3 text-start text-sm font-bold [overflow-wrap:anywhere] '+(practiceOnly?'border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--primary)]':'border-[var(--border-color)]')+' '+focus}>فقط التجارب الإضافية المصنّفة ببيئة تشغيل{practiceOnly&&<span aria-hidden="true"> (مفعّل)</span>}</button>
+      <button type="button" aria-pressed={codeOnly} onClick={()=>{setCodeOnly(value=>!value);setPendingEntry(null);}} className={'min-h-[44px] min-w-0 rounded-lg border px-3 text-start text-sm font-bold [overflow-wrap:anywhere] '+(codeOnly?'border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--primary)]':'border-[var(--border-color)]')+' '+focus}>فقط العناوين اللي فيها اسم ملف كود{codeOnly&&<span aria-hidden="true"> (مفعّل)</span>}</button>
+      <button type="button" aria-pressed={practiceOnly} aria-describedby="course-example-practice-filter-help" onClick={()=>{setPracticeOnly(value=>!value);setPendingEntry(null);}} className={'min-h-[44px] min-w-0 rounded-lg border px-3 text-start text-sm font-bold [overflow-wrap:anywhere] '+(practiceOnly?'border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--primary)]':'border-[var(--border-color)]')+' '+focus}>فقط التجارب الإضافية المصنّفة ببيئة تشغيل{practiceOnly&&<span aria-hidden="true"> (مفعّل)</span>}</button>
       <p id="course-example-practice-filter-help" className="w-full text-xs leading-6 text-[var(--text-muted)]">الفلتر الأول للأسماء الظاهرة في رؤوس الكود. الثاني للتجارب الإضافية التي لها بيئة وحدود تشغيل محددة في الفهرس الحالي ({practiceContexts.length}). لا يشمل كل المختبرات القابلة للتشغيل أو الملفات الجاهزة للتنزيل، ولا يعني أن الطالب شغّل أي تجربة. تقدر تفعّل فلتر التجارب وحده لتصفح كل التجارب المصنّفة بدون كتابة بحث، أو تختار مجموعة محددة. الفلاتر تضيّق نتائج البحث، مش القائمة الكاملة بالأسفل. وجود اسم لا يعني أن الملف قابل للتنزيل أو أن كل كود قابل للتشغيل.</p>
     </div>
     <div className="mt-3 min-w-0">
       <label htmlFor="course-example-practice-group" className="block text-sm font-black">مجموعة التجارب الإضافية</label>
-      <select id="course-example-practice-group" aria-describedby="course-example-practice-group-help" value={selectedGroup?.id??''} onChange={event=>setPracticeGroup(event.target.value)}
+      <select id="course-example-practice-group" aria-describedby="course-example-practice-group-help" value={selectedGroup?.id??''} onChange={event=>{setPracticeGroup(event.target.value);setPendingEntry(null);}}
         className={'mt-1 min-h-[44px] w-full min-w-0 max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-2 text-sm '+focus}>
         <option value="">كل العناوين</option>
         {practiceFilters.map(group=><option key={group.id} value={group.id}>{group.label} ({group.keys.length})</option>)}
@@ -158,11 +159,11 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
     </div>}
     {hiddenGroup>0&&<div className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] p-2">
       <button ref={revealGroup} type="button" aria-describedby="course-example-reveal-group-help"
-        onClick={()=>{setPracticeGroup('');status.current?.focus({preventScroll:true});}}
+        onClick={()=>{setPracticeGroup('');setPendingEntry(null);status.current?.focus({preventScroll:true});}}
         className={action+' max-w-full text-start [overflow-wrap:anywhere]'}>اعرض المطابقات بدون قيد المجموعة</button>
       <p id="course-example-reveal-group-help" className="px-2 text-xs leading-6 text-[var(--text-muted)]">يشيل اختيار المجموعة فقط حتى تظهر المطابقات التي أخفاها؛ الفلاتر الأخرى وعبارة البحث بيضلّوا مثل ما هم. ما بيغيّر القائمة الكاملة بالأسفل.</p>
     </div>}
-    {hiddenCount>0&&<button ref={reveal} type="button" onClick={()=>{setCodeOnly(false);setPracticeOnly(false);setPracticeGroup('');status.current?.focus({preventScroll:true});}} className={action+' mt-1'}>اعرض كل العناوين المطابقة</button>}
+    {hiddenCount>0&&<button ref={reveal} type="button" onClick={()=>{setCodeOnly(false);setPracticeOnly(false);setPracticeGroup('');setPendingEntry(null);status.current?.focus({preventScroll:true});}} className={action+' mt-1'}>اعرض كل العناوين المطابقة</button>}
     {matches.length>0&&<p id="course-example-exact-saved-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فحص نفس المثال يملأ بحث النسخ المحلية بعنوانه العام، لا يثبت وجود المثال أو ينقل أي نسخة، ولا يفتح الدرس تلقائيًا.</p>}
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(entry=>{
@@ -173,8 +174,12 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
       return <li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{entry.number}</bdi> · <BidiText text={entry.topicTitle}/></p>
         <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} aria-describedby={description}
-          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup});}}
+          onClick={event=>{if(internalSameTabLink(event)){navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup});setPendingEntry(exampleDirectoryKey(entry));}}}
           className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></Link>
+        {pendingEntry===exampleDirectoryKey(entry)&&<div data-example-pending className="mx-2 my-1 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
+          <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">طلب فتح المثال بدأ. إذا ما فتح بعد، تقدر تفتح الدرس من رابط مباشر في تبويب جديد؛ الانتقال الأول ممكن يكتمل لاحقًا.</p>
+          <a href={exampleDirectoryHref(entry)} target="_blank" rel="noopener noreferrer" className={action+' max-w-full [overflow-wrap:anywhere]'}>افتح الدرس مباشرةً في تبويب جديد</a>
+        </div>}
         {entry.codeFilenames.length>0&&<p id={codeId} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
         {context&&<p id={runtimeId} data-example-search-practice-context={context.key} className="mx-2 mb-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
           <strong className="text-[var(--text-main)]">بيئة تشغيل المثال الحالي: </strong><bdi dir="ltr">{context.runtime}</bdi> · {context.limit} <span>للنسخ من الشرح، مش تنزيل مستقل.</span>
