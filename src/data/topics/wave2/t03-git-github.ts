@@ -583,7 +583,7 @@ LAB
         <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-stale-remote-proof">
           <h4 id="github-stale-remote-proof" class="text-lg font-black">مختبر: ليش رفض Git الرفع مع إن origin يبدو قديمًا؟</h4>
           <p class="mt-2 leading-7">نسختان من نفس مستودع BorrowHub التدريبي بدأتَا من النسخة A. زميلك رفع تعديل B على الطرف البعيد، وأنت حفظت تعديل C من A دون جلب B. المرجع المحلي <bdi dir="ltr"><code>origin/training</code></bdi> ما زال A: هو آخر قراءة معروفة في نسختك، وليس قراءة حيّة للطرف البعيد.</p>
-          <p class="mt-2 leading-7">قبل التشغيل توقّع: هل يكفي أن يكون C امتدادًا لـ A؟ ماذا يحدث لنسختَي B وC لو رفض الطرف البعيد الدفع؟ وهل <bdi dir="ltr"><code>git fetch</code></bdi> يدمج التغييرات داخل فرع عملك؟</p>
+          <p class="mt-2 leading-7">قبل التشغيل توقّع: هل يكفي أن يكون C امتدادًا لـ A؟ ماذا يحدث لنسختَي B وC لو رفض الطرف البعيد الدفع؟ وهل <bdi dir="ltr"><code>git fetch</code></bdi> يدمج التغييرات داخل فرع عملك؟ بعد حفظ التعديلين، نجرب وجهة مراجعة جديدة داخل نفس الطرف المحلي: هل نجاح dry-run يعني أن مرجعها أصبح موجودًا؟</p>
           <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>remote_tracking_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python3 remote_tracking_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> على Linux أو WSL (Python 3.11+ وGit 2.32+). ينشئ طرفًا بعيدًا محليًا ونسختين داخل مجلد مؤقت مع إعدادات Git معزولة وملفات اصطناعية، ثم ينظف مجلده الخاص. لا يدخل مشروعك أو يتصل بـ GitHub. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · remote_tracking_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المرجع البعيد القديم">نسخ الكود</button></div>
@@ -666,7 +666,32 @@ with TemporaryDirectory(prefix="git-remote-training-") as folder:
     assert git(alice, "show", "origin/training:PRD.md") == "Synthetic product decision"
     assert git(alice, "status", "--porcelain") == ""
     print("After fetch: local only 1; remote only 1")
-    print("Both changes inspectable; no merge or force push")</code></pre>
+    print("Both changes inspectable; no merge or force push")
+
+    # Separate, explicitly named training review branch. Never overwrite B.
+    review = "refs/heads/training-review"
+    def review_ref():
+        return run(alice, "ls-remote", "--exit-code", "origin", review, check=False)
+
+    absent = review_ref()
+    assert absent.returncode == 2 and absent.stdout.strip() == ""
+    dry = run(alice, "push", "--dry-run", "origin", "HEAD:" + review)
+    assert dry.returncode == 0
+    after_dry = review_ref()
+    assert after_dry.returncode == 2 and after_dry.stdout.strip() == "", "dry run wrote ref"
+    assert actual_remote() == bob_tip
+    print("Dry-run exit 0: review ref absent; remote training still B")
+
+    # Actual write is only to this new local bare repository branch.
+    git(alice, "push", "origin", "HEAD:" + review)
+    observed = review_ref()
+    assert observed.returncode == 0
+    assert observed.stdout.strip().split() == [alice_tip, review], "review ref mismatch"
+    assert git(remote, "show", review + ":SRS.md") == "Synthetic requirement"
+    assert actual_remote() == bob_tip
+    assert git(alice, "rev-parse", "HEAD") == alice_tip
+    assert git(alice, "symbolic-ref", "--short", "HEAD") == "training"
+    print("Explicit local push: review ref C; SRS verified; training still B")</code></pre>
           </div>
           <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
             <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القراءات الثلاث وسبب الرفض</summary>
@@ -674,10 +699,11 @@ with TemporaryDirectory(prefix="git-remote-training-") as folder:
               <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل الجلب:</strong> المرجع المحلي A، القراءة المباشرة للطرف البعيد B، ورأس فرعك C. لا تستنتج حالة الطرف البعيد من المرجع المخزن وحده.</li>
               <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد رفض الدفع:</strong> الطرف البعيد لا يزال B، والنسخة المحلية لا تزال C. الرفض يحمي التاريخ من استبدال B بدفعة ليست امتدادًا له.</li>
               <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد الجلب:</strong> تحدّث المرجع المحلي إلى B، لكن HEAD بقي C. العد مع <bdi dir="ltr"><code>HEAD...origin/training</code></bdi> يعرض <bdi dir="ltr">1 1</bdi>: تعديل واحد حصري في كل جهة، وأصلهما المشترك A. تحقق المقطع من محتوى الملفين كلٌ في نسخته، وليس من العد فقط.</li>
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>معاينة ثم تنفيذ منفصل:</strong> بعد الجلب، نجاح <bdi dir="ltr"><code>git push --dry-run</code></bdi> لفرع مراجعة جديد لا ينشئ مرجعًا؛ قراءة <bdi dir="ltr"><code>ls-remote --exit-code</code></bdi> تعيد 2 بلا تطابق. في العينة فقط ننفّذ بعدها رفعًا محليًا صريحًا إلى <bdi dir="ltr"><code>training-review</code></bdi>، لا الفرع المتفرّع. نقرأ مرجع المراجعة ونجد C ونفحص SRS من الطرف البعيد؛ training ظل B والفرع المحلي لم يتغيّر. إذا لم يُعتمد إنشاء فرع في مشروعك، لا تنشئه لمجرد أن المعاينة نجحت.</li>
             </ol>
             <p class="mt-3 leading-7">في مشروعك، افحص الوجهة والفرع ثم اقرأ آخر رأس فعلي، واحفظ معرّفاتك وفروق الفرعين بعد الجلب. اتفق على طريقة دمج التعديلات ومراجعتها بدل رفع إجباري أو إعادة دفع عمياء. لا يفترض المثال أن التعديلين متوافقان لمجرد أنهما في ملفين مختلفين.</p>
           </details>
-          <p class="mt-3 leading-7">هذا تشغيل Git فعلي على ملفات محلية فقط، وليس اختبارًا لصلاحيات GitHub أو حماية الفرع أو الشبكة أو الدمج أو النشر. إذا فشل اتصال مشروعك الحقيقي، سجّل ما أمكن التحقق منه دون افتراض أن الطرف البعيد لم يتغير. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص الفرع البعيد الصحيح</a>.</p>
+          <p class="mt-3 leading-7">هذا تشغيل Git فعلي على ملفات محلية فقط، وليس اختبارًا لصلاحيات GitHub أو حماية الفرع أو الشبكة أو الدمج أو النشر. إذا فشل اتصال مشروعك الحقيقي، سجّل ما أمكن التحقق منه دون افتراض أن الطرف البعيد لم يتغير. نتيجة dry-run ليست تأكيد رفع؛ ورمز الخروج 2 من ls-remote في هذه القراءة يعني لا مرجع مطابق، لا يعني أن الشبكة أو الصلاحيات سليمة دائمًا. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص الفرع البعيد الصحيح</a>.</p>
           <!-- reader-example-return:github-stale-remote-proof -->
         </section>
 

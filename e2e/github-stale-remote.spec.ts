@@ -16,6 +16,8 @@ function run(source:string){
     "Push rejected: remote B and local C preserved",
     "After fetch: local only 1; remote only 1",
     "Both changes inspectable; no merge or force push",
+    "Dry-run exit 0: review ref absent; remote training still B",
+    "Explicit local push: review ref C; SRS verified; training still B",
   ]);
 }
 
@@ -29,20 +31,27 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.getByRole('heading')).toBeFocused();
       const source=(await lab.locator('pre code').textContent())!;
       run(source);
-      const mutation=source.replace('    git(bob, "push", "origin", "training")\n','');
-      expect(mutation).not.toBe(source);
-      const failed=spawnSync('python3',['-I','-c',mutation],{
-        env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:30000,
-      });
-      expect(failed.status).not.toBe(0);
-      expect(failed.stderr).toContain('AssertionError');
+      for(const [before,after,diagnostic] of [
+        ['    git(bob, "push", "origin", "training")\n','','AssertionError'],
+        ['"push", "--dry-run", "origin", "HEAD:" + review','"push", "origin", "HEAD:" + review','dry run wrote ref'],
+        ['git(alice, "push", "origin", "HEAD:" + review)','git(alice, "push", "--dry-run", "origin", "HEAD:" + review)','AssertionError'],
+      ] as const){
+        const mutation=source.replace(before,after);
+        expect(mutation).not.toBe(source);
+        const failed=spawnSync('python3',['-I','-c',mutation],{
+          env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:30000,
+        });
+        expect(failed.status).not.toBe(0);
+        expect(failed.stderr).toContain(diagnostic);
+      }
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(3);
+      await expect(lab.getByRole('listitem')).toHaveCount(4);
       await expect(lab.locator('details')).toContainText('الطرف البعيد لا يزال B');
       await expect(lab.locator('details')).toContainText('HEAD بقي C');
       await expect(lab.locator('details')).toContainText('التعديلين');
+      await expect(lab.locator('details')).toContainText('لا ينشئ مرجعًا');
       await expect(lab).toContainText('ليس اختبارًا لصلاحيات GitHub');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
