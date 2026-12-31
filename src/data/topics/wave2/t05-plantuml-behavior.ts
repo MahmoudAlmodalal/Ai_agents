@@ -403,10 +403,39 @@ cases = [
 for name, kind, condition, events, complete, expected in cases:
     result = review(kind, condition, events, complete)
     assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")
+
+# New independent fixture: a mixed log, one review per attempt.
+def review_attempt(target, kind, condition, records, complete_ids):
+    relevant = {"include": "eligibility-checked", "extend": "damage-report"}[kind]
+    if any(attempt is None and event == relevant for attempt, event in records):
+        return "unattributed-event"
+    events = [event for attempt, event in records if attempt == target]
+    return review(kind, condition, events, target in complete_ids)
+
+mixed = [("A", "eligibility-checked"), ("A", "rejected"),
+         ("B", "submitted")]
+returns = [("A", "damage-report"), ("B", "return-inspected")]
+scoped = [
+    ("A-only", "A", "include", False, mixed, {"A", "B"}, "trace-consistent"),
+    ("B-no-check", "B", "include", True, mixed, {"A", "B"}, "missing-include"),
+    ("B-incomplete", "B", "include", True, mixed, {"A"}, "incomplete-trace"),
+    ("B-unattributed", "B", "include", True,
+     mixed + [(None, "eligibility-checked")], {"A", "B"}, "unattributed-event"),
+    ("B-own-check", "B", "include", True,
+     mixed + [("B", "eligibility-checked")], {"A", "B"}, "trace-consistent"),
+    ("B-no-report", "B", "extend", True, returns, {"A", "B"}, "missing-extension"),
+    ("B-sound-return", "B", "extend", False, returns, {"A", "B"}, "trace-consistent"),
+]
+for name, target, kind, condition, records, complete_ids, expected in scoped:
+    result = review_attempt(target, kind, condition, records, complete_ids)
+    assert result == expected, (name, result)
     print(name, result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> الرفض بعد الفحص متوافق مع <bdi dir="ltr">include</bdi> لأن الفحص حصل، أما تخطي الفحص في سجل كامل فمخالفة للمعيار. تقرير تلف لا يُفهم بمعزل عن نتيجة الفحص؛ تقرير مع إرجاع سليم يتعارض مع قاعدة المثال، وتقرير مفقود مع تلف مؤكد يحتاج مراجعة. نتيجة فحص مجهولة أو سجل ناقص يترك نتيجة المراجعة دون حسم.</p>
     <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required = True</code> إلى <code dir="ltr">required = condition</code>: يجب أن يفشل اختبار الطلب غير المؤهل رغم أنه رُفض بعد الفحص. أعد الشرط ثم اجعل التمديد مطلوبًا دائمًا؛ يجب أن يفشل اختبار الإرجاع السليم. هذه المقارنة تفحص وجود حدث محدد فحسب، لا صحة الرد أو صلاحية المسؤول أو ترتيب الاستدعاءات أو كتابة قاعدة البيانات.</p>
+    <p class="mt-2 leading-7"><strong>تجربة ثانية: لأي محاولة يتبع الحدث؟</strong> نجمع في سجل اصطناعي محاولتين A وB؛ فحص A لا يثبت فحص B حتى لو كان اسم الحدث مطابقًا. عند اكتمال سجل B وغياب فحصه تظهر <bdi dir="ltr">missing-include</bdi>؛ اكتمال A وحده لا يكفي فنحصل على <bdi dir="ltr">incomplete-trace</bdi>. إذا وجد حدث الفحص دون معرّف، نوقف الحكم في هذا النموذج المحافظ (<bdi dir="ltr">unattributed-event</bdi>) بدل إسناده عشوائيًا. تقرير تلف A لا يعوض تقرير B المطلوب ولا يجعل إرجاع B السليم مخالفًا. بعد إسناد فحص إلى B صراحة تتغير النتيجة إلى <bdi dir="ltr">trace-consistent</bdi> ضمن معيار وجود الحدث فقط؛ لا نفحص ترتيب الأحداث، تفرّد المعرّفات الحقيقي أو اكتمال سجلات النظام بذاتها.</p>
+    <p class="mt-2 leading-7">جرّب إزالة شرط <code dir="ltr">if attempt == target</code> من قائمة الأحداث المحلية: يفشل فحص B لأن حدث A سيُحسب له. حدّد كيف تربط كل حدث بمحاولة واحدة وكيف تعرف اكتمال سجل تلك المحاولة في مشروعك قبل الاعتماد على الدليل.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/use-case.md</code></bdi> سجّل لكل علاقة: الحالة الأساسية، السلوك المضاف، شرطه ومصدره، وحالتين متقابلتين للفحص. إذا السلوك غير مبرر بمصدر معتمد، ابقه في الوصف أو سؤال مفتوح. كل النتائج <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت تنفيذ نظامك ولا تغني عن اختبارات الصلاحيات والبيانات.</p>
     <!-- reader-example-return:use-case-relations-local-lab -->
   </section>
