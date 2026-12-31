@@ -1909,7 +1909,7 @@ trial(True)</code></pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءات منفصلة</strong><p>A وB وC تجد miss. كل واحدة تبدأ قراءة من المصدر قبل وصول أي نتيجة. المخبأ يمتلئ لاحقًا.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة للمفتاح نفسه</strong><p>A تبدأ مهمة واحدة، وB وC تنتظران نفس المهمة الموجودة. إذا فشلت القراءة، لا نخزّن نتيجة نجاح أو خطأ بدل القيمة، وتُزال المهمة المنتهية حتى يمكن المحاولة لاحقًا. هذا هو نمط مشاركة القراءة (single-flight) ضمن هذا المثال.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>cache_shared_miss_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_shared_miss_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نشغّل ثلاث مهام asyncio فعلية داخل عملية واحدة، ونثبت بحاجز Event أن الثلاثة وصلوا إلى miss قبل إطلاق استجابة مصدر اصطناعي. لا نعتمد على sleep أو توقيت الحاسوب للتسلسل، والمهلة توقف المختبر لو لم يصل للحاجز. نعد قراءات المصدر الفعلية في الدالة المحلية، لا زمن الاستجابة.</p>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>cache_shared_miss_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_shared_miss_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نشغّل ثلاث مهام asyncio فعلية داخل عملية واحدة، ونثبت بحاجز Event أن الثلاثة وصلوا إلى miss قبل إطلاق استجابة مصدر اصطناعي. ونضيف عينة مستقلة بأربعة منتظرين لمفتاحين، مع فشل أحد المصدرين دون الآخر. لا نعتمد على sleep أو توقيت الحاسوب للتسلسل، والمهلة توقف المختبر لو لم يصل للحاجز. نعد قراءات المصدر الفعلية في الدالة المحلية، لا زمن الاستجابة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_shared_miss_lab.py · asyncio</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دمج قراءة المخبأ">نسخ الكود</button></div>
@@ -2139,6 +2139,72 @@ async def cancel_all_waiters(fail):
         print("all canceled/success: task filled cache; next hit; 1 read")
 
 
+async def separate_keys():
+    # Two public, fixed fixture keys; independent source outcomes.
+    values = {"camera": "Camera", "mic": "Mic"}
+    cache, pending = {}, {}
+    reads = {key: 0 for key in values}
+    started = {key: asyncio.Event() for key in values}
+    releases = {key: asyncio.Event() for key in values}
+    joined = asyncio.Queue()
+    fail_camera = True
+
+    async def fill_key(key):
+        reads[key] += 1
+        started[key].set()
+        try:
+            await releases[key].wait()
+            if key == "camera" and fail_camera:
+                raise RuntimeError("camera read failed")
+            cache[key] = values[key]
+            return cache[key]
+        finally:
+            if pending.get(key) is asyncio.current_task():
+                pending.pop(key)
+
+    async def get_key(key, name):
+        if key in cache:
+            return cache[key]
+        work = pending.get(key)
+        if work is None:
+            work = asyncio.create_task(fill_key(key))
+            pending[key] = work
+        joined.put_nowait((key, name))
+        return await asyncio.shield(work)
+
+    callers = []
+    for key, name in [("camera", "A"), ("mic", "B"), ("camera", "C"), ("mic", "D")]:
+        callers.append(asyncio.create_task(get_key(key, name)))
+        arrival = await joined.get()
+        assert arrival == (key, name)
+    assert set(pending) == set(values), "different keys have separate tasks"
+    assert pending["camera"] is not pending["mic"]
+    for event in started.values():
+        await event.wait()
+    assert reads == {"camera": 1, "mic": 1} and not cache
+    releases["mic"].set()
+    mic_results = await asyncio.gather(callers[1], callers[3])
+    assert mic_results == ["Mic", "Mic"]
+    assert cache == {"mic": "Mic"} and set(pending) == {"camera"}
+    assert not callers[0].done() and not callers[2].done()
+    print("mic finished first: 2 Mic, camera pending, 1 read per key")
+
+    releases["camera"].set()
+    camera_results = await asyncio.gather(callers[0], callers[2], return_exceptions=True)
+    assert all(isinstance(result, RuntimeError) for result in camera_results)
+    assert cache == {"mic": "Mic"} and not pending
+    assert reads == {"camera": 1, "mic": 1}
+    print("camera failed: 2 errors, mic cache intact")
+
+    fail_camera = False
+    recovered = await get_key("camera", "new")
+    hit = await get_key("mic", "hit")
+    assert (recovered, hit) == ("Camera", "Mic")
+    assert reads == {"camera": 2, "mic": 1}
+    assert cache == values and not pending
+    print("explicit camera retry: Camera; Mic hit; reads 2/1")
+
+
 async def main():
     await experiment(shared=False)
     await experiment(shared=True)
@@ -2147,6 +2213,7 @@ async def main():
     await cancel_waiter(shielded=True)
     await cancel_all_waiters(fail=False)
     await cancel_all_waiters(fail=True)
+    await separate_keys()
 
 async def bounded():
     await asyncio.wait_for(main(), timeout=5)
@@ -2168,10 +2235,14 @@ shielded: A canceled; B and C Camera; 1 source read
 next hit: no additional source read
 all canceled/success: task filled cache; next hit; 1 read
 all canceled/failure: observed error; no cached value; 1 read
-explicit new call after failure: Camera; 2 reads total</pre>
+explicit new call after failure: Camera; 2 reads total
+mic finished first: 2 Mic, camera pending, 1 read per key
+camera failed: 2 errors, mic cache intact
+explicit camera retry: Camera; Mic hit; reads 2/1</pre>
       <p class="mt-2 leading-7">في الحالتين الناجحتين وصل نفس الاسم لكل طالب، لكن قراءة المصدر كانت 3 مقابل 1. عند فشل المهمة المشتركة تلقى الثلاثة خطأ من قراءة واحدة، ولم تبقَ قيمة أو مهمة فاشلة في المخبأ. بعد تعافي المصدر، طلب جديد صريح جلب القيمة؛ لم نكرر الطلبات السابقة آليًا. الإصابة التالية لم تضف قراءة.</p>
       <p class="mt-2 leading-7"><strong>إلغاء منتظر واحد:</strong> في التجربتين الإضافيتين A وB تنتظران نفس القراءة قبل أن نلغي A. مع await مباشر، ينتقل الإلغاء للمهمة المشتركة فيتأثر B أيضًا، ثم يبدأ C قراءة جديدة (قراءتان). مع <bdi dir="ltr"><code>asyncio.shield(task)</code></bdi>، تلغى A وحدها؛ B تبقى منتظرة، وC ينضم لنفس المهمة قبل إطلاق المصدر (قراءة واحدة). المهمة نفسها تنظّف مرجعها بعد الاكتمال؛ إذا حذف منتظر ملغى المرجع مبكرًا، فقد تبدأ قراءة أخرى رغم بقاء المهمة الأصلية. نفحص المرجع والنتائج وعدد القراءات، لا مجرد وجود القيمة.</p>
       <p class="mt-2 leading-7"><strong>إذا ألغى الجميع الانتظار:</strong> ألغينا A وB مع shield قبل إطلاق المصدر في تجربة جديدة، واخترنا سياسة استمرار القراءة العامة الثابتة حتى اكتمالها. عند النجاح تم ملء المخبأ رغم غياب المنتظرين؛ الطلب الجديد أصاب المخبأ. عند فشل المصدر لم تبقَ قيمة، وسجّل مراقب اكتمال المهمة الاستثناء حتى لو ما في منتظر يتلقاه. الطلب الجديد الصريح بعد التعافي أنشأ قراءة ثانية. لا تعني سياسة الاستمرار أنها مناسبة لكل مهمة؛ حدّد متى توقف عملًا لم يعد مطلوبًا، والمهلة والموارد وتغير المصدر. لم نفحص سياسة إلغاء المصدر عند آخر منتظر.</p>
+      <p class="mt-2 leading-7"><strong>مفتاحان مستقلان:</strong> في العينة الجديدة A وC ينتظران camera، وB وD ينتظران mic. نثبت وجود مهمتين مختلفتين وقراءة واحدة لكل مفتاح. نطلق mic أولًا، فيرجع Mic للاثنين بينما camera لسه معلّقة. نفشل قراءة camera عمدًا، فيتلقى منتظراها الخطأ وتبقى Mic مخزّنة. طلب camera جديد صريح بعد التعافي يرجع Camera؛ قراءة mic التالية تصيب المخبأ. العدد 2 لقراءات camera و1 لـmic. مشاركة المهمة محصورة بالمفتاح نفسه، مش بمجرّد أنه في قراءة جارية.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. اختبرنا إلغاء منتظر واحد ثم إلغاء الجميع مع سياسة استمرار المهمة؛ لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر أو حد الانتظار لكل طلب أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
     <!-- reader-example-return:cache-shared-miss-proof -->

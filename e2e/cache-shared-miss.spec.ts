@@ -22,6 +22,9 @@ const output=[
   'all canceled/success: task filled cache; next hit; 1 read',
   'all canceled/failure: observed error; no cached value; 1 read',
   'explicit new call after failure: Camera; 2 reads total',
+  'mic finished first: 2 Mic, camera pending, 1 read per key',
+  'camera failed: 2 errors, mic cache intact',
+  'explicit camera retry: Camera; Mic hit; reads 2/1',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -43,6 +46,10 @@ function run(source:string){
     ['if pending.get(key) is asyncio.current_task():','if False:','AssertionError'],
     ['return await asyncio.shield(work)','return await work','AssertionError'],
     ['error = None if task.cancelled() else task.exception()','error = None','AssertionError'],
+    ['async def get_key(key, name):\n        if key in cache:\n            return cache[key]\n        work = pending.get(key)','async def get_key(key, name):\n        if key in cache:\n            return cache[key]\n        work = next(iter(pending.values()), None)','different keys have separate tasks'],
+    ['cache[key] = values[key]','cache[key] = values["camera"]','AssertionError'],
+    ['if key == "camera" and fail_camera:','if fail_camera:','camera read failed'],
+
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -79,6 +86,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر');
       await expect(lab).toContainText('سجّل مراقب اكتمال المهمة الاستثناء');
       await expect(lab).toContainText('C ينضم لنفس المهمة');
+      await expect(lab).toContainText('مشاركة المهمة محصورة بالمفتاح نفسه');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر دمج قراءة المخبأ'}).press('Enter');
