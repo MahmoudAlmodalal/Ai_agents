@@ -1295,7 +1295,7 @@ next click: 2 → 3 → 4</pre><p>بعد أول نقرة 2، وبعد الثان
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-nested-state-proof">
     <h4 id="react-nested-state-proof" class="text-lg font-black">مختبر الحالة المتداخلة: نسخت الصف، ليش تغيّرت اللقطة السابقة؟</h4>
     <p class="mt-2 leading-7">في المثال السابق طلبنا تحديثًا نقيًا من الحالة السابقة. لو state قائمة طلبات فيها كائن تفاصيل داخل كل صف، فإن الانتشار <bdi dir="ltr"><code>{...row}</code></bdi> ينسخ المستوى الخارجي فقط. كائن <bdi dir="ltr">details</bdi> يبقى نفس المرجع ما لم تنشئ نسخة جديدة منه أيضًا. لو عدّلت ملاحظة فيه، قد تتغير بيانات اللقطة السابقة رغم وجود مصفوفة وصف جديدين.</p>
-    <p class="mt-2 leading-7">نفترض طلبين تدريبيين فقط، <bdi dir="ltr">R-A</bdi> و<bdi dir="ltr">R-B</bdi>؛ نريد تعديل ملاحظة B دون تغيير كمية B أو الصف A أو حالة العرض السابقة. المطلوب في المثال الحفاظ على مرجع الصف غير المعدّل، وإنشاء المراجع الجديدة على مسار التغيير. انسخ إلى <bdi dir="ltr"><code>nested_state_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node nested_state_lab.mjs</code></bdi> (Node.js 22+). هذا اختبار كائنات JavaScript صرفة قبل ربط دالة التحديث بـ React، ليس فحص عرض أو طلب شبكة.</p>
+    <p class="mt-2 leading-7">نفترض طلبين تدريبيين فقط، <bdi dir="ltr">R-A</bdi> و<bdi dir="ltr">R-B</bdi>؛ نريد تعديل ملاحظة B دون تغيير كمية B أو الصف A أو حالة العرض السابقة. المطلوب في المثال الحفاظ على مرجع الصف غير المعدّل، وإنشاء المراجع الجديدة على مسار التغيير. انسخ إلى <bdi dir="ltr"><code>nested_state_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node nested_state_lab.mjs</code></bdi> (Node.js 22+). هذا اختبار كائنات JavaScript صرفة قبل ربط دالة التحديث بـ React، ليس فحص عرض أو طلب شبكة. بعد المقارنة الأولى جرّب معرّفًا غير موجود أو تحديثًا لنفس القيمة: هل مجرد مصفوفة جديدة يثبت أن السجل تغيّر؟</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">JavaScript / Node · nested_state_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة الحالة المتداخلة">نسخ الكود</button></div>
       <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -1346,6 +1346,52 @@ function run(label, update, expected) {
 }
 run("shallow", shallow, [false, true, false, true, false]);
 run("immutable", immutable, [false, true, false, false, true]);
+// Map always creates an array; these two calls made no value change.
+const original = fixture();
+const absent = immutable(original, "R-X");
+assert.notEqual(absent, original);
+assert.deepEqual(absent, original);
+assert.equal(absent[0], original[0]);
+assert.equal(absent[1], original[1]);
+console.log("map missing: new array, same rows and values");
+const edited = immutable(original, "R-B");
+const repeated = immutable(edited, "R-B");
+assert.notEqual(repeated, edited);
+assert.notEqual(repeated[1], edited[1]);
+assert.deepEqual(repeated, edited);
+console.log("map repeated: new array and B, same values");
+
+// Unique IDs are a known starting condition in this fixture.
+function selective(rows, id, note) {
+  const target = rows.find(row =&gt; row.id === id);
+  if (!target) return { kind: "missing", rows };
+  if (target.details.note === note) return { kind: "unchanged", rows };
+  return { kind: "changed", rows: rows.map(row =&gt; row.id !== id ? row : {
+    ...row, details: { ...row.details, note },
+  }) };
+}
+const before = fixture();
+const beforeText = JSON.stringify(before);
+const missing = selective(before, "R-X", "updated");
+const same = selective(before, "R-B", "second");
+const changed = selective(before, "R-B", "updated");
+const again = selective(changed.rows, "R-B", "updated");
+for (const [label, result, kind, base] of [
+  ["missing id", missing, "missing", before],
+  ["same note", same, "unchanged", before],
+  ["new note", changed, "changed", before],
+  ["repeat new note", again, "unchanged", changed.rows],
+]) {
+  assert.equal(result.kind, kind, label + " outcome");
+  assert.equal(result.rows === base, kind !== "changed", label + " reference");
+  assert.equal(result.rows[0], base[0], label + " row A");
+  if (kind !== "changed") assert.equal(result.rows[1], base[1], label + " row B");
+  console.log(label + ": " + result.kind + "; same array=" + (result.rows === base));
+}
+assert.deepEqual(changed.rows, edited);
+assert.notEqual(changed.rows[1], before[1]);
+assert.notEqual(changed.rows[1].details, before[1].details);
+assert.equal(JSON.stringify(before), beforeText);
 console.log("Local JavaScript objects only; React render and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -1355,6 +1401,7 @@ console.log("Local JavaScript objects only; React render and API NOT RUN");</cod
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ مسار التغيير</strong><p>المصفوفة وصف B وتفاصيله مراجع جديدة؛ A يبقى كما كان. اللقطة السابقة تحتفظ بـ <bdi dir="ltr">second</bdi>، والجديدة <bdi dir="ltr">updated</bdi>، والكمية 2 لم تتغير.</p></div>
       </div>
       <p class="mt-2 leading-7">هذا يختبر هوية الكائنات والقيم قبل وبعد، ولا يحسب عدد مرات render أو يثبت سلوك memo. الحفاظ على مرجع A مقصود في هذا المثال؛ ليس شرطًا لكل بنية أو تحسين أداء مثبتًا.</p>
+      <p class="mt-2 leading-7"><strong>تغيّر المرجع ليس دليل تغيير البيانات:</strong> map يرجع مصفوفة جديدة حتى عند غياب R-X، وإعادة نفس التعديل لصف B تعطي مصفوفة وصفًا جديدين مع القيم نفسها. في عقد العينة selective يرجّع missing للمعرّف الغائب وunchanged لنفس الملاحظة؛ الحالتان تحفظان المصفوفة والصفوف الحالية. changed فقط للتعديل الحقيقي، وينسخ مسار B ويحفظ A واللقطة السابقة. لا تُعلن نجاح تعديل لمعرّف غائب، ولا تضع علامة تغيير لمجرد إنشاء مرجع جديد. هذا فحص قيم محلية مع افتراض معرّفات فريدة، وليس حكمًا على نتيجة حفظ أو عدد render الفعلي.</p>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في الدالة الثانية استبدل إنشاء details الجديدة بتعديل تفاصيل الصف القديم داخل نسخة سطحية؛ يفشل فحص اللقطة والمراجع. وجرّب تحديث A بدل B أو حذف الكمية من details الجديدة؛ لا يكفي نجاح التحقق من وجود صفين، لازم تتطابق هوية الصف والقيم المقصودة.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> إذا كانت هذه دالة التحديث النقية المعتمدة لديك، مرّرها مثل <bdi dir="ltr"><code>setRows(previous =&gt; immutable(previous, selectedId))</code></bdi> في مكوّنك بعد تعريفها وفق عقد مشروعك. اختبر بعدها المكوّن الفعلي وما ظهر عند تحديث B، والصف الآخر، والرجوع أو الإلغاء إن وُجد. وثّق في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> ما بقي من بيانات اللقطة السابقة وأي فحوص لم تُنفذ. لم نختبر React render أو حفظًا أو API أو تزامن طلبات.</p>

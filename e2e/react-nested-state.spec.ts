@@ -21,12 +21,21 @@ function verify(source:string){
     'same identity: array=false A=true B=false B.details=true',
     'immutable: previous B=second next B=updated snapshot-preserved=true',
     'same identity: array=false A=true B=false B.details=false',
+    'map missing: new array, same rows and values',
+    'map repeated: new array and B, same values',
+    'missing id: missing; same array=true',
+    'same note: unchanged; same array=true',
+    'new note: changed; same array=false',
+    'repeat new note: unchanged; same array=true',
     'Local JavaScript objects only; React render and API NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['details: { ...row.details, note: "updated" },','details: Object.assign(row.details, { note: "updated" }),','immutable references/snapshot'],
     ['return rows.map(row => row.id !== id ? row : {','return rows.map(row => row.id !== "R-A" ? row : {','immutable references/snapshot'],
     ['details: { ...row.details, note: "updated" },','details: { note: "updated" },','immutable exact rows'],
+    ['if (!target) return { kind: "missing", rows };','if (!target) return { kind: "unchanged", rows };','missing id outcome'],
+    ['if (target.details.note === note) return { kind: "unchanged", rows };','if (false) return { kind: "unchanged", rows };','same note outcome'],
+    ['if (target.details.note === note) return { kind: "unchanged", rows };','if (target.details.note === note) return { kind: "unchanged", rows: [...rows] };','same note reference'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -50,6 +59,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لقطة البداية تغيرت');
       await expect(lab.locator('details')).toContainText('الكمية 2 لم تتغير');
+      await expect(lab).toContainText('تغيّر المرجع ليس دليل تغيير البيانات');
       await expect(lab).toContainText('لا يحسب عدد مرات render أو يثبت سلوك memo');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -89,6 +99,7 @@ test('both actual extracted ZIPs preserve exact nested state fixture and limitat
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الكمية 2 لم تتغير');
+      await expect(lab).toContainText('تغيّر المرجع ليس دليل تغيير البيانات');
       await expect(lab.locator('.archive-online-reference').filter({hasText:route+'#react-nested-state-practice'})).toHaveCount(1);
       await expect(reader.locator('#react-nested-state-practice')).toHaveCount(0);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نسخ المصفوفة والصف لا يكفي إذا بقي كائن التفاصيل مشتركًا');
@@ -171,6 +182,7 @@ test('a saved React lesson reopens the nested comparison with the latest content
   await page.goto(route+'#'+interactiveId);
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
   const version=await page.locator('[data-offline-content-version]').getAttribute('data-offline-content-version');
+  const exactSource=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
   await expect(save).toBeEnabled();await save.press('Enter');
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
@@ -183,6 +195,8 @@ test('a saved React lesson reopens the nested comparison with the latest content
   await context.setOffline(true);await page.close();
   expect((await fresh.goto(route+'#'+interactiveId))?.fromServiceWorker()).toBe(true);
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',version!);
+  const recovered=(await fresh.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  expect(recovered).toBe(exactSource);verify(recovered);
   const panel=fresh.getByRole('region',{name:interactiveTitle,exact:true});
   await expect(panel.getByRole('heading',{name:interactiveTitle})).toBeFocused();
   await panel.getByRole('button',{name:'شغّل المقارنتين من نفس البداية'}).press('Enter');
