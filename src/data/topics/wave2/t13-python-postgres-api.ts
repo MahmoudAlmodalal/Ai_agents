@@ -3816,7 +3816,7 @@ with closing(sqlite3.connect(":memory:")) as db:
       <h4 id="api-pagination-mutable-proof" class="text-lg font-black">مختبر الصفحات: المؤشر المركّب صحيح، لكن ترتيب السجلات تغيّر</h4>
       <p class="mt-2 leading-7">في المثال السابق أدخلنا سجلًا جديدًا مع ترتيب ثابت للسجلات القديمة. هالمرة قائمة معدات اصطناعية مرتبة تنازليًا حسب أولوية قابلة للتعديل <bdi dir="ltr"><code>priority_score</code></bdi> ثم المعرّف لكسر التعادل. بعد الصفحة الأولى، خفّضنا أولوية سجل كان ظاهرًا (104) فنزل مكانه بعد حدّ المؤشر، ورفعنا أولوية سجل لم يظهر بعد (102) فانتقل قبله. أرقام الأولوية من عقد تدريبي مصطنع، مش سياسة معتمدة في BorrowHub.</p>
       <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا استأنف العميل من نفس الزوج (قيمة الفرز، معرّف)، هل يضمن عدم تكرار 104 أو ظهور 102؟ وهل استخدام وقت إنشاء ثابت بدل الأولوية يحافظ على نسخة قيم السجلات القديمة؟</p>
-      <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>mutable_cursor_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_cursor_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). استعلامات SQLite فعلية على أربعة صفوف في الذاكرة، ومعاملات متسلسلة محددة. نقارن طريقتين مختلفتين للفرز بنفس حجم الصفحة، ونغيّر العينة بين القراءات بدون إضافة أو حذف. اختيار عمود ترتيب في الكود مقيد باسمين ثابتين، ليس مدخل SQL من المستخدم.</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>mutable_cursor_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_cursor_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). استعلامات SQLite فعلية على أربعة صفوف في الذاكرة، ومعاملات متسلسلة محددة. نقارن طريقتين مختلفتين للفرز بنفس حجم الصفحة، ونغيّر العينة بين القراءات بدون إضافة أو حذف. ثم قاعدة ثانية مستقلة بستة صفوف: نفس ترتيب الإنشاء الثابت، لكن عضوية فلتر المتاح تتغيّر. اختيار عمود ترتيب في الكود مقيد باسمين ثابتين، ليس مدخل SQL من المستخدم.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python / SQLite · mutable_cursor_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغيّر مفتاح المؤشر">نسخ الكود</button></div>
@@ -3888,7 +3888,51 @@ with closing(sqlite3.connect(":memory:")) as db:
     fresh = page("priority_score")
     assert ids(fresh) == [102, 103]
     print("Refresh mutable first:", ids(fresh))
-    print("Sequential SQLite only; concurrent/API tests NOT RUN")</code></pre>
+# Independent fixture: stable ordering, changing membership in the same filter.
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY, created_tick INTEGER, available INTEGER)")
+    db.executemany("INSERT INTO equipment VALUES (?, ?, ?)", [
+        (105, 50, 0), (104, 40, 1), (103, 30, 1),
+        (102, 30, 1), (101, 10, 1), (100, 5, 0),
+    ])
+    db.commit()
+
+    def eligible_ids():
+        return [r[0] for r in db.execute(
+            "SELECT id FROM equipment WHERE available=1 ORDER BY created_tick DESC,id DESC")]
+
+    def available_page(cursor=None):
+        sql = "SELECT id,created_tick FROM equipment WHERE available=1"
+        values = ()
+        if cursor is not None:
+            row_id, tick = cursor
+            sql += " AND (created_tick &lt; ? OR (created_tick = ? AND id &lt; ?))"
+            values = (tick, tick, row_id)
+        return db.execute(sql + " ORDER BY created_tick DESC,id DESC LIMIT 2", values).fetchall()
+
+    before = eligible_ids()
+    first = available_page()
+    assert before == [104, 103, 102, 101], "filter baseline"
+    assert [r[0] for r in first] == [104, 103], "filter first"
+    with db:
+        db.execute("UPDATE equipment SET available=0 WHERE id IN (104,102)")
+        db.execute("UPDATE equipment SET available=1 WHERE id IN (105,100)")
+    after = eligible_ids()
+    second = available_page(first[-1])
+    assert after == [105, 103, 101, 100], "filter current reference"
+    assert [r[0] for r in second] == [101, 100], "filter second"
+    assert available_page(second[-1]) == [], "filter end"
+    combined = [r[0] for r in first + second]
+    assert len(combined) == len(set(combined)) == len(before) == len(after) == 4
+    assert set(before) - set(combined) == {102} and set(combined) - set(before) == {100}, "filter original membership"
+    assert set(after) - set(combined) == {105} and set(combined) - set(after) == {104}, "filter current membership"
+    assert [r[0] for r in available_page()] == [105, 103], "filter refreshed"
+    print("Filter before:", before, "after:", after)
+    print("Stable filtered pages:", [r[0] for r in first], [r[0] for r in second])
+    print("4 distinct; original missing 102, extra 100; current missing 105, extra 104")
+    print("Refresh filtered first: [105, 103]")
+
+print("Sequential SQLite only; concurrent/API tests NOT RUN")</code></pre>
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
         <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج حسب مفتاح ترتيب كل جولة</summary>
@@ -3896,6 +3940,7 @@ with closing(sqlite3.connect(":memory:")) as db:
           <li><strong>الصفحة الأولى:</strong> <bdi dir="ltr">104, 103</bdi> في الطريقتين، والمؤشر عند (30، 103)، قيمة الفرز ثم المعرّف.</li>
           <li><strong>الأولوية المتغيرة:</strong> بعد التغيير الصفحة الثانية ترجع <bdi dir="ltr">104, 101</bdi> ثم تنتهي الجولة. أربع خانات معروضة لكن ثلاثة معرّفات مختلفة فقط؛ كررنا 104 وفقدنا 102 من هذه الجولة. بدء قراءة جديدة يعرض <bdi dir="ltr">102, 103</bdi> أولًا.</li>
           <li><strong>وقت الإنشاء الثابت:</strong> الصفحة الثانية ترجع <bdi dir="ltr">102, 101</bdi> دون تكرار في هذه العينة. لكن اسم 102 أصبح <bdi dir="ltr">Mic reviewed</bdi>؛ ما رجعت قيمة الاسم القديمة. هذا ليس إثباتًا للقطة بيانات ثابتة.</li>
+          <li><strong>فلتر يتغيّر مع ترتيب ثابت:</strong> في القاعدة الثانية كانت القائمة المتاحة <bdi dir="ltr">104, 103, 102, 101</bdi> ثم صارت <bdi dir="ltr">105, 103, 101, 100</bdi>. بعد الصفحة الأولى، 104 و102 لم يعودا متاحين و105 و100 أصبحا متاحين. تكملة الجولة تعيد 101 و100، ولا ترى 105 لأنه قبل حد المؤشر. أربع نتائج فريدة تساوي العدد في الحالتين، لكن ليست عضوية القائمة القديمة (102 مفقود و100 زائد) ولا الحالية (105 مفقود و104 زائد). إعادة القراءة تبدأ بـ105 و103.</li>
         </ul>
       </details>
       <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق هل القائمة حية أو تتطلب لقطة ثابتة، حقول الفرز وما إذا كانت تتغير، وسلوك استئناف الجولة أو إعادة القراءة من البداية. قد يختلف الاختيار حسب معنى القائمة للمستخدم، والمفتاح الثابت لا يحقق تلقائيًا ترتيب الأولوية أو ضمانًا عند الحذف أو الإضافة أو تغير الصلاحيات والفلاتر. إذا احتجت لقطة ثابتة عبر الطلبات صمّم عقدًا وآلية اتساق وافحصها، لا تفترض أن المؤشر يوفّرها. هذا اختبار محلي متسلسل دون API أو صلاحيات أو PostgreSQL أو أداء أو تزامن حقيقي؛ المثال قابل للنسخ وليس ملف تنزيل مستقلًا. <a href="#api-pagination-tie-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر تعادل الوقت والإضافة</a>.</p>

@@ -20,6 +20,10 @@ function verify(source:string){
     'Stable pages: [104, 103] [102, 101]',
     'All 4 original IDs; 102 label is new, not a snapshot',
     'Refresh mutable first: [102, 103]',
+    'Filter before: [104, 103, 102, 101] after: [105, 103, 101, 100]',
+    'Stable filtered pages: [104, 103] [101, 100]',
+    '4 distinct; original missing 102, extra 100; current missing 105, extra 104',
+    'Refresh filtered first: [105, 103]',
     'Sequential SQLite only; concurrent/API tests NOT RUN',
   ]);
   const changes=[
@@ -27,6 +31,8 @@ function verify(source:string){
     {source:source.replace(' OR ({column} = ? AND id < ?)','').replace('parameters = (tick, tick, item_id)','parameters = (tick,)'),error:'AssertionError: stable order'},
     {source:source.replace('stable_second = page("created_tick", stable_first[-1])','stable_second = page("priority_score", stable_first[-1])'),error:'AssertionError: stable order'},
     {source:source.replace('(50, "Mic reviewed", 102)','(50, "Mic", 102)'),error:'AssertionError: new value'},
+    {source:source.replace('WHERE id IN (104,102)','WHERE id IN (104,101)'),error:'AssertionError: filter current reference'},
+    {source:source.replace(' AND (created_tick < ? OR (created_tick = ? AND id < ?))',' AND (created_tick > ? OR (created_tick = ? AND id < ?))'),error:'AssertionError: filter second'},
   ];
   for(const change of changes){
     expect(change.source).not.toBe(source);
@@ -51,6 +57,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('أربع خانات معروضة لكن ثلاثة معرّفات مختلفة فقط');
       await expect(lab.locator('details')).toContainText('هذا ليس إثباتًا للقطة بيانات ثابتة');
+      await expect(lab.locator('details')).toContainText('ليست عضوية القائمة القديمة');
       await expect(lab).toContainText('المفتاح الثابت لا يحقق تلقائيًا ترتيب الأولوية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -61,6 +68,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
       await lab.getByRole('link',{name:'ارجع لمختبر تعادل الوقت والإضافة'}).press('Enter');
       await expect(page.locator('#api-pagination-tie-local-lab')).toBeFocused();
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -118,6 +126,7 @@ test('both extracted course ZIPs preserve the exact mutable-order source, limita
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('هذا ليس إثباتًا للقطة بيانات ثابتة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('104 تكرر و102 فقد من الجولة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('قارن العضوية المرجعية، لا العدد فقط');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

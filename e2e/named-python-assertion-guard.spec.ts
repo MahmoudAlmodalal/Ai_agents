@@ -28,7 +28,7 @@ const cases=[
   ["spec-kit-workflow","spec-acceptance-matrix-proof","spec_acceptance_matrix_lab.py","e281f45da3b98560cd8d133f7ceb453587631ce3b81805c6f54543096ebbc3db"],
   ["postgresql-database-setup","postgres-uri-encoding-proof","uri_parts_lab.py","ad653ba66e3e3b7f527da63c61153a176294fd06bd560995e14064e8ceb39136"],
   ["backend-architecture-api-contracts","api-local-wall-time-proof","wall_time_lab.py","7146c1a58c9f80802ae048631db95875c6a23e281e939a9e192abbad1dd56772"],
-  ["backend-architecture-api-contracts","api-pagination-mutable-proof","mutable_cursor_lab.py","e8afdce0418856798bece4207e443f9ed753f2175f7261dc99a4c07f496997ac"],
+  ["backend-architecture-api-contracts","api-pagination-mutable-proof","mutable_cursor_lab.py","b48ababf3dcf2c036900193023231eb271f072bfef9bb5f253b3fc8d7d724be9"],
   ["auth-permissions","auth-scoped-pages-proof","scoped_requests_lab.py","8cc4608a15c89d8e3967f52e0494bb0963da062de8809a3e91af5b0c1d2ab5d0"],
   ["full-stack-journey-testing","test-fixture-isolation-proof","test_isolation_lab.py","eb718650d8fb8c15bdeb6f081efe2ce1dfae54a660c5baff3227090e5e5c8b59"],
   ["full-stack-journey-testing","test-assertion-strength-proof","test_strength_lab.py","8bdf16714c5fb3be8c64f69e1774455bac74a05198c2f1270c88f5a7e1b99dd0"],
