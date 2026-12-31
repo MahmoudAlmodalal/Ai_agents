@@ -430,6 +430,31 @@ def inspect_plan(rows):
         planned.update(ready)
     return "ORDERABLE", batches, []
 
+
+def cycle_details(rows):
+    state, _, remaining = inspect_plan(rows)
+    if state != "CYCLE_OR_BLOCKED":
+        return "NOT_NEEDED" if state == "ORDERABLE" else "NOT_REVIEWED", [], []
+    graph = {task: set(dependencies) for task, dependencies in rows}
+
+    def waits_for_itself(start):
+        waiting = list(graph[start])
+        seen = set()
+        while waiting:
+            dep = waiting.pop()
+            if dep == start:
+                return True
+            if dep in seen:
+                continue
+            seen.add(dep)
+            waiting.extend(graph[dep])
+        return False
+
+    members = sorted(task for task in remaining if waits_for_itself(task))
+    downstream = sorted(set(remaining) - set(members))
+    return "CLASSIFIED", members, downstream
+
+
 cases = [
     ("normal", [("A", []), ("B", []), ("C", ["A", "B"]), ("D", ["C"])],
      ("ORDERABLE", [["A", "B"], ["C"], ["D"]], [])),
@@ -445,20 +470,36 @@ cases = [
 for label, rows, expected in cases:
     result = inspect_plan(rows)
     assert result == expected, label
-    print(label, *result, "executed=0")</code></pre>
+    print(label, *result, "executed=0")
+
+for label, rows, expected in [
+    ("normal-detail", cases[0][1], ("NOT_NEEDED", [], [])),
+    ("invalid-detail", cases[1][1], ("NOT_REVIEWED", [], [])),
+    ("cycle-detail", cases[3][1], ("CLASSIFIED", ["A", "C"], ["D"])),
+    ("self-detail", cases[4][1], ("CLASSIFIED", ["A"], [])),
+    ("two-cycles", [("A", ["C"]), ("B", []), ("C", ["A"]),
+                    ("D", ["C"]), ("X", ["Y"]), ("Y", ["X"]),
+                    ("Z", ["D", "X"]), ("E", ["Z"])],
+     ("CLASSIFIED", ["A", "C", "X", "Y"], ["D", "E", "Z"])),
+]:
+    detail = cycle_details(rows)
+    assert detail == expected, (label, detail)
+    print(label, *detail, "executed=0")</code></pre>
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الحالات الخمس</summary>
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب المهام وأعضاء دورات الاعتماد</summary>
         <ul class="mt-2 space-y-2 text-sm leading-7">
           <li><bdi dir="ltr"><code>ORDERABLE</code></bdi> · ترتيب افتراضي: A وB ثم C ثم D.</li>
           <li><bdi dir="ltr"><code>UNKNOWN_DEPENDENCY · Z</code></bdi> · المرجع Z غير موجود بقائمة المهام؛ لا نخترع مهمة أو نفترض اكتمالها.</li>
           <li><bdi dir="ltr"><code>DUPLICATE_ID · A</code></bdi> · نرفض المعرّف المكرر قبل أن يستبدل القاموس تعريف المهمة الأول.</li>
           <li><bdi dir="ltr"><code>CYCLE_OR_BLOCKED · A, C, D</code></bdi> · B وحدها قابلة للترتيب افتراضيًا قبل توقف الخطة؛ A وC في الدورة بهذه العينة، D تعتمد على C. قائمة المتوقفين ليست قائمة أعضاء الدورة.</li>
           <li><bdi dir="ltr"><code>CYCLE_OR_BLOCKED · A</code></bdi> · المهمة التي تنتظر نفسها أيضًا لا تملك ترتيبًا كاملاً.</li>
+          <li><strong>فحص مستقل لأعضاء الدورة:</strong> من كل مهمة متوقفة اتبع اعتمادياتها واسأل هل يوجد مسار يرجع لنفس المهمة؟ في العينة الأولى A وC فقط أعضاء دورة، وD متوقفة خلفهما. لا يكفي أن تصل D إلى الدورة؛ لازم المسار يرجع إلى D لتكون عضوًا.</li>
+          <li><strong>دورتان منفصلتان:</strong> A وC، وX وY أعضاء دورات؛ D وZ وE تنتظر مخرجاتها مباشرة أو عبر اعتماديات أخرى. وجود B المستقلة لا يصلح الدورتين. النتيجة تحدد الأعضاء والمتوقفين خلفهم، ولا تقسم الأعضاء إلى مجموعات دورات منفصلة أو تختار الاعتماد الذي يجب حذفه.</li>
         </ul>
         <p class="mt-2 leading-7">لا تحذف اعتمادًا بس عشان يظهر ترتيب قابل للتنفيذ. راجع مخرج كل مهمة وسبب انتظارها، ثم اطلب قرارًا لتقسيم المدخلات أو تعديلها. حتى في ترتيب سليم، A وB لا تعنيان إذنًا بالتنفيذ المتزامن؛ راجع تعارض الملفات والموارد والأدلة واعتماد صاحب المشروع.</p>
       </details>
-      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> معرّف كل مهمة واعتمادياتها وسببها والمخرجات المراجعة. كل الحالات تطبع <bdi dir="ltr"><code>executed=0</code></bdi>؛ هذا فحص بنية خطة فقط وليس دليلًا على اعتماد المدخلات أو تشغيل بناء أو قبول مهمة. <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص جاهزية المدخلات بعد ترتيب الخطة</a>.</p>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> معرّف كل مهمة واعتمادياتها وسببها والمخرجات المراجعة، وأعضاء الدورة والمهام المتوقفة خلفها إن وُجدت. كل الحالات تطبع <bdi dir="ltr"><code>executed=0</code></bdi>؛ هذا فحص بنية خطة فقط وليس دليلًا على اعتماد المدخلات أو تشغيل بناء أو قبول مهمة. <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص جاهزية المدخلات بعد ترتيب الخطة</a>.</p>
       <!-- reader-example-return:frontend-task-dependency-proof -->
     </section>
 
