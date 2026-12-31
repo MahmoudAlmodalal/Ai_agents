@@ -1967,7 +1967,7 @@ print("10 PATCH + 10 GET; in-memory ASGI only; database NOT RUN")</code></pre>
     <h4 id="fastapi-dependency-cleanup-proof" class="text-lg font-black">مختبر FastAPI: هل ينغلق مورد الطلب عند الفشل أيضًا؟</h4>
     <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
     <p class="mt-2 leading-7">توقّع ترتيب الأحداث: فتح المورد، دخول دالّة الطلب (إذا وصلت إليها)، ثم الإغلاق. إذا فشل إعداد المورد بعد إنشائه وقبل yield، ضَع التجهيز داخل منطقة try المحمية أيضًا. لا تبتلع الخطأ لتظهر استجابة ناجحة؛ الإغلاق شيء ونتيجة الطلب أو المعاملة شيء آخر.</p>
-    <p class="mt-2 leading-7">الجزء الثاني فيه مستهلكان لنفس التبعية في الطلب الواحد. استخدام المورد نفسه يعني أن قراءة المستهلك الأول تقدّم مؤشر BytesIO للمستهلك الثاني؛ توقّع النص الذي يرجعه كل واحد. نقارن التبعية الافتراضية مع <bdi dir="ltr"><code>use_cache=False</code></bdi> للمستهلك الثاني تحديدًا، ثم نرفض طلبًا بعد فتح الموردين ونعيد طلبًا جديدًا. هذه قراءة محلية للهوية والقيم والإغلاق، مش نصيحة بفتح اتصال قاعدة مستقل لكل تبعية.</p>
+    <p class="mt-2 leading-7">الجزء الثاني فيه مستهلكان لنفس التبعية في الطلب الواحد. استخدام المورد نفسه يعني أن قراءة المستهلك الأول تقدّم مؤشر BytesIO للمستهلك الثاني؛ توقّع النص الذي يرجعه كل واحد. نقارن التبعية الافتراضية مع <bdi dir="ltr"><code>use_cache=False</code></bdi> للمستهلك الثاني تحديدًا، ثم نرفض طلبًا بعد فتح الموردين ونعيد طلبًا جديدًا. ثم اعكس ترتيب use_cache=False، وجرّب ثلاثة مستهلكين بينهم واحد لا يعيد استخدام القيمة المخزنة. هل يمنع الخيار مشاركة القيمة مع كل المستهلكين؟ هذه قراءة محلية للهوية والقيم والإغلاق، مش نصيحة بفتح اتصال قاعدة مستقل لكل تبعية.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
@@ -2050,6 +2050,29 @@ async def separate(
         raise HTTPException(status_code=409, detail="pair rejected")
     return result
 
+@app.get("/uncached-first")
+async def uncached_first(
+    first: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],
+    next_cached: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+):
+    return read_pair(first, next_cached)
+
+@app.get("/uncached-middle")
+async def uncached_middle(
+    first: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+    middle: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],
+    last: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+):
+    values = []
+    for label, (number, handle) in zip(("first", "middle", "last"),
+                                        (first, middle, last)):
+        assert not handle.closed
+        events.append(("read-" + label, number))
+        values.append(handle.read().decode())
+    return {"ids": [first[0], middle[0], last[0]], "values": values,
+            "firstIsLast": first[1] is last[1],
+            "firstIsMiddle": first[1] is middle[1]}
+
 # TestClient converts the deliberately unhandled exception to HTTP 500.
 cases = [
     ("ok", "", {"quantity": 1}, 200, ["open", "handler", "close"]),
@@ -2087,6 +2110,14 @@ with TestClient(app, raise_server_exceptions=False) as client:
         ("/shared", 200, {"ids": [12, 12], "same": True,
           "first": "fixture", "second": ""},
          [("open", 12), ("read-left", 12), ("read-right", 12), ("close", 12)], 12),
+        ("/uncached-first", 200, {"ids": [13, 13], "same": True,
+          "first": "fixture", "second": ""},
+         [("open", 13), ("read-left", 13), ("read-right", 13), ("close", 13)], 13),
+        ("/uncached-middle", 200, {"ids": [14, 15, 14],
+          "values": ["fixture", "fixture", ""], "firstIsLast": True,
+          "firstIsMiddle": False},
+         [("open", 14), ("open", 15), ("read-first", 14), ("read-middle", 15),
+          ("read-last", 14), ("close", 15), ("close", 14)], 15),
     ]
     for path, status, expected_body, trace, count in pair_cases:
         before = len(events)
@@ -2099,7 +2130,7 @@ with TestClient(app, raise_server_exceptions=False) as client:
         assert len({id(h) for h in resources}) == count, path
         print(path, status, reply.json())
         print("events:", events[before:])
-print("12 distinct memory resources closed; no reuse across requests")</code></pre>
+print("15 distinct memory resources closed; no reuse across requests")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الأحداث وحالة المورد بعد الطلب</summary>
@@ -2113,7 +2144,7 @@ print("12 distinct memory resources closed; no reuse across requests")</code></p
         <h5 class="font-bold">هل كل مستهلك يملك موردًا مستقلًا؟</h5>
         <p>في <bdi dir="ltr">/shared</bdi> يفتح مورد 7 واحد للطلب؛ كلا المستهلكين يرى نفس الهوية، الأول يقرأ fixture والثاني نصًا فارغًا لأن المؤشر بلغ النهاية. النص الفارغ لا يثبت غياب البيانات من المصدر. يغلق المورد مرة واحدة.</p>
         <p>في <bdi dir="ltr">/separate</bdi>، التبعية الثانية لا تعيد استخدام المورد الأول في هذا الترتيب، فتفتح 8 و9. كلاهما يقرأ fixture، والإغلاق بالترتيب 9 ثم 8. الرفض المقصود 409 بعد القراءتين يغلق 11 ثم 10 أيضًا.</p>
-        <p>طلب <bdi dir="ltr">/shared</bdi> اللاحق يستخدم موردًا جديدًا 12 مرة واحدة للطلب، لا المورد 7 المغلق. فحصنا كل الموارد الاثني عشر وإغلاقها الحقيقي، وراعينا ترتيب المعاملات في التوقيع والإصدار المحدد. اشتراك مورد Stateful له أثر على القراءة، فحدد مالك المورد وعقده ولا تعمّم أن كل تبعية تحتاج موردًا جديدًا أو أن هذا مخبأ بين الطلبات.</p>
+        <p>طلب <bdi dir="ltr">/shared</bdi> اللاحق يستخدم موردًا جديدًا 12 مرة واحدة للطلب، لا المورد 7 المغلق. في أول أربع حالات للمستهلكين فحصنا الموارد حتى 12. في /uncached-first، أول مستهلك مع use_cache=False يفتح 13؛ المستهلك الافتراضي التالي يرى نفس المورد 13 ويقرأ نصًا فارغًا. في /uncached-middle، الأول يفتح 14، والثاني مع use_cache=False يفتح 15، والثالث الافتراضي يرجع إلى المورد 14 لا 15؛ قِيم القراءات fixture وfixture ونص فارغ، ثم يغلق 15 قبل 14. فحصنا فعليًا إغلاق جميع الموارد الخمسة عشر. في إصدار العينة use_cache=False يتجاوز إعادة استعمال قيمة موجودة لذلك المستهلك، لكنه لا يعني أن التبعية كلها لا تشارك نتيجةً في نفس الطلب. راعينا ترتيب المعاملات في التوقيع والإصدار المحدد. اشتراك مورد Stateful له أثر على القراءة، فحدد مالك المورد وعقده ولا تعمّم أن كل تبعية تحتاج موردًا جديدًا أو أن هذا مخبأ بين الطلبات.</p>
       </div>
     </details>
     <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>

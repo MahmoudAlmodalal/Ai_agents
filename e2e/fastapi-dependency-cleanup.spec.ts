@@ -32,7 +32,11 @@ function verify(source:string){
     "events: [('open', 10), ('open', 11), ('read-left', 10), ('read-right', 11), ('close', 11), ('close', 10)]",
     "/shared 200 {'ids': [12, 12], 'same': True, 'first': 'fixture', 'second': ''}",
     "events: [('open', 12), ('read-left', 12), ('read-right', 12), ('close', 12)]",
-    "12 distinct memory resources closed; no reuse across requests",
+    "/uncached-first 200 {'ids': [13, 13], 'same': True, 'first': 'fixture', 'second': ''}",
+    "events: [('open', 13), ('read-left', 13), ('read-right', 13), ('close', 13)]",
+    "/uncached-middle 200 {'ids': [14, 15, 14], 'values': ['fixture', 'fixture', ''], 'firstIsLast': True, 'firstIsMiddle': False}",
+    "events: [('open', 14), ('open', 15), ('read-first', 14), ('read-middle', 15), ('read-last', 14), ('close', 15), ('close', 14)]",
+    "15 distinct memory resources closed; no reuse across requests",
   ]);
   for(const mutated of [
     source.replace('handle.close()','pass  # falsely log closure'),
@@ -51,13 +55,15 @@ function verify(source:string){
     ['right: Annotated[tuple[int, BytesIO], Depends(open_resource)],','right: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],','/shared'],
     ['second_value = second.read().decode()','second.seek(0)\n    second_value = second.read().decode()','/shared'],
     ['if reject:\n        raise HTTPException(status_code=409, detail="pair rejected")','if False:\n        raise HTTPException(status_code=409, detail="pair rejected")','/separate?reject=true'],
+    ['next_cached: Annotated[tuple[int, BytesIO], Depends(open_resource)],','next_cached: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],','/uncached-first'],
+    ['middle: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],','middle: Annotated[tuple[int, BytesIO], Depends(open_resource)],','/uncached-middle'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
     const bad=run(changed);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain('AssertionError: '+diagnostic);
-    expect(bad.stdout).not.toContain('12 distinct memory resources closed');
+    expect(bad.stdout).not.toContain('15 distinct memory resources closed');
   }
 }
 
@@ -82,6 +88,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('الإغلاق بالترتيب 9 ثم 8');
       await expect(lab.locator('details')).toContainText('يغلق 11 ثم 10 أيضًا');
       await expect(lab.locator('details')).toContainText('موردًا جديدًا 12 مرة واحدة للطلب');
+      await expect(lab.locator('details')).toContainText('الثالث الافتراضي يرجع إلى المورد 14 لا 15');
+      await expect(lab.locator('details')).toContainText('جميع الموارد الخمسة عشر');
       await expect(lab).toContainText('لم نستعمل SQLAlchemy أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
