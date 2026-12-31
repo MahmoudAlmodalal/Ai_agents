@@ -110,9 +110,9 @@ test('only verified immutable entry assets from the original same-build shell ca
     {data,html:reader,shell:shell(doc(current),[route,css,bootstrap],false)},
     {data:{...data,loadedAssets:[...data.loadedAssets,unknown]},html:reader,shell:shell(doc(current))},
     {data:{...data,testLoadedAsset:route},html:reader,shell:shell(doc(current))},
-  ]) await assert.rejects(check(candidate.data,assets,candidate.html,candidate.shell),/app was updated/);
+  ]) await assert.rejects(check(candidate.data,assets,candidate.html,candidate.shell),/Unable to verify the loaded app assets/);
   // A previous bootstrap, even if listed in the same shell, is not scenery.
-  await assert.rejects(check(data,new Set([origin+route,origin+css]),reader,shell(doc(current))),/app was updated/);
+  await assert.rejects(check(data,new Set([origin+route,origin+css]),reader,shell(doc(current))),/Unable to verify the loaded app assets/);
 });
 
 
@@ -142,12 +142,12 @@ test('the two additional public entry paths require a live same-build HTML and a
     assert.deepEqual(requests,[origin+path,origin+extra]);
   }
   requests.length=0;
-  await assert.rejects(check({...data,loadedShellDocument:{path:'/dashboard',buildId:build}},assets,html,null),/app was updated/);
+  await assert.rejects(check({...data,loadedShellDocument:{path:'/dashboard',buildId:build}},assets,html,null),/Unable to verify the loaded app assets/);
   assert.deepEqual(requests,[]);
   entryId='differentBuild_123456789';
-  await assert.rejects(check(data,assets,html,null),/app was updated/);
+  await assert.rejects(check(data,assets,html,null),/Unable to verify the loaded app assets/);
   entryId=build;includeExtra=false;
-  await assert.rejects(check(data,assets,html,null),/app was updated/);
+  await assert.rejects(check(data,assets,html,null),/Unable to verify the loaded app assets/);
   includeExtra=true;immutable=false;
-  await assert.rejects(check(data,assets,html,null),/app was updated/);
+  await assert.rejects(check(data,assets,html,null),/Unable to verify the loaded app assets/);
 });

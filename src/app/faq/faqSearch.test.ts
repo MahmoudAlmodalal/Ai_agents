@@ -11,6 +11,7 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
     ['مفتاح api-key', 'secrets'],
     ['فشل تنزيل الدرس', 'offline-recovery'],
     ['نسخة الدرس المفتوحة تختلف عن النسخة المتاحة للحفظ', 'offline-recovery'],
+    ['تعذّر التأكد من تطابق ملفات الدرس المفتوح مع النسخة المتاحة للحفظ', 'offline-recovery'],
     ['افحص النسخة قبل قطع النت', 'offline-preflight'],
     ['offline preflight', 'offline-preflight'],
     ['حالة الحفظ غير مؤكدة', 'offline-unverified'],

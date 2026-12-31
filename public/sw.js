@@ -224,7 +224,7 @@ async function assertLoadedAssetsPresent(data, assets, html, shellSource) {
       // No verified shell proof: keep the previous strict rejection.
     }
   }
-  throw new Error('The app was updated after this lesson was opened. Reload before saving offline.');
+  throw new Error('Unable to verify the loaded app assets against the current lesson. Reload before saving offline.');
 }
 
 function isAssetPath(pathname) {

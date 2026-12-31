@@ -575,12 +575,17 @@ test('the exact offline version warning points to safe manual recovery', async (
   const answer = question.locator('..');
   await expect(answer).toHaveAttribute('open', '');
   await expect(answer).toContainText('أعد تحميل صفحة الدرس وأنت متصل');
+  await expect(answer).toContainText('تطابق الملفات غير مؤكّد');
+  await expect(answer).toContainText('مش بالضرورة إنه اننشر إصدار جديد');
   await expect(answer).toContainText('«تحديث النسخة المحفوظة» إذا عندك نسخة');
   await expect(answer).toContainText('«حفظ للمطالعة بدون إنترنت» إذا هذا أول حفظ');
   await expect(answer).toContainText('انتظر تأكيد الحفظ');
   await expect(answer).toContainText('النسخة السابقة ما زالت قابلة للفتح');
   await expect(answer.getByRole('link', { name: 'إدارة النسخ المحفوظة' })).toHaveAttribute('href', '/saved');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('searchbox').fill('تعذّر التأكد من تطابق ملفات الدرس المفتوح مع النسخة المتاحة للحفظ');
+  await expect(question).toBeVisible();
+  await expect(answer).toContainText('انتظر تأكيد الحفظ');
 });
 
 for (const javaScriptEnabled of [true, false]) {

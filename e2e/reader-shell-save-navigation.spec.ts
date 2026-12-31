@@ -59,7 +59,9 @@ test('the same-build shell proof does not accept an arbitrary missing asset',asy
   });
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
   const tools=page.getByRole('group',{name:'أدوات قراءة الموضوع',exact:true});
-  await expect(tools.getByRole('alert')).toContainText('نسخة الدرس المفتوحة تختلف عن النسخة المتاحة للحفظ',{timeout:60000});
+  await expect(tools.getByRole('alert')).toContainText('تعذّر التأكد من تطابق ملفات الدرس المفتوح مع النسخة المتاحة للحفظ',{timeout:60000});
+  await expect(tools.getByRole('alert')).not.toContainText('نسخة الدرس المفتوحة تختلف');
+  await expect(tools.getByRole('button',{name:'أعد تحميل الدرس'})).toHaveAccessibleDescription(/أعد تحميل الصفحة وأنت متصل/);
   await expect(tools.getByRole('button',{name:'أعد تحميل الدرس'})).toBeVisible();
   await expect(tools.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toHaveCount(0);
 });

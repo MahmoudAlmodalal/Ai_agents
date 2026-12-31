@@ -2123,6 +2123,10 @@ test.describe('production offline bundles', () => {
     }), prefetched!);
     await page.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).click();
     await expectFailedSaveStatus(page, 30000);
+    const tools = page.locator('[aria-label="أدوات قراءة الموضوع"]');
+    await expect(tools.getByRole('alert')).toContainText('تعذّر التأكد من تطابق ملفات الدرس المفتوح');
+    await expect(tools.getByRole('alert')).not.toContainText('نسخة الدرس المفتوحة تختلف');
+    await expect(tools.getByRole('button', { name: 'أعد تحميل الدرس' })).toHaveAccessibleDescription(/أعد تحميل الصفحة وأنت متصل/);
     const retained = await activeBundle(page, TOPIC_SLUG);
     expect(retained?.pointer.bundleId).toBe(bundle?.pointer.bundleId);
     expect(retained?.missingAssets).toEqual([]);
