@@ -227,7 +227,7 @@ for literal, expected in cases:
       <pre class="code-content"><code>if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
-from decimal import Decimal, ROUND_HALF_UP, localcontext
+from decimal import Decimal, Inexact, ROUND_HALF_UP, localcontext
 import re
 
 # Fictional measurement contract: kg, text, 1-3 integer digits,
@@ -284,7 +284,37 @@ with localcontext() as ctx:
         except ValueError:
             actual = None
         assert actual == expected, label
-        print(label + ":", "reject" if actual is None else "accept " + str(actual))</code></pre>
+        print(label + ":", "reject" if actual is None else "accept " + str(actual))
+
+    # Valid individual inputs do not prove that the aggregation context
+    # has enough precision. The display step is deliberately separate.
+    more = [read_kg("999.999"), read_kg("0.006")]
+    complete = sum(more, Decimal("0"))
+    assert complete == Decimal("1000.005")
+    print("exact aggregate:", complete, "display:", display_kg(complete))
+    with localcontext() as narrow:
+        narrow.prec = 4
+        narrow.clear_flags()
+        lost = sum(more, Decimal("0"))
+        assert lost == Decimal("1000") and narrow.flags[Inexact]
+        print("narrow aggregate:", lost, "inexact:", narrow.flags[Inexact])
+    assert display_kg(lost) == Decimal("1000.00")
+    print("later display of rounded aggregate:", display_kg(lost))
+
+    # Trap unexpected loss only while aggregating; the display contract
+    # deliberately rounds after the exact total is available.
+    with localcontext() as guarded:
+        guarded.prec = 4
+        guarded.traps[Inexact] = True
+        try:
+            sum(more, Decimal("0"))
+        except Inexact:
+            print("guarded narrow aggregate: rejected before display")
+        else:
+            raise AssertionError("unexpected precision loss accepted")
+    assert more == [Decimal("999.999"), Decimal("0.006")]
+    assert display_kg(complete) == Decimal("1000.01")
+    print("stored inputs unchanged; exact display:", display_kg(complete))</code></pre>
     </div>
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الدقة والتقريب المتوقعة</summary>
@@ -303,10 +333,16 @@ negative: reject
 not finite: reject
 exponent: reject
 boolean: reject
-JSON number: reject</pre>
+JSON number: reject
+exact aggregate: 1000.005 display: 1000.01
+narrow aggregate: 1000 inexact: True
+later display of rounded aggregate: 1000.00
+guarded narrow aggregate: rejected before display
+stored inputs unchanged; exact display: 1000.01</pre>
       <p class="mt-2 leading-7">تحويل float إلى Decimal لاحقًا لا يستعيد بالضرورة القيمة العشرية المقصودة. هنا اختبرنا التحقق من قيمة النص وحدوده، واحتفظنا بالقياسين الأصليين عند التقريب. النتيجة 2.02 تختلف عن 2.01 لأن توقيت التقريب مختلف؛ لا تختَر السياسة فقط لأن رقمًا بدا مناسبًا في هذه العينة.</p>
+      <p class="mt-2 leading-7"><strong>الدقة أثناء الحساب:</strong> في عينة إضافية، 999.999 و0.006 صالحان كمدخلين. دقة السياق 28 تعطي مجموعًا 1000.005 وعرضًا 1000.01، لكن دقة 4 تعطي 1000 وتضبط علامة Inexact. رفع الدقة لاحقًا قبل عرض الناتج لا يستعيد الأجزاء المفقودة، فيظهر 1000.00. نجرّب تفعيل trap لـ Inexact أثناء الجمع فقط، فيوقف الحساب قليل الدقة بدل تمرير مجموع غير دقيق؛ التقريب المقصود عند العرض يبقى منفصلًا. حد كل مدخل ليس حد إجمالي التقرير؛ حدد سعة الحساب حسب حجم الدفعة وعقدك.</p>
     </details>
-    <p class="mt-3 leading-7">في مشروعك وثّق نوع الحقل ووحدة القياس ودقة الإدخال والتخزين والعرض وحدوده وطريقة وموضع التقريب، واختبر حدود العقد ونتائج السير من الإدخال إلى التقرير. إذا احتجت عقدًا مختلفًا، اختبر محلل الإدخال المناسب بدل تحويله إلى float قبل Decimal. الدقة 28 تكفي لهذه العينات الصغيرة فقط. لم نختر مخططًا أو نختبر API أو PostgreSQL أو تقريرًا فعليًا، ولا يعني الحساب وحده دقة جهاز القياس. <a href="#python-type-hints-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص نوع الإدخال وقت التشغيل</a>.</p>
+    <p class="mt-3 leading-7">في مشروعك وثّق نوع الحقل ووحدة القياس ودقة الإدخال والتخزين والعرض وحدوده وطريقة وموضع التقريب، واختبر حدود العقد ونتائج السير من الإدخال إلى التقرير. إذا احتجت عقدًا مختلفًا، اختبر محلل الإدخال المناسب بدل تحويله إلى float قبل Decimal. الدقة 28 تكفي لهذه العينات الصغيرة فقط؛ قِس الحد المطلوب للمجموع قبل اختيارها ولا تعتبر Decimal وحده ضمانًا لعدم التقريب. لم نختر مخططًا أو نختبر API أو PostgreSQL أو تقريرًا فعليًا، ولا يعني الحساب وحده دقة جهاز القياس. <a href="#python-type-hints-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص نوع الإدخال وقت التشغيل</a>.</p>
     <!-- reader-example-return:python-decimal-policy-proof -->
   </section>
 

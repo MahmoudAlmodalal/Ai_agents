@@ -23,6 +23,11 @@ const output=[
   'exponent: reject',
   'boolean: reject',
   'JSON number: reject',
+  'exact aggregate: 1000.005 display: 1000.01',
+  'narrow aggregate: 1000 inexact: True',
+  'later display of rounded aggregate: 1000.00',
+  'guarded narrow aggregate: rejected before display',
+  'stored inputs unchanged; exact display: 1000.01',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -32,11 +37,17 @@ function run(source:string){
   expect(actual.status,actual.stderr).toBe(0);
   expect(actual.stderr).toBe('');
   expect(actual.stdout.trim()).toBe(output);
-  const wrong=source.replaceAll('ROUND_HALF_UP','ROUND_HALF_EVEN');
-  expect(wrong).not.toBe(source);
-  const mismatch=execute(wrong);
-  expect(mismatch.status).not.toBe(0);
-  expect(mismatch.stderr).toContain('AssertionError');
+  for(const [before,after,diagnostic] of [
+    ['ROUND_HALF_UP','ROUND_HALF_EVEN','AssertionError'],
+    ['narrow.prec = 4','narrow.prec = 28','AssertionError'],
+    ['guarded.traps[Inexact] = True','guarded.traps[Inexact] = False','unexpected precision loss accepted'],
+  ] as const){
+    const wrong=source.replaceAll(before,after);
+    expect(wrong).not.toBe(source);
+    const mismatch=execute(wrong);
+    expect(mismatch.status).not.toBe(0);
+    expect(mismatch.stderr).toContain(diagnostic);
+  }
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -61,6 +72,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('وضّح سياسة التقرير ولا تغيّر المصدر');
       await expect(lab).toContainText('الدقة 28 تكفي لهذه العينات الصغيرة فقط');
       await expect(lab).toContainText('لا يعني الحساب وحده دقة جهاز القياس');
+      await expect(lab).toContainText('رفع الدقة لاحقًا قبل عرض الناتج لا يستعيد الأجزاء المفقودة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر سياسة التقريب'}).press('Enter');
