@@ -27,7 +27,11 @@ function verify(source: string) {
     'Explicit accessories GET: 200 v1 Cable',
     '304 matching accessories path and tag: Cable retained',
     'Old validator: 200 v2 Mic',
-    '200 []: actual empty catalog; GET=9, no HTTP writes',
+    '200 []: actual empty catalog',
+    'Filtered Camera: 200 v1',
+    '304 same pathname and tag, different query: unknown, not Camera',
+    'Explicit filtered Cable GET: 200 v1',
+    '304 exact query and tag: Cable retained; GET=13, no HTTP writes',
   ]);
   for (const mutated of [
     source.replace('if (sent === currentTag)', 'if (false)'),
@@ -35,12 +39,14 @@ function verify(source: string) {
     source.replace('stored?.path === reply.path && stored.tag === reply.tag','stored?.tag === reply.tag'),
     source.replace('if (reply.status === 304)', 'if (reply.ok && reply.status === 304)'),
     source.replace('items = [{ id: "EQ-2", name: "Mic" }];\n  revision++;', 'items = [{ id: "EQ-2", name: "Mic" }];'),
+    source.replace('path: url.pathname + url.search,','path: url.pathname,'),
+    source.replace('stored?.path === reply.path && stored.tag === reply.tag','stored?.path.split("?")[0] === reply.path.split("?")[0] && stored.tag === reply.tag'),
   ]) {
     expect(mutated).not.toBe(source);
     const failed = run(mutated);
     expect(failed.status).not.toBe(0);
     expect(failed.stderr).toContain('AssertionError');
-    expect(failed.stdout).not.toContain('GET=9');
+    expect(failed.stdout).not.toContain('GET=13');
   }
 }
 
@@ -57,8 +63,10 @@ for (const javaScriptEnabled of [true, false]) {
       const summary = lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(6);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
+      await expect(lab.locator('details')).toContainText('عنوان الطلب الكامل مختلف');
+      await expect(lab.locator('details')).toContainText('مجموع التجربة 13 قراءة');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.fontSize='16px');
@@ -103,6 +111,7 @@ test('a saved integration lesson preserves the actual 304 example and version of
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('التمثيل المحلي مفقود');
   await expect(lab.locator('details')).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
+  await expect(lab.locator('details')).toContainText('عنوان الطلب الكامل مختلف');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -133,7 +142,8 @@ test('both extracted archives preserve the same 304 example, source and blank ru
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('التمثيل المحلي مفقود');
       await expect(lab).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
-      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('تسعة طلبات HTTP محلية بلا كتابة');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('ثلاثة عشر طلب HTTP محليًا بلا كتابة');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('304 لاستعلام مختلف لا يجيز عرض Camera');
       expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('304 لمسار آخر لا يجيز إعادة استعمال التمثيل');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md', 'utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');

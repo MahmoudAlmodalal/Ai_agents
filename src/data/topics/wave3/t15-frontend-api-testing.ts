@@ -683,17 +683,22 @@ let items = [{ id: "EQ-1", name: "Camera" }];
 let revision = 1;
 const tag = () => '"v' + revision + '"';
 const accessories = [{ id: "AC-1", name: "Cable" }];
+// Two independent, fixed public targets on the same path.
+const filtered = new Map([
+  ["/public-catalog?kind=camera", [{ id: "EQ-1", name: "Camera" }]],
+  ["/public-catalog?kind=cable", accessories],
+]);
 const requests = [];
 const server = createServer((req, res) => {
   if (req.method !== "GET" ||
-      !["/public-catalog", "/public-accessories"].includes(req.url)) {
+      (!["/public-catalog", "/public-accessories"].includes(req.url) && !filtered.has(req.url))) {
     res.writeHead(404).end();
     return;
   }
   const sent = req.headers["if-none-match"] ?? null;
   requests.push([req.url, sent]);
   const accessory = req.url === "/public-accessories";
-  const currentTag = accessory ? '"v1"' : tag();
+  const currentTag = accessory || filtered.has(req.url) ? '"v1"' : tag();
   const headers = { ETag: currentTag, "Cache-Control": "no-cache" };
   // Only one exact, strong training tag; not a general HTTP parser.
   if (sent === currentTag) {
@@ -701,7 +706,7 @@ const server = createServer((req, res) => {
     return;
   }
   res.writeHead(200, { ...headers, "Content-Type": "application/json" });
-  res.end(JSON.stringify(accessory ? accessories : items));
+  res.end(JSON.stringify(filtered.get(req.url) ?? (accessory ? accessories : items)));
 });
 
 try {
@@ -716,7 +721,9 @@ try {
       headers: validator ? { "If-None-Match": validator } : {},
       signal: AbortSignal.timeout(5000),
     });
-    return { path: new URL(response.url).pathname,
+    const url = new URL(response.url);
+    // The exact request target includes the query, not just the pathname.
+    return { path: url.pathname + url.search,
              status: response.status, ok: response.ok,
              tag: response.headers.get("etag"), raw: await response.text() };
   }
@@ -788,7 +795,35 @@ try {
     ["/public-accessories", '"v1"'],
     ["/public-catalog", '"v1"'], ["/public-catalog", '"v2"']
   ]);
-  console.log("200 []: actual empty catalog; GET=9, no HTTP writes");
+  console.log("200 []: actual empty catalog");
+
+  const cameraTarget = "/public-catalog?kind=camera";
+  const cableTarget = "/public-catalog?kind=cable";
+  const scopedCamera = representation(await read(undefined, cameraTarget), null);
+  assert.deepEqual(scopedCamera, {
+    path: cameraTarget, tag: '"v1"', items: [{ id: "EQ-1", name: "Camera" }]
+  });
+  console.log("Filtered Camera: 200 v1");
+  const wrongQuery = await read(scopedCamera.tag, cableTarget);
+  assert.deepEqual(wrongQuery, {
+    path: cableTarget, status: 304, ok: false, tag: '"v1"', raw: ""
+  });
+  assert.equal(representation(wrongQuery, scopedCamera), null);
+  console.log("304 same pathname and tag, different query: unknown, not Camera");
+  const scopedCable = representation(await read(undefined, cableTarget), null);
+  assert.deepEqual(scopedCable, {
+    path: cableTarget, tag: '"v1"', items: [{ id: "AC-1", name: "Cable" }]
+  });
+  console.log("Explicit filtered Cable GET: 200 v1");
+  const exactQuery = await read(scopedCable.tag, cableTarget);
+  assert.equal(exactQuery.status, 304);
+  assert.deepEqual(representation(exactQuery, scopedCable), scopedCable);
+  assert.deepEqual(requests.slice(9), [
+    [cameraTarget, null], [cableTarget, '"v1"'],
+    [cableTarget, null], [cableTarget, '"v1"']
+  ]);
+  assert.equal(requests.length, 13);
+  console.log("304 exact query and tag: Cable retained; GET=13, no HTTP writes");
 } finally {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
@@ -1486,7 +1521,7 @@ Date required</pre>
     <h4 id="api-read-revalidation-proof" class="text-lg font-black">مختبر HTTP: رد 304 بلا جسم، هل القائمة فاضية؟</h4>
     <p class="mt-2 leading-7">تخيّل قائمة عامة من معدات BorrowHub. قرأ العميل تمثيل القائمة وفيه Camera وعلامة <bdi dir="ltr"><code>ETag: "v1"</code></bdi>. يطلب نفس التمثيل لاحقًا مع <bdi dir="ltr"><code>If-None-Match: "v1"</code></bdi> للتحقق من النسخة المحتفظ بها. إذا لم تتغير، يرد الخادم 304 دون جسم؛ ليس 200 مع مصفوفة فارغة، ولا إثباتًا لحفظ أو تعديل. إذا تغيّرت، يمكن أن يعيد 200 مع تمثيل جديد وعلامته.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> شو نعرض لو الجسم السابق موجود؟ ولو ظلّت العلامة فقط وضاعت بيانات القائمة؟ وفي أي حالة تصبح القائمة فارغة فعلاً؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>read_revalidation_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node read_revalidation_lab.mjs</code></bdi> (Node.js 22+). تسعة طلبات GET فعلية لخادم تدريبي محلي على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام. نحتفظ بالتمثيل والعلامة يدويًا في الذاكرة، ونغيّر بيانات العينة داخل العملية بين الطلبات (ليس عبر HTTP). لا يوجد مخبأ متصفح فعلي. المساران catalog وaccessories يستخدمان العلامة v1 نفسها في البداية لكن يعيدان بيانات مختلفة. الكود يربط التمثيل بمساره داخل أصل ثابت في هذه العينة العامة، ويقارن علامة واحدة قوية معروفة فقط، وليس تنفيذًا عامًا لمقارنة العلامات الضعيفة أو قوائم العلامات أو <bdi dir="ltr">*</bdi>.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>read_revalidation_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node read_revalidation_lab.mjs</code></bdi> (Node.js 22+). ثلاثة عشر طلب GET فعليًا لخادم تدريبي محلي على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام. نحتفظ بالتمثيل والعلامة يدويًا في الذاكرة، ونغيّر بيانات العينة داخل العملية بين الطلبات (ليس عبر HTTP). لا يوجد مخبأ متصفح فعلي. المساران catalog وaccessories يستخدمان العلامة v1 نفسها في البداية لكن يعيدان بيانات مختلفة. في أربع قراءات إضافية، مسار catalog نفسه مع استعلامين مختلفين يعيد قائمتين ثابتتين لكل عنوان طلب مستقل. الكود يربط التمثيل بعنوان طلبه الكامل (المسار والاستعلام) داخل أصل تدريبي ثابت، ويقارن علامة واحدة قوية معروفة فقط، وليس تنفيذًا عامًا لمقارنة العلامات الضعيفة أو قوائم العلامات أو <bdi dir="ltr">*</bdi>.</p>
     ${copyableCode(readRevalidationLab, 'نسخ مختبر إعادة التحقق من القراءة', 'JavaScript · read_revalidation_lab.mjs · HTTP محلي')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين التحقق والبيانات الفارغة</summary>
@@ -1496,11 +1531,12 @@ Date required</pre>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>العلامة بلا بيانات:</strong> 304 لكن التمثيل المحلي مفقود. النتيجة غير متاحة، مش قائمة فارغة. في المثال نُجري قراءة جديدة صريحة بلا الشرط فنستعيد 200 و Camera؛ لا حلقة إعادة محاولة.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>علامة مطابقة لمسار آخر:</strong> أرسلنا عمدًا علامة قائمة Camera إلى مسار الملحقات، فرجع 304 بنفس v1. لكن المسار مختلف، فلا نعرض Camera للملحقات. قراءة الملحقات بلا شرط تعيد 200 وCable بنفس v1؛ وإعادة التحقق بتمثيل الملحقات الصحيح تعيد 304 وتحافظ على Cable. العلامة ليست معرّفًا عالميًا للمورد.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيّر التمثيل:</strong> أرسل v1 بعد تغيير العينة، فيرجع 200 و v2 و Mic. استبدل النسخة المحلية بالقيمة الجديدة؛ v1 ليست ضمانًا للحداثة.</li>
-        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فارغة فعلًا:</strong> تغيرت العينة إلى []، وعاد 200 و v3 مع مصفوفة فارغة. هون فقط نعرض empty حسب عقد المثال. سجل الطلبات يؤكد تسع قراءات بمساراتها وترويساتها دون طلب كتابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فارغة فعلًا:</strong> تغيرت العينة إلى []، وعاد 200 و v3 مع مصفوفة فارغة. هون فقط نعرض empty حسب عقد المثال. سجل الطلبات يثبت أول تسع قراءات بمساراتها وترويساتها دون طلب كتابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نفس المسار مع استعلام مختلف:</strong> <bdi dir="ltr"><code>?kind=camera</code></bdi> يرجع Camera وv1؛ أرسلنا علامته عمدًا إلى <bdi dir="ltr"><code>?kind=cable</code></bdi> فاستلمنا 304 بنفس v1. لكن عنوان الطلب الكامل مختلف: لا نستخدم Camera للنتيجة الثانية. قراءة صريحة بلا الشرط تعيد 200 وCable، ثم 304 للعنوان والعلامة المطابقين يحافظ على Cable. مجموع التجربة 13 قراءة، بلا طلب كتابة.</li>
       </ol>
       <p class="mt-2 leading-7">الترويسة <bdi dir="ltr"><code>Cache-Control: no-cache</code></bdi> لا تعني منع الاحتفاظ بالرد؛ تمنع إعادة استعماله دون تحقق ناجح لدى مخبأ HTTP. المتصفح قد يدير التحقق ويعيد تمثيلًا صالحًا من مخبئه دون أن يتلقى كود الواجهة 304 يدوياً. لا تفترض أن كل Fetch يرى 304.</p>
     </details>
-    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. في التطبيق الحقيقي، اربط التمثيل بعنوان الطلب الكامل ومعايير اختيار التمثيل مثل Vary وسياق الوصول؛ مثالنا بمسارين من أصل واحد دون استعلام أو اختلاف ترويسات. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. في التطبيق الحقيقي، اربط التمثيل بعنوان الطلب الكامل ومعايير اختيار التمثيل مثل Vary وسياق الوصول؛ مثالنا يطابق المسار والاستعلام حرفيًا في أصل واحد؛ لا يفترض تكافؤ ترتيب معاملات الاستعلام ولا يختبر اختيار التمثيل بترويسات مختلفة. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
     ${integrationDecisionReturn('api-read-revalidation-proof')}
     <!-- reader-example-return:api-read-revalidation-proof -->
   </section>
