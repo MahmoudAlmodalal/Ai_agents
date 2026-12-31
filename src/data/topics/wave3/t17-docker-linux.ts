@@ -434,7 +434,7 @@ with TemporaryDirectory(prefix="course-compose-net-") as folder:
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-readiness-budget-proof">
     <h4 id="docker-readiness-budget-proof" class="text-lg font-black">مختبر الجاهزية: مهلة كل محاولة مش مهلة الانتظار كاملة</h4>
-    <p class="mt-2 leading-7">نفترض أن تطبيقًا تدريبيًا ينتظر خدمة اختبار محلية قبل بدء رحلة المستخدم. عقدنا هنا يتيح خمس ثوانٍ إجمالًا للتحقق بالقراءة فقط، حتى محاولات متعددة: حد كل قراءة ثانيتان، وانتظار ثانية بين المحاولات. الجاهزية تُقبل إن وصل رد ready عند حد المحاولة وحد الميزانية الإجمالية أو قبلهما، ولا نبدأ قراءة جديدة عند الحد الإجمالي نفسه. إذا لم تحترم القراءة سقفها، نحتفظ بالرد الفعلي لكن نوقف قرار الجاهزية في هذه العينة بدل تمديد السقف بصمت. هذه الأرقام للتدريب، وليست إعدادات Docker الافتراضية أو وصفة إنتاج عامة.</p>
+    <p class="mt-2 leading-7">نفترض أن تطبيقًا تدريبيًا ينتظر خدمة اختبار محلية قبل بدء رحلة المستخدم. عقدنا هنا يتيح خمس ثوانٍ إجمالًا للتحقق بالقراءة فقط، حتى محاولات متعددة: حد كل قراءة ثانيتان، وانتظار ثانية بين المحاولات. الجاهزية تُقبل إن وصل رد ready عند حد المحاولة وحد الميزانية الإجمالية أو قبلهما، ولا نبدأ قراءة جديدة عند الحد الإجمالي نفسه. إذا لم تحترم القراءة سقفها، نحتفظ بالرد الفعلي لكن نوقف قرار الجاهزية في هذه العينة بدل تمديد السقف بصمت. هذه الأرقام للتدريب، وليست إعدادات Docker الافتراضية أو وصفة إنتاج عامة. حسب عقد ردّ القراءة في العينة، not_ready وtimeout فقط يسمحان بمحاولة لاحقة ضمن الميزانية؛ رفض الوصول أو رد غير معروف يوقفانها، حتى لو بقي وقت.</p>
     <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مهلة لكل طلب فقط</strong><p>قراءتان تستنفدان ثانيتين لكل واحدة، وانتظار ثانية بعد كل منهما. تبدأ الثالثة عند 6000ms وترجع ready عند 6500ms. النتيجة خارج مهلة الخمس ثوانٍ.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>موعد نهائي واحد</strong><p>نحسب الباقي قبل كل قراءة وانتظار. إذا بقي 500ms، سقف القراءة 500ms، مش ثانيتين كاملتين. عند انتهاء الميزانية دون رد ready مناسب نسجل عدم تحقق الجاهزية خلال المهلة، وليس أن الخدمة ستبقى معطلة.</p></div>
@@ -472,6 +472,10 @@ def run(probes, bounded):
             return "attempt_late", now, trace
         if observed == "ready":
             return "ready", now, trace
+        if observed == "access_denied":
+            return "access_denied", now, trace
+        if observed not in ("not_ready", "timeout"):
+            return "invalid_reply", now, trace
         if index + 1 &lt; len(probes):
             delay = min(PAUSE, max(0, BUDGET - now)) if bounded else PAUSE
             now += delay
@@ -505,6 +509,17 @@ cases = [
         (0, 2000, 2500, "not_ready")])),
     ("ignored timeout", uncooperative, True, ("late", 5500, [
         (0, 2000, 5500, "ready")])),
+    # Later ready replies are available in the script but MUST NOT be read.
+    ("denied first", [(200, "access_denied", True), (100, "ready", True)],
+     True, ("access_denied", 200, [(0, 2000, 200, "access_denied")])),
+    ("unknown reply", [(100, "unexpected", True), (100, "ready", True)],
+     True, ("invalid_reply", 100, [(0, 2000, 100, "unexpected")])),
+    ("timeout then denied", [(2500, "ready", True),
+      (250, "access_denied", True), (100, "ready", True)], True,
+     ("access_denied", 3250, [(0, 2000, 2000, "timeout"),
+                              (3000, 2000, 3250, "access_denied")])),
+    ("late denied", [(2500, "access_denied", False)], True,
+     ("attempt_late", 2500, [(0, 2000, 2500, "access_denied")])),
 ]
 for label, probes, bounded, expected in cases:
     actual = run(probes, bounded)
@@ -537,8 +552,18 @@ ignored attempt cap: attempt_late 2500ms
 ignored cap with not ready: attempt_late 2500ms
   0 + cap 2000 -&gt; 2500: not_ready
 ignored timeout: late 5500ms
-  0 + cap 2000 -&gt; 5500: ready</pre>
+  0 + cap 2000 -&gt; 5500: ready
+denied first: access_denied 200ms
+  0 + cap 2000 -&gt; 200: access_denied
+unknown reply: invalid_reply 100ms
+  0 + cap 2000 -&gt; 100: unexpected
+timeout then denied: access_denied 3250ms
+  0 + cap 2000 -&gt; 2000: timeout
+  3000 + cap 2000 -&gt; 3250: access_denied
+late denied: attempt_late 2500ms
+  0 + cap 2000 -&gt; 2500: access_denied</pre>
       <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. عند بداية التدريب، ready عند 2000ms بالضبط مقبول. أما إذا تجاهل المصدر سقف المحاولة ورجع ready عند 2500ms، فالميزانية الإجمالية لم تنتهِ بعد لكن المحاولة تجاوزت عقدها؛ نسجل attempt_late مع الرد الفعلي، ونوقف الفحص في هذه العينة. حتى لو رجع not_ready عند 2500ms فالتجاوز حدث. وإذا تجاهل السقف ووصل ready عند 5500ms، نسجل late للموعد الإجمالي؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
+      <p class="mt-2 leading-7"><strong>نوع الرد يغيّر قرار الإعادة:</strong> access_denied عند 200ms يوقف الفحص رغم توفر وقت ورد ready لاحق في جدول العينة. unexpected عند 100ms يرجع invalid_reply وليس not_ready. وبعد timeout ثم رفض الوصول عند 3250ms نتوقف بعد محاولتين، لا نقرأ الثالثة. وفي الرفض المتأخر عند 2500ms نسجل attempt_late مع الاحتفاظ بالرد access_denied في الأثر؛ لا نخفي تجاوز المهلة. هذه سياسة عقد تدريبي بغض النظر عن رموز HTTP، ولا نفترض أن إعادة المحاولة تصلح الصلاحيات. لا تغيّر بيانات اعتماد أو إذنًا تلقائيًا.</p>
     </details>
     <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، وقرارك عند عدم احترام المهلة (هذا المختبر يتوقف عند تجاوزها)، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
     <!-- reader-example-return:docker-readiness-budget-proof -->

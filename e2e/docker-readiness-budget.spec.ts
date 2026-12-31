@@ -31,6 +31,15 @@ const output=[
   '  0 + cap 2000 -> 2500: not_ready',
   'ignored timeout: late 5500ms',
   '  0 + cap 2000 -> 5500: ready',
+  'denied first: access_denied 200ms',
+  '  0 + cap 2000 -> 200: access_denied',
+  'unknown reply: invalid_reply 100ms',
+  '  0 + cap 2000 -> 100: unexpected',
+  'timeout then denied: access_denied 3250ms',
+  '  0 + cap 2000 -> 2000: timeout',
+  '  3000 + cap 2000 -> 3250: access_denied',
+  'late denied: attempt_late 2500ms',
+  '  0 + cap 2000 -> 2500: access_denied',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -46,6 +55,8 @@ function run(source:string){
     ['if now - start > limit:','if now - start >= limit:','per try only'],
     ['if bounded and now > BUDGET:','if False:','ignored timeout'],
     ['if bounded and remaining <= 0:','if bounded and remaining < 0:','overall limit'],
+    ['if observed == "access_denied":\n            return "access_denied", now, trace','if False: pass','denied first'],
+    ['if observed not in ("not_ready", "timeout"):','if False:','unknown reply'],
   ]){
     const wrong=source.replace(before,after);
     expect(wrong).not.toBe(source);
@@ -80,6 +91,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('المحاولة تجاوزت عقدها');
       await expect(lab).toContainText('حتى لو رجع not_ready عند 2500ms فالتجاوز حدث');
       await expect(lab).toContainText('لا يشغّل Docker أو HTTP أو قاعدة بيانات');
+      await expect(lab).toContainText('لا نفترض أن إعادة المحاولة تصلح الصلاحيات');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر ميزانية الجاهزية'}).press('Enter');
