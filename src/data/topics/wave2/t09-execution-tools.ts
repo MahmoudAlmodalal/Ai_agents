@@ -2647,10 +2647,10 @@ A=reviewed B=pending</pre>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-page-coverage-proof">
     <h4 id="mcp-page-coverage-proof" class="text-lg font-black">مختبر نتائج الأداة: الصفحة الأولى ما فيها الشاشة C، هل هذا دليل أنها غير موجودة؟</h4>
-    <p class="mt-2 leading-7">في أداة قراءة افتراضية لعرض شاشات مشروع تدريبي، قد ترجع البيانات على دفعات. لو شفت A وB في الدفعة الأولى وفيها مؤشر متابعة، لا تكتب «الشاشة C غير موجودة». نحتاج معرفة نطاق القراءة وتسلسل الصفحات وحدود اكتمالها. هذا سجل مراجعة مصطنع مبسّط، وليس شكل رسائل MCP المعياري أو تعريف أداة Stitch فعلية؛ صيغة الأداة الحقيقية تُراجع في توثيقها.</p>
+    <p class="mt-2 leading-7">في أداة قراءة افتراضية لعرض شاشات مشروع تدريبي، قد ترجع البيانات على دفعات. لو شفت A وB في الدفعة الأولى وفيها مؤشر متابعة، لا تكتب «الشاشة C غير موجودة». نحتاج معرفة نطاق القراءة وتسلسل الصفحات وحدود اكتمالها. نطاق العينة المعروف عند المضيف يشمل مشروع A والإصدار 2 وسياق قراءة reader-A والفلتر review=pending. نحفظ هذه الهوية قبل قراءة النتائج ولا نأخذها من الادعاء الموجود داخل الرد. هذا سجل مراجعة مصطنع مبسّط، وليس شكل رسائل MCP المعياري أو تعريف أداة Stitch فعلية؛ صيغة الأداة الحقيقية تُراجع في توثيقها.</p>
     <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة أولى</strong><p dir="ltr" class="font-mono text-left">[A, B] · next=k2</p><p>نحتفظ بالمعرّفات التي ظهرت. وجود k2 يعني أن الفحص لم يكتمل.</p></div>
-      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة تالية</strong><p dir="ltr" class="font-mono text-left">cursor=k2 · [C] · next=null</p><p>نراجع أنها لنفس المشروع والإصدار وللمؤشر المتوقع. في عقد العينة فقط null الصريح يعني نهاية القائمة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة تالية</strong><p dir="ltr" class="font-mono text-left">cursor=k2 · [C] · next=null</p><p>نراجع أنها لنفس المشروع والإصدار وسياق القراءة والفلتر وللمؤشر المتوقع. في عقد العينة فقط null الصريح يعني نهاية القائمة.</p></div>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟ ولو وصل النص <bdi dir="ltr"><code>"C"</code></bdi> بدل قائمة المعرّفات <bdi dir="ltr"><code>["C"]</code></bdi>، هل يجوز اعتبار الشاشة موجودة؟</p>
     <p class="mt-2 leading-7"><strong>عقد العينة:</strong> كل صفحة قاموس، و<code dir="ltr">ids</code> قائمة (قد تكون فارغة) من نصوص غير فارغة وليست مسافات فقط. مؤشر المتابعة إما <code dir="ltr">null</code> الصريح أو نص غير فارغ وليس مسافات فقط. لا نطبّع هوية المعرّف أو المؤشر؛ نقارن النص الأصلي. النص المفرد، الأرقام، الكائنات وغياب القائمة لا تُحوّل تلقائيًا إلى بيانات صحيحة. نفحص شكل الصفحة قبل إضافة معرّفاتها، ولا نعمّم هذا العقد على أدوات MCP الحقيقية.</p>
@@ -2662,7 +2662,10 @@ A=reviewed B=pending</pre>
 if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
-SCOPE = ("training-project-A", "revision-2")
+# Host-reviewed scope: project, revision, reader context, exact filter.
+SCOPE = ("training-project-A", "revision-2", "reader-A", "review=pending")
+OTHER_READER = ("training-project-A", "revision-2", "reader-B", "review=pending")
+OTHER_FILTER = ("training-project-A", "revision-2", "reader-A", "review=approved")
 TARGET = "C"
 
 def page(cursor, next_cursor, ids, scope=SCOPE, error=False):
@@ -2726,7 +2729,15 @@ cases = [
      ("complete", ["C"], "observed")),
     ("wrong cursor", [first, page("other", None, ["C"])],
      ("cursor-mismatch", ["A", "B"], "unknown")),
-    ("wrong revision", [first, page("k2", None, ["C"], ("training-project-A", "revision-3"))],
+    ("wrong revision", [first, page("k2", None, ["C"], ("training-project-A", "revision-3", "reader-A", "review=pending"))],
+     ("scope-mismatch", ["A", "B"], "unknown")),
+    ("wrong reader", [first, page("k2", None, ["C"], OTHER_READER)],
+     ("scope-mismatch", ["A", "B"], "unknown")),
+    ("wrong filter", [first, page("k2", None, [], OTHER_FILTER)],
+     ("scope-mismatch", ["A", "B"], "unknown")),
+    ("other reader first", [page(None, None, ["C"], OTHER_READER)],
+     ("scope-mismatch", [], "unknown")),
+    ("missing filter in scope", [first, page("k2", None, ["C"], SCOPE[:3])],
      ("scope-mismatch", ["A", "B"], "unknown")),
     ("page error", [first, page("k2", None, ["C"], error=True)],
      ("tool-error", ["A", "B"], "unknown")),
@@ -2774,12 +2785,13 @@ print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></p
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ناقص:</strong> غياب الصفحات أو وصول الأولى فقط لا يحسم وجود C. الصفحة الفارغة مع مؤشر متابعة ليست نهاية؛ لو وصلت الصفحة التالية الصحيحة، تسجل C كما ظهرت.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نهاية صريحة:</strong> إذا اكتمل التسلسل الصحيح ضمن نطاق العينة دون C، التقرير يقول <bdi dir="ltr">not-in-completed-scope</bdi>، وليس أنها غير موجودة عالميًا أو غير قابلة للوصول بأي حساب.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة غير مطابقة:</strong> المؤشر الخطأ، تبدل الإصدار، الخطأ أو تكرار معرّف: توقف المراجعة، احتفظ بالمعرّفات المقبولة السابقة، ولا تدمج محتوى الصفحة المخالفة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نفس المشروع والإصدار، نطاق آخر:</strong> لو وصلت C من reader-B لا ندمجها في سجل reader-A، ولو انتهت صفحة من فلتر review=approved فارغة لا نعلن غياب C عن review=pending. حتى الصفحة الأولى ذات سياق مختلف أو سجل النطاق الناقص بلا فلتر تُرفض. النهاية المقبولة ضمن الفلتر والسياق المحددين لا تعني غياب العنصر عن المشروع كله. هذه مقارنة لهوية نطاق يراجعها المضيف في سجل اصطناعي، وليست إثباتًا لهوية حساب أو تفويض وصول فعلي.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>شكل غير صالح:</strong> النص المفرد "C" كان يمكن أن يُقرأ كحروف؛ الآن يرفض كقائمة غير صالحة. معرّف غير نصي أو فارغ، أو مؤشر غير صالح (حتى النص الفارغ) يجعل النتيجة غير مكتملة قبل دمج أي معرّف من الصفحة. لا نعدّ <bdi dir="ltr">invalid-ids</bdi> أو <bdi dir="ltr">invalid-continuation</bdi> غيابًا مؤكدًا لـ C. القائمة الفارغة الصحيحة مع null الصريح يمكن أن تنهي النطاق.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مؤشر مكرر:</strong> لا تكرر الاستدعاء بلا نهاية. في العينة C ظهرت في صفحة مقبولة لكن المؤشر عاد لنفسه؛ نسجّل ظهورها مع بقاء القائمة غير مكتملة. غياب حقل المتابعة ليس null صريحًا.</li>
       </ul>
       <p class="mt-3 leading-7">هذه نتائج تصنيف سجلات معروفة، لا ضمان لقطة ثابتة من خدمة حقيقية. حتى لو كانت القائمة مكتملة، لازم نعرف نطاق الحساب والفلاتر ومصدر البيانات وهل تتغير بين الطلبات.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق نطاق القراءة المأذون، شكل البيانات المقبول، المؤشرات المستهلكة وحالة كل صفحة والنتيجة الناقصة أو المكتملة، بدون بيانات خاصة أو أسرار. إذا ما في نهاية مؤكدة لا تتوسع تلقائيًا في صلاحيات القراءة. هذا الفحص لا يختبر MCP أو صلاحيات حقيقية أو استدعاء فعلي؛ سجّل الفحص الحقيقي «لم يُنفّذ» إذا لم تجرّبه.</p>
+    <p class="mt-3 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق نطاق القراءة المأذون وسياق الحساب والفلتر المعتمدين عند المضيف، شكل البيانات المقبول، المؤشرات المستهلكة وحالة كل صفحة والنتيجة الناقصة أو المكتملة، بدون بيانات خاصة أو أسرار. إذا ما في نهاية مؤكدة لا تتوسع تلقائيًا في صلاحيات القراءة. هذا الفحص لا يختبر MCP أو صلاحيات حقيقية أو استدعاء فعلي؛ سجّل الفحص الحقيقي «لم يُنفّذ» إذا لم تجرّبه.</p>
     <a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر نتيجة طلب القراءة المفرد</a>
     <!-- reader-example-return:mcp-page-coverage-proof -->
   </section>

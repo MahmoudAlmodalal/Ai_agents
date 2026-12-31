@@ -17,6 +17,10 @@ function verify(source:string){
     "empty page continues | complete ['C'] observed",
     "wrong cursor | cursor-mismatch ['A', 'B'] unknown",
     "wrong revision | scope-mismatch ['A', 'B'] unknown",
+    "wrong reader | scope-mismatch ['A', 'B'] unknown",
+    "wrong filter | scope-mismatch ['A', 'B'] unknown",
+    "other reader first | scope-mismatch [] unknown",
+    "missing filter in scope | scope-mismatch ['A', 'B'] unknown",
     "page error | tool-error ['A', 'B'] unknown",
     "duplicate row | duplicate-id ['A', 'B'] unknown",
     "loop | cursor-loop ['A', 'B', 'C'] observed",
@@ -38,6 +42,8 @@ function verify(source:string){
   for(const [from,to,label] of [
     ['if nxt is None:', 'if nxt is None or position == 0:', 'first only'],
     ['if item.get("scope") != SCOPE:', 'if False:', 'wrong revision'],
+    ['if item.get("scope") != SCOPE:', 'if item.get("scope")[:2] + item.get("scope")[3:] != SCOPE[:2] + SCOPE[3:]:', 'wrong reader'],
+    ['if item.get("scope") != SCOPE:', 'if item.get("scope")[:3] != SCOPE[:3]:', 'wrong filter'],
     ['if nxt in visited_cursors:', 'if False:', 'loop'],
     ['if not isinstance(ids, list):', 'if False:', 'text instead of list'],
     ['if any(not isinstance(value, str) or not value.strip() for value in ids):', 'if False:', 'numeric id'],
@@ -76,6 +82,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('ظهورها مع بقاء القائمة غير مكتملة');
       await expect(lab.locator('details')).toContainText('invalid-continuation');
       await expect(lab.locator('details')).toContainText('قبل دمج أي معرّف من الصفحة');
+      await expect(lab.locator('details')).toContainText('نفس المشروع والإصدار، نطاق آخر');
       await expect(lab).toContainText('ليس شكل رسائل MCP المعياري');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
