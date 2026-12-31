@@ -635,6 +635,18 @@ async function readCompleteLegacyTopic(slug) {
   return await verifyLegacyTopicPage(legacy, html, pageUrl) ? response : null;
 }
 
+// Bounded independent work for shell publication only. Drain every started
+// operation, even if one fails, before the caller removes its staging caches.
+async function forEachShellEntry(items, operation) {
+  const batchSize = 4;
+  for (let start = 0; start < items.length; start += batchSize) {
+    const results = await Promise.allSettled(items.slice(start, start + batchSize)
+      .map(item => Promise.resolve().then(() => operation(item))));
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
+}
+
 async function cacheShellRoutes() {
   const bundleId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
   const stageName = SHELL_STAGE_PREFIX + bundleId;
@@ -674,18 +686,18 @@ async function cacheShellRoutes() {
     const shellManifest = { complete: true, bundleId, routes: Object.keys(routes), assets: Array.from(assets) };
     await stage.put(absoluteUrl(META_PATH + 'shell/' + bundleId + '/manifest.json'), jsonResponse(shellManifest));
     const finalCache = await caches.open(finalName);
-    for (const request of await stage.keys()) {
+    await forEachShellEntry(await stage.keys(), async request => {
       const response = await stage.match(request);
       if (!response) throw new Error('A staged offline shell asset disappeared');
       await finalCache.put(request, response);
-    }
+    });
     const checked = await readJson(finalCache, absoluteUrl(META_PATH + 'shell/' + bundleId + '/manifest.json'));
     if (!checked || checked.complete !== true || !(await finalCache.match(absoluteUrl('/saved')))) {
       throw new Error('The saved-content offline entry point is incomplete');
     }
-    for (const url of checked.assets) {
+    await forEachShellEntry(checked.assets, async url => {
       if (!(await finalCache.match(url))) throw new Error('A saved-page dependency is missing: ' + url);
-    }
+    });
     const index = await caches.open(SHELL_INDEX_CACHE);
     previousShellPointer = await readJson(index, SHELL_POINTER_URL);
     await index.put(SHELL_POINTER_URL, jsonResponse({ bundleId, cacheName: finalName }));
