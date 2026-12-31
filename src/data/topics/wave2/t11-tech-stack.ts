@@ -1326,7 +1326,7 @@ console.log("Local JavaScript objects only; React render and API NOT RUN");</cod
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-sort-snapshot-proof">
     <h4 id="react-sort-snapshot-proof" class="text-lg font-black">مختبر ترتيب العرض: ليش ترتيب القائمة الأصلية تغيّر؟</h4>
     <p class="mt-2 leading-7">عندنا قائمة طلبات تدريبية بترتيب وصول B ثم C ثم A، وقيم أولوية 10، 2، 2. بدنا عرضًا ثانيًا يرتبها تصاعديًا حسب الرقم، وعند التعادل حسب المعرّف، بدون تغيير ترتيب الوصول. دالة <code dir="ltr">sort()</code> تعيد ترتيب نفس المصفوفة وترجع مرجعها. فكّر في مكوّنين يشتركان بنفس القائمة: ترتيب العرض ليس إذنًا بتغيير بيانات المالك.</p>
-    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>sort_snapshot_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node sort_snapshot_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). التجربة تستخدم مصفوفتين مستقلتين للمقارنة؛ لا تشغّل React.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>sort_snapshot_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node sort_snapshot_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). التجربة تبدأ بمصفوفتين مستقلتين للمقارنة؛ ثم لقطة إضافية فيها أولوية مجهولة وقيمة صفر حقيقية. لا تشغّل React.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">JavaScript / Node · sort_snapshot_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب لقطة الحالة">نسخ الكود</button></div>
       <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -1381,6 +1381,65 @@ assert.deepEqual([...numbers].sort((a,b) =&gt; a-b), [2, 2, 10]);
 console.log("priority-only: " + ids(ties) +
   "; default numbers=10,2,2; numeric=2,2,10");
 assert.equal(JSON.stringify(original), snapshot, "final source");
+// A different, explicit display contract: null is unknown, after known values.
+// Only nonnegative safe integers or explicit null are accepted as priorities.
+const partial = [
+  { id: "N", priority: null },
+  { id: "B", priority: 10 },
+  { id: "Z", priority: 0 },
+  { id: "A", priority: 2 },
+];
+const naive = safePreview(partial);
+assert.deepEqual(ids(naive), ["N", "Z", "A", "B"], "null coerces to zero");
+console.log("numeric subtraction: N,Z,A,B; null ties real zero");
+
+function contractPreview(rows) {
+  for (const {priority} of rows) {
+    if (priority !== null &amp;&amp;
+        (!Number.isSafeInteger(priority) || priority &lt; 0)) {
+      return {status: "INVALID_PRIORITY", rows: []};
+    }
+  }
+  const sorted = [...rows].sort((a, b) =&gt; {
+    if (a.priority === null &amp;&amp; b.priority === null) {
+      return a.id.localeCompare(b.id);
+    }
+    if (a.priority === null) return 1;
+    if (b.priority === null) return -1;
+    return byPriorityAndId(a, b);
+  });
+  return {status: "READY", rows: sorted};
+}
+const ready = contractPreview(partial);
+assert.equal(ready.status, "READY");
+assert.deepEqual(ids(ready.rows), ["Z", "A", "B", "N"], "unknown last");
+assert.deepEqual(ids(partial), ["N", "B", "Z", "A"], "partial source order");
+assert.equal(ready.rows[0], partial[2], "zero identity");
+assert.equal(ready.rows[3].priority, null, "unknown retained");
+const reversed = contractPreview([...partial].reverse());
+assert.deepEqual(ids(reversed.rows), ["Z", "A", "B", "N"], "unknown last reversed");
+console.log("explicit contract: Z,A,B,N; real zero first; null last");
+
+const twoUnknown = [{id: "Q", priority: null}, ...partial];
+const tieResult = contractPreview(twoUnknown);
+assert.deepEqual(ids(tieResult.rows), ["Z", "A", "B", "N", "Q"], "unknown tie");
+assert.deepEqual(ids(twoUnknown), ["Q", "N", "B", "Z", "A"]);
+console.log("two unknown: Z,A,B,N,Q; source unchanged");
+
+for (const [label, extra] of [
+  ["missing", {id: "X"}],
+  ["text", {id: "X", priority: "2"}],
+  ["NaN", {id: "X", priority: NaN}],
+  ["infinity", {id: "X", priority: Infinity}],
+  ["negative", {id: "X", priority: -1}],
+  ["fraction", {id: "X", priority: 1.5}],
+]) {
+  const invalid = [...partial, extra];
+  const rejected = contractPreview(invalid);
+  assert.deepEqual(rejected, {status: "INVALID_PRIORITY", rows: []}, label);
+  assert.deepEqual(ids(invalid), ["N", "B", "Z", "A", "X"], "invalid source");
+  console.log(label + ": INVALID_PRIORITY; not an empty successful list");
+}
 console.log("Local arrays only; React render, API and database NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -1390,9 +1449,10 @@ console.log("Local arrays only; React render, API and database NOT RUN");</code>
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ ثم ترتيب</strong><p>العرض المرتب <bdi dir="ltr">A,C,B</bdi> لكن الأصل <bdi dir="ltr">B,C,A</bdi>. مصفوفة جديدة، ونفس مراجع الصفوف غير المعدّلة. النسخ السطحي كافٍ لإعادة ترتيب العناصر فقط، مش لتعديل حقولها المتداخلة.</p></div>
       </div>
       <p class="mt-2 leading-7">الترتيب الرقمي تصاعديًا دون كسر التعادل يبقي C قبل A لأن قيمتيهما متساويتان؛ الترتيب المستقر يحافظ على ترتيبهما السابق. أضفنا المعرّف لعقد العرض المحدد هنا. للأرقام، الترتيب الافتراضي يقارن تمثيلها النصي، لذلك <bdi dir="ltr">10,2,2</bdi> وليس <bdi dir="ltr">2,2,10</bdi>. لا تستنتج ترتيب قاعدة البيانات من هذه التجربة.</p>
+      <p class="mt-2 leading-7"><strong>حالة غير محسومة:</strong> في عقد العرض الإضافي، null تعني أولوية مجهولة وتأتي بعد القيم المعروفة. الطرح يحوّل null إلى صفر ويضع N قبل الصفر الحقيقي Z بسبب التعادل. نفحص الأصل أولًا، ثم نرتب نسخة العرض بحيث يصبح Z,A,B,N. إذا كانت الأولويتان مجهولتين، يحسم المعرّف الترتيب N ثم Q. غياب الحقل والنص والعدد غير المنتهي والسالب والكسر تُرفض في هذا العقد مع حالة INVALID_PRIORITY، لا رسالة «ما في نتائج». الصفر الصريح معروف ولا يتغير، والقيم المجهولة لا تُحوّل إلى صفر أو رقم كبير. هذه سياسة تدريبية، حدّد معناها وفق متطلبات مشروعك.</p>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> احذف النسخ في <bdi dir="ltr">safePreview</bdi>، أو احذف كسر التعادل من comparator، أو قارن الأولوية كنص بدل الرقم. فحص ترتيب العرض والمصدر لازم يرفض التغيير غير المطابق للعقد؛ عدد الصفوف وحده لا يكفي.</p>
-    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> اشتق قائمة العرض من state بدون تعديلها، وحدّد طريقة الترتيب والتعادل حسب قرار المنتج. افحص في مكوّنك الفعلي أن العرض الآخر بقي بترتيبه، والاختيار يظل مرتبطًا بالمعرّف. وثّق المتوقع والمرصود في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi>. لم يُنفّذ React render أو API أو قاعدة بيانات فعلية، ولا فحص أداء.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> اشتق قائمة العرض من state بدون تعديلها، وحدّد طريقة الترتيب والتعادل ومعنى القيمة المجهولة وغير الصالحة حسب قرار المنتج. افحص في مكوّنك الفعلي أن العرض الآخر بقي بترتيبه، والاختيار يظل مرتبطًا بالمعرّف. وثّق المتوقع والمرصود في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi>. لم يُنفّذ React render أو API أو قاعدة بيانات فعلية، ولا فحص أداء.</p>
     <a href="#react-nested-state-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold underline underline-offset-4">راجع حدود النسخ السطحي للكائنات</a>
     <!-- reader-example-return:react-sort-snapshot-proof -->
   </section>

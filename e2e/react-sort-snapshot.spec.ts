@@ -21,6 +21,10 @@ function verify(source:string){
     'in place: preview=A,C,B; original=A,C,B; same array=true',
     'copied: preview=A,C,B; original=B,C,A; same array=false',
     'priority-only: C,A,B; default numbers=10,2,2; numeric=2,2,10',
+    'numeric subtraction: N,Z,A,B; null ties real zero',
+    'explicit contract: Z,A,B,N; real zero first; null last',
+    'two unknown: Z,A,B,N,Q; source unchanged',
+    ...['missing','text','NaN','infinity','negative','fraction'].map(label=>label+': INVALID_PRIORITY; not an empty successful list'),
     'Local arrays only; React render, API and database NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -28,6 +32,10 @@ function verify(source:string){
     ['return [...rows].sort(byPriorityAndId);','return [...rows].sort(byPriority);','preview order'],
     ['return [...rows].sort(byPriorityAndId);','return [...rows].sort((a,b) => String(a.priority).localeCompare(String(b.priority)) || a.id.localeCompare(b.id));','preview order'],
     ['return [...rows].sort(byPriorityAndId);','return rows.map(row=>({...row})).sort(byPriorityAndId);','A identity'],
+    ['if (a.priority === null) return 1;','if (a.priority === null) return -1;','unknown last'],
+    ['if (b.priority === null) return -1;','if (b.priority === null) return 1;','unknown last'],
+    ['return a.id.localeCompare(b.id);','return 0;','unknown tie'],
+    ['!Number.isSafeInteger(priority)','!Number.isSafeInteger(Number(priority))','text'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -51,6 +59,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('ترتيب الوصول الأصلي ضاع');
       await expect(lab.locator('details')).toContainText('نفس مراجع الصفوف غير المعدّلة');
+      await expect(lab.locator('details')).toContainText('الصفر الصريح معروف ولا يتغير');
       await expect(lab).toContainText('لم يُنفّذ React render أو API أو قاعدة بيانات فعلية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -90,7 +99,7 @@ test('both actual extracted ZIPs preserve exact sorting fixture and limitations'
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('نفس مراجع الصفوف غير المعدّلة');
-      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('sort() على مصفوفة الحالة تغيّر ترتيب الأصل');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('حالة INVALID_PRIORITY لا قائمة ناجحة فارغة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
