@@ -14,6 +14,10 @@ const expected=[
   'frozen root false',
   'after nested change [4,4,4,2]',
   'snapshot source {"id":"BH-01","stock":{"quantity":2}}',
+  'readonly alias [true,true]',
+  'readonly changed via alias {"id":"BH-04","stock":{"quantity":7}}',
+  'frozen alias writes [false,false]',
+  'frozen values {"id":"BH-05","stock":{"quantity":2}}',
   'Local objects only; React and API NOT RUN',
 ];
 function compile(source:string,root:string){
@@ -52,6 +56,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('[3, 3, 3, 3, 2]');
       await expect(lab.locator('details')).toContainText('اللقطة المستقلة بقيت 2');
+      await expect(lab.locator('details')).toContainText('رغم قبول إسنادها إلى Card');
       await expect(lab).toContainText('لا تثبت بقاء البيانات على الخادم');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -82,6 +87,16 @@ test('the exact readonly source compiles, exposes shallow sharing, and detects a
   expect(bad.result.status,bad.result.stdout+bad.result.stderr).toBe(0);
   expect(bad.runtime?.status).not.toBe(0);
   expect(bad.runtime?.stderr).toContain('Error: identity: [true,false,true,true]');
+  for(const [name,from,to,diagnostic] of [
+    ['independent-alias','const writableAlias: Card = strictView;','const writableAlias: Card = { ...strictView, stock: { ...strictView.stock } };','Error: readonly alias'],
+    ['only-root-frozen','id: "BH-05", stock: Object.freeze({ quantity: 2 }),','id: "BH-05", stock: { quantity: 2 },','Error: frozen alias writes'],
+  ] as const){
+    const changed=source.replace(from,to);expect(changed).not.toBe(source);
+    const result=compile(changed,root+'/'+name);
+    expect(result.result.status,result.result.stdout+result.result.stderr).toBe(0);
+    expect(result.runtime?.status).not.toBe(0);
+    expect(result.runtime?.stderr).toContain(diagnostic);
+  }
 });
 test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);

@@ -569,6 +569,24 @@ check("after nested change", [current.stock.quantity,
   shallow.stock.quantity, frozen.stock.quantity, snapshot.stock.quantity],
   [4, 4, 4, 2]);
 check("snapshot source", snapshot, { id: "BH-01", stock: { quantity: 2 } });
+
+// Even nested readonly object properties do not forbid a writable alias.
+const strictView: Snapshot = { id: "BH-03", stock: { quantity: 2 } };
+const writableAlias: Card = strictView;
+check("readonly alias", [writableAlias === strictView,
+  writableAlias.stock === strictView.stock], [true, true]);
+writableAlias.id = "BH-04";
+writableAlias.stock.quantity = 7;
+check("readonly changed via alias", strictView, { id: "BH-04", stock: { quantity: 7 } });
+
+// Independently copy and freeze both known layers of this specific shape.
+const frozenSnapshot: Snapshot = Object.freeze({
+  id: "BH-05", stock: Object.freeze({ quantity: 2 }),
+});
+const frozenAlias: Card = frozenSnapshot;
+check("frozen alias writes", [Reflect.set(frozenAlias, "id", "BH-06"),
+  Reflect.set(frozenAlias.stock, "quantity", 7)], [false, false]);
+check("frozen values", frozenSnapshot, { id: "BH-05", stock: { quantity: 2 } });
 console.log("Local objects only; React and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -577,9 +595,10 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
         <li>الهوية: view هو نفس current. shallow كائن جديد، لكن stock نفسه. snapshot فيه stock مستقل.</li>
         <li>عند تغيير الكمية عبر view، القيم بالترتيب المحدد في الكود هي <bdi dir="ltr">[3, 3, 3, 3, 2]</bdi>. نجاح الترجمة لا يضمن الاحتفاظ بالكمية القديمة.</li>
         <li><bdi dir="ltr"><code>Object.freeze</code></bdi> سطحي كذلك: رفض Reflect.set كتابة id في الكائن المجمّد، لكن الكمية المتداخلة تغيّرت إلى 4. اللقطة المستقلة بقيت 2.</li>
+        <li>حالة منفصلة: نوع Snapshot يمنع الكتابة عبر strictView، لكن TypeScript في هذا الشكل البنيوي يسمح بإسناده إلى Card القابل للتعديل. المرجعان لنفس الكائن ونفس stock؛ تغيير id والكمية عبر writableAlias يغيّر القراءة عبر strictView إلى BH-04 و7. على لقطة مستقلة أخرى جمّدنا المستوى الخارجي وstock صراحةً، ورغم قبول إسنادها إلى Card، أعادت محاولتا Reflect.set قيمة false وبقيت BH-05 والكمية 2. هذا فحص تشغيل لهذين المستويين المحددين، لا قاعدة تجميد عميق عامة.</li>
         <li>تعليقا <bdi dir="ltr"><code>@ts-expect-error</code></bdi> داخل فرع لا يعمل موجودان لفحص تشخيص المترجم فقط. احذفهما من نسخة مستقلة، وتوقّع رفض الترجمة للخصائص readonly. لا تشغّل إخراجًا قديمًا. ثم جرّب في نسخة أخرى تغيير stock المستقل إلى <bdi dir="ltr"><code>stock: current.stock</code></bdi>؛ الترجمة تمر، لكن فحص الهوية يفشل.</li>
       </ul>
-      <p class="mt-2 leading-7">عملنا لقطة للحقول المعروفة في العقد التدريبي؛ هذا ليس تجميدًا عميقًا عامًا لكل كائن، ولا حماية صلاحيات. لا تفترض أن كل كائن TypeScript يمكن نسخه بانتشار واحد.</p>
+      <p class="mt-2 leading-7">عملنا لقطة للحقول المعروفة في العقد التدريبي ثم قارنا تجميد مستويين معروفين مع مرجع قابل للتعديل. النسخ المستقل يفصل اللقطة عن الأصل؛ التجميد يمنع تغيير خصائص المستوى المجمّد في هذه العينة. هذا ليس تجميدًا عميقًا عامًا لكل كائن، ولا حماية صلاحيات. لا تفترض أن كل كائن TypeScript يمكن نسخه بانتشار واحد.</p>
     </details>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> عند مراجعة نتيجة تعديل أو حفظ، حدّد القيم السابقة المطلوبة وانسخ الحقول المتداخلة التي تحتاجها بحسب عقدها. وثّق هوية الكائن والمخرجات قبل وبعد محاولة التعديل في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi>. نتيجة اللقطة المحلية لا تثبت بقاء البيانات على الخادم أو صحة تحديث React. إذا لم تشغّل الفحص سجّل «لم يُنفّذ».</p>
     <a href="#ts-object-projection-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين النوع والكائن الجديد</a>
