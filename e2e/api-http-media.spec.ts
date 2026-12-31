@@ -28,6 +28,10 @@ function verify(source:string){
     'extra: 422 INVALID_FIELDS',
     '128 bytes: 200 PREVIEW',
     '129 bytes: 413 BODY_TOO_LARGE',
+    'gzip declared: 415 CONTENT_CODING',
+    'gzip not declared: 400 BAD_JSON',
+    'plain JSON labeled gzip: 415 CONTENT_CODING',
+    'identity declared: 415 CONTENT_CODING',
     'Actual loopback HTTP; preview only; database and project API NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -37,6 +41,9 @@ function verify(source:string){
     ['reply(res, 422','reply(res, 400','wrong type status'],
     ['if (size > LIMIT)','if (false)','129 bytes status'],
     ['data.quantity < 1','data.quantity < 0','zero status'],
+    ['if (req.headers["content-encoding"] !== undefined)','if (false)','gzip declared status'],
+    ['{ code: "CONTENT_CODING" }','{ code: "MEDIA_TYPE" }','gzip declared body'],
+    ['const compressed = gzipSync(Buffer.from(valid));','const compressed = Buffer.from(valid);','gzip not declared status'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -61,6 +68,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('مجرد بداية الاسم بـ application/json لا تكفي');
       await expect(lab.locator('details')).toContainText('الحد بالبايت لا عدد حروف النص');
+      await expect(lab.locator('details')).toContainText('ترميز المحارف UTF-8 ليس Content-Encoding');
       await expect(lab).toContainText('لم نفحص مصادقة أو API حقيقي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -69,6 +77,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -95,6 +105,7 @@ test('a genuine cached API reader preserves the media contract source, caveat an
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('الحد بالبايت لا عدد حروف النص');
+      await expect(lab.locator('details')).toContainText('ترميز المحارف UTF-8 ليس Content-Encoding');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -125,6 +136,7 @@ test('both extracted ZIPs retain exact HTTP media source and blank evidence, sep
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الحد بالبايت لا عدد حروف النص');
+      await expect(lab).toContainText('ترميز المحارف UTF-8 ليس Content-Encoding');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر نوع محتوى HTTP');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

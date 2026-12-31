@@ -2845,9 +2845,10 @@ stored entries: 1; writes: 0</pre>
 
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-http-media-proof">
       <h4 id="api-http-media-proof" class="text-lg font-black">مختبر HTTP: نفس جسم الطلب، ليش مرة 200 ومرة 415؟</h4>
-      <p class="mt-2 leading-7">بعد مثال فحص JSON في الذاكرة، نجرّب هذه المرة HTTP فعليًا على عنوان loopback في جهازك. افترض مسار معاينة تدريبي يستقبل كمية صحيحة موجبة وملاحظة نصية فقط. العقد يقبل JSON بترميز UTF-8 مع حد 128 بايت؛ لا يتعامل مع أنواع محتوى أخرى. نوع محتوى الطلب هو تصريح عن تمثيله، وليس دليلًا أن البايتات أو قيم الحقول صحيحة.</p>
+      <p class="mt-2 leading-7">بعد مثال فحص JSON في الذاكرة، نجرّب هذه المرة HTTP فعليًا على عنوان loopback في جهازك. افترض مسار معاينة تدريبي يستقبل كمية صحيحة موجبة وملاحظة نصية فقط. العقد يقبل JSON بترميز UTF-8 مع حد 128 بايت، دون Content-Encoding صريح؛ لا يدعم ضغط جسم الطلب أو أنواع محتوى أخرى. نوع محتوى الطلب هو تصريح عن تمثيله، وليس دليلًا أن البايتات أو قيم الحقول صحيحة.</p>
       <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">415 · MEDIA_TYPE</strong><p>نوع غير مدعوم، أو غائب حسب سياسة هذا المسار.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">415 · CONTENT_CODING</strong><p>ترميز جسم الطلب غير مدعوم وفق العقد، حتى لو Content-Type معتمد.</p></div>
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">400 · BAD_JSON</strong><p>نوع مقبول لكن البايتات ليست UTF-8 صالحة أو تركيب JSON تالف.</p></div>
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">422 · INVALID_FIELDS</strong><p>JSON مقروء لكن الكمية أو شكل الحقول لا يطابق العقد.</p></div>
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">413 · BODY_TOO_LARGE</strong><p>تجاوز حد البايتات المتفق عليه قبل تحليل النص.</p></div>
@@ -2858,6 +2859,7 @@ stored entries: 1; writes: 0</pre>
         <pre class="code-content"><code>import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { gzipSync } from "node:zlib";
 
 const LIMIT = 128;
 function supportsMedia(raw) {
@@ -2877,6 +2879,11 @@ const server = createServer(async (req, res) =&gt; {
   if (!supportsMedia(req.headers["content-type"])) {
     req.resume();
     return reply(res, 415, { code: "MEDIA_TYPE" });
+  }
+  // This training endpoint accepts no explicit content coding.
+  if (req.headers["content-encoding"] !== undefined) {
+    req.resume();
+    return reply(res, 415, { code: "CONTENT_CODING" });
   }
 
   const chunks = [];
@@ -2909,6 +2916,8 @@ const invalidUtf8 = Buffer.concat([
   Buffer.from('{"quantity":2,"note":"'), Buffer.from([0xff]), Buffer.from('"}')
 ]);
 const exact = valid + " ".repeat(LIMIT - Buffer.byteLength(valid));
+const compressed = gzipSync(Buffer.from(valid));
+assert.ok(compressed.length &lt; LIMIT);
 
 const CASES = [
   ["JSON", "application/json", valid, 200, approved],
@@ -2924,16 +2933,22 @@ const CASES = [
   ["extra", "application/json", '{"quantity":2,"note":"ok","extra":true}', 422, { code: "INVALID_FIELDS" }],
   ["128 bytes", "application/json", exact, 200, approved],
   ["129 bytes", "application/json", exact + " ", 413, { code: "BODY_TOO_LARGE" }],
+  // Optional sixth entry declares a content coding, independent of media type.
+  ["gzip declared", "application/json", compressed, 415, { code: "CONTENT_CODING" }, "gzip"],
+  ["gzip not declared", "application/json", compressed, 400, { code: "BAD_JSON" }],
+  ["plain JSON labeled gzip", "application/json", valid, 415, { code: "CONTENT_CODING" }, "gzip"],
+  ["identity declared", "application/json", valid, 415, { code: "CONTENT_CODING" }, "identity"],
 ];
 
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
 try {
   const url = "http://127.0.0.1:" + server.address().port + "/preview";
-  for (const [name, type, body, expectedStatus, expectedBody] of CASES) {
+  for (const [name, type, body, expectedStatus, expectedBody, coding] of CASES) {
+    const headers = type === null ? {} : { "Content-Type": type };
+    if (coding !== undefined) headers["Content-Encoding"] = coding;
     const response = await fetch(url, {
-      method: "POST", body: Buffer.from(body),
-      headers: type === null ? {} : { "Content-Type": type }
+      method: "POST", body: Buffer.from(body), headers
     });
     assert.equal(response.status, expectedStatus, name + " status");
     assert.equal(response.headers.get("content-type"), "application/json", name + " response type");
@@ -2947,15 +2962,16 @@ try {
 }</code></pre>
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات الثلاثة عشر</summary>
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات السبعة عشر</summary>
         <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
           <li>نفس البايتات الصالحة مع application/json أو صيغة UTF-8 المقبولة ترجع 200 ومعاينة بالقيم الأصلية، بما فيها الملاحظة العربية. text/plain، غياب النوع، application/jsonx، وcharset آخر ترجع 415. مجرد بداية الاسم بـ application/json لا تكفي.</li>
           <li>نوع صحيح مع JSON تالف أو بايت غير صالح داخل نص الملاحظة يرجع 400؛ لا تستبدل البايت غير الصالح بحرف بديل ثم تقبل الطلب.</li>
           <li>الكمية النصية "2" أو صفر أو الحقل الزائد ترجع 422 وليست خطأ تركيب JSON. نفحص رمز HTTP ونوع الرد وجسمه كاملاً.</li>
           <li>الجسم العربي مع فراغات حتى 128 بايت يُقبل، و129 بايت يرفض بـ413. الحد بالبايت لا عدد حروف النص. الرد 200 معاينة في الذاكرة فقط.</li>
+          <li>ترميز المحارف UTF-8 ليس Content-Encoding. نضغط نفس JSON فعليًا بـgzipSync؛ البايتات المضغوطة أصغر من الحد. مع Content-Encoding: gzip يرجع 415 ورمز CONTENT_CODING قبل التحليل؛ دون التصريح يحاول الخادم تفسير البايتات كـUTF-8 ويرجع 400. حتى JSON العادي إذا وُسم gzip يُرفض، وكذلك identity الصريح لأن سياسة التدريب تقبل الغياب فقط. لا ندعم فك الضغط، ولا نعتبر حد البايتات هنا حدًا آمنًا بعد فك الضغط في خدمة أخرى.</li>
         </ol>
       </details>
-      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> حدّد الأنواع والترميز وحد الحجم ورمز الخطأ وجسم الرد، ثم اختبر نفس البايتات مع رؤوس مختلفة على إطار مشروعك. لا تنسخ الرمز لمجرد أن المثال اختاره؛ قرار الغياب أو المعاملات الإضافية خاص بالعقد. هذه خدمة تدريب تقرأ فقط أجسامًا صغيرة مصطنعة، لا حصر شامل للرؤوس أو المفاتيح المكررة أو content coding أو مهلات/حماية من حجم غير محدود؛ الحد هنا يمنع تجميع أكثر من 128 بايت في chunks لكنه لا يوقف قراءة التدفق أو يضمن حدود كل الذاكرة. لم نفحص مصادقة أو API حقيقي للمشروع أو قاعدة بيانات أو كتابة أو خادم خارجي. سجّل «لم يُنفّذ» لأي فحص غير مشغّل. مراجع: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5" class="underline">RFC 9110: حالات أخطاء العميل</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1" class="underline">RFC 8259: ترميز JSON</a>.</p>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> حدّد الأنواع والترميز وحد الحجم ورمز الخطأ وجسم الرد، ثم اختبر نفس البايتات مع رؤوس مختلفة على إطار مشروعك. لا تنسخ الرمز لمجرد أن المثال اختاره؛ قرار الغياب أو المعاملات الإضافية خاص بالعقد. هذه خدمة تدريب تقرأ فقط أجسامًا صغيرة مصطنعة، لا حصر شامل للرؤوس أو المفاتيح المكررة أو تفاوض Content-Encoding أو مهلات/حماية من حجم غير محدود؛ رفض الترميز الصريح ليس اختبارًا لفك الضغط أو لحدوده بعد الفك. الحد هنا يمنع تجميع أكثر من 128 بايت في chunks لكنه لا يوقف قراءة التدفق أو يضمن حدود كل الذاكرة. لم نفحص مصادقة أو API حقيقي للمشروع أو قاعدة بيانات أو كتابة أو خادم خارجي. سجّل «لم يُنفّذ» لأي فحص غير مشغّل. مراجع: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5" class="underline">RFC 9110: حالات أخطاء العميل</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1" class="underline">RFC 8259: ترميز JSON</a>.</p>
       <!-- reader-example-return:api-http-media-proof -->
     </section>
 
