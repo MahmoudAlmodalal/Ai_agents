@@ -595,9 +595,9 @@ const handoffHtml = `
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="handoff-clean-clone-proof">
     <h4 id="handoff-clean-clone-proof" class="text-lg font-black">مختبر التسليم: جرب رابط التقرير في نسختين من Git</h4>
-    <p class="mt-2 leading-7">خلّينا نجرّب المثال السابق فعليًا على مستودع مؤقت: README يربط <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>، والتقرير موجود عند المطوّر لكنه ما دخل أول commit. نعمل clone من المستودع التدريبي إلى مجلد مستقل، ثم نضيف التقرير الاصطناعي وحده إلى commit ثانٍ ونعيد الفحص في clone جديد.</p>
+    <p class="mt-2 leading-7">خلّينا نجرّب المثال السابق فعليًا على مستودع مؤقت: README يربط <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>، والتقرير موجود عند المطوّر لكنه ما دخل أول commit. نعمل clone من المستودع التدريبي إلى مجلد مستقل، ثم نضيف التقرير الاصطناعي وحده إلى commit ثانٍ ونعيد الفحص في clone جديد. بعد ذلك نعدّل التقرير في الفهرس ومجلد العمل دون commit ونفحص نسخة مراجعة ثالثة.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> لو التقرير فتح عند المطوّر لكن بقي خارج Git، هل المراجع الذي فتح نفس commit يراه؟ وبعد إصلاح النسخة الجديدة، هل يتغيّر مجلد المراجع الأول تلقائيًا؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>handoff_clone_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python handoff_clone_lab.py</code></bdi> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+، دون <code dir="ltr">-O</code>. ينشئ مستودعًا وفرع lab ونسختين جديدتين داخل TemporaryDirectory. لا يستخدم إعداد Git الشخصي أو هويتك أو مستودعك الفعلي، لا يوجد remote خارجي ولا push. التقرير النصي يعلن Not Run لأنه fixture تعليمي. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>handoff_clone_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python handoff_clone_lab.py</code></bdi> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+، دون <code dir="ltr">-O</code>. ينشئ مستودعًا وفرع lab وثلاث نسخ مستقلة داخل TemporaryDirectory. لا يستخدم إعداد Git الشخصي أو هويتك أو مستودعك الفعلي، لا يوجد remote خارجي ولا push. التقرير النصي يعلن Not Run لأنه fixture تعليمي. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Git · handoff_clone_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة التسليم النظيفة">نسخ</button></div>
       <pre class="code-content"><code># Run the evidence checks, not just the example output.
@@ -619,6 +619,7 @@ with TemporaryDirectory(prefix="handoff-clone-") as folder:
         "PATH": os.environ["PATH"], "HOME": folder,
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_CONFIG_GLOBAL": str(root / "empty-gitconfig"),
+        "GIT_ALLOW_PROTOCOL": "file",
         "LC_ALL": "C",
     }
 
@@ -674,7 +675,30 @@ with TemporaryDirectory(prefix="handoff-clone-") as folder:
     print("second clone exact commit: report present | Not Run")
     assert git(review1, "rev-parse", "HEAD") == first
     assert not report_link(review1).exists()
-    print("first clone still unchanged")</code></pre>
+    print("first clone still unchanged")
+
+    # Three distinct versions of a tracked file; none of the drafts is committed.
+    staged_text = report_text + "Draft A: review pending\\n"
+    working_text = report_text + "Draft B: review pending\\n"
+    report_link(source).write_text(staged_text, encoding="utf-8")
+    git(source, "add", "--", "docs/TEST_RESULTS.md")
+    report_link(source).write_text(working_text, encoding="utf-8")
+    assert git(source, "status", "--porcelain") == "MM docs/TEST_RESULTS.md"
+    assert git(source, "rev-parse", "HEAD") == second
+    assert git(source, "show", "HEAD:docs/TEST_RESULTS.md") == report_text.strip()
+    assert git(source, "show", ":docs/TEST_RESULTS.md") == staged_text.strip()
+    assert report_link(source).read_text(encoding="utf-8") == working_text
+    print("three versions: HEAD original | index Draft A | worktree Draft B")
+
+    review3 = root / "review-staged"
+    git(root, "clone", "--quiet", "--no-hardlinks", str(source), str(review3))
+    assert git(review3, "rev-parse", "HEAD") == second
+    assert git(review3, "status", "--porcelain") == ""
+    assert report_link(review3).read_text(encoding="utf-8") == report_text
+    print("third clone exact second commit: original | Not Run")
+    assert git(source, "status", "--porcelain") == "MM docs/TEST_RESULTS.md"
+    assert report_link(review2).read_text(encoding="utf-8") == report_text
+    print("both local drafts remain outside the committed review")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف نقرأ النتيجة مع معرّف النسخة؟</summary>
@@ -683,8 +707,9 @@ with TemporaryDirectory(prefix="handoff-clone-") as folder:
         <li>النسخة الأولى تطابق معرّف commit الأول، وREADME موجود لكن وجهة الرابط غائبة.</li>
         <li>بعد إضافة التقرير الآمن إلى commit ثاني، النسخة النظيفة الثانية تطابق المعرّف الجديد وتقرأ نفس المحتوى المتوقع: Not Run.</li>
         <li>النسخة الأولى بقيت على معرّفها السابق والرابط غائب. لا يفترض المراجع التحديث لمجرد إنشاء commit جديد.</li>
+        <li>بعد commit الثاني، نكتب Draft A ونضيفه إلى فهرس Git، ثم نكتب Draft B في مجلد العمل دون commit. حالة MM تكشف وجود تعديلين، ونقرأ محتوى HEAD والفهرس ومجلد العمل منفصلًا. النسخة الثالثة ما زالت عند commit الثاني وتعرض التقرير الأصلي Not Run، لا أيًا من المسودتين؛ المسودتان بقيتا خارج النسخة المعتمدة ولم نمسحهما.</li>
       </ol>
-      <p class="mt-2 leading-7">سجّل المعرّفين اللذين ظهرا والنتائج الفعلية. تحقق من الملف والمحتوى والنسخة، مش وجود README فقط. هذا المقطع يفحص رابط Markdown معروفًا في fixture؛ لا يدّعي أنه مدقق لكل أنواع الروابط.</p>
+      <p class="mt-2 leading-7">سجّل المعرّفين اللذين ظهرا والنتائج الفعلية، وميّز محتوى HEAD عن الفهرس ومجلد العمل. تحقق من الملف والمحتوى والنسخة، مش وجود README فقط. هذا المقطع يفحص رابط Markdown معروفًا في fixture؛ لا يدّعي أنه مدقق لكل أنواع الروابط.</p>
     </details>
     <p class="mt-3 leading-7"><strong>في مشروعك:</strong> افحص النسخة الفعلية التي وافقت تسلّمها، وراجع الملفات قبل الإضافة (لا تستخدم إضافة شاملة لاستدراك تقرير ناقص). إذا كان التقرير Ignored لحماية أسرار أو بيانات خاصة، لا تتجاوز الاستثناء؛ جهّز نسخة آمنة للمشاركة أو سجّل القيد. فتح الملف من clone محلي لا يثبت صلاحيات GitHub أو رفع النسخة أو صحة نتائج الاختبار أو تشغيل التطبيق. <a href="https://git-scm.com/docs/git-clone" class="underline">مرجع git clone</a> · <a href="https://git-scm.com/docs/git-ls-files" class="underline">مرجع فحص الملفات غير المتتبعة</a>.</p>
     <!-- reader-example-return:handoff-clean-clone-proof -->

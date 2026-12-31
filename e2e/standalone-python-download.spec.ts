@@ -34,7 +34,7 @@ const expected = [
   [2, '20 rows: 21 -> 1; same rows=True'],
   [12, '61 Camera and lenses miss 3'],
   [5, 'Snapshot restored; later row not restored'],
-  [6, 'first clone still unchanged'],
+  [9, 'both local drafts remain outside the committed review'],
   [8, 'Different correctness: do not claim overall improvement'],
 ] as const;
 
