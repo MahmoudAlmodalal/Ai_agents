@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {getTopicLearningContent} from '../src/lib/learningContent';
+import {observeWorkerReadiness} from './support/worker-readiness';
 
 const slug='mcp-protocol',route='/learn/'+slug,id='mcp-trace-scope-proof';
 const title='مختبر سجلات MCP: رقم الطلب نفسه، بس من أي اتصال؟';
@@ -17,6 +18,12 @@ const expected=[
   'conflicting-log conflicting-log mcp-not-run',
   'wrong-revision content-mismatch mcp-not-run',
   'no-record no-target-reply mcp-not-run',
+  'partial-target provenance-unknown mcp-not-run',
+  'known-other-client no-target-reply mcp-not-run',
+  'known-old-run no-target-reply mcp-not-run',
+  'different-request-id no-target-reply mcp-not-run',
+  'matched-with-possible-extra matched-with-unresolved-log mcp-not-run',
+  'matched-with-excluded-extra matches-fixture mcp-not-run',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -49,6 +56,10 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('صفان متطابقان ليسا دليلين مستقلين');
       await expect(example).toContainText('لا إرسال طلب ولا قراءة سجل فعلي');
+      await expect(example).toContainText('لا نعلن أن سجل الطلب فريد ومكتمل');
+      await expect(example).toContainText('matched-with-unresolved-log');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر نطاق سجل MCP'}).press('Enter');
@@ -61,7 +72,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact MCP trace scope source checks nine host log cases and catches four changed scope guards',async({page},testInfo)=>{
+test('exact MCP trace scope source checks fifteen host log cases and catches seven changed scope guards',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -71,6 +82,9 @@ test('exact MCP trace scope source checks nine host log cases and catches four c
     ['ignore-run','and row[1] == TARGET[1]','and True',"AssertionError: ('right-among-others', 'duplicate-log'"],
     ['ignore-id','and row[2] == TARGET[2]','and True',"AssertionError: ('other-id-only', 'matches-fixture'"],
     ['ignore-duplicates','if len(matches) > 1:','if False:',"AssertionError: ('duplicate-log', 'matches-fixture'"],
+    ['ignore-client-contradiction','and row[0] in (None, TARGET[0])','and True',"AssertionError: ('known-other-client', 'provenance-unknown'"],
+    ['ignore-run-contradiction','and row[1] in (None, TARGET[1])','and True',"AssertionError: ('known-old-run', 'provenance-unknown'"],
+    ['ignore-possible-extra','if possible:\n        return "matched-with-unresolved-log"','if False:\n        return "matched-with-unresolved-log"',"AssertionError: ('matched-with-possible-extra', 'matches-fixture'"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);
@@ -80,11 +94,12 @@ test('exact MCP trace scope source checks nine host log cases and catches four c
   }
 });
 
-test('MCP trace scope source and correct revision reopen from a genuine offline saved lesson',async({page,context})=>{
+test('MCP trace scope source and correct revision reopen from a genuine offline saved lesson',async({page,context,baseURL})=>{
   await page.setViewportSize({width:320,height:800});
+  const readiness=observeWorkerReadiness(page,new URL(baseURL!).origin);
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
-  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await readiness.wait();
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
   const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');

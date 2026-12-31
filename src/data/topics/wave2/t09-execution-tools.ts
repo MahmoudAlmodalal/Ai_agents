@@ -2848,7 +2848,7 @@ print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></p
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المطلوب</strong><p class="mt-1 break-all text-sm" dir="ltr"><code>design-client / run-2 / 7</code></p><p class="mt-1 text-sm leading-7">نحتاج إثبات قراءة الشاشة A على V2 من هذا التشغيل.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>سجلات أخرى</strong><p class="mt-1 break-all text-sm" dir="ltr"><code>docs-client / run-2 / 7</code><br><code>design-client / run-1 / 7</code></p><p class="mt-1 text-sm leading-7">حتى لو كانت الشاشة والنسخة متطابقتين، لا تثبتان طلب العميل المطلوب في التشغيل الثاني.</p></div>
     </div>
-    <p class="leading-7">تخيّل أن سجلًا جمع الردود المكتملة فقط. بعد مطابقة المصدر والتشغيل والرقم، افحص المحتوى. لو سجلنا صفين لنفس الطلب، ما بنعرف من الصفوف وحدها إذا كان إعادة تسجيل أو تعارضًا؛ احتفظ بالمشاهدتين وراجع المصدر بدل اختيار أول أو آخر صف بصمت.</p>
+    <p class="leading-7">تخيّل أن سجلًا جمع الردود المكتملة فقط. بعد مطابقة المصدر والتشغيل والرقم، افحص المحتوى. لو سجلنا صفين لنفس الطلب، ما بنعرف من الصفوف وحدها إذا كان إعادة تسجيل أو تعارضًا؛ احتفظ بالمشاهدتين وراجع المصدر بدل اختيار أول أو آخر صف بصمت. ولو معك رد مطابق وصف آخر ناقص المصدر، افصل دليل المطابقة عن سؤال اكتمال سجل الطلب.</p>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_trace_scope_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mcp_trace_scope_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). البيانات مؤلفة في الذاكرة؛ يجري فحص المطابقة على سجلات افتراضية، لا إرسال طلب ولا قراءة سجل فعلي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -2869,15 +2869,21 @@ def review(rows):
         and row[1] == TARGET[1]
         and row[2] == TARGET[2]
     ]
+    possible = [
+        row for row in rows
+        if row[2] == TARGET[2] and None in row[:2]
+        and row[0] in (None, TARGET[0])
+        and row[1] in (None, TARGET[1])
+    ]
     if not matches:
-        if any(row[2] == TARGET[2] and None in row[:2] for row in rows):
-            return "provenance-unknown"
-        return "no-target-reply"
+        return "provenance-unknown" if possible else "no-target-reply"
     if len(matches) &gt; 1:
         values = {row[3:] for row in matches}
         return "conflicting-log" if len(values) &gt; 1 else "duplicate-log"
     if matches[0][3:] != EXPECTED:
         return "content-mismatch"
+    if possible:
+        return "matched-with-unresolved-log"
     return "matches-fixture"
 
 
@@ -2885,6 +2891,10 @@ other_client = ("docs-client", "run-2", 7, "screen-A", "V2")
 old_run = ("design-client", "run-1", 7, "screen-A", "V2")
 other_id = ("design-client", "run-2", 8, "screen-A", "V2")
 unknown = (None, None, 7, "screen-A", "V2")
+partial_target = ("design-client", None, 7, "screen-A", "V1")
+partial_other = ("docs-client", None, 7, "screen-A", "V2")
+partial_old = (None, "run-1", 7, "screen-A", "V2")
+partial_other_id = (None, None, 8, "screen-A", "V2")
 old_value = (*TARGET, "screen-A", "V1")
 cases = [
     ("right-among-others", [other_client, GOOD, old_run], "matches-fixture"),
@@ -2896,6 +2906,12 @@ cases = [
     ("conflicting-log", [GOOD, old_value], "conflicting-log"),
     ("wrong-revision", [old_value], "content-mismatch"),
     ("no-record", [], "no-target-reply"),
+    ("partial-target", [partial_target], "provenance-unknown"),
+    ("known-other-client", [partial_other], "no-target-reply"),
+    ("known-old-run", [partial_old], "no-target-reply"),
+    ("different-request-id", [partial_other_id], "no-target-reply"),
+    ("matched-with-possible-extra", [GOOD, partial_target], "matched-with-unresolved-log"),
+    ("matched-with-excluded-extra", [GOOD, partial_other, partial_old], "matches-fixture"),
 ]
 for name, rows, expected in cases:
     result = review(rows)
@@ -2903,13 +2919,15 @@ for name, rows, expected in cases:
     print(name, result, "mcp-not-run")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الحالات التسع</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الحالات الخمس عشرة</summary>
       <ul class="space-y-2 text-sm leading-7">
         <li><bdi dir="ltr">right-among-others</bdi>: الرد المطلوب موجود ضمن سجلات أخرى بنفس الرقم؛ نربطه بالمصدر الصحيح فقط.</li>
         <li><bdi dir="ltr">other-client-only</bdi> و<bdi dir="ltr">old-run-only</bdi> و<bdi dir="ltr">other-id-only</bdi>: ما عندنا رد للطلب المحدد في العينة. عدم وجود رد في السجل لا يثبت أن الخادم لم ينفّذ.</li>
         <li><bdi dir="ltr">missing-provenance</bdi>: المحتوى يبدو صحيحًا والرقم نفسه لكن المصدر غير معروف؛ لا تنسبه للاتصال الصحيح.</li>
         <li><bdi dir="ltr">duplicate-log</bdi>: صفان متطابقان ليسا دليلين مستقلين. <bdi dir="ltr">conflicting-log</bdi>: صفان لنفس مفتاح السجل بقيم مختلفة؛ افحص مصدر الالتباس. لا نقرر أيهما الرد الصحيح من الترتيب هنا.</li>
         <li><bdi dir="ltr">wrong-revision</bdi>: المصدر صحيح لكن النسخة غلط. <bdi dir="ltr">no-record</bdi>: لا يوجد رد مسجل للطلب، والنتيجة الفعلية غير مثبتة.</li>
+        <li><strong>مصدر جزئي:</strong> سجل من العميل الصحيح برقم 7 وتشغيل مجهول يحتمل أنه من الطلب المقصود، فحكم المصدر غير مؤكّد. أما سجل معروف أنه من docs-client مع تشغيل مجهول، أو معروف أنه من run-1 مع عميل مجهول، أو برقم 8، فلا يمكن نسبته لهذا الطلب حسب مفتاح العينة.</li>
+        <li><strong>رد مطابق وصف محتمل إضافي:</strong> الرد الكامل يثبت المطابقة في العينة، لكن صف العميل الصحيح والتشغيل المجهول يحمل V1؛ لا نعلن أن سجل الطلب فريد ومكتمل ولا نحكم على الصف المجهول بأنه رد متعارض مؤكد. نحتفظ بالرد المطابق ونسجل <bdi dir="ltr">matched-with-unresolved-log</bdi> ونراجع مصدر الصف الثاني. الرد الكامل مع صفوف مستبعدة قطعًا يبقى matches-fixture. ولو كانت المطابقات الموثقة نفسها متعددة أو خاطئة نعطي الأولوية لذلك العيب المحقق، مع حفظ كل الصفوف للمراجعة.</li>
       </ul>
       <p class="mt-2 leading-7">جرّب حذف قيد العميل أو التشغيل أو رقم الطلب من المطابقة، ثم تجاهل شرط وجود أكثر من صف؛ الفحوص تكشف الفرق. أعد الشفرة الأصلية.</p>
     </details>
