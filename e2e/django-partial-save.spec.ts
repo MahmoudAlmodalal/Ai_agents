@@ -30,6 +30,8 @@ function verify(source:string){
     "explicit timestamp field: Lamp saved; updated_at T2",
     "query update at T3: Book saved; updated_at remains T2",
     "query explicit timestamp: updated_at T3; second row unchanged",
+    "empty fields: override ran, signal delta=0, SQL=0",
+    "empty fields: object Draft/draft, stored Book/book, time T3",
   ]);
   for(const mutated of [
     source.replace('self.lookup_key = self.title.lower()','self.lookup_key = self.title'),
@@ -40,12 +42,15 @@ function verify(source:string){
     source.replace('item.title = "Shelf"\n    item.save(update_fields=["title", "lookup_key"])','item.title = "Shelf"\n    item.save(update_fields=["title", "lookup_key", "updated_at"])'),
     source.replace('item.save(update_fields=["title", "lookup_key", "updated_at"])','item.save(update_fields=["title", "lookup_key"])'),
     source.replace('target.update(title="Book", lookup_key="book", updated_at=fixed(3))','target.update(title="Book", lookup_key="book")'),
+    source.replace('result = item.save(update_fields=[])','result = item.save()'),
+    source.replace('result = item.save(update_fields=[])','result = None'),
+    source.replace('result = item.save(update_fields=[])','result = item.save(update_fields=["title"])'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain('AssertionError');
-    expect(bad.stdout).not.toContain('query explicit timestamp: updated_at T3; second row unchanged');
+    expect(bad.stdout).not.toContain('empty fields: object Draft/draft, stored Book/book, time T3');
   }
 }
 
@@ -62,10 +67,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab.locator('details')).toContainText('لكن القيمة المقروءة من الجدول لا تزال');
       await expect(lab.locator('details')).toContainText('ولم تحصل استدعاءات حفظ');
       await expect(lab.locator('details')).toContainText('الوقت يبقى T2');
+      await expect(lab.locator('details')).toContainText('لا يصدر SQL داخل الاستدعاء');
       await expect(lab).toContainText('لم نختبر PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -74,6 +80,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -109,10 +117,12 @@ test('Django partial save is preserved by genuine saved lesson navigation',async
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('خيار العرض يبقى true');
   await expect(lab.locator('details')).toContainText('الوقت يبقى T2');
+      await expect(lab.locator('details')).toContainText('لا يصدر SQL داخل الاستدعاء');
   if(process.env.AI_DJANGO_TEST_PATH){
     const fixture=run((await lab.locator('pre code').textContent())!);
     expect(fixture.status,fixture.stderr).toBe(0);
     expect(fixture.stdout).toContain('query explicit timestamp: updated_at T3; second row unchanged');
+    expect(fixture.stdout).toContain('empty fields: object Draft/draft, stored Book/book, time T3');
   }
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -144,6 +154,7 @@ test('both extracted archives preserve exact Django partial save source and blan
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('خيار العرض يبقى true');
       await expect(lab).toContainText('الوقت يبقى T2');
+      await expect(lab).toContainText('لا يصدر SQL داخل الاستدعاء');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('الحقل المشتق داخل كائن Python');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('يظل auto_now في الحقل المستبعد عند T0');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
