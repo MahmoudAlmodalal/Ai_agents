@@ -47,8 +47,12 @@ test('native glossary index chosen before hydration stays visible afterwards',as
   await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
   try{
     await page.goto('/glossary#erd',{waitUntil:'commit'});
-    const back=page.getByRole('link',{name:'ارجع لنفس المصطلح في الفهرس',exact:true});
+    // The commit event precedes the stylesheet. Wait for the native
+    // CSS disclosure rule, not hydration, and identify the exact return.
+    const back=page.locator('a[href="#glossary-index-entry-erd"].glossary-index-return');
+    await expect(page.locator('a[href="#glossary-index-entry-prd"].glossary-index-return')).toHaveCSS('display','none');
     await expect(back).toBeVisible();
+    await expect(page.getByRole('searchbox',{name:'ابحث في المصطلحات'})).toHaveCount(0);
     await back.press('Enter');
     await expect(page).toHaveURL('/glossary#glossary-index-entry-erd');
     const target=page.locator('#glossary-index-entry-erd');
