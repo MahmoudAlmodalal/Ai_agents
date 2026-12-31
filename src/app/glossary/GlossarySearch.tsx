@@ -5,7 +5,7 @@ import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { COURSE_GLOSSARY, SUPPLEMENTAL_API_GLOSSARY, SUPPLEMENTAL_LESSON_TERMS } from '@/src/data/courseGlossary';
 import { GLOSSARY_TOOLTIP_TERMS } from '@/src/data/glossaryTerms';
 import { glossaryExactName, glossaryMatches } from '@/src/utils/glossarySearch';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const additionalTerms = [
   {
@@ -26,7 +26,7 @@ const fragmentFields = new Map<string, readonly string[]>([
 ]);
 const exampleQueries = ['PK/FK', 'توكن التصميم', 'سباق الردود'] as const;
 type DisplacedLookup = { query: string; anchor: string };
-const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: string; displaced: DisplacedLookup | null }>();
+const glossaryReturn = createHistoryScopedNavigationReturn<{ anchor: string; query: string; displaced: DisplacedLookup | null }>();
 const copyDefinitionClass = 'inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-md px-1 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outline-offset-4 target:outline-[var(--focus-ring)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
@@ -82,7 +82,6 @@ export default function GlossarySearch() {
   }
 
   useEffect(() => {
-    setReady(true);
     let frame = 0;
     const focusDefinition = (fromHistory: boolean) => {
       window.cancelAnimationFrame(frame);
@@ -121,20 +120,42 @@ export default function GlossarySearch() {
       });
     };
     const onHash = () => focusDefinition(true);
-    const previous = glossaryReturn.take(window.location.href);
-    if (previous) {
-      // Back restores the temporary search recovery along with the visible query.
-      setLookup({ query: previous.query, displaced: previous.displaced });
-      setReturnAnchor(previous.anchor);
-    } else {
-      focusDefinition(false);
-    }
+    const cancelReturn = glossaryReturn.takeAfterTraversal(window.location.href, previous => {
+      if (previous) {
+        // Only history traversal restores the search and displaced lookup.
+        setLookup({ query: previous.query, displaced: previous.displaced });
+        setReturnAnchor(previous.anchor);
+      } else {
+        focusDefinition(false);
+      }
+      setReady(true);
+    });
     window.addEventListener('hashchange', onHash);
     return () => {
+      cancelReturn();
       window.cancelAnimationFrame(frame);
       window.removeEventListener('hashchange', onHash);
     };
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    // Native index navigation may happen before the interactive search mounts.
+    // The new search area shifts the target; realign only that still-focused link.
+    const id = window.location.hash.slice(1);
+    if (id !== 'glossary-name-index' && !id.startsWith('glossary-index-entry-')) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash.slice(1) !== id) return;
+      const target = document.getElementById(id);
+      if (!target || target !== document.activeElement || !section.current?.contains(target)) return;
+      const bounds = target.getBoundingClientRect();
+      const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+      if (bounds.top < header || bounds.bottom > window.innerHeight) {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [ready]);
 
   useEffect(() => {
     if (!returnAnchor) return;
