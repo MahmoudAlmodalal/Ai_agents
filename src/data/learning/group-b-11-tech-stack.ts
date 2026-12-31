@@ -189,7 +189,7 @@ LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 12;
 LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 25;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
-LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 15;
+LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 16;
 
 // Refresh the saved Next.js lesson to include the route-state distinctions.
 LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 15;

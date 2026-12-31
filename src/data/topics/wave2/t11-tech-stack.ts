@@ -449,7 +449,7 @@ console.log("Synthetic objects only; API and permissions NOT RUN");</code></pre>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>A موجودة، الكمية صفر</strong><p class="mt-1 text-sm leading-7">سجل معروف وقيمته 0. اعرض الحالة الموجودة وفق العقد.</p></div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>C غير موجودة في القاموس</strong><p class="mt-1 text-sm leading-7">لا يوجد سجل لهذه الهوية في العينة. لا تخترع بطاقة بكمية صفر أو تدّعي أن السجل غير موجود في الخادم.</p></div>
     </div>
-    <p class="leading-7">نستخدم <bdi dir="ltr"><code>Map.get</code></bdi> لبحث قد يفشل: مع strictNullChecks (ضمن strict) النتيجة قد تكون Card أو undefined. ثم نرجع union باسم الحالة <bdi dir="ltr">found</bdi> أو <bdi dir="ltr">missing</bdi>. بيانات العينة معروفة وصالحة ومؤلفة محليًا، وهي ليست بيانات مستخدمين ولا سياسة وصول. مفتاح مثل <bdi dir="ltr">toString</bdi> ليس سجلًا في Map إلا إذا أضفته فعلًا.</p>
+    <p class="leading-7">نستخدم <bdi dir="ltr"><code>Map.get</code></bdi> لبحث قد يفشل: مع strictNullChecks (ضمن strict) النتيجة قد تكون Card أو undefined. ثم نرجع union باسم الحالة <bdi dir="ltr">found</bdi> أو <bdi dir="ltr">missing</bdi>. بيانات العينة معروفة وصالحة ومؤلفة محليًا، وهي ليست بيانات مستخدمين ولا سياسة وصول. مفتاح مثل <bdi dir="ltr">toString</bdi> ليس سجلًا في Map إلا إذا أضفته فعلًا. جرّب أيضًا الفرق بين خاصية موروثة من Object.prototype وخاصية نصية يملكها كائن السجلات نفسه؛ فحص in وحده قد يعطي true عند الغياب.</p>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>indexed_lookup_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. شغّل المترجم بالخيار الإضافي المذكور ثم Node إذا نجحت الترجمة. استخدم مجلد إخراج جديد في كل تجربة ولا تشغّل ناتجًا قديمًا.</p>
     <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --noUncheckedIndexedAccess --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-index indexed_lookup_lab.ts
 node out-index/indexed_lookup_lab.js</pre>
@@ -498,6 +498,44 @@ for (const [id, expected] of cases) {
   }
   console.log(id, JSON.stringify(actual));
 }
+// Ordinary object lookup can resolve inherited properties.
+for (const [id, expected] of [["toString", "toString"], ["constructor", "Object"]] as const) {
+  const observed = unsafeName(id);
+  if (!(id in table) || Object.hasOwn(table, id) || observed !== expected) {
+    throw new Error("inherited: " + id);
+  }
+  console.log(id, "in=true; own=false; unsafe name=" + observed);
+}
+
+// Own membership plus an explicit undefined check for this known fixture.
+function ownLookup(source: Record&lt;string, Card&gt;, id: string): Lookup {
+  const row = source[id];
+  if (!Object.hasOwn(source, id) || row === undefined) {
+    return { kind: "missing", id };
+  }
+  return { kind: "found", id: row.id, quantity: row.quantity };
+}
+
+for (const id of ["A", "C", "toString", "constructor"]) {
+  const result = ownLookup(table, id);
+  const expected = lookup(id);
+  if (JSON.stringify(result) !== JSON.stringify(expected)) {
+    throw new Error("own membership: " + id);
+  }
+}
+console.log("own membership matches Map for A, C, toString, constructor");
+
+// Independent fixture: toString is a legitimate own record ID here.
+const special: Record&lt;string, Card&gt; = {
+  ["toString"]: { id: "toString", name: "Special", quantity: 7 },
+};
+const own = ownLookup(special, "toString");
+const mapped = new Map(Object.entries(special)).get("toString");
+if (JSON.stringify(own) !== '{"kind":"found","id":"toString","quantity":7}' ||
+    mapped?.id !== "toString" || mapped.quantity !== 7) {
+  throw new Error("own special ID");
+}
+console.log("own toString:", JSON.stringify(own));
 console.log("Local objects only; API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -505,6 +543,8 @@ console.log("Local objects only; API NOT RUN");</code></pre>
       <ul class="space-y-2 text-sm leading-7">
         <li>تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> مقصود لهذا السطر التدريبي فقط: نريد تشغيل المثال الخاطئ ومشاهدة TypeError. احذف التعليق من نسخة مستقلة، مع noUncheckedIndexedAccess، فيرفض المترجم الوصول المحتمل إلى undefined؛ لا تكتم التشخيص في كود التطبيق.</li>
         <li>في نسخة أخرى بدون التعليق وبدون الخيار الإضافي، قد يوافق strict على الوصول؛ لكن نفس تشغيل C يعطي TypeError. هذا فرق حقيقي بين فحص النوع وسلوك التنفيذ.</li>
+        <li>في نفس الكائن، <bdi dir="ltr">toString</bdi> و<bdi dir="ltr">constructor</bdi> ليسا سجلين، لكن in يرجع true والقراءة الخاطئة تسترجع اسم الدالة الموروثة toString أو Object بدل أن تفشل. Object.hasOwn يرجع false، وفحص الملكية مع undefined يعطي نفس نتيجة Map لجميع المفاتيح المختبرة.</li>
+        <li>في كائن تدريبي مستقل أضفنا سجلًا بمعرّف toString وكمية 7 كخاصية يملكها الكائن نفسه، فيجده الفحص وMap. لا تضع قائمة منع عشوائية للأسماء؛ اتبع عقد المعرّفات. Object.hasOwn لا يتحقق من نوع محتوى السجل أو صلاحيته؛ قيم العينة مؤلفة ومعروفة مسبقًا.</li>
         <li>البحث الآمن: A تعطي <bdi dir="ltr">found</bdi> وكمية 0، B تعطي found وكمية 3، C وtoString تعطيان missing. لا نتيجة كمية عند الغياب؛ الغياب في قاموس العينة ليس 404 من خادم.</li>
       </ul>
       <p class="mt-2 leading-7">غيّر شرط الغياب بحيث يعامل كمية صفر كأنها سجل ناقص، أو ارجع found بكمية صفر عند الغياب؛ الترجمة وحدها لا تكشف هذين الخطأين السلوكيين، لكن حالات التشغيل تكشفهما. استعد الكود الأصلي.</p>

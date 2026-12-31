@@ -14,6 +14,10 @@ const expected=[
   'B {"kind":"found","id":"B","quantity":3}',
   'C {"kind":"missing","id":"C"}',
   'toString {"kind":"missing","id":"toString"}',
+  'toString in=true; own=false; unsafe name=toString',
+  'constructor in=true; own=false; unsafe name=Object',
+  'own membership matches Map for A, C, toString, constructor',
+  'own toString: {"kind":"found","id":"toString","quantity":7}',
   'Local objects only; API NOT RUN',
 ];
 function compile(source:string,root:string,unchecked=true){
@@ -52,6 +56,7 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
+      await expect(example.locator('details')).toContainText('Object.hasOwn يرجع false');
       await expect(example).toContainText('لا يثبت حق المستخدم');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -84,6 +89,8 @@ test('exact TypeScript indexed lookup checks compiler flags and runtime zero/mis
   for(const [name,from,to,marker] of [
     ['zero-is-missing','if (card === undefined)','if (card === undefined || card.quantity === 0)','Error: A: {"kind":"missing"'],
     ['missing-is-zero','return { kind: "missing", id };','return { kind: "found", id, quantity: 0 };','Error: C: {"kind":"found"'],
+    ['inherited-is-own','!Object.hasOwn(source, id)','!(id in source)','Error: own membership: toString'],
+    ['block-special-id','!Object.hasOwn(source, id)','id === "toString" || !Object.hasOwn(source, id)','Error: own special ID'],
   ] as const){
     const variant=source.replace(from,to);expect(variant).not.toBe(source);
     const bad=compile(variant,root+'/'+name);
@@ -113,6 +120,7 @@ test('TypeScript indexed lookup source and correct revision reopen from a genuin
   expect(await example.locator('pre.code-content code').textContent()).toBe(source);
   await example.locator('summary').press('Enter');
   await expect(example.locator('details')).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
+      await expect(example.locator('details')).toContainText('Object.hasOwn يرجع false');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -141,6 +149,7 @@ test('both archives retain the exact TypeScript indexed lookup source, blank rub
       expect(recovered).toBe(source);
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
+      await expect(example).toContainText('Object.hasOwn يرجع false');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر معرّف TypeScript المفقود');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
