@@ -2,8 +2,8 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_ROLLBACK_LAB_FILENAME, PRODUCTION_ROLLBACK_LAB_ID, PRODUCTION_ROLLBACK_LAB_RESOURCE } from './productionSupplement';
 
-// Five independent, synthetic in-memory databases. Never open a real DB.
-export const PRODUCTION_ROLLBACK_LAB_SOURCE = `# SQLite training only. Five separate in-memory databases.
+// Seven independent, synthetic in-memory databases. Never open a real DB.
+export const PRODUCTION_ROLLBACK_LAB_SOURCE = `# SQLite training only. Seven separate in-memory databases.
 import sqlite3
 from contextlib import closing
 
@@ -161,7 +161,45 @@ with closing(sqlite3.connect(":memory:")) as db:
     check(old_read(db, "HW-73") == OLD, "E old reader limitation")
     print("E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale")
 
-print("TRAINING ONLY: 5 memory fixtures; no deployment or restore")
+# F: two more independent fixtures with the same ordered attempts.
+# A delayed batch captured old values before the explicit clear.
+# This is sequential replay, not a concurrent workload or locking test.
+for guarded in (False, True):
+    with closing(sqlite3.connect(":memory:")) as db:
+        seed(db)
+        with db:
+            db.execute("ALTER TABLE assignment ADD COLUMN due_date TEXT")
+            db.execute("ALTER TABLE assignment ADD COLUMN due_date_ready INTEGER NOT NULL DEFAULT 0")
+            db.execute("INSERT INTO assignment(id,due_on) VALUES (?,?)", ("HW-73", OLD))
+        snapshot = list(db.execute("SELECT id,due_on FROM assignment ORDER BY id"))
+        check(snapshot == [(ROW, OLD), ("HW-73", OLD)], "F captured snapshot")
+        with db:
+            changed = db.execute("UPDATE assignment SET due_date=NULL,due_date_ready=1 WHERE id=?", (ROW,))
+            check(changed.rowcount == 1, "F explicit clear")
+        before_batch = list(db.execute("SELECT id,due_date,due_date_ready FROM assignment ORDER BY id"))
+        check(before_batch == [(ROW, None, 1), ("HW-73", None, 0)], "F pre-batch states")
+
+        sql = "UPDATE assignment SET due_date=?,due_date_ready=1 WHERE id=?"
+        if guarded:
+            sql += " AND due_date_ready=0"
+        counts = []
+        with db:
+            for row_id, old_value in snapshot:
+                counts.append(db.execute(sql, (old_value, row_id)).rowcount)
+        actual = list(db.execute("SELECT id,due_date,due_date_ready FROM assignment ORDER BY id"))
+        if guarded:
+            check(counts == [0, 1], "F guarded counts")
+            check(actual == [(ROW, None, 1), ("HW-73", OLD, 1)], "F guarded values")
+            check(old_read(db) == OLD, "F old reader limitation")
+            print("F / guarded batch: changed=0,1; HW-72=NULL; HW-73=2027-06-10")
+            print("F / new values retained; old HW-72 reader still stale")
+        else:
+            check(counts == [1, 1], "F unguarded counts")
+            check(actual == [(ROW, OLD, 1), ("HW-73", OLD, 1)], "F overwritten clear")
+            print("F / unguarded batch: changed=1,1; HW-72=2027-06-10; HW-73=2027-06-10")
+            print("F / explicit clear overwritten; FAIL migration")
+
+print("TRAINING ONLY: 7 memory fixtures; no deployment or restore")
 `;
 
 export const PRODUCTION_ROLLBACK_LAB_OUTPUT = `A / old reader: FAIL (due_on missing)
@@ -177,6 +215,10 @@ D / both rows exist; earlier HW-72 still matches
 E / same old date and new NULL; HW-72 pending, HW-73 explicitly cleared
 E / COALESCE returns old date for both; cleared HW-73 is wrong
 E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale
-TRAINING ONLY: 5 memory fixtures; no deployment or restore`;
+F / unguarded batch: changed=1,1; HW-72=2027-06-10; HW-73=2027-06-10
+F / explicit clear overwritten; FAIL migration
+F / guarded batch: changed=0,1; HW-72=NULL; HW-73=2027-06-10
+F / new values retained; old HW-72 reader still stale
+TRAINING ONLY: 7 memory fixtures; no deployment or restore`;
 
 export const PRODUCTION_ROLLBACK_LAB_URL = authoredLabDataUrl(PRODUCTION_ROLLBACK_LAB_SOURCE);

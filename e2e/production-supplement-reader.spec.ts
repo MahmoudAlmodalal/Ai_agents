@@ -106,6 +106,8 @@ for (const personal of [false, true]) {
             expect(actual.stdout).toContain('D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility');
             expect(actual.stdout).toContain('D / both rows exist; earlier HW-72 still matches');
             expect(actual.stdout).toContain('E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale');
+            expect(actual.stdout).toContain('F / explicit clear overwritten; FAIL migration');
+            expect(actual.stdout).toContain('F / guarded batch: changed=0,1; HW-72=NULL; HW-73=2027-06-10');
           }else if(item.resource.lesson===19){
             expect(actual.stdout).toContain('scoped join: intake=3; rows=3; measured=1; failed=1; unknown=2; duplicate=0; outside=2; conflict=0');
             expect(actual.stdout).toContain('scoped with matching outcomes: intake=3; rows=5; measured=3; failed=1; unknown=0; duplicate=0; outside=2; conflict=0');

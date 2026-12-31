@@ -25,6 +25,8 @@ function verifyPython(path: string, cwd: string) {
       ['old, new = pair(db, inserted)','old, new = pair(db, ROW)'],
       ['due_date=NULL,due_date_ready=1','due_date=NULL,due_date_ready=0','E source states'],
       ['CASE WHEN due_date_ready=1 THEN due_date ELSE due_on END','COALESCE(due_date,due_on)','E marker read'],
+      ['sql += " AND due_date_ready=0"','sql += " AND 1=1"','F guarded counts'],
+      ['sql += " AND due_date_ready=0"','sql += " AND 1=0"','F guarded counts'],
     ]){
       let mutant=PRODUCTION_ROLLBACK_LAB_SOURCE.replace(old,replacement);
       if(old.startsWith('INSERT'))mutant=mutant.replace('(inserted, "2027-06-14"))','(inserted, "2027-06-14", "2027-06-14"))');
@@ -51,7 +53,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: رجوع الكود مش رجوع البيانات' });
-      await expect(lab).toContainText('خمس قواعد SQLite مستقلة بالذاكرة');
+      await expect(lab).toContainText('سبع قواعد SQLite مستقلة بالذاكرة');
       await expect(lab).toContainText('لا نختبر الحذف أو الكتابات المتزامنة');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر توافق الرجوع', { exact: true }).textContent()).toBe(PRODUCTION_ROLLBACK_LAB_SOURCE);
@@ -62,6 +64,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('بما فيها المسح الصريح');
       await expect(lab).toContainText('توافق إضافة HW-73 فشل');
       await expect(lab).toContainText('اختيار المصدر في القارئ الجديد وحده ليس توافق رجوع');
+      await expect(lab).toContainText('حماية النقل ليست إثبات توافق الرجوع');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر توافق الرجوع: rollback_compatibility_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
