@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { getTopicLearningContent } from '../src/lib/learningContent';
+import { observeWorkerReadiness } from './support/worker-readiness';
 
 const route = '/learn/ai-coding-agent';
 const id = 'agent-test-contract-proof';
@@ -102,11 +103,12 @@ test('both extracted course archives preserve agent test contract example', asyn
   }finally{await context.close();}
 });
 
-test('the cached agent lesson preserves weakened-state-test evidence and exact source offline',async({page,context})=>{
+test('the cached agent lesson preserves weakened-state-test evidence and exact source offline',async({page,context,baseURL})=>{
   await page.setViewportSize({width:320,height:800});
+  const workerReadiness = observeWorkerReadiness(page, new URL(baseURL!).origin);
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
-  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await workerReadiness.wait();
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
   const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');

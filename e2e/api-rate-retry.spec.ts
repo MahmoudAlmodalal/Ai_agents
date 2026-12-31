@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { getTopicLearningContent } from '../src/lib/learningContent';
+import { observeWorkerReadiness } from './support/worker-readiness';
 
 const slug='frontend-backend-integration',route='/learn/'+slug;
 const id='api-rate-retry-proof';
@@ -94,11 +95,12 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('a genuine cached integration reader preserves the 429 source, caveat and authoritative version',async({page,context})=>{
+test('a genuine cached integration reader preserves the 429 source, caveat and authoritative version',async({page,context,baseURL})=>{
   await page.setViewportSize({width:320,height:800});
+  const workerReadiness = observeWorkerReadiness(page, new URL(baseURL!).origin);
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
-  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await workerReadiness.wait();
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
   const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
