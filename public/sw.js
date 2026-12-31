@@ -377,12 +377,14 @@ async function fetchRequiredAsset(cache, url, data, firstStoredAsset, shellSourc
   return new Set();
 }
 
-async function cacheDependencyGraph(cache, initialUrls, data, shellSource, optionalHome = false) {
+async function cacheDependencyGraph(cache, initialUrls, data, shellSource, optionalHome = false, completeStageAssets) {
   const queue = Array.from(initialUrls);
   const visited = new Set();
   while (queue.length) {
     const url = queue.shift();
-    if (visited.has(url)) continue;
+    // Only a completed graph in the very same staging cache can be reused:
+    // its exact assets and transitive dependencies were already stored.
+    if (visited.has(url) || completeStageAssets?.has(url)) continue;
     visited.add(url);
     const load = signal => fetchRequiredAsset(cache, url, data, visited.size === 1, shellSource, signal);
     const dependencies = optionalHome ? await withOptionalHomeRequest(load) : await load();
@@ -673,7 +675,7 @@ async function cacheShellRoutes() {
         return response.ok ? await response.text() : null;
       });
       if (homeHtml !== null) {
-        for (const url of await cacheDependencyGraph(stage, assetsFromHtml(homeHtml, homeUrl), { bundleId }, undefined, true)) assets.add(url);
+        for (const url of await cacheDependencyGraph(stage, assetsFromHtml(homeHtml, homeUrl), { bundleId }, undefined, true, assets)) assets.add(url);
         routes['/'] = homeHtml;
       }
     } catch {

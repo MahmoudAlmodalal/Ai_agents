@@ -81,3 +81,43 @@ test('a failed required saved document does not publish a ready shell', async ({
     await context.unrouteAll({ behavior: 'wait' });
   }
 });
+
+test('cold shell caches the shared saved and home graph once and retains every asset', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const observed = observeWorkerReadiness(page, origin);
+  const requested = new Map<string, number>();
+  context.on('request', request => {
+    const url = request.url();
+    if (request.serviceWorker() && new URL(url).origin === origin) {
+      requested.set(url, (requested.get(url) ?? 0) + 1);
+    }
+  });
+  await page.goto('/learn/ai-coding-agent#agent-test-contract-proof');
+  await observed.wait();
+  const shell = await page.evaluate(async () => {
+    const index = await caches.open('ai-agents-shell-index-v2');
+    const pointer = await (await index.match('/__ai_agents_offline_v2__/shell-active'))!.json();
+    const cache = await caches.open(pointer.cacheName);
+    const manifest = await (await cache.match('/__ai_agents_offline_v2__/shell/' + pointer.bundleId + '/manifest.json'))!.json();
+    const assets = manifest.assets as string[];
+    const missing = (await Promise.all(assets.map(async url => await cache.match(url) ? null : url))).filter(Boolean);
+    return { routes: manifest.routes, assets, missing };
+  });
+  expect(shell.routes).toEqual(['/saved', '/']);
+  expect(shell.assets.length).toBeGreaterThan(0);
+  expect(shell.missing).toEqual([]);
+  // Request counts are for worker-owned fetches in this fresh installation,
+  // not the initial reader's own normal network requests.
+  const repeatedOrMissing = shell.assets.filter(url => requested.get(url) !== 1);
+  expect(repeatedOrMissing.map(url => ({ path: new URL(url).pathname, count: requested.get(url) ?? 0 }))).toEqual([]);
+  await context.setOffline(true);
+  for (const path of ['/saved', '/']) {
+    const fresh = await context.newPage();
+    const cdp = await context.newCDPSession(fresh);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    expect((await fresh.goto(path))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('heading', { level: 1 })).toBeVisible();
+    await fresh.close();
+  }
+});

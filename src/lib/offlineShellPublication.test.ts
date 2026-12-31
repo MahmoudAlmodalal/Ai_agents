@@ -10,10 +10,14 @@ const finalPrefix = 'ai-agents-shell-bundle-v2-';
 const pointerPath = origin + '/__ai_agents_offline_v2__/shell-active';
 const oldPointer = { bundleId: 'prior', cacheName: finalPrefix + 'prior' };
 const urls = Array.from({length: 13}, (_, i) => origin + '/_next/static/chunks/exercise-' + i + '.js');
+const homeOnly = origin + '/_next/static/chunks/home-extra.js';
+const homeChild = origin + '/_next/static/chunks/home-child.js';
+const homeHtml = '<html><script src="' + urls[0] + '"></script><script src="' + homeOnly + '"></script></html>';
 const html = '<html>' + urls.map(url => '<script src="' + url + '"></script>').join('') + '</html>';
 const yieldTurn = () => new Promise<void>(resolve => setImmediate(resolve));
 
-function fixture(failure: 'none' | 'copy' | 'verify' = 'none') {
+function fixture(failure: 'none' | 'copy' | 'verify' = 'none', home: 'unavailable' | 'shared' | 'child-failure' = 'unavailable') {
+  const requests = new Map<string, number>();
   const stores = new Map<string, Map<string, Response>>();
   const original = new Map<string, Response>([[pointerPath, new Response(JSON.stringify(oldPointer))]]);
   stores.set(indexName, original);
@@ -73,13 +77,20 @@ function fixture(failure: 'none' | 'copy' | 'verify' = 'none') {
   const build=runInNewContext(source+'\ncacheShellRoutes;', {
     URL, Response, AbortController, setTimeout, clearTimeout, caches,
     self:{location:new URL(origin),addEventListener(){}},
-    fetch:async(url:string)=>url===origin+'/saved'
-      ? new Response(html,{headers:{'content-type':'text/html'}})
-      : url===origin+'/' ? new Response('not available',{status:503})
-      : new Response('// exercise',{headers:{'content-type':'application/javascript'}}),
+    fetch:async(url:string)=>{
+      requests.set(url, (requests.get(url) || 0) + 1);
+      if (url===origin+'/saved') return new Response(html,{headers:{'content-type':'text/html'}});
+      if (url===origin+'/') return home === 'unavailable'
+        ? new Response('not available',{status:503})
+        : new Response(homeHtml,{headers:{'content-type':'text/html'}});
+      if (url===homeChild && home === 'child-failure') return new Response('missing',{status:503});
+      return new Response(url===homeOnly
+        ? `const markup = '<script src="${urls[1]}"></script><script src="${homeChild}"></script>';`
+        : '// exercise',{headers:{'content-type':'application/javascript'}});
+    },
   }) as () => Promise<void>;
   return {
-    build, stores,
+    build, stores, requests,
     metrics:()=>({active,peak,reads,readPeak,copies,writesFinished,deletedWhileWriting,published}),
     pointer:async()=>await stores.get(indexName)!.get(pointerPath)!.clone().json(),
   };
@@ -121,4 +132,26 @@ for(const failure of ['copy','verify'] as const) test('shell '+failure+' failure
   assert.deepEqual(await f.pointer(),oldPointer);
   assert.deepEqual([...f.stores.keys()].sort(),[indexName,oldPointer.cacheName].sort());
   assert.equal(await f.stores.get(oldPointer.cacheName)!.get(origin+'/saved')!.clone().text(),'prior content');
+});
+
+
+for (const home of ['shared','child-failure'] as const) test('shell reuses the complete saved graph while discovering optional home children: '+home, async () => {
+  const f=fixture('none',home);
+  await f.build();
+  for (const url of urls) assert.equal(f.requests.get(url),1,'shared saved asset should not be fetched again: '+url);
+  assert.equal(f.requests.get(homeOnly),1);
+  assert.equal(f.requests.get(homeChild),1,'new transitive home dependency must still be fetched');
+  const pointer=await f.pointer();
+  const final=f.stores.get(pointer.cacheName)!;
+  const manifest=await final.get(origin+'/__ai_agents_offline_v2__/shell/'+pointer.bundleId+'/manifest.json')!.clone().json();
+  assert.deepEqual(manifest.routes,home==='shared'?['/saved','/']:['/saved']);
+  assert.deepEqual(new Set(manifest.assets),new Set(home==='shared'?[...urls,homeOnly,homeChild]:urls));
+  assert.equal(await final.get(origin+'/saved')!.clone().text(),html);
+  if(home==='shared'){
+    assert.equal(await final.get(origin+'/')!.clone().text(),homeHtml);
+    assert.ok(final.has(homeChild));
+  }else {
+    assert.equal(final.has(origin+'/'),false,'failed optional graph must not publish home');
+  }
+  assert.equal(f.metrics().published,true);
 });
