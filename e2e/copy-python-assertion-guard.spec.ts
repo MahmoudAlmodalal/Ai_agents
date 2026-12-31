@@ -48,7 +48,7 @@ const cases=[
   ["backend-architecture-api-contracts","api-request-contract-proof","request_contract_lab.py","762eee2d084860afbcb88bf756e7174a76c7b57d6a0719ba541b1009c478ab05"],
   ["backend-architecture-api-contracts","api-replay-body-meaning-proof","replay_body_meaning_lab.py","b2d38112114afe829396073538355ebb9badfff6bd0c4b3d2c4859a5d7c001fe"],
   ["backend-architecture-api-contracts","api-list-duplicate-proof","list_contract_lab.py","1fd7526e96c2e2d6a15d800fe482d471877531aa936a63199b7e751ee9a179ee"],
-  ["backend-architecture-api-contracts","api-batch-result-proof","batch_result_lab.py","8a38e3c121b598fadc16f96c778d2029a468ccf41c45e2889df110b4d4ee0871"],
+  ["backend-architecture-api-contracts","api-batch-result-proof","batch_result_lab.py","b7846acfbf7e81a90b85e3df7613435d2c9cebda0fddd23a07258aa82592df9f"],
   ["backend-architecture-api-contracts","api-file-byte-contract-proof","file_contract_lab.py","8bece23b40a2a633183faf0b16ef07df0e506181e2710a06d9ee4d81d70fd7bc"],
   ["django-backend","django-f-expression-proof","django_f_expression_lab.py","fc1d54311b98b820913dcbbe9a2a366d63dda0322797bf8c03f4d9de7ebc407b"],
   ["django-backend","django-create-or-compare-proof","django_create_or_compare_lab.py","14d098ada4be5cc19d6a2ba121bff7be0b7413bb65eeb24bdfe8dfec917a968a"],

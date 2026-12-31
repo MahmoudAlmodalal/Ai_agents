@@ -2983,6 +2983,7 @@ L1 COMMITTED
 L2 REJECTED</pre><p class="text-sm leading-7">رمز 200 والملخص 2/1، لا نجاح كامل للدفعة. اربط كل نتيجة بالسطر، لا بموقعها في القائمة أو بمعرّف المعدّة وحده.</p></div>
       </div>
       <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_result_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python batch_result_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نفترض أن لقطة الطلب الداخلية ثابتة ومحددة، وأن الجسم الردّ المفكوك من JSON اجتاز فحص صيغة JSON قبل هذا الفحص؛ نختبر القيم والهوية والتغطية فقط. هذه ردود اصطناعية في الذاكرة بلا HTTP أو كتابة. وفق العقد التدريبي 200 يعني أن تقرير النتائج متاح؛ يطابق التقرير كل سطر مع الكمية نفسها، وCOMMITTED لا يحمل سبب رفض، وREJECTED يحمل السبب المحدد. فوق مطابقة الهوية والعدد، نراجع توافق النتيجة والسبب مع قاعدة الكمية المذكورة في العقد، لا مع توقع عام من نموذج AI. تقرير غير مطابق يعني UNCONFIRMED للعملية، لا إثبات رفضها أو عدم حفظها.</p>
+      <p class="mt-3 leading-7">ماذا لو عدّل المتعلم مسودته أثناء انتظار الرد؟ نلتقط القيم المرسلة في بنية ثابتة من قيم بسيطة، ثم نعدّل L1 من 2 إلى 4 محليًا. نسخة القائمة السطحية تحتفظ بنفس القوائم الداخلية. الرد يجب أن يُقارن بالطلب المرسل، لا آخر ما يظهر في الحقول. لم نرسل طلبًا ثانيًا في هذه العينة.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · batch_result_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد نتيجة الدفعة">نسخ الكود</button></div>
@@ -3133,6 +3134,28 @@ for label, status, body in cases:
     print(label + ": UNCONFIRMED")
 assert report(BATCH_ID,REQUEST+(REQUEST[0],),200,mixed) == unconfirmed()
 print("duplicate request line: UNCONFIRMED")
+# A learner edits the local draft while the result is still pending.
+# Neither the changed draft nor a shallow list copy is the sent snapshot.
+draft = [list(row) for row in REQUEST]
+shallow = draft.copy()
+submitted = tuple(tuple(row) for row in draft)
+draft[0][2] = 4
+assert shallow[0][2] == 4 and submitted[0][2] == 2
+assert draft[0][2] == 4 and REQUEST[0][2] == 2
+print("edited draft: L1=4; shallow=4; submitted=2")
+
+original_result = report(BATCH_ID,submitted,200,mixed)
+current_result = report(BATCH_ID,draft,200,mixed)
+assert original_result[0] == "PARTIAL" and current_result == unconfirmed()
+print("original reply: submitted PARTIAL; current draft UNCONFIRMED")
+
+edited_reply = changed_row(1,quantity=4)
+assert edited_reply["summary"] == mixed["summary"]
+wrong_result = report(BATCH_ID,submitted,200,edited_reply)
+misleading_result = report(BATCH_ID,draft,200,edited_reply)
+assert wrong_result == unconfirmed() and misleading_result[0] == "PARTIAL"
+assert submitted[0][2] == 2 and draft[0][2] == 4
+print("edited-quantity reply: submitted UNCONFIRMED; current draft PARTIAL")
 print("Memory response fixtures only; HTTP, persistence and retry NOT RUN")</code></pre>
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -3141,10 +3164,11 @@ print("Memory response fixtures only; HTTP, persistence and retry NOT RUN")</cod
           <li>المطابقة حسب الموضع تعطي L2 نجاحًا وL3 رفضًا رغم أن الملخص ما زال 2/1. المطابقة بمعرّف الدفعة والسطر والمعدّة والكمية ترجع الحالة PARTIAL وتعرض L1 ثم L2 ثم L3 وفق ترتيب الطلب.</li>
           <li>الرد التام بالرفض يختلف عن رد لا نستطيع تفسيره. نختبر دفعتين مستقلتين لنتيجة ALL_COMMITTED وALL_REJECTED، ثم نرفض نتائج مكررة أو ناقصة أو زائدة أو معرّفات وحقول أو ملخصًا لا يطابق الطلب. لا نُظهر نجاحًا جزئيًا من رد ناقص بمجرد أن بعض السطور معروفة.</li>
           <li><strong>الهوية والعدد صحيحان، لكن معنى النتيجة غلط:</strong> الرد الذي يزعم COMMITTED لكمية L2 الصفرية أو يرفض كمية L3 الموجبة بسبب INVALID_QUANTITY يناقض عقد هذه العينة. لو بدّل نتيجتي L1 وL2، يبقى الملخص 2/1 وتظل معرفات السطور وكمياتها صحيحة، لكن النتيجة UNCONFIRMED. في الدفعة المرفوضة المستقلة اختبرنا الصفر والسالب أيضًا. لا تختلق أسباب رفض عامة خارج عقد المشروع.</li>
+          <li><strong>ردّ طلب سابق بعد تعديل المسودة:</strong> الطلب المرسل يظل L1=2، لكن المسودة والنسخة السطحية تصيران L1=4. الرد الأصلي المطابق للقيمة 2 يعطي PARTIAL عند فحص اللقطة المرسلة؛ فحصه بالمسودة الحالية يعطي UNCONFIRMED خطأً. وإذا ادعى الرد أن L1=4 مع نفس الملخص، فالعكس: فحص اللقطة يرفض الرد بينما المسودة تقبله خطأً. احتفظ بالطلب المرسل مستقلاً عن تعديل الواجهة؛ لا تستبدل المسودة الجديدة بنتيجة طلب قديم، ولا تعتبر مطابقة fixture إثبات حفظ.</li>
           <li>لا يعني UNCONFIRMED أن الخادم لم يحفظ أي سطر؛ القراءة المطابقة من مصدر موثوق أو آلية استعلام حالة الدفعة تحدد ذلك وفق العقد. لا تعد التجربة الأصلية تلقائيًا ولا تعتبر lineId مفتاح منع تكرار أو تصريح وصول.</li>
         </ul>
       </details>
-      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق سياسة الدفعة وهوية السطر وارتباط الرد والكمية والتغطية وترتيب العرض. اختبر الرد الخاطئ بنفس العدد والملخص، وتناقض النتيجة والسبب مع شروط القبول حتى مع تطابق الهوية، والاستجابة غير المكتملة، وفشل النقل والقراءة اللاحقة من مسار اختبار مأذون. COMMITTED في الرد هنا ادعاء fixture لا إثبات كتابة؛ لم نختبر HTTP أو مصادقة أو API أو قاعدة مشروعك أو إعادة المحاولة. مثال كامل للنسخ لا ملف تنزيل مستقلًا. <a href="/learn/services-selectors#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الالتزام الفعلي لدفعة SQLite</a>.</p>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق سياسة الدفعة وهوية السطر وارتباط الرد بلقطة الطلب المرسل والكمية والتغطية وترتيب العرض. اختبر الرد الخاطئ بنفس العدد والملخص، وتناقض النتيجة والسبب مع شروط القبول حتى مع تطابق الهوية، والاستجابة غير المكتملة، وفشل النقل والقراءة اللاحقة من مسار اختبار مأذون. COMMITTED في الرد هنا ادعاء fixture لا إثبات كتابة؛ لم نختبر HTTP أو مصادقة أو API أو قاعدة مشروعك أو إعادة المحاولة. مثال كامل للنسخ لا ملف تنزيل مستقلًا. <a href="/learn/services-selectors#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الالتزام الفعلي لدفعة SQLite</a>.</p>
       <!-- reader-example-return:api-batch-result-proof -->
     </section>
 
