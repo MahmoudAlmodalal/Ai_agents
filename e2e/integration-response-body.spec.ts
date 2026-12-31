@@ -15,16 +15,22 @@ function verify(source:string){
   expect(actual.status,actual.stderr).toBe(0);
   expect(actual.stderr).toBe('');
   expect(actual.stdout.trim().split('\n')).toEqual([
+    'text(): same valid JSON string from different bytes',
     '/complete {"stage":"READY","status":200,"id":"BH-01","count":0}',
     '/invalid {"stage":"INVALID_JSON","status":200}',
     '/incomplete {"stage":"BODY_FAILED","status":200}',
     '/no-headers {"stage":"FETCH_FAILED","status":null}',
+    '/invalid-utf8 {"stage":"ENCODING_FAILED","status":200}',
+    '/literal-replacement {"stage":"READY","status":200,"id":"BH-01","count":0,"note":"A�B"}',
     'Actual loopback reads only; project API and storage NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['return { stage: "BODY_FAILED", status };','return { stage: "READY", status, id: "BH-01", count: 0 };','/incomplete'],
     ['return { stage: "INVALID_JSON", status };','return { stage: "BODY_FAILED", status };','/invalid'],
     ['return { stage: "FETCH_FAILED", status: null };','return { stage: "FETCH_FAILED", status: 0 };','/no-headers'],
+    ['new TextDecoder("utf-8", { fatal: true })','new TextDecoder("utf-8", { fatal: false })','/invalid-utf8'],
+    ['if (status !== 200 || !item || item.id !== "BH-01" ||','if (raw.includes(String.fromCodePoint(0xfffd)) || status !== 200 || !item || item.id !== "BH-01" ||','/literal-replacement'],
+    ['Buffer.from([0xff]),','Buffer.from(String.fromCodePoint(0xfffd)),','AssertionError'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -49,6 +55,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('BODY_FAILED · 200');
       await expect(lab.locator('details')).toContainText('INVALID_JSON · 200');
+      await expect(lab.locator('details')).toContainText('ENCODING_FAILED · 200');
+      await expect(lab.locator('details')).toContainText('لا نحكم على تلف الترميز بمجرد رؤية هذا المحرف');
       await expect(lab.locator('details')).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
       await expect(lab).toContainText('لا نستنتج هذا السبب من كل خطأ');
       await expect(lab).toContainText('لا API فعلي أو CORS أو مصادقة أو تخزين');

@@ -1124,6 +1124,15 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 
 const body = '{"id":"BH-01","availableCount":0}';
+const replacementNote = "A" + String.fromCodePoint(0xfffd) + "B";
+const malformedBytes = Buffer.concat([
+  Buffer.from('{"id":"BH-01","availableCount":0,"note":"A'),
+  Buffer.from([0xff]),
+  Buffer.from('B"}')
+]);
+const literalBytes = Buffer.from(JSON.stringify({
+  id: "BH-01", availableCount: 0, note: replacementNote
+}));
 let pending;
 const seen = [];
 const server = createServer((req, res) => {
@@ -1143,7 +1152,9 @@ const server = createServer((req, res) => {
     res.write(body);
     return;
   }
-  const raw = req.url === "/invalid" ? "{" : body;
+  const raw = req.url === "/invalid" ? "{" :
+    req.url === "/invalid-utf8" ? malformedBytes :
+    req.url === "/literal-replacement" ? literalBytes : body;
   res.writeHead(200, {
     "Content-Type": "application/json",
     "Content-Length": Buffer.byteLength(raw)
@@ -1171,11 +1182,17 @@ try {
       pending.destroy();
       pending = undefined;
     }
-    let raw;
+    let bytes;
     try {
-      raw = await reply.text();
+      bytes = await reply.arrayBuffer();
     } catch {
       return { stage: "BODY_FAILED", status };
+    }
+    let raw;
+    try {
+      raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return { stage: "ENCODING_FAILED", status };
     }
     let item;
     try {
@@ -1184,23 +1201,43 @@ try {
       return { stage: "INVALID_JSON", status };
     }
     if (status !== 200 || !item || item.id !== "BH-01" ||
-        !Number.isSafeInteger(item.availableCount) || item.availableCount < 0) {
+        !Number.isSafeInteger(item.availableCount) || item.availableCount < 0 ||
+        (Object.hasOwn(item, "note") && typeof item.note !== "string")) {
       return { stage: "CONTRACT_FAILED", status };
     }
-    return { stage: "READY", status, id: item.id, count: item.availableCount };
+    const result = { stage: "READY", status, id: item.id, count: item.availableCount };
+    return Object.hasOwn(item, "note") ? { ...result, note: item.note } : result;
   }
+
+  // Response.text() can replace invalid bytes with the same character
+  // that a source might deliberately encode in a valid string.
+  const looseTexts = [];
+  for (const path of ["/invalid-utf8", "/literal-replacement"]) {
+    const reply = await fetch(origin + path, { signal: AbortSignal.timeout(5000) });
+    assert.equal(reply.status, 200);
+    const text = await reply.text();
+    assert.equal(JSON.parse(text).note, replacementNote);
+    looseTexts.push(text);
+  }
+  assert.equal(looseTexts[0], looseTexts[1]);
+  assert.notDeepEqual(malformedBytes, literalBytes);
+  console.log("text(): same valid JSON string from different bytes");
   const cases = [
     ["/complete", { stage: "READY", status: 200, id: "BH-01", count: 0 }],
     ["/invalid", { stage: "INVALID_JSON", status: 200 }],
     ["/incomplete", { stage: "BODY_FAILED", status: 200 }],
-    ["/no-headers", { stage: "FETCH_FAILED", status: null }]
+    ["/no-headers", { stage: "FETCH_FAILED", status: null }],
+    ["/invalid-utf8", { stage: "ENCODING_FAILED", status: 200 }],
+    ["/literal-replacement", { stage: "READY", status: 200, id: "BH-01",
+      count: 0, note: replacementNote }]
   ];
   for (const [path, expected] of cases) {
     const actual = await read(path);
     assert.deepEqual(actual, expected, path);
     console.log(path, JSON.stringify(actual));
   }
-  assert.deepEqual(seen, cases.map(([path]) => path));
+  assert.deepEqual(seen, ["/invalid-utf8", "/literal-replacement",
+    ...cases.map(([path]) => path)]);
   console.log("Actual loopback reads only; project API and storage NOT RUN");
 } finally {
   pending?.destroy();
@@ -1336,16 +1373,17 @@ Date required</pre>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>response_body_lab.mjs</code></bdi> في مجلد تدريب مستقل وشغّله بـ<bdi dir="ltr"><code>node response_body_lab.mjs</code></bdi> باستخدام Node.js 24. خادم مؤقت على 127.0.0.1 فقط، لا مزوّد أو حسابات أو بيانات حقيقية. ضع توقعًا لكل مرحلة قبل التشغيل.</p>
     ${copyableCode(responseBodyLab, 'نسخ مختبر اكتمال جسم الرد', 'JavaScript · response_body_lab.mjs · HTTP محلي فقط')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف مراحل القراءة الأربعة</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف مراحل القراءة وحالة الترميز</summary>
       <ul class="mt-2 space-y-2 text-sm leading-7">
         <li><bdi dir="ltr">/complete → READY · 200 · BH-01 · 0</bdi>: اكتملت القراءة والتحقق، والصفر كمية صحيحة وفق عقد المثال.</li>
         <li><bdi dir="ltr">/invalid → INVALID_JSON · 200</bdi>: الجسم وصل كاملًا لكن التحليل فشل.</li>
         <li><bdi dir="ltr">/incomplete → BODY_FAILED · 200</bdi>: fetch نجح في استلام الترويسات، لكن قراءة الجسم فشلت. لا توجد نتيجة كمية مؤكدة رغم 200.</li>
         <li><bdi dir="ltr">/no-headers → FETCH_FAILED · status: null</bdi>: لم يصل Response أصلًا في التجربة. لا نخترع رمز حالة بدل المعلومة الغائبة.</li>
+        <li><bdi dir="ltr">/invalid-utf8 → ENCODING_FAILED · 200</bdi>: الجسم مكتمل لكن بايت UTF-8 تالف داخل ملاحظة. القراءة المتسامحة text() تستبدله بـ U+FFFD ويصبح JSON قابلًا للتحليل، مثل الرد الثاني الذي يرسل U+FFFD حرفًا مقصودًا بترميز صحيح. نفحص البايتات بترميز UTF-8 صارم قبل JSON.parse؛ الرد التالف يُرفض، أما <bdi dir="ltr">/literal-replacement → READY · 200</bdi> فيحافظ على الملاحظة الفعلية A ثم U+FFFD ثم B. لا نحكم على تلف الترميز بمجرد رؤية هذا المحرف.</li>
       </ul>
-      <p class="mt-2 leading-7">نفصل قراءة النص وتحليل JSON للتعلّم فقط؛ في التطبيق قد تستخدم response.json مع معالجة فشل مناسبة. لا تحوّل الأخطاء إلى كمية صفر. لو بدك تعرض بياناتًا قديمة، حافظ على وسمها كمعلومات غير محدّثة وفق عقدك. إلغاء انتظار القراءة لا يثبت تلف بيانات الخادم، وفي الكتابة انقطاع التأكيد لا يثبت أن الحفظ فشل.</p>
+      <p class="mt-2 leading-7">نفصل اكتمال الجسم وفك الترميز وتحليل JSON للتعلّم. إذا اشترط عقدك UTF-8 سليمًا فاختبر البايتات قبل أن يستبدلها قارئ متسامح. قراءة arrayBuffer هنا لحزم محلية صغيرة ومعروفة الحجم؛ في التطبيق حدّد حدود القراءة الفعلية ولا تقرأ جسمًا غير محدود. نجاح JSON وحده لا يثبت سلامة الترميز. لا تحوّل الأخطاء إلى كمية صفر. لو بدك تعرض بياناتًا قديمة، حافظ على وسمها كمعلومات غير محدّثة وفق عقدك. إلغاء انتظار القراءة لا يثبت تلف بيانات الخادم، وفي الكتابة انقطاع التأكيد لا يثبت أن الحفظ فشل.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>دليلك في مشروعك:</strong> راجع <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وسجّل المراحل: هل وصل status؟ هل اكتمل الجسم؟ هل تم التحليل؟ وهل طابق المعرّف والعقد؟ اختبر الواجهة والخدمة المعزولة بشكل مستقل. هذه قراءات GET محلية فقط؛ لا API فعلي أو CORS أو مصادقة أو تخزين.</p>
+    <p class="mt-3 leading-7"><strong>دليلك في مشروعك:</strong> راجع <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وسجّل المراحل: هل وصل status؟ هل اكتمل الجسم؟ هل طابق الترميز؟ هل تم التحليل؟ وهل طابق المعرّف والعقد؟ اختبر الواجهة والخدمة المعزولة بشكل مستقل. هذه قراءات GET محلية فقط؛ لا API فعلي أو CORS أو مصادقة أو تخزين.</p>
     <a href="#integration-response-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع تحقق عقد السجل بعد القراءة</a>
     ${integrationDecisionReturn('integration-response-body-proof')}
     <!-- reader-example-return:integration-response-body-proof -->
