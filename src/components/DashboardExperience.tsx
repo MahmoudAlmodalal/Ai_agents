@@ -323,6 +323,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
   const [requestedFile, setRequestedFile] = useState<{ filename: string; mode: 'materials' | 'personal'; partial?: boolean } | null>(null);
   const [archiveReadiness, setArchiveReadiness] = useState<'script-required' | 'loading' | 'ready' | 'unavailable'>('script-required');
   const downloadInProgress = useRef(false);
+  const bookmarkFocusRecovery = useRef<{ departed: HTMLElement; neighbors: string[]; tools: boolean } | null>(null);
 
   // Prepare authored inputs after the local view hydrates so an open tab can
   // still create either ZIP after disconnecting. Learner records stay local.
@@ -358,9 +359,24 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
     });
     let checklist = EMPTY_CHECKLIST;
     try { checklist = readDashboardChecklistSnapshot(topics); } catch { /* Keep the rest of the dashboard available. */ }
+    const bookmarks = readSavedBookmarks();
+    // Capture focus while the old list is still mounted. A storage event
+    // can remove the focused link in another tab without a local click.
+    bookmarkFocusRecovery.current = null;
+    const active = document.activeElement;
+    const row = active instanceof HTMLElement ? active.closest<HTMLElement>('[data-dashboard-bookmark]') : null;
+    if (row && active instanceof HTMLElement && !bookmarks.includes(row.dataset.dashboardBookmark ?? '')) {
+      const rows = [...document.querySelectorAll<HTMLElement>('#section-bookmarks [data-dashboard-bookmark]')];
+      const index = rows.indexOf(row);
+      if (index !== -1) {
+        const neighbors = [...rows.slice(index + 1), ...rows.slice(0, index).reverse()]
+          .map(candidate => candidate.dataset.dashboardBookmark ?? '');
+        bookmarkFocusRecovery.current = { departed: active, neighbors, tools: active.hasAttribute('data-bookmark-tools') };
+      }
+    }
     setSnapshot({
       loaded: true,
-      bookmarks: readSavedBookmarks(),
+      bookmarks,
       recentlyViewed,
       bookmarkStatus: getSavedBookmarksStatus(),
       recentStatus: getSavedRecentlyViewedStatus(),
@@ -399,6 +415,22 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       document.removeEventListener('visibilitychange', refreshAll);
     };
   }, [collect]);
+
+  useLayoutEffect(() => {
+    const pending = bookmarkFocusRecovery.current;
+    bookmarkFocusRecovery.current = null;
+    if (!pending || pending.departed.isConnected) return;
+    const active = document.activeElement;
+    if (active !== document.body && active !== document.documentElement && active !== pending.departed) return;
+    const section = document.getElementById('section-bookmarks');
+    if (!section) return;
+    const rows = [...section.querySelectorAll<HTMLElement>('[data-dashboard-bookmark]')];
+    const next = pending.neighbors.map(slug => rows.find(row => row.dataset.dashboardBookmark === slug)).find(Boolean) ?? rows[0];
+    const link = next?.querySelector<HTMLAnchorElement>(pending.tools ? 'a[data-bookmark-tools]' : 'a:not([data-bookmark-tools])');
+    const destination = link ?? section;
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({ block: link ? 'center' : 'start', behavior: 'instant' });
+  }, [snapshot.bookmarks]);
 
   const validRecent = snapshot.recentlyViewed.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   // Don't promote an older known visit if the actual latest key is unresolved.
@@ -837,12 +869,12 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       </ActivitySection>
 
       <ActivitySection testId="section-bookmarks" title="المفضلة" icon={Heart} description="الموضوعات التي وضعتها في المفضلة، مستقلة عن الزيارات والاختبارات والتقييم العملي.">
-        {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[var(--bg-card-subtle)] p-3">
+        {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} data-dashboard-bookmark={topic.slug} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[var(--bg-card-subtle)] p-3">
           <div id={`dashboard-bookmark-title-${topic.slug}`} className="flex min-w-0 flex-wrap items-center gap-2">
             <Heart className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" />
             <TopicLink topic={topic} />
           </div>
-          <a href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.saveTools}`}
+          <a data-bookmark-tools href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.saveTools}`}
             aria-describedby={`dashboard-bookmark-title-${topic.slug} dashboard-bookmark-save-help`}
             className="inline-flex min-h-[44px] items-center rounded-md px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             افتح أدوات حفظ الدرس<span className="sr-only"> رقم <bdi dir="ltr">{topic.number}</bdi></span>
