@@ -49,14 +49,23 @@ function RemovalPractice() {
   const [selectedIds, setSelectedIds] = useState<Equipment['id'][]>([]);
   const [resetVersion, setResetVersion] = useState(0);
   const visible = equipment.filter(item => showCamera || item.id !== 'BH-01');
+  const visibleIds = new Set(visible.map(item => item.id));
+  const hiddenSelectedIds = selectedIds.filter(id => !visibleIds.has(id));
+  const clearHidden = () => {
+    if (!hiddenSelectedIds.length) return;
+    // Explicit policy choice, not an automatic side effect of filtering.
+    setSelectedIds(ids => ids.filter(id => visibleIds.has(id)));
+  };
   return <section aria-labelledby="row-key-removal" className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
     <h3 id="row-key-removal" className="font-bold">تجربة ثانية: اختفى الصف ورجع بنفس المفتاح</h3>
     <p className="mt-2 leading-7">علّم الكاميرا في المجموعتين. أخفها بالفلتر ثم أظهرها. المجموعتان تستخدمان معرّف المعدّة كمفتاح ثابت؛ الاختلاف هو مكان حفظ حالة التحديد.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" className={action} onClick={() => setShowCamera(value => !value)}>{showCamera ? 'أخفِ الكاميرا بالفلتر' : 'أظهر الكاميرا من جديد'}</button>
       <button type="button" className={action} onClick={() => { setShowCamera(true); setSelectedIds([]); setResetVersion(value => value + 1); }}>صفّر تجربة الفلتر</button>
+      {!showCamera && <button type="button" className={action + ' aria-disabled:opacity-60'} aria-disabled={hiddenSelectedIds.length === 0} aria-describedby="row-key-hidden-selection" onClick={clearHidden}>ألغِ تحديد المخفي عند الأب</button>}
     </div>
-    <p aria-live="polite" className="mt-2 text-sm leading-6">{showCamera ? 'الكاميرا ظاهرة في القائمتين.' : 'أُزيل صف الكاميرا من القائمتين، وليس من قاعدة بيانات.'} {selectedIds.includes('BH-01') && !showCamera ? 'الأب ما زال يحتفظ بمعرّف الكاميرا المحدد.' : ''}</p>
+    <p aria-live="polite" className="mt-2 text-sm leading-6">{showCamera ? 'الكاميرا ظاهرة في القائمتين.' : 'أُزيل صف الكاميرا من القائمتين، وليس من قاعدة بيانات.'} {hiddenSelectedIds.length > 0 ? 'الأب ما زال يحتفظ بمعرّف الكاميرا المحدد.' : ''}</p>
+    {!showCamera && <p id="row-key-hidden-selection" className="mt-2 text-sm leading-6" aria-live="polite" aria-atomic="true">عدد المحدّد المخفي عند الأب: <bdi dir="ltr">{hiddenSelectedIds.length}</bdi>. {hiddenSelectedIds.length ? 'الإلغاء يزيل المحدّد المخفي فقط.' : 'لا يوجد اختيار مخفي للإلغاء.'} اختيار الصف المرئي لا يتغير بهذه العملية.</p>}
     <div className="mt-3 grid gap-3 sm:grid-cols-2">
       <section aria-labelledby="row-key-removal-local" className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
         <h4 id="row-key-removal-local" className="font-bold">حالة داخل الصف</h4>
@@ -71,7 +80,7 @@ function RemovalPractice() {
         </ul>
       </section>
     </div>
-    <p className="mt-3 text-sm leading-7">الاختيار المحلي يبدأ من جديد بعد إزالة المكوّن، أما الأب الباقي في العرض فيحتفظ بمعرّف الكاميرا. هذه سياسة تدريبية للحفاظ على الاختيار عند الفلترة؛ لو عقد مشروعك يفرض اختيار الصفوف الظاهرة فقط، امسح المخفي عمدًا وراجع هويات العناصر قبل التنفيذ.</p>
+    <p className="mt-3 text-sm leading-7">الاختيار المحلي يبدأ من جديد بعد إزالة المكوّن، أما الأب الباقي في العرض فيحتفظ بمعرّف الكاميرا. هذه سياسة تدريبية للحفاظ على الاختيار عند الفلترة؛ إذا بدك تجرّب سياسة ثانية، أخفِ الكاميرا واضغط زر إلغاء تحديد المخفي عند الأب. التحديد المرئي يبقى كما هو، وعند إظهار الكاميرا ترجع غير محددة. ما غيّرنا الفلتر تلقائيًا ولا حذفنا سجلًا؛ راجع هويات العناصر قبل أي تنفيذ فعلي.</p>
   </section>;
 }
 
