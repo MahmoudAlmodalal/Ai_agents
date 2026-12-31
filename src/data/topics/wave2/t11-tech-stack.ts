@@ -284,7 +284,12 @@ const invalidSender: NotePatch = { note: undefined };
 type Result = { kind: string; note: string | null };
 
 function preview(raw: string, current: string | null): Result {
-  const input: unknown = JSON.parse(raw); // fixture JSON is syntactically valid
+  let input: unknown;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return { kind: "INVALID_JSON", note: current };
+  }
   if (input === null || typeof input !== "object" || Array.isArray(input) ||
       Object.keys(input).some(key =&gt; key !== "note")) {
     return { kind: "REJECT", note: current };
@@ -308,9 +313,14 @@ const cases: [string, string, Result][] = [
   ["replace", JSON.stringify(replace), { kind: "REPLACE", note: "ready" }],
   ["undefined sender", JSON.stringify(invalidSender), { kind: "UNCHANGED", note: current }],
   ["blank", '{"note":""}', { kind: "REJECT", note: current }],
+  ["whitespace note", '{"note":"   "}', { kind: "REJECT", note: current }],
   ["wrong type", '{"note":3}', { kind: "REJECT", note: current }],
   ["unknown field", '{"status":"approved"}', { kind: "REJECT", note: current }],
   ["null body", "null", { kind: "REJECT", note: current }],
+  ["array body", "[]", { kind: "REJECT", note: current }],
+  ["empty body", "", { kind: "INVALID_JSON", note: current }],
+  ["malformed object", '{"note":null,}', { kind: "INVALID_JSON", note: current }],
+  ["trailing garbage", '{"note":"ready"}x', { kind: "INVALID_JSON", note: current }],
 ];
 for (const [name, raw, expected] of cases) {
   const actual = preview(raw, current);
@@ -319,17 +329,18 @@ for (const [name, raw, expected] of cases) {
 }</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج المعاينة الثماني</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج المعاينة الثلاث عشرة</summary>
       <ul class="mt-2 space-y-2 text-sm leading-7">
         <li><bdi dir="ltr"><code>omitted {} → UNCHANGED "checked"</code></bdi> · إبقاء القيمة القديمة.</li>
         <li><bdi dir="ltr"><code>clear → CLEAR null</code></bdi> · قيمة null صريحة حسب العقد.</li>
         <li><bdi dir="ltr"><code>replace → REPLACE "ready"</code></bdi> · معاينة استبدال النص.</li>
         <li><bdi dir="ltr"><code>undefined sender {} → UNCHANGED</code></bdi> · JSON.stringify حذف الحقل؛ السطر غير الصالح ساكنًا تم وضعه فقط ضمن اختبار سلبي.</li>
-        <li><bdi dir="ltr"><code>blank / wrong type / unknown field / null body → REJECT</code></bdi> · تبقى الملاحظة القديمة ولا نعرض نجاحًا.</li>
+        <li><bdi dir="ltr"><code>blank / whitespace note / wrong type / unknown field / null body / array body → REJECT</code></bdi> · النص صالح نحويًا، لكن القيم أو شكل الجسم لا تطابق العقد؛ تبقى الملاحظة القديمة.</li>
+        <li><bdi dir="ltr"><code>empty body / malformed object / trailing garbage → INVALID_JSON</code></bdi> · التحليل نفسه فشل، فلا نعتبر الحقل غائبًا أو نطبق مسحًا أو استبدالًا من نص جزئي. الجسم الفارغ غير الكائن الفارغ {}.</li>
       </ul>
       <p class="mt-2 leading-7">فحص المترجم وفحص القيمة المستلمة دليلان منفصلان. العقد هنا يسمح بالقيمة null فقط لمسح الملاحظة. لا تحوّل الحقل الغائب إلى null أو الصفر كي تمر الأنواع.</p>
     </details>
-    <p class="mt-3 leading-7">وثّق معنى الغياب والمسح والاستبدال والرفض في عقد مشروعك قبل تنفيذ التعديل. المقطع يختبر معاينة محلية لـJSON صالح نحويًا فقط؛ لا يثبت HTTP أو مصادقة أو حفظًا أو تحقق التزامن. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص البيانات وقت التشغيل</a>.</p>
+    <p class="mt-3 leading-7">وثّق معنى الغياب والمسح والاستبدال والرفض في عقد مشروعك قبل تنفيذ التعديل. المقطع يفصل خطأ التحليل عن رفض عقد القيمة في معاينة محلية؛ نجاح JSON.parse لا يثبت صحة العقد أو تفرد مفاتيح النص الخام. لا يثبت HTTP أو مصادقة أو حفظًا أو تحقق التزامن. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص البيانات وقت التشغيل</a>.</p>
     <!-- reader-example-return:ts-optional-patch-proof -->
   </section>
 

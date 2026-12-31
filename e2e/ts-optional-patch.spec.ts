@@ -4,11 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { mkdtempSync,writeFileSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join,resolve } from 'node:path';
+import {getTopicLearningContent} from '../src/lib/learningContent';
+import {observeWorkerReadiness} from './support/worker-readiness';
 
 const route='/learn/typescript-types';
 const id='ts-optional-patch-proof';
 const title='مختبر TypeScript: حقل غائب، null، ولا نص فارغ؟';
-function run(source:string){
+function run(source:string, failure?:string){
   const root=mkdtempSync(join(tmpdir(),'course-note-patch-'));
   try{
     const input=join(root,'note_patch_lab.ts');
@@ -22,6 +24,11 @@ function run(source:string){
     const positive=spawnSync('node',[...flags,'--exactOptionalPropertyTypes','--outDir',root],options);
     expect(positive.status,positive.stdout+positive.stderr).toBe(0);
     const result=spawnSync('node',[join(root,'note_patch_lab.js')],options);
+    if(failure){
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Error: '+failure);
+      return;
+    }
     expect(result.status,result.stderr).toBe(0);
     expect(result.stderr).toBe('');
     expect(result.stdout.trim().split('\n')).toEqual([
@@ -30,9 +37,14 @@ function run(source:string){
       'replace {"note":"ready"} REPLACE "ready"',
       'undefined sender {} UNCHANGED "checked"',
       'blank {"note":""} REJECT "checked"',
+      'whitespace note {"note":"   "} REJECT "checked"',
       'wrong type {"note":3} REJECT "checked"',
       'unknown field {"status":"approved"} REJECT "checked"',
       'null body null REJECT "checked"',
+      'array body [] REJECT "checked"',
+      'empty body  INVALID_JSON "checked"',
+      'malformed object {"note":null,} INVALID_JSON "checked"',
+      'trailing garbage {"note":"ready"}x INVALID_JSON "checked"',
     ]);
   }finally{rmSync(root,{recursive:true,force:true});}
 }
@@ -50,7 +62,9 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
+      await expect(lab).toContainText('الجسم الفارغ غير الكائن الفارغ');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       await expect(lab.locator('details')).toContainText('UNCHANGED');
       await expect(lab.locator('details')).toContainText('REJECT');
       await expect(lab.locator('details')).toContainText('فحص المترجم وفحص القيمة المستلمة دليلان منفصلان');
@@ -69,7 +83,46 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
+test('the optional patch runtime refuses invalid JSON and contract mutations',async({page})=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  for(const [before,after,label] of [
+    ['kind: "INVALID_JSON", note: current','kind: "UNCHANGED", note: current','empty body'],
+    [' || Array.isArray(input)',' || false','array body'],
+    ['value.trim() !== ""','value !== ""','whitespace note'],
+  ]){
+    const candidate=source.replace(before,after);
+    expect(candidate).not.toBe(source);
+    run(candidate,label);
+  }
+});
+test('the saved optional patch source and edition reopen genuinely offline',async({page,context,baseURL})=>{
+  await page.setViewportSize({width:320,height:800});
+  const readiness=observeWorkerReadiness(page,new URL(baseURL!).origin);
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await readiness.wait();
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  const recovered=(await lab.locator('pre code').textContent())!;expect(recovered).toBe(source);run(recovered);
+  await lab.locator(':scope > details > summary').press('Enter');
+  await expect(lab).toContainText('الجسم الفارغ غير الكائن الفارغ');
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('typescript-types')!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('both actual extracted ZIPs preserve the optional patch contract example',async({page,browser},testInfo)=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -85,7 +138,7 @@ test('both actual extracted ZIPs preserve the optional patch contract example',a
       await entry.press('Enter');
       const lab=reader.getByRole('region',{name:title,exact:true});
       await expect(lab.getByRole('heading')).toBeFocused();
-      run((await lab.locator('pre code').textContent())!);
+      const recovered=(await lab.locator('pre code').textContent())!;expect(recovered).toBe(source);run(recovered);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('UNCHANGED');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
