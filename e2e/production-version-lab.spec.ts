@@ -18,6 +18,8 @@ function verifyPython(path: string, cwd: string) {
   const mutations = [
     ['sql += " AND generation=?"\n            args += (original[0],)', 'sql += " AND generation=?"\n            args += (recreated[0],)', 'generation guard'],
     ['recreated[3], recreated[0]', 'recreated[3], original[0]', 'new generation control'],
+    ['if advance_version:\n            sql += ", version=version+1"', 'if False:\n            sql += ", version=version+1"', 'alternate writer token'],
+    ['rows = save_title(db, "Old draft", before[2])','rows = save_title(db, "Old draft", current[2])','stale draft rejected'],
   ] as const;
   for (const [original, changed, diagnostic] of mutations) {
     expect(PRODUCTION_VERSION_LAB_SOURCE.split(original)).toHaveLength(2);
@@ -54,6 +56,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect(await lab.getByLabel('المخرجات المتوقعة لاختبار الإصدار', { exact: true }).textContent()).toBe(PRODUCTION_VERSION_LAB_OUTPUT);
       await expect(lab).toContainText('إضافة هوية إنشاء ثابتة');
       await expect(lab).toContainText('لا تحتاج بالضرورة حقل generation إضافيًا');
+      await expect(lab).toContainText('كل مسار يغيّر قيمة محمية يحدّث الإصدار');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر الإصدار: version_guard_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
@@ -68,6 +71,8 @@ for (const javaScriptEnabled of [true, false]) {
       verifyPython(path, cwd);
       expect(downloads).toBe(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     } finally { await context.close(); }
   });
 }
@@ -85,6 +90,7 @@ test('extracted materials preserve the production supplementary Python lab separ
   expect(manifest.includedProductionSupplementLabs).toEqual(PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource));
   const path = root + '/' + PRODUCTION_VERSION_LAB_RESOURCE.path;
   verifyPython(path, root + '/resources/production-labs');
+  expect(readFileSync(root+'/resources/production-worksheets/integration-review.md','utf8')).toContain('إذا تغيرت قيمة محمية من مسار كتابة مختلف: [مرجع عقد الإصدار');
   const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const reader = await context.newPage();

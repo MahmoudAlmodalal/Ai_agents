@@ -129,6 +129,44 @@ def reused_identity_trial(use_generation):
 
 reused_identity_trial(False)
 reused_identity_trial(True)
+
+
+# Independent fixtures: a different writer changes a protected field.
+# The token must advance on all relevant writes, not only this one endpoint.
+def alternate_writer_trial(advance_version):
+    with closing(sqlite3.connect(":memory:")) as db:
+        with db:
+            db.execute("CREATE TABLE assignment (id TEXT PRIMARY KEY, "
+                       "title TEXT NOT NULL, due_date TEXT NOT NULL, "
+                       "version INTEGER NOT NULL)")
+            db.execute("INSERT INTO assignment VALUES (?, ?, ?, ?)",
+                       ("HW-LOCAL-41", "Original", "Monday", 1))
+        before = read_row(db)
+        check(before == ("Original", "Monday", 1), "alternate writer fixture")
+        sql = "UPDATE assignment SET title=?"
+        if advance_version:
+            sql += ", version=version+1"
+        with db:
+            changed = db.execute(sql + " WHERE id=?",
+                                 ("Alternate edit", "HW-LOCAL-41")).rowcount
+        current = read_row(db)
+        expected_version = 2 if advance_version else 1
+        check(changed == 1 and current == ("Alternate edit", "Monday", expected_version),
+              "alternate writer token")
+        print(f"alternate writer advances={advance_version}: {current}")
+
+        rows = save_title(db, "Old draft", before[2])
+        final = read_row(db)
+        if advance_version:
+            check(rows == 0 and final == current, "stale draft rejected")
+        else:
+            check(rows == 1 and final == ("Old draft", "Monday", 2),
+                  "stale draft incorrectly accepted")
+        print(f"old draft: rows={rows}; {final}")
+
+
+alternate_writer_trial(False)
+alternate_writer_trial(True)
 `;
 
 export const PRODUCTION_VERSION_LAB_OUTPUT = [
@@ -142,6 +180,10 @@ export const PRODUCTION_VERSION_LAB_OUTPUT = [
   "before stale: ('G1', 'Old chapter', 'Monday', 1) now: ('G2', 'New chapter', 'Friday', 1)",
   "ID + version + generation: rows=0; ('G2', 'New chapter', 'Friday', 1)",
   "new record edit: rows=1; ('G2', 'New chapter', 'Thursday', 2)",
+  "alternate writer advances=False: ('Alternate edit', 'Monday', 1)",
+  "old draft: rows=1; ('Old draft', 'Monday', 2)",
+  "alternate writer advances=True: ('Alternate edit', 'Monday', 2)",
+  "old draft: rows=0; ('Alternate edit', 'Monday', 2)",
 ].join('\n');
 
 export const PRODUCTION_VERSION_LAB_URL = authoredLabDataUrl(PRODUCTION_VERSION_LAB_SOURCE);
