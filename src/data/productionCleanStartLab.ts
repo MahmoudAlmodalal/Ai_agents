@@ -2,7 +2,7 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_CLEAN_START_LAB_FILENAME, PRODUCTION_CLEAN_START_LAB_ID, PRODUCTION_CLEAN_START_LAB_RESOURCE } from './productionSupplement';
 
-// A tiny CLI fixture, five independently created temporary directories and
+// A tiny CLI fixture, six independently created temporary directories and
 // three authored guide variants. No project files, dependencies or network.
 export const PRODUCTION_CLEAN_START_LAB_SOURCE = `# All generated files stay inside a newly created TemporaryDirectory.
 import json
@@ -173,6 +173,29 @@ with TemporaryDirectory(prefix="clean-guide-lab-") as scratch:
     check(not (e / "web/saved.json").exists(), "E read wrote output")
     print("E / read from web: exit=4; expected output NOT CREATED")
 
+    # F is clean and the corrected guide runs, but its synthetic input
+    # differs from the independently agreed RECORD, despite the same ID.
+    f = Path(scratch) / "F"
+    create_fixture(f, NEW_GUIDE)
+    stale_record = {**RECORD, "title": "Old chapter"}
+    (f / "web/demo.json").write_text(json.dumps(stale_record), encoding="utf-8")
+    for name in ["web/app.py", "guide.json"]:
+        check((f / name).read_bytes() == (b / name).read_bytes(), name)
+    check((f / "web/demo.json").read_bytes() != (b / "web/demo.json").read_bytes(),
+          "F input differs from the agreed fixture")
+    check(not (f / "web/saved.json").exists(), "F not clean")
+    revision, other_input = run_guide(f)
+    check(revision == "guide-v2" and other_input == [
+        (0, "SAVE_OK HW-LOCAL-41 Old chapter"),
+        (0, "READ_OK HW-LOCAL-41 Old chapter")
+    ], "F other input")
+    output = json.loads((f / "web/saved.json").read_text())
+    check(output == stale_record and output["id"] == RECORD["id"]
+          and output["title"] != RECORD["title"], "F record comparison")
+    print("F / clean guide-v2: save/read OK in expected path")
+    print("F / expected: HW-LOCAL-41 | Read chapter")
+    print("F / observed: HW-LOCAL-41 | Old chapter; INPUT_MISMATCH")
+
 print("TRAINING ONLY: temporary fixtures cleaned; no human handoff tested")
 `;
 
@@ -187,6 +210,9 @@ D / same guide-read-only: exit=4; read blocked; save NOT_RUN
 E / guide-v1 + extra root config: save/read OK; same record
 E / root saved.json exists; web/saved.json missing
 E / read from web: exit=4; expected output NOT CREATED
+F / clean guide-v2: save/read OK in expected path
+F / expected: HW-LOCAL-41 | Read chapter
+F / observed: HW-LOCAL-41 | Old chapter; INPUT_MISMATCH
 TRAINING ONLY: temporary fixtures cleaned; no human handoff tested`;
 
 export const PRODUCTION_CLEAN_START_LAB_URL = authoredLabDataUrl(PRODUCTION_CLEAN_START_LAB_SOURCE);

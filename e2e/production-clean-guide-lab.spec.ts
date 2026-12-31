@@ -7,6 +7,7 @@ import {
   PRODUCTION_CLEAN_START_LAB_SOURCE, PRODUCTION_CLEAN_START_LAB_OUTPUT,
 } from '../src/data/productionCleanStartLab';
 import { PRODUCTION_CLEAN_START_LAB_LOOKUP, PRODUCTION_SUPPLEMENT_CATALOG } from '../src/data/productionSupplement';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 const href = PRODUCTION_CLEAN_START_LAB_LOOKUP.href;
 const filename = PRODUCTION_CLEAN_START_LAB_FILENAME;
@@ -29,6 +30,8 @@ function verifyPython(path: string, cwd: string) {
       ['prior_save = run_steps(c, NEW_GUIDE["steps"][:1])','prior_save = run_steps(c, READ_ONLY_GUIDE["steps"])'],
       ['(e / "demo.json").write_bytes((e / "web/demo.json").read_bytes())','# Missing root config'],
       ['intended = run_steps(e, READ_ONLY_GUIDE["steps"])','intended = run_steps(e, OLD_GUIDE["steps"][1:])'],
+      ['stale_record = {**RECORD, "title": "Old chapter"}','stale_record = RECORD'],
+      ['stale_record = {**RECORD, "title": "Old chapter"}','stale_record = {"id": "HW-LOCAL-99", "title": "Old chapter"}'],
     ]){
       const mutated=PRODUCTION_CLEAN_START_LAB_SOURCE.replace(old,replacement);
       expect(mutated).not.toBe(PRODUCTION_CLEAN_START_LAB_SOURCE);
@@ -54,7 +57,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: من نسخة نظيفة بالتعليمات نفسها' });
-      await expect(lab).toContainText('خمسة مجلدات مؤقتة مستقلة');
+      await expect(lab).toContainText('ستة مجلدات مؤقتة مستقلة');
       await expect(lab).toContainText('لا تثبت وضوح دليل بشري لزميل جديد');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر دليل التشغيل', { exact: true }).textContent()).toBe(PRODUCTION_CLEAN_START_LAB_SOURCE);
@@ -65,6 +68,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('عملية منفصلة');
       await expect(lab).toContainText('لم ينفذ الدليل خطوة حفظ');
       await expect(lab).toContainText('نجاح الرسائل والقيمة لا يثبت موضع المخرج المطلوب');
+      await expect(lab).toContainText('العنوان المقروء Old chapter بدل Read chapter');
+      await expect(lab).toContainText('المعرّف وحده دليل إعادة الرحلة المطلوبة');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر دليل التشغيل: clean_guide_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
@@ -140,6 +145,8 @@ test('extracted materials include the four production supplements, not extra cor
   expect(extract.status, extract.stderr).toBe(0);
   const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
   expect(manifest.includedProductionWorksheets).toHaveLength(7);
+  expect(readFileSync(root + '/resources/production-worksheets/local-deployment.md', 'utf8')).toContain('مرجع مستقل للمدخلات المعتمدة ونسخته');
+  expect(readFileSync(root + '/resources/production-worksheets/local-deployment.md', 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[17]);
   expect(manifest.includedLocalLabExamples).toHaveLength(56);
   expect(manifest.includedProductionSupplementLabs).toEqual(PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource));
   const path = root + '/' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path;
