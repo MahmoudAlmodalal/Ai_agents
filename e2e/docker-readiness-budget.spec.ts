@@ -40,6 +40,11 @@ const output=[
   '  3000 + cap 2000 -> 3250: access_denied',
   'late denied: attempt_late 2500ms',
   '  0 + cap 2000 -> 2500: access_denied',
+  'chain reset: ready 5300ms; queue cap 2000',
+  'chain shared: not_ready 5000ms; queue cap 1500',
+  'chain edge: ready 5000ms; queue cap 1500',
+  'chain denied: access_denied 100ms; queue NOT RUN',
+  'chain exhausted: not_ready 5000ms; queue NOT RUN',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -53,10 +58,13 @@ function run(source:string){
     ['limit = min(PER_TRY, remaining) if bounded else PER_TRY','limit = PER_TRY','exact deadline'],
     ['if now - start > limit:','if False:','ignored attempt cap'],
     ['if now - start > limit:','if now - start >= limit:','per try only'],
-    ['if bounded and now > BUDGET:','if False:','ignored timeout'],
+    ['if bounded and now > budget:','if False:','ignored timeout'],
     ['if bounded and remaining <= 0:','if bounded and remaining < 0:','overall limit'],
     ['if observed == "access_denied":\n            return "access_denied", now, trace','if False: pass','denied first'],
     ['if observed not in ("not_ready", "timeout"):','if False:','unknown reply'],
+    ['left = BUDGET - elapsed if shared else BUDGET','left = BUDGET','chain limit'],
+    ['if status != "ready":','if False:','chain limit'],
+    ['if left <= 0:','if left < 0:','chain no budget'],
   ]){
     const wrong=source.replace(before,after);
     expect(wrong).not.toBe(source);
@@ -92,6 +100,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('حتى لو رجع not_ready عند 2500ms فالتجاوز حدث');
       await expect(lab).toContainText('لا يشغّل Docker أو HTTP أو قاعدة بيانات');
       await expect(lab).toContainText('لا نفترض أن إعادة المحاولة تصلح الصلاحيات');
+      await expect(lab).toContainText('لا يثبت أنهما بقيتا جاهزتين في اللحظة نفسها');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر ميزانية الجاهزية'}).press('Enter');
@@ -99,6 +108,7 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+anchor)).toBeFocused();
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await lab.getByRole('link',{name:'راجع الفرق بين الاتصال وجاهزية المخطط'}).press('Enter');
       await expect(page).toHaveURL('/learn/backend-database-deployment#backend-schema-readiness-proof');

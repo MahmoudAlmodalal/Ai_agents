@@ -439,7 +439,7 @@ with TemporaryDirectory(prefix="course-compose-net-") as folder:
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مهلة لكل طلب فقط</strong><p>قراءتان تستنفدان ثانيتين لكل واحدة، وانتظار ثانية بعد كل منهما. تبدأ الثالثة عند 6000ms وترجع ready عند 6500ms. النتيجة خارج مهلة الخمس ثوانٍ.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>موعد نهائي واحد</strong><p>نحسب الباقي قبل كل قراءة وانتظار. إذا بقي 500ms، سقف القراءة 500ms، مش ثانيتين كاملتين. عند انتهاء الميزانية دون رد ready مناسب نسجل عدم تحقق الجاهزية خلال المهلة، وليس أن الخدمة ستبقى معطلة.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>readiness_budget_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python readiness_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نستخدم ساعة رتيبة تدريبية بالميلي ثانية بدل الساعة الفعلية. مدة القراءة والرد واحترام المهلة قيم مصطنعة من جدول الحالات. في التطبيق الحقيقي قِس من ساعة رتيبة مثل <code dir="ltr">time.monotonic()</code>، ولا تقارن وقت التقويم بعد تغييره.</p>
+    <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>readiness_budget_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python readiness_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نستخدم ساعة رتيبة تدريبية بالميلي ثانية بدل الساعة الفعلية. مدة القراءة والرد واحترام المهلة قيم مصطنعة من جدول الحالات. ونفحص ميزانية بدء واحدة عبر فحص خدمتين منطقيتين، القاعدة والطابور، بالتسلسل؛ ولا نبدأ ميزانية جديدة لكل تبعية. في التطبيق الحقيقي قِس من ساعة رتيبة مثل <code dir="ltr">time.monotonic()</code>، ولا تقارن وقت التقويم بعد تغييره.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · readiness_budget_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية الجاهزية">نسخ الكود</button></div>
@@ -450,11 +450,11 @@ BUDGET = 5000
 PER_TRY = 2000
 PAUSE = 1000
 
-def run(probes, bounded):
+def run(probes, bounded, budget=BUDGET):
     now = 0  # Simulated monotonic clock, milliseconds
     trace = []
     for index, (duration, reply, honors_timeout) in enumerate(probes):
-        remaining = BUDGET - now
+        remaining = budget - now
         if bounded and remaining &lt;= 0:
             break
         limit = min(PER_TRY, remaining) if bounded else PER_TRY
@@ -466,7 +466,7 @@ def run(probes, bounded):
             now += duration
             observed = reply
         trace.append((start, limit, now, observed))
-        if bounded and now &gt; BUDGET:
+        if bounded and now &gt; budget:
             return "late", now, trace
         if now - start &gt; limit:
             return "attempt_late", now, trace
@@ -477,7 +477,7 @@ def run(probes, bounded):
         if observed not in ("not_ready", "timeout"):
             return "invalid_reply", now, trace
         if index + 1 &lt; len(probes):
-            delay = min(PAUSE, max(0, BUDGET - now)) if bounded else PAUSE
+            delay = min(PAUSE, max(0, budget - now)) if bounded else PAUSE
             now += delay
     return "not_ready", now, trace
 
@@ -526,7 +526,49 @@ for label, probes, bounded, expected in cases:
     assert actual == expected, (label, actual)
     print(label + ":", actual[0], str(actual[1]) + "ms")
     for start, cap, end, result in actual[2]:
-        print(f"  {start} + cap {cap} -&gt; {end}: {result}")</code></pre>
+        print(f"  {start} + cap {cap} -&gt; {end}: {result}")
+
+# Two sequential dependency checks share a start-up budget in this contract.
+# Relative probe clocks start from zero; the caller carries elapsed time.
+def chain(services, shared):
+    elapsed = 0
+    results = []
+    for name, probes in services:
+        left = BUDGET - elapsed if shared else BUDGET
+        if left &lt;= 0:
+            return "not_ready", elapsed, results
+        status, used, rows = run(probes, True, left)
+        results.append((name, left, status, elapsed + used,
+                        [(elapsed + start, cap, elapsed + end, reply)
+                         for start, cap, end, reply in rows]))
+        elapsed += used
+        if status != "ready":
+            return status, elapsed, results
+    return "ready", elapsed, results
+
+db = [(2500, "ready", True), (500, "ready", True)]
+queue = [(1800, "ready", True)]
+ready_at_edge = [(1500, "ready", True)]
+reset_each = chain([("db", db), ("queue", queue)], False)
+shared_late = chain([("db", db), ("queue", queue)], True)
+shared_edge = chain([("db", db), ("queue", ready_at_edge)], True)
+shared_denied = chain([("db", [(100, "access_denied", True)]),
+                       ("queue", queue)], True)
+shared_zero = chain([("db", edge), ("queue", queue)], True)
+assert reset_each[:2] == ("ready", 5300), "chain reset"
+assert reset_each[2][1] == ("queue", 5000, "ready", 5300, [(3500, 2000, 5300, "ready")])
+assert shared_late[:2] == ("not_ready", 5000), "chain limit"
+assert shared_late[2][1] == ("queue", 1500, "not_ready", 5000, [(3500, 1500, 5000, "timeout")])
+assert shared_edge[:2] == ("ready", 5000), "chain edge"
+assert shared_edge[2][1] == ("queue", 1500, "ready", 5000, [(3500, 1500, 5000, "ready")])
+assert shared_denied == ("access_denied", 100,
+                         [("db", 5000, "access_denied", 100, [(0, 2000, 100, "access_denied")])]), "chain stop"
+print("chain reset: ready 5300ms; queue cap 2000")
+print("chain shared: not_ready 5000ms; queue cap 1500")
+print("chain edge: ready 5000ms; queue cap 1500")
+print("chain denied: access_denied 100ms; queue NOT RUN")
+assert shared_zero[:2] == ("not_ready", 5000) and len(shared_zero[2]) == 1, "chain no budget"
+print("chain exhausted: not_ready 5000ms; queue NOT RUN")</code></pre>
     </div>
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف بدايات المحاولات وحدودها والنتيجة</summary>
@@ -561,9 +603,15 @@ timeout then denied: access_denied 3250ms
   0 + cap 2000 -&gt; 2000: timeout
   3000 + cap 2000 -&gt; 3250: access_denied
 late denied: attempt_late 2500ms
-  0 + cap 2000 -&gt; 2500: access_denied</pre>
+  0 + cap 2000 -&gt; 2500: access_denied
+chain reset: ready 5300ms; queue cap 2000
+chain shared: not_ready 5000ms; queue cap 1500
+chain edge: ready 5000ms; queue cap 1500
+chain denied: access_denied 100ms; queue NOT RUN
+chain exhausted: not_ready 5000ms; queue NOT RUN</pre>
       <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. عند بداية التدريب، ready عند 2000ms بالضبط مقبول. أما إذا تجاهل المصدر سقف المحاولة ورجع ready عند 2500ms، فالميزانية الإجمالية لم تنتهِ بعد لكن المحاولة تجاوزت عقدها؛ نسجل attempt_late مع الرد الفعلي، ونوقف الفحص في هذه العينة. حتى لو رجع not_ready عند 2500ms فالتجاوز حدث. وإذا تجاهل السقف ووصل ready عند 5500ms، نسجل late للموعد الإجمالي؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
       <p class="mt-2 leading-7"><strong>نوع الرد يغيّر قرار الإعادة:</strong> access_denied عند 200ms يوقف الفحص رغم توفر وقت ورد ready لاحق في جدول العينة. unexpected عند 100ms يرجع invalid_reply وليس not_ready. وبعد timeout ثم رفض الوصول عند 3250ms نتوقف بعد محاولتين، لا نقرأ الثالثة. وفي الرفض المتأخر عند 2500ms نسجل attempt_late مع الاحتفاظ بالرد access_denied في الأثر؛ لا نخفي تجاوز المهلة. هذه سياسة عقد تدريبي بغض النظر عن رموز HTTP، ولا نفترض أن إعادة المحاولة تصلح الصلاحيات. لا تغيّر بيانات اعتماد أو إذنًا تلقائيًا.</p>
+      <p class="mt-2 leading-7"><strong>ميزانية واحدة لخدمتين:</strong> في جزء مستقل من نفس الساعة المصطنعة نقرأ جاهزية القاعدة أولًا (تتحقق عند 3500ms) ثم الطابور. إعطاء الطابور خمس ثوانٍ جديدة يسمح بقراءة مدتها 1800ms وينتهي عند 5300ms؛ تجاوز عقد بدء التشغيل كله رغم قبول كل تبعية لوحدها. نقل الباقي 1500ms يسبب timeout عند 5000، أما رد ready بعد 1500 بالضبط فيقبله العقد. إذا رفضت القاعدة الوصول عند 100ms فلا نقرأ الطابور أصلًا. وإذا استنفدت القاعدة الميزانية عند 5000ms حتى مع رد ready، ما بنبدأ فحص الطابور بلا وقت متبقٍ. فحص تبعيتين بالتسلسل لا يثبت أنهما بقيتا جاهزتين في اللحظة نفسها أو أن رحلة المستخدم نجحت.</p>
     </details>
     <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، وقرارك عند عدم احترام المهلة (هذا المختبر يتوقف عند تجاوزها)، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
     <!-- reader-example-return:docker-readiness-budget-proof -->
