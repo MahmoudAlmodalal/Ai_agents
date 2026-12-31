@@ -2875,6 +2875,7 @@ with TestClient(app) as client:
     <h4 id="auth-cache-scope-proof" class="text-lg font-black">تمرين: نفس رابط الطلبات، لكن صلاحية المستخدم تغيّرت</h4>
     <p class="mt-2 leading-7">نجح فحص الصلاحية على قاعدة البيانات، لكن ماذا لو أعاد التطبيق ردًا سبق تخزينه في Cache قبل فحص الإذن؟ في مثال طالبين وهميين، نفس المسار يعرض طلبات A أو B حسب الهوية الحالية. تخزين الرد باسم المسار وحده لا يعزل الحسابين. وحتى مفتاح منفصل لكل حساب لا يكفي إذا تغيّر إذنه بعد التخزين.</p>
     <p class="mt-2 leading-7">قبل التشغيل، توقّع معرّفات الرد بعد أربع قراءات: A، ثم B، ثم A بعدما سُحب إذنه، ثم B مرة أخرى. نقارن نسختين معطوبتين عمدًا بحل بسيط لهذا المسار المحمي: لا نخزّن الرد النهائي ونفحص الإذن الحالي في كل قراءة.</p>
+    <p class="mt-2 leading-7">ثم جرّب تغيير نطاق القراءة مع بقاء الحساب نفسه: من إذن قراءة R-A وR-B إلى R-A فقط، ثم قائمة مسموحة فارغة، ثم رفض كامل، ثم إعادة إذن R-A. ماذا لو فحصنا الإذن الحالي قبل المخبأ، لكن خزّنا الرد السابق باسم الحساب نفسه؟ السماح بالمسار لا يثبت بقاء نطاق السجلات.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد باسم <bdi dir="ltr"><code>protected_cache_demo.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python protected_cache_demo.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الهوية والردود اصطناعية، لا يوجد خادم أو بيانات حقيقية.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
@@ -2922,15 +2923,56 @@ for mode, expected in [
 ]:
     actual = scenario(mode)
     print(mode, actual)
-    assert actual == expected</code></pre>
+    assert actual == expected
+
+
+def scope_scenario(mode):
+    # A is the same synthetic account; its readable set changes.
+    scope = ("R-A", "R-B")
+    cache = {}
+    key = ("/training/my-requests", "A")
+
+    def read():
+        if scope is None:
+            return ("denied", ())
+        # Current endpoint permission is checked above. This alone
+        # does not establish that a stored response has today's scope.
+        if mode == "permission-before-cache":
+            if key not in cache:
+                cache[key] = ("allowed", scope)
+            return cache[key]
+        return ("allowed", scope)
+
+    broad = read()
+    scope = ("R-A",)
+    narrow = read()
+    scope = ()
+    empty = read()
+    scope = None
+    blocked = read()
+    scope = ("R-A",)
+    granted = read()
+    return (broad, narrow, empty, blocked, granted)
+
+
+both = ("allowed", ("R-A", "R-B"))
+empty = ("allowed", ())
+for mode, expected in [
+    ("permission-before-cache", (both, both, both, denied, both)),
+    ("fresh-scope", (both, a, empty, denied, a)),
+]:
+    actual = scope_scenario(mode)
+    print(mode, actual)
+    assert actual == expected, mode</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة القراءات الأربع</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة القراءات الأربع وتغيّر نطاق القراءة</summary>
       <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
         <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">حسب المسار فقط</strong><bdi dir="ltr" class="block break-words">R-A → R-A → R-A → R-A</bdi> يحصل B على طلب A، وA بعد سحب الإذن ما زال يحصل عليه. فشلان في السياسة.</li>
         <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">حسب المسار والحساب</strong><bdi dir="ltr" class="block break-words">R-A → R-B → R-A → R-B</bdi> اختفى الخلط بين الحسابين لكن الرد القديم يتجاوز سحب الإذن.</li>
         <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">رد محمي دون Cache</strong><bdi dir="ltr" class="block break-words">R-A → R-B → denied → R-B</bdi> يُرفض A بلا سجل بعد سحب الإذن، ويظل B قادرًا على قراءة طلبه.</li>
       </ol>
+      <p class="leading-7"><strong>العينة الثانية:</strong> الحساب A لم يتغيّر. حتى بعد فحص الإذن الحالي، النسخة المعيبة ترجع R-A وR-B عند تضييق النطاق إلى R-A، وعند القائمة المسموحة الفارغة، وبعد إعادة الإذن. عند الرفض الكامل ترجع denied بلا سجل؛ نجاح هذه الحالة وحدها لا يكفي. القراءة الحالية بلا تخزين رد محمي تعيد R-A فقط، ثم allowed مع قائمة فارغة، ثم denied، ثم R-A فقط. الصفر ضمن نطاق مسموح ليس رفض القراءة.</p>
       <p class="leading-7">نجاح assertions يعني أن العينة أعادت إنتاج الخلل ونتيجة الحل المحدد، وليس أن النسختين المعطوبتين صالحتان للإنتاج.</p>
     </details>
     <p class="mt-3 leading-7"><strong>حد الدليل:</strong> القاموس محاكاة محلية، وليس Redis أو browser cache أو CDN أو اختبار HTTP حقيقيًا. لا يقيس الأداء أو التنافس أو تأخير انتشار تغيير الإذن. الحل هنا يتجنّب تخزين الرد المحمي؛ لو احتجت cache في مشروعك فحدّد النطاق والإبطال وسياسة الرد عند تغيّر الإذن واختبرها.</p>
