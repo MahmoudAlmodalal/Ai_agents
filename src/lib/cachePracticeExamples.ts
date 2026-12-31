@@ -10,7 +10,7 @@ const memory='Python 3.11+ · in-memory fixture';
 const slug='redis-optional-infrastructure';
 export const CACHE_PRACTICE_CANDIDATES=[
   {slug,anchor:'cache-late-refill-proof',filename:'cache_late_fill_lab.py',runtime:memory,question:'هل يمكن لقراءة قديمة أن تملأ المفتاح بعد إبطاله؟',limit:'ترتيب خطوات مضبوط يدويًا؛ لا threads أو Redis أو تزامن أو زمن فعلي.'},
-  {slug,anchor:'cache-shared-miss-proof',filename:'cache_shared_miss_lab.py',runtime:'Python 3.11+ · asyncio',question:'كم قراءة مصدر تنفذ عند ثلاث قراءات لمفتاح غائب؟',limit:'مهام asyncio فعلية؛ إلغاء منتظر واحد وضم منتظر جديد؛ لا إلغاء الجميع أو تنسيق بين عمليات أو قياس زمن.'},
+  {slug,anchor:'cache-shared-miss-proof',filename:'cache_shared_miss_lab.py',runtime:'Python 3.11+ · asyncio',question:'كم قراءة مصدر تنفذ عند ثلاث قراءات لمفتاح غائب؟',limit:'مهام asyncio فعلية؛ إلغاء منتظر وإلغاء الجميع مع استمرار المهمة؛ لا سياسة إلغاء المصدر عند آخر منتظر أو تنسيق موزع أو قياس زمن.'},
   {slug,anchor:'cache-confirmed-absence-proof',filename:'negative_cache_lab.py',runtime:'Python 3.11+ · simulated clock',question:'هل غياب المفتاح أو فشل المصدر أو انتهاء الغياب يعني أن العنصر غير موجود؟',limit:'ساعة وقواميس اصطناعية وعدّ قراءات المصدر؛ لا Redis أو فشل شبكة حقيقي.'},
   {slug,anchor:'cache-filter-key-proof',filename:'cache_filter_key_lab.py',runtime:memory,question:'هل نفس رابط القائمة يعيد نفس النتيجة مع فلتر مختلف؟',limit:'كتالوج ثابت وقراءات مصطنعة؛ لا أداء أو صلاحيات أو API.'},
   {slug,anchor:'cache-schema-version-proof',filename:'cache_schema_version_lab.py',runtime:memory,question:'هل يبقى رد Cache صالحًا عند تغيّر عقد البيانات؟',limit:'قيم JSON محلية وإصداران؛ لا Redis أو نشر أو اختبار تزامن فعلي.'},

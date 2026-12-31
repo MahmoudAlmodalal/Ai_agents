@@ -1992,12 +1992,86 @@ async def cancel_waiter(shielded):
     print("next hit: no additional source read")
 
 
+async def cancel_all_waiters(fail):
+    # Chosen policy for this fixed read-only fixture: finish orphaned work.
+    cache, pending = {}, {}
+    key = "public-category"
+    joined, completed = asyncio.Queue(), asyncio.Queue()
+    started, release = asyncio.Event(), asyncio.Event()
+    reads = 0
+
+    async def fill():
+        nonlocal reads
+        reads += 1
+        started.set()
+        try:
+            await release.wait()
+            if fail:
+                raise RuntimeError("source failed after all waiters left")
+            cache[key] = "Camera"
+            return cache[key]
+        finally:
+            if pending.get(key) is asyncio.current_task():
+                pending.pop(key)
+
+    def observe(task):
+        # Retrieve completion even if nobody is awaiting this task anymore.
+        error = None if task.cancelled() else task.exception()
+        completed.put_nowait((task, error))
+
+    async def get(name):
+        if key in cache:
+            return cache[key]
+        work = pending.get(key)
+        if work is None:
+            work = asyncio.create_task(fill())
+            pending[key] = work
+            work.add_done_callback(observe)
+        joined.put_nowait(name)
+        return await asyncio.shield(work)
+
+    a = asyncio.create_task(get("A"))
+    joined_a = await joined.get()
+    assert joined_a == "A"
+    await started.wait()
+    b = asyncio.create_task(get("B"))
+    joined_b = await joined.get()
+    assert joined_b == "B"
+    original = pending[key]
+    a.cancel()
+    b.cancel()
+    results = await asyncio.gather(a, b, return_exceptions=True)
+    assert all(isinstance(r, asyncio.CancelledError) for r in results)
+    assert pending.get(key) is original and not original.done()
+    assert reads == 1 and not cache
+    release.set()
+    observed_task, error = await completed.get()
+    assert observed_task is original and original.done() and not pending
+    if fail:
+        assert isinstance(error, RuntimeError) and not cache
+        print("all canceled/failure: observed error; no cached value; 1 read")
+        fail = False
+        recovered = await get("new")
+        assert recovered == "Camera"
+        retry, retry_error = await completed.get()
+        assert retry is not original and retry_error is None
+        assert reads == 2 and cache == {key: "Camera"} and not pending
+        print("explicit new call after failure: Camera; 2 reads total")
+    else:
+        assert error is None and cache == {key: "Camera"} and reads == 1
+        hit = await get("new")
+        assert hit == "Camera" and reads == 1
+        print("all canceled/success: task filled cache; next hit; 1 read")
+
+
 async def main():
     await experiment(shared=False)
     await experiment(shared=True)
     await experiment(shared=True, fail=True)
     await cancel_waiter(shielded=False)
     await cancel_waiter(shielded=True)
+    await cancel_all_waiters(fail=False)
+    await cancel_all_waiters(fail=True)
 
 async def bounded():
     await asyncio.wait_for(main(), timeout=5)
@@ -2016,11 +2090,15 @@ next hit: no additional source read
 direct: A and B canceled; C Camera; 2 source reads
 next hit: no additional source read
 shielded: A canceled; B and C Camera; 1 source read
-next hit: no additional source read</pre>
+next hit: no additional source read
+all canceled/success: task filled cache; next hit; 1 read
+all canceled/failure: observed error; no cached value; 1 read
+explicit new call after failure: Camera; 2 reads total</pre>
       <p class="mt-2 leading-7">في الحالتين الناجحتين وصل نفس الاسم لكل طالب، لكن قراءة المصدر كانت 3 مقابل 1. عند فشل المهمة المشتركة تلقى الثلاثة خطأ من قراءة واحدة، ولم تبقَ قيمة أو مهمة فاشلة في المخبأ. بعد تعافي المصدر، طلب جديد صريح جلب القيمة؛ لم نكرر الطلبات السابقة آليًا. الإصابة التالية لم تضف قراءة.</p>
       <p class="mt-2 leading-7"><strong>إلغاء منتظر واحد:</strong> في التجربتين الإضافيتين A وB تنتظران نفس القراءة قبل أن نلغي A. مع await مباشر، ينتقل الإلغاء للمهمة المشتركة فيتأثر B أيضًا، ثم يبدأ C قراءة جديدة (قراءتان). مع <bdi dir="ltr"><code>asyncio.shield(task)</code></bdi>، تلغى A وحدها؛ B تبقى منتظرة، وC ينضم لنفس المهمة قبل إطلاق المصدر (قراءة واحدة). المهمة نفسها تنظّف مرجعها بعد الاكتمال؛ إذا حذف منتظر ملغى المرجع مبكرًا، فقد تبدأ قراءة أخرى رغم بقاء المهمة الأصلية. نفحص المرجع والنتائج وعدد القراءات، لا مجرد وجود القيمة.</p>
+      <p class="mt-2 leading-7"><strong>إذا ألغى الجميع الانتظار:</strong> ألغينا A وB مع shield قبل إطلاق المصدر في تجربة جديدة، واخترنا سياسة استمرار القراءة العامة الثابتة حتى اكتمالها. عند النجاح تم ملء المخبأ رغم غياب المنتظرين؛ الطلب الجديد أصاب المخبأ. عند فشل المصدر لم تبقَ قيمة، وسجّل مراقب اكتمال المهمة الاستثناء حتى لو ما في منتظر يتلقاه. الطلب الجديد الصريح بعد التعافي أنشأ قراءة ثانية. لا تعني سياسة الاستمرار أنها مناسبة لكل مهمة؛ حدّد متى توقف عملًا لم يعد مطلوبًا، والمهلة والموارد وتغير المصدر. لم نفحص سياسة إلغاء المصدر عند آخر منتظر.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. اختبرنا إلغاء منتظر واحد بينما بقي منتظر آخر، ولم نختبر إلغاء جميع المنتظرين أو حد الانتظار لكل طلب أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. اختبرنا إلغاء منتظر واحد ثم إلغاء الجميع مع سياسة استمرار المهمة؛ لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر أو حد الانتظار لكل طلب أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
     <!-- reader-example-return:cache-shared-miss-proof -->
   </section>
 

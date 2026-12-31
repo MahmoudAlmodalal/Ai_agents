@@ -2,6 +2,7 @@ import { expect,test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const slug='redis-optional-infrastructure';
 const anchor='cache-shared-miss-proof';
@@ -18,6 +19,9 @@ const output=[
   'next hit: no additional source read',
   'shielded: A canceled; B and C Camera; 1 source read',
   'next hit: no additional source read',
+  'all canceled/success: task filled cache; next hit; 1 read',
+  'all canceled/failure: observed error; no cached value; 1 read',
+  'explicit new call after failure: Camera; 2 reads total',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -37,6 +41,8 @@ function run(source:string){
     ['return await asyncio.shield(task)','return await task','shared work alive'],
     ['return await asyncio.shield(task)','try:\n                return await asyncio.shield(task)\n            finally:\n                pending.pop(key,None)','shared reference retained'],
     ['if pending.get(key) is asyncio.current_task():','if False:','AssertionError'],
+    ['return await asyncio.shield(work)','return await work','AssertionError'],
+    ['error = None if task.cancelled() else task.exception()','error = None','AssertionError'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -70,7 +76,8 @@ for(const javaScriptEnabled of [true,false]){
       expect(await result.evaluate(el=>[getComputedStyle(el).direction,el.scrollWidth<=el.clientWidth])).toEqual(['ltr',true]);
       await expect(lab).toContainText('لم نكرر الطلبات السابقة آليًا');
       await expect(lab).toContainText('لا تثبت تنسيقًا بين عمليات أو أجهزة');
-      await expect(lab).toContainText('لم نختبر إلغاء جميع المنتظرين');
+      await expect(lab).toContainText('لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر');
+      await expect(lab).toContainText('سجّل مراقب اكتمال المهمة الاستثناء');
       await expect(lab).toContainText('C ينضم لنفس المهمة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -145,8 +152,9 @@ test('saved lesson exposes shared waiter cancellation proof in genuine offline r
   run(source);
   await offline.locator('summary').press('Enter');
   expect(await offline.getByLabel('مخرجات دمج قراءة المخبأ المتوقعة').textContent()).toBe(output);
-  await expect(offline).toContainText('لم نختبر إلغاء جميع المنتظرين');
-  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version','13');
+  await expect(offline).toContainText('لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر');
+  await expect(offline).toContainText('سجّل مراقب اكتمال المهمة الاستثناء');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await fresh.evaluate(()=>{document.documentElement.style.fontSize='32px';});
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
