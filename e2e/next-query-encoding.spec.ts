@@ -23,6 +23,11 @@ function verify(source:string){
     'raw plus: "C  "',
     'raw separators: changed query and fragment',
     'double decoding: changes literal or throws',
+    '%FF parsed: "�" strict: ["INVALID_ENCODING",null]',
+    '%EF%BF%BD parsed: "�" strict: ["OK","�"]',
+    '%ZZ parsed: "%ZZ" strict: ["INVALID_ENCODING",null]',
+    '%25ZZ parsed: "%ZZ" strict: ["OK","%ZZ"]',
+    'C%2B%2B+kit parsed: "C++ kit" strict: ["OK","C++ kit"]',
     'Local URL values only; no Next router or API',
   ]);
   const raw=source.replace('const next = new URL(base);\n  next.searchParams.set("q", query);\n  return next.pathname + next.search;','return "/equipment?q=" + query;');
@@ -35,6 +40,17 @@ function verify(source:string){
   const decodedResult=run(decoded);
   expect(decodedResult.status).not.toBe(0);
   expect(decodedResult.stderr).toContain('round trip: %2B');
+  const forgiving=source.replace('decodeURIComponent(raw.replace(/\\+/g, " "))','new URLSearchParams("q=" + raw).get("q")');
+  expect(forgiving).not.toBe(source);
+  const forgivingResult=run(forgiving);
+  expect(forgivingResult.status).not.toBe(0);
+  expect(forgivingResult.stderr).toContain('raw encoding: %FF');
+  const overreject=source.replace('return ["OK", decodeURIComponent(raw.replace(/\\+/g, " "))];','const value = decodeURIComponent(raw.replace(/\\+/g, " ")); if (value.includes("�")) throw new URIError(); return ["OK", value];');
+  expect(overreject).not.toBe(source);
+  const overrejectResult=run(overreject);
+  expect(overrejectResult.status).not.toBe(0);
+  expect(overrejectResult.stderr).toContain('raw encoding: %EF%BF%BD');
+
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -51,6 +67,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab).toContainText('/equipment?q=C%2B%2B');
       await expect(lab).toContainText('فك الترميز مرة ثانية');
+      await expect(lab).toContainText('لا تستنتج من U+FFFD أو %ZZ');
       await expect(lab).toContainText('الترميز قابل للعكس وليس تشفيرًا');
       await expect(lab).toContainText('لم نختبر Next.js router أو API');
       if(javaScriptEnabled){

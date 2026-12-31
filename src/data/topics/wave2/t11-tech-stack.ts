@@ -2826,6 +2826,7 @@ console.log("Local URL values only; Next.js routes and API NOT RUN");</code></pr
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الكتابة</strong><p class="mt-1 text-sm leading-7">مرّر النص الخام إلى <bdi dir="ltr"><code>URLSearchParams.set</code></bdi> مرة واحدة. مثال C++ يُمثَّل في الرابط بـ <bdi dir="ltr"><code>C%2B%2B</code></bdi> بدل دمج النص مباشرة.</p></div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>القراءة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>URLSearchParams.getAll</code></bdi> يرجّع القيم مفكوكة الترميز بالفعل. لا تفك ترميزها مرة ثانية؛ النص الحرفي %2B ممكن يتغيّر إلى +، و100% ممكن يسبب خطأ.</p></div>
     </div>
+    <p class="mt-2 leading-7">في الدفعة الثانية قارن رابطًا واردًا بمعامل خام <bdi dir="ltr">%FF</bdi> أو <bdi dir="ltr">%ZZ</bdi> مع رابط يحمل نصًا حرفيًا مرمّزًا بشكل صحيح. القراءة المتسامحة قد تعيد النص نفسه من مصدرين مختلفين؛ هل تقدر تثبت سلامة الترميز من النص المقروء وحده؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>query_encoding_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node query_encoding_lab.mjs</code></bdi> باستخدام Node.js 22+ دون حزم إضافية. كل العناوين محلية في الذاكرة ولا تُرسل طلبات. اختبر النص العربي والمسافات والرموز الحرفية بمعرفة القيمة الأصلية.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">JavaScript / Node · query_encoding_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترميز نص البحث">نسخ الكود</button></div>
@@ -2869,6 +2870,32 @@ assert.equal(literal, "%2B");
 assert.equal(decodeURIComponent(literal), "+");
 assert.throws(() =&gt; decodeURIComponent(readSearch(searchLink("100%"))), URIError);
 console.log("double decoding: changes literal or throws");
+
+// Distinct raw components can collapse to the same decoded text.
+// This strict check applies to ONE isolated raw q value, not a URL.
+function strictRawValue(raw) {
+  try {
+    return ["OK", decodeURIComponent(raw.replace(/\\+/g, " "))];
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+    return ["INVALID_ENCODING", null];
+  }
+}
+const rawCases = [
+  ["%FF", "�", ["INVALID_ENCODING", null]],
+  ["%EF%BF%BD", "�", ["OK", "�"]],
+  ["%ZZ", "%ZZ", ["INVALID_ENCODING", null]],
+  ["%25ZZ", "%ZZ", ["OK", "%ZZ"]],
+  ["C%2B%2B+kit", "C++ kit", ["OK", "C++ kit"]],
+];
+for (const [raw, expectedText, expectedStrict] of rawCases) {
+  const permissive = readSearch("/equipment?q=" + raw);
+  const strict = strictRawValue(raw);
+  assert.equal(permissive, expectedText, "parsed: " + raw);
+  assert.deepEqual(strict, expectedStrict, "raw encoding: " + raw);
+  console.log(raw, "parsed:", JSON.stringify(permissive),
+    "strict:", JSON.stringify(strict));
+}
 console.log("Local URL values only; no Next router or API");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -2876,6 +2903,8 @@ console.log("Local URL values only; no Next router or API");</code></pre>
       <ul class="space-y-2 text-sm leading-7">
         <li>النص <bdi dir="ltr">C++</bdi> يعاد نفسه من الرابط <bdi dir="ltr">/equipment?q=C%2B%2B</bdi>. النص الخام في الرابط q=C++ يُقرأ C وبعدها مسافتان، مش علامتا الجمع.</li>
         <li>النص العربي المختلط <bdi dir="auto">لوحة + C++ &amp; #1</bdi>، والنص الحرفي %2B، و100%، واسم=قيمة ترجع كلها كما دخلت. لا يوجد fragment أو معامل زائد في الروابط الصحيحة. فك الترميز مرة ثانية يغيّر النص الحرفي أو يرمي خطأً في المثال.</li>
+        <li><bdi dir="ltr">%FF</bdi> و<bdi dir="ltr">%EF%BF%BD</bdi> يرجعان حرف الاستبدال U+FFFD نفسه؛ الأول بايت غير صالح في UTF-8 والثاني ترميز صحيح للحرف نفسه. كذلك <bdi dir="ltr">%ZZ</bdi> و<bdi dir="ltr">%25ZZ</bdi> يرجعان النص %ZZ. لو احتجنا عقدًا صارمًا، نميّز المصدر الخام قبل القراءة المتسامحة: الفحص الصارم في العينة يرفض الأول من كل زوج ويقبل الثاني. وعند <bdi dir="ltr">C%2B%2B+kit</bdi> القراءتان تعيدان C++ kit.</li>
+        <li>الدالة strictRawValue تستقبل قيمة خام واحدة معزولة في هذه التجربة فقط؛ لا تمرّر إليها الرابط أو query كاملًا أو قيمة getAll التي فُكّت سابقًا. إذا لم يحفظ إطارك المصدر الخام فلا تستنتج من U+FFFD أو %ZZ أن الترميز الأصلي غير صالح. توثيق عقد قبول/رفض الترميز لا يعني أننا نفّذنا تحقق طلبات Next.js.</li>
         <li>جرّب في نسخة تدريبية استبدال بناء المعامل بدمج النص الخام في الرابط، ثم جرّب فك ترميز values[0] مرة أخرى. التأكيدات يجب أن تكشف الفرق، مش تعتبر تغيّر النص بحثًا بلا نتائج. أعد الكود الأصلي.</li>
       </ul>
       <p class="mt-2 leading-7">لا نقرّر هنا معالجة المدخلات غير الصالحة أو سياسة الفراغ والتكرار لمشروعك كله؛ اختَر العقد المعتمد وافحصه مع فلاتر الرابط. الترميز قابل للعكس وليس تشفيرًا لإخفاء المعلومة، فلا تضع أسرارًا أو ملاحظات خاصة في URL. عناوين التدريب ليست روابط خدمات فعلية.</p>
