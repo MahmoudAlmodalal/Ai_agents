@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {BidiText} from '@/src/components/BidiText';
 import {PendingReaderAlternative} from '@/src/components/PendingReaderAlternative';
 import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAlignment';
@@ -24,7 +25,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
   const [practiceOnly,setPracticeOnly]=useState(false);
   const [practiceGroup,setPracticeGroup]=useState('');
   const [returnKey,setReturnKey]=useState<string|null>(null);
-  const [pendingEntry,setPendingEntry]=useState<string|null>(null);
+  const [pendingEntry,setPendingEntry]=useState<string|{host:HTMLElement;href:string}|null>(null);
   const input=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
   const trainingRecovery=useRef<HTMLDivElement>(null);
@@ -65,6 +66,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
         const target=document.getElementById(link.hash.slice(1));
         if(!(target instanceof HTMLElement)||!surface?.contains(target)||!target.hasAttribute('tabindex'))return;
         event.preventDefault();
+        setPendingEntry(null);
         if(window.location.hash!==link.hash)window.history.pushState(null,'',link.hash);
         target.focus({preventScroll:true});
         target.scrollIntoView({behavior:'instant',block:'start'});
@@ -74,7 +76,13 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
       if(!key||!link.pathname.startsWith('/learn/')||(!query&&!codeOnly&&!practiceOnly&&!practiceGroup))return;
       event.preventDefault();
       navigationReturn.remember(window.location.href,{query,key,codeOnly,practiceOnly,practiceGroup,destination:'directory'});
-      router.push(link.pathname+link.search+link.hash);
+      const href=link.pathname+link.search+link.hash;
+      // Practice cards and authored cards have a single primary link in a
+      // dedicated div/li. Keep the fallback adjacent to the clicked card,
+      // without changing the native links or storing the search.
+      const host=link.parentElement;
+      setPendingEntry(host&&(key.startsWith('practice:')||key.startsWith('authored:'))?{host,href}:null);
+      router.push(href);
     }
     surface?.addEventListener('click',rememberStatic);
     return()=>surface?.removeEventListener('click',rememberStatic);
@@ -110,7 +118,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
     input.current?.scrollIntoView({behavior:'instant',block:'center'});
   }
   if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">القائمة الكاملة بالأسفل متاحة حتى بدون JavaScript؛ استخدم بحث المتصفح بعنوان المثال أو اسم الكود الظاهر أو نطاقات الأرقام.</p>;
-  return <div role="search" aria-label="بحث أمثلة وأقسام الشرح" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
+  return <><div role="search" aria-label="بحث أمثلة وأقسام الشرح" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
     onKeyDown={event=>{
       if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
       if(event.key==='Enter'&&event.repeat&&event.target.closest('a,button'))event.preventDefault();
@@ -152,7 +160,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
         {fileMatches.map(file=><li key={file.path} className="min-w-0">
           <Link prefetch={false} href={file.href} data-example-file-recovery={file.path} aria-label={'افتح مدخل ملف التدريب: '+file.filename}
             aria-describedby="course-example-file-recovery-help"
-            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:file.path,codeOnly,practiceOnly,practiceGroup,destination:'training'});}}
+            onClick={event=>{if(internalSameTabLink(event)){setPendingEntry(null);navigationReturn.remember(window.location.href,{query,key:file.path,codeOnly,practiceOnly,practiceGroup,destination:'training'});}}}
             className={action+' max-w-full flex-wrap gap-1 text-start [overflow-wrap:anywhere]'}>افتح مدخل ملف التدريب <bdi dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere]">{file.filename}</bdi></Link>
           <p className="px-2 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={file.label}/></p>
         </li>)}
@@ -184,14 +192,16 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
         </p>}
         <Link prefetch={false} href={'/saved#'+savedLessonFragment(entry.slug)} data-example-saved-result={exampleDirectoryKey(entry)}
           aria-label={'افحص نسخة الدرس المحفوظة · موضوع '+entry.number+': '+entry.label}
-          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup,destination:'saved'});}}
+          onClick={event=>{if(internalSameTabLink(event)){setPendingEntry(null);navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup,destination:'saved'});}}}
           className={action+' [overflow-wrap:anywhere]'}>افحص نسخة الدرس المحفوظة</Link>
         <Link prefetch={false} href={'/saved#'+savedExampleFragment(entry.slug,entry.anchor)} data-example-exact-saved-result={exampleDirectoryKey(entry)}
           aria-label={'افحص نفس المثال في المحفوظات · موضوع '+entry.number+': '+entry.label} aria-describedby="course-example-exact-saved-help"
-          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup,destination:'exact'});}}
+          onClick={event=>{if(internalSameTabLink(event)){setPendingEntry(null);navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup,destination:'exact'});}}}
           className={action+' [overflow-wrap:anywhere]'}>افحص نفس المثال في المحفوظات</Link>
       </li>})}
     </ul>}
     {matches.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
-  </div>;
+  </div>
+    {pendingEntry&&typeof pendingEntry!=='string'&&createPortal(<PendingReaderAlternative href={pendingEntry.href} directory="example-static" actionClassName={action}/>,pendingEntry.host)}
+  </>;
 }
