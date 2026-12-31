@@ -2,6 +2,7 @@ import { expect,test,type Browser } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const slug='ux-blueprint',anchor='ux-form-snapshot-proof';
 const title='الحقل ظاهر، بس هل قيمته موجودة في بيانات النموذج؟';
@@ -232,6 +233,6 @@ test('the genuine saved UX lesson retains both form snapshots and runnable sourc
   await runFixture(browser,source);
   await lab.locator('summary').press('Enter');
   await expect(lab.getByLabel('بيانات المجموعة بعد التعديل')).toHaveText('[["view","wide"]]');
-  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version','11');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
