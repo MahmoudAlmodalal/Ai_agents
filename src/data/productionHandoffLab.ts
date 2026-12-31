@@ -4,7 +4,7 @@ export { PRODUCTION_HANDOFF_LAB_FILENAME, PRODUCTION_HANDOFF_LAB_ID, PRODUCTION_
 
 // Actual ZIP reads and hashes; deliberately synthetic reports that cannot
 // attest to project execution. No arbitrary paths or files are opened.
-export const PRODUCTION_HANDOFF_LAB_SOURCE = `# Training only: ten in-memory ZIP bundles, no personal data or project files.
+export const PRODUCTION_HANDOFF_LAB_SOURCE = `# Training only: 15 in-memory ZIP bundles, no personal data or project files.
 import hashlib
 import io
 import json
@@ -15,6 +15,7 @@ EXPECTED_CASE = "SAVE-04"
 EXPECTED_RUN = "RUN-07"
 EXPECTED_ENV = "staging-fixture"
 MEMBER = "evidence.json"
+SYNTHETIC_SCOPE = "synthetic training, project execution NOT_RUN"
 
 
 def check(condition, message):
@@ -27,7 +28,7 @@ def fixture(revision, case, declared, run=EXPECTED_RUN, environment=EXPECTED_ENV
     return json.dumps({
         "revision": revision, "case": case, "declared": declared,
         "runId": run, "environment": environment,
-        "scope": "synthetic training, project execution NOT_RUN",
+        "scope": SYNTHETIC_SCOPE,
     }, sort_keys=True).encode("utf-8")
 
 
@@ -56,7 +57,21 @@ def verify(bundle_bytes, reference_digest):
     if fingerprint(received) != reference_digest:
         return ("MISMATCH", "NOT_RUN", "NOT_REVIEWED")
 
-    report = json.loads(received)
+    try:
+        text = received.decode("utf-8")
+    except UnicodeDecodeError:
+        return ("MATCH", "INVALID_ENCODING", "NOT_REVIEWED")
+    try:
+        report = json.loads(text)
+    except json.JSONDecodeError:
+        return ("MATCH", "INVALID_JSON", "NOT_REVIEWED")
+    required = {"revision", "case", "declared", "runId", "environment", "scope"}
+    if not isinstance(report, dict) or set(report) != required:
+        return ("MATCH", "INVALID_CONTRACT", "NOT_REVIEWED")
+    if not all(isinstance(report[key], str) for key in required):
+        return ("MATCH", "INVALID_CONTRACT", "NOT_REVIEWED")
+    if report["scope"] != SYNTHETIC_SCOPE or report["declared"] not in ("PASS", "FAIL", "NOT_RUN"):
+        return ("MATCH", "INVALID_CONTRACT", "NOT_REVIEWED")
     if report["revision"] != EXPECTED_REVISION:
         return ("MATCH", "WRONG_REVISION", "NOT_REVIEWED")
     if report["case"] != EXPECTED_CASE:
@@ -65,7 +80,6 @@ def verify(bundle_bytes, reference_digest):
         return ("MATCH", "WRONG_RUN", "NOT_REVIEWED")
     if report["environment"] != EXPECTED_ENV:
         return ("MATCH", "WRONG_ENVIRONMENT", "NOT_REVIEWED")
-    check(report["declared"] in ("PASS", "FAIL", "NOT_RUN"), "fixture status")
     # Even a report labeled PASS is a declared result, not execution evidence
     # just because the bytes and labels match this synthetic reference.
     return ("MATCH", "MATCH", "DECLARED_" + report["declared"])
@@ -79,6 +93,15 @@ other_environment = fixture(EXPECTED_REVISION, EXPECTED_CASE, "PASS",
                             environment="local-fixture")
 not_run = fixture(EXPECTED_REVISION, EXPECTED_CASE, "NOT_RUN")
 declared_fail = fixture(EXPECTED_REVISION, EXPECTED_CASE, "FAIL")
+bad_encoding = bytes([255])
+bad_json = b"{"
+missing_environment = json.loads(current_pass)
+del missing_environment["environment"]
+missing_environment = json.dumps(missing_environment).encode("utf-8")
+bad_status = fixture(EXPECTED_REVISION, EXPECTED_CASE, "GREEN")
+bad_scope = json.loads(current_pass)
+bad_scope["scope"] = "project executed"
+bad_scope = json.dumps(bad_scope).encode("utf-8")
 
 # The reference fingerprint represents the agreed source bytes before
 # packaging. In this lab both source and delivered copy are synthetic.
@@ -97,6 +120,16 @@ cases = [
      ("MATCH", "WRONG_RUN", "NOT_REVIEWED")),
     ("wrong environment", other_environment, other_environment,
      ("MATCH", "WRONG_ENVIRONMENT", "NOT_REVIEWED")),
+    ("matched invalid encoding", bad_encoding, bad_encoding,
+     ("MATCH", "INVALID_ENCODING", "NOT_REVIEWED")),
+    ("matched invalid JSON", bad_json, bad_json,
+     ("MATCH", "INVALID_JSON", "NOT_REVIEWED")),
+    ("matched missing environment", missing_environment, missing_environment,
+     ("MATCH", "INVALID_CONTRACT", "NOT_REVIEWED")),
+    ("matched unknown status", bad_status, bad_status,
+     ("MATCH", "INVALID_CONTRACT", "NOT_REVIEWED")),
+    ("matched unsupported scope", bad_scope, bad_scope,
+     ("MATCH", "INVALID_CONTRACT", "NOT_REVIEWED")),
     ("not run", not_run, not_run,
      ("MATCH", "MATCH", "DECLARED_NOT_RUN")),
     ("reported fail", declared_fail, declared_fail,
@@ -123,6 +156,11 @@ old revision: file=MATCH; reference=WRONG_REVISION; result=NOT_REVIEWED
 wrong case: file=MATCH; reference=WRONG_CASE; result=NOT_REVIEWED
 wrong run: file=MATCH; reference=WRONG_RUN; result=NOT_REVIEWED
 wrong environment: file=MATCH; reference=WRONG_ENVIRONMENT; result=NOT_REVIEWED
+matched invalid encoding: file=MATCH; reference=INVALID_ENCODING; result=NOT_REVIEWED
+matched invalid JSON: file=MATCH; reference=INVALID_JSON; result=NOT_REVIEWED
+matched missing environment: file=MATCH; reference=INVALID_CONTRACT; result=NOT_REVIEWED
+matched unknown status: file=MATCH; reference=INVALID_CONTRACT; result=NOT_REVIEWED
+matched unsupported scope: file=MATCH; reference=INVALID_CONTRACT; result=NOT_REVIEWED
 not run: file=MATCH; reference=MATCH; result=DECLARED_NOT_RUN
 reported fail: file=MATCH; reference=MATCH; result=DECLARED_FAIL
 reported pass: file=MATCH; reference=MATCH; result=DECLARED_PASS

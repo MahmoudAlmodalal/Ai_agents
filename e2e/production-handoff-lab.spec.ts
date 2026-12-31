@@ -24,6 +24,10 @@ function verifyPython(path: string, cwd: string) {
       ['return ("UNVERIFIED", "NOT_RUN", "NOT_REVIEWED")','reference_digest = fingerprint(received)','missing reference'],
       ['if report["runId"] != EXPECTED_RUN:','if False:','wrong run'],
       ['if report["environment"] != EXPECTED_ENV:','if False:','wrong environment'],
+      ['return ("MATCH", "INVALID_ENCODING", "NOT_REVIEWED")','return ("MATCH", "MATCH", "DECLARED_PASS")','matched invalid encoding'],
+      ['return ("MATCH", "INVALID_JSON", "NOT_REVIEWED")','return ("MATCH", "MATCH", "DECLARED_PASS")','matched invalid JSON'],
+      ['if report["scope"] != SYNTHETIC_SCOPE or report["declared"] not in ("PASS", "FAIL", "NOT_RUN"):','if report["scope"] != SYNTHETIC_SCOPE:','matched unknown status'],
+      ['if report["scope"] != SYNTHETIC_SCOPE or report["declared"] not in ("PASS", "FAIL", "NOT_RUN"):','if report["declared"] not in ("PASS", "FAIL", "NOT_RUN"):','matched unsupported scope'],
     ]){
       const mutant=PRODUCTION_HANDOFF_LAB_SOURCE.replace(old,replacement);
       expect(mutant).not.toBe(PRODUCTION_HANDOFF_LAB_SOURCE);
@@ -49,7 +53,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: افحص الدليل في الحزمة اللي رح تسلّمها' });
-      await expect(lab).toContainText('عشر حزم ZIP اصطناعية');
+      await expect(lab).toContainText('15 حزمة ZIP اصطناعية');
       await expect(lab).toContainText('لا فيديو أو اختبار مشروع أو مراجعة صلاحيات مستلم أو قبول تسليم');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر حزمة الإنجاز', { exact: true }).textContent()).toBe(PRODUCTION_HANDOFF_LAB_SOURCE);
@@ -60,6 +64,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('ليس إن تجربة المشروع انشغّلت هون');
       await expect(lab).toContainText('بصمة الملف المستلم نفسه لا تصبح مرجعًا مستقلًا');
       await expect(lab).toContainText('تشغيل RUN-06 أو بيئة local-fixture');
+      await expect(lab).toContainText('مطابقة البصمة لا تجعل تقريرًا غير مقروء');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر حزمة الإنجاز: handoff_evidence_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
