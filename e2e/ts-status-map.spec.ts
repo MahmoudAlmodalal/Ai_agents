@@ -7,7 +7,7 @@ import {join,resolve} from 'node:path';
 
 const slug='typescript-types',route='/learn/'+slug,id='ts-status-map-proof';
 const title='مختبر TypeScript: أضفنا حالة جديدة للعقد، هل شاشة العرض تغطيها؟';
-const expected=['draft Draft','submitted Submitted','accepted Accepted','cancelled Cancelled','new status UNKNOWN','constructor UNKNOWN','toString UNKNOWN','null UNKNOWN','object UNKNOWN'];
+const expected=['draft Draft','submitted Submitted','accepted Accepted','cancelled Cancelled','new status UNKNOWN','constructor UNKNOWN','toString UNKNOWN','null UNKNOWN','object UNKNOWN', 'membership draft [true,true,"Draft"]','membership preview [true,false,null]','membership constructor [false,false,null]','membership null [false,false,null]'];
 function compile(source:string){
   // Every candidate starts in its own empty output directory; a failed
   // compile cannot accidentally execute JS emitted by an earlier revision.
@@ -51,6 +51,18 @@ function verify(source:string){
   expect(unsafe.result.status,unsafe.result.stdout+unsafe.result.stderr).toBe(0);
   expect(unsafe.runtime?.status).not.toBe(0);
   expect(unsafe.runtime?.stderr).toContain('Error: constructor');
+  for(const [from,to] of [
+    ['contract.some(name => name === value)','Object.hasOwn(checked, value)'],
+    ['const imported = { ...labels, preview: "Preview" };','const imported = { ...labels };'],
+  ]){
+    const changed=source.replace(from,to);
+    expect(changed).not.toBe(source);
+    const result=compile(changed);
+    expect(result.result.status,result.result.stdout+result.result.stderr).toBe(0);
+    expect(result.emitted).toBe(true);
+    expect(result.runtime?.status).not.toBe(0);
+    expect(result.runtime?.stderr).toContain('Error: contract membership preview');
+  }
 }
 for(const javaScriptEnabled of [true,false]){
   test('TS exhaustive display map changes compiler and runtime evidence independently scripts '+javaScriptEnabled,async({browser,baseURL})=>{
@@ -69,6 +81,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('لا تشغيل لملف قديم عند الفشل');
       await expect(lab.locator('details')).toContainText('اختبار constructor يلتقط الخلل عند التشغيل');
       await expect(lab.locator('details')).toContainText('لا يثبت تغطية انتقالات الحالة');
+      await expect(lab.locator('details')).toContainText('تغطية الخريطة لا تعني حصر المفاتيح');
+      await expect(lab.locator('details')).toContainText('preview يرجع [true,false,null]');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر خريطة الحالات'}).press('Enter');
@@ -78,6 +92,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
       await lab.getByRole('link',{name:'ارجع لفحص بيانات البطاقة وقت التشغيل'}).press('Enter');
       await expect(page.locator('#ts-runtime-input-example')).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -107,6 +123,7 @@ test('both extracted ZIPs preserve exact TS status-map exercise and compiler rej
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا تشغيل لملف قديم عند الفشل');
+      await expect(lab).toContainText('تغطية الخريطة لا تعني حصر المفاتيح');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(reader.locator('#archive-example-link-'+id)).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

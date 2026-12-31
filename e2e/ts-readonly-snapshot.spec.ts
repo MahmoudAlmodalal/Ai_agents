@@ -101,6 +101,7 @@ test('the exact readonly source compiles, exposes shallow sharing, and detects a
 test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const statusSource=(await page.locator('section[aria-labelledby="ts-status-map-proof"] pre code').textContent())!;
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
@@ -117,6 +118,10 @@ test('saved TypeScript lesson exposes the actual new source and revision offline
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('اللقطة المستقلة بقيت 2');
+  const statusLab=fresh.locator('section[aria-labelledby="ts-status-map-proof"]');
+  expect(await statusLab.locator('pre code').textContent()).toBe(statusSource);
+  await statusLab.locator('summary').press('Enter');
+  await expect(statusLab).toContainText('preview يرجع [true,false,null]');
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 test('copy-only readonly source works from both extracted archives without network or scripts',async({page,browser},testInfo)=>{

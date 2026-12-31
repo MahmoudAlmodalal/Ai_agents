@@ -13,7 +13,7 @@ const slug='typescript-types';
 export const TYPESCRIPT_PRACTICE_CANDIDATES=[
   {slug,anchor:'ts-predicate-contract-proof',filename:'type_predicate_lab.ts',runtime,question:'ماذا يحدث للدقة قبل Type Guard؟ وهل نجاح Type Guard بالترجمة يعني أن فحص القيم صحيح؟',limit:'strict مع 14 نص JSON اصطناعيًا؛ لا API أو عرض متصفح أو مصادقة.'},
   {slug,anchor:'ts-optional-patch-proof',filename:'note_patch_lab.ts',runtime,question:'هل غياب الحقل مثل null أو نص فارغ؟',limit:'strict + exactOptionalPropertyTypes؛ 13 حالة تميز خطأ JSON ورفض العقد عن غياب الحقل؛ لا PATCH فعلي أو حفظ.'},
-  {slug,anchor:'ts-status-map-proof',filename:'status_labels_lab.ts',runtime,question:'هل يغطي العرض حالات العقد الجديدة وهل القيمة الواردة معروفة؟',limit:'strict وفحص تغطية الخريطة ومفاتيحها؛ لا انتقال حالات حقيقي أو API.'},
+  {slug,anchor:'ts-status-map-proof',filename:'status_labels_lab.ts',runtime,question:'هل يغطي العرض حالات العقد الجديدة وهل القيمة الواردة معروفة؟',limit:'strict وفصل اكتمال الخريطة عن عضوية العقد عند مفتاح إضافي أو موروث؛ لا انتقال حالات حقيقي أو API.'},
   {slug,anchor:'ts-object-projection-proof',filename:'card_projection_lab.ts',runtime,question:'هل يزيل النوع الأضيق أو satisfies حقولًا من JSON؟',limit:'strict وفحص النص الناتج عن كائن اصطناعي؛ لا يثبت حماية بيانات وصلت للمتصفح.'},
   {slug,anchor:'ts-indexed-lookup-proof',filename:'indexed_lookup_lab.ts',runtime,question:'هل يوجد سجل فعلًا لكل مفتاح نصي في Record؟',limit:'strict + noUncheckedIndexedAccess؛ فحص بحث محلي، لا صلاحيات أو API.'},
   {slug,anchor:'ts-readonly-snapshot-proof',filename:'readonly_snapshot_lab.ts',runtime,question:'هل readonly يمنع مرجع كتابة آخر ويحافظ على الكمية السابقة؟',limit:'strict وهوية الكائن والحقول المتداخلة وتجميد مستويين معروفين؛ لا React أو API أو حفظ.'},
