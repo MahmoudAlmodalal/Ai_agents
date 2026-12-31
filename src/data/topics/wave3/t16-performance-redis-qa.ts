@@ -2158,7 +2158,7 @@ explicit new call after failure: Camera; 2 reads total</pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-confirmed-absence-proof">
     <h4 id="cache-confirmed-absence-proof" class="text-lg font-black">مختبر Cache: المفتاح غائب، ولا العنصر مش موجود، ولا المصدر تعطل؟</h4>
     <p class="mt-2 leading-7">قد تريد تخزين نتيجة «العنصر غير موجود» مؤقتًا لتقليل قراءات مصدر متكررة. هذا يسمى تخزين الغياب المؤكد (negative cache). لكنه يختلف عن فقدان مفتاح المخبأ وعن فشل قراءة المصدر، كما أن كمية صفر لعنصر موجود ليست غيابًا. في Redis، رجوع GET بلا قيمة يعني أن مفتاح Redis غير موجود؛ لا يحسم وحده وجود العنصر في قاعدة البيانات.</p>
-    <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، لا Redis أو مصدر شبكة حقيقي.</p>
+    <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. نقارن أيضًا الحذف المؤكد مع وبدون إبطال قيمة موجودة؛ انتهاء الغياب لا يحميك من قيمة موجودة قديمة. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، لا Redis أو مصدر شبكة حقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · negative_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الغياب المؤكد في المخبأ">نسخ الكود</button></div>
@@ -2240,11 +2240,44 @@ unavailable.remove("E")
 source["E"] = 5
 assert lookup("E", 18) == ("source", FOUND, 5)
 print("E: expired absence + source failure is unknown; recovery found 5")
+# A confirmed deletion is the mirror of a confirmed creation.
+def committed_delete(key, invalidate=True):
+    del source[key]
+    if invalidate:
+        cache.pop(key, None)  # Invalidate only the affected key.
+
+source["F"] = 7
+observed = lookup("F", 19)
+assert observed == ("source", FOUND, 7)
+assert cache["F"] == (79, (FOUND, 7))
+committed_delete("F", invalidate=False)
+assert "F" not in source
+observed = lookup("F", 21)
+assert observed == ("hit", FOUND, 7)
+assert cache["F"][0] == 79
+observed = lookup("F", 79)
+assert observed == ("source", ABSENT, None)
+assert cache["F"] == (84, (ABSENT, None))
+print("F: deleted but cached found 7 until 79; then confirmed absence")
+
+source["G"] = 9
+observed = lookup("G", 80)
+assert observed == ("source", FOUND, 9)
+unrelated = cache["F"]
+committed_delete("G")
+assert "G" not in source and "G" not in cache
+assert cache["F"] == unrelated
+observed = lookup("G", 81)
+assert observed == ("source", ABSENT, None)
+assert cache["G"] == (86, (ABSENT, None))
+print("G: invalidate on committed delete; source confirms absence, F untouched")
+
 assert reads == [
     ("A", 0), ("B", 2), ("B", 7), ("C", 8), ("C", 9),
     ("D", 10), ("D", 11), ("E", 12), ("E", 17), ("E", 18),
+    ("F", 19), ("F", 79), ("G", 80), ("G", 81),
 ]
-print("exact source reads=10; cache hits do not extend TTL")
+print("exact source reads=14; cache hits do not extend TTL")
 print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -2254,8 +2287,10 @@ print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</co
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>B:</strong> عند الثانية 2 أكد المصدر الغياب. أُنشئ B بكمية 3 دون إبطال متعمد؛ في 4 و6 نرى الغياب القديم، وفي 7 تنتهي الصلاحية ويظهر 3. العقد الذي يحتاج ظهور السجل فور إنشائه لا يقبل هذه النافذة.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>C:</strong> الغياب المؤكد مخزّن عند 8، وبعد الإنشاء المؤكد والإبطال نقرأ 4 عند 9؛ لا ننتظر انتهاء مدة الغياب.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>D وE:</strong> فشل D عند 10 يعني مجهولًا بلا cache، ونجاح القراءة 11 يعيد 2. وعند انتهاء غياب E في 17 مع فشل المصدر، لا نعيد الغياب المنتهي؛ مجهول ثم موجود بكمية 5 عند 18.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>F:</strong> المصدر أعاد كمية 7 عند 19 ثم حُذف السجل (حذف مؤكد في العينة) بدون إبطال. عند 21 ترجع القيمة 7 من المخبأ رغم غياب السجل عن المصدر. عند 79 تنتهي القيمة ويؤكد المصدر الغياب، فيُخزّن الغياب حتى 84.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>G:</strong> القيمة 9 خُزّنت عند 80؛ بعد الحذف المؤكد وإبطال مفتاح G فقط نقرأ الغياب من المصدر عند 81، ونثبت أن مخبأ F لم يتغير. الإبطال نفسه ليس دليل حذف؛ القراءة المستقلة هنا تثبت الغياب. لا تُبطل بناءً على افتراض نجاح كتابة مجهولة.</li>
       </ol>
-      <p class="mt-3 leading-7">نفحص القيم والحالات ومواعيد الصلاحية وسجل عشر قراءات للمصدر؛ عددها ليس زمن أداء. لا نعطي المصدر الفاشل مهلة غياب اصطناعية ولا نمددها عند hit.</p>
+      <p class="mt-3 leading-7">نفحص القيم والحالات ومواعيد الصلاحية وسجل 14 قراءة للمصدر؛ عددها ليس زمن أداء. لا نعطي المصدر الفاشل مهلة غياب اصطناعية ولا نمددها عند hit.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> وثّق معنى missing cache key مقابل غياب موثوق ومجهولًا، وكيف تميّز الصفر، وتمثيل نتيجة الغياب وTTL والإبطال بعد كتابة مؤكدة أو حد عدم الحداثة المقبول. لا تخزّن 401/403 أو 404 الذي يخفي الصلاحيات كمعلومة عامة عن وجود المورد، ولا تستخدم النموذج لضمان قرار حجز أو صلاحيات. هذه محاكاة متسلسلة بوقت اصطناعي، لا فحص Redis أو فشل شبكة حقيقي أو DB أو تزامن أو زمن أو نشر. راجع <a href="https://redis.io/docs/latest/commands/get/" class="underline">Redis GET</a> و<a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/" class="underline">cache-aside</a>، واختبر <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center underline">التداخل مع الإبطال وإعادة الملء المتأخر</a> بشكل منفصل. إن لم تُشغّل Redis الحقيقي سجل «لم يُنفّذ».</p>
     <!-- reader-example-return:cache-confirmed-absence-proof -->

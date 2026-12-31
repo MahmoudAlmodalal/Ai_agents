@@ -55,7 +55,9 @@ function verify(source:string){
     'C: invalidate confirmed absence on create; found 4',
     'D: source failure unknown, never cached; recovery found 2',
     'E: expired absence + source failure is unknown; recovery found 5',
-    'exact source reads=10; cache hits do not extend TTL',
+    'F: deleted but cached found 7 until 79; then confirmed absence',
+    'G: invalidate on committed delete; source confirms absence, F untouched',
+    'exact source reads=14; cache hits do not extend TTL',
     'Simulated clock and source only; Redis, real DB and latency NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -65,6 +67,8 @@ function verify(source:string){
     ['return "source", UNKNOWN, None','return "source", ABSENT, None','AssertionError'],
     ['cache.pop(key, None)','pass','AssertionError'],
     ['del cache[key]','pass','AssertionError'],
+    ['cache.pop(key, None)  # Invalidate only the affected key.','pass','AssertionError'],
+    ['cache.pop(key, None)  # Invalidate only the affected key.','cache.clear()',"KeyError: 'F'"],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -89,6 +93,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الكمية 0 قيمة موجودة');
       await expect(lab.locator('details')).toContainText('لا نعيد الغياب المنتهي');
+      await expect(lab).toContainText('الإبطال نفسه ليس دليل حذف');
       await expect(lab).toContainText('لا فحص Redis');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -161,8 +166,10 @@ test('genuine saved Redis lesson keeps confirmed absence sample and authoritativ
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify((await lab.locator('pre code').textContent())!);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا نعيد الغياب المنتهي');
+      await expect(lab).toContainText('الإبطال نفسه ليس دليل حذف');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
   await fresh.locator('#reader-example-index-link-'+filterId).press('Enter');
