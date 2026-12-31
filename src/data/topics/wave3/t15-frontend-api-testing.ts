@@ -921,10 +921,19 @@ const cases = [
   ["forbidden", [[403, null]], 5000, "http_error", [0], 100],
   ["forbidden after 429", [rejected("0"), [403, null]],
     5000, "http_error", [0, 100], 200],
+  ["redirect", [[302, null]], 5000, "http_error", [0], 100],
+  ["redirect after 429", [rejected("0"), [302, null]],
+    5000, "http_error", [0, 100], 200],
 ];
 
-let replies = [], starts = [], retryHeaders = [], now = 0;
+let replies = [], starts = [], retryHeaders = [], now = 0, targetHits = 0;
 const server = createServer((req, res) => {
+  if (req.method === "GET" && req.url === "/training-redirect-target") {
+    targetHits++;
+    res.writeHead(200, {"Content-Type": "application/json"}).end(
+      JSON.stringify([{ id: "E-01" }]));
+    return;
+  }
   if (req.method !== "GET" || req.url !== "/catalog") {
     res.writeHead(405).end();
     return;
@@ -939,6 +948,7 @@ const server = createServer((req, res) => {
   res.writeHead(status, {
     "Content-Type": "application/json", "Cache-Control": "no-store",
     ...(header === null ? {} : { "Retry-After": header }),
+    ...(status === 302 ? { Location: "/training-redirect-target" } : {}),
   });
   res.end(JSON.stringify(status === 200 ? [{ id: "E-01" }] : { error: status }));
 });
@@ -955,7 +965,7 @@ try {
     // No sleeping, no actual end-to-end deadline measurement.
     for (let attempt = 1; attempt <= 3; attempt++) {
       if (now >= budget) return "budget";
-      const reply = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const reply = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) });
       const body = await reply.text();
       now += 100;
       // The response must finish within the budget, not just start in it.
@@ -985,16 +995,33 @@ try {
     starts = [];
     retryHeaders = [];
     now = 0;
+    targetHits = 0;
     const result = await load(budget);
     if (label === "repeated header") {
       // Two actual response header fields combine in Fetch.
       assert.deepEqual(retryHeaders, ["2, 3"], "repeated header received");
     }
     assert.equal(result, expected, label + " outcome");
+    assert.equal(targetHits, 0, label + " unexpected redirect GET");
     assert.deepEqual(starts, times, label + " starts");
     assert.equal(now, end, label + " clock");
     console.log(label + ": " + result + " | GET " + starts.join(",") + " | end " + now);
   }
+  // Separate anti-example: one default Fetch follows a local 302.
+  // This is not a bounded load and does not advance the virtual clock.
+  replies = [[302, null]];
+  starts = [];
+  targetHits = 0;
+  now = 0;
+  const weak = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  const weakBody = await weak.json();
+  assert.equal(weak.status, 200, "default redirect status");
+  assert.equal(weak.redirected, true, "default redirect flag");
+  assert.equal(new URL(weak.url).pathname, "/training-redirect-target");
+  assert.deepEqual(weakBody, [{ id: "E-01" }]);
+  assert.deepEqual(starts, [0]);
+  assert.equal(targetHits, 1, "default redirect target hits");
+  console.log("default redirect: one Fetch, catalog GET=1, target GET=1, status=200");
   console.log("Actual loopback replies, virtual clock; provider and real delay NOT RUN");
 } finally {
   server.closeAllConnections();
@@ -1518,6 +1545,7 @@ Date required</pre>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا تأخير مدعوم:</strong> الترويسة مفقودة، أو تاريخ HTTP (صيغة موجودة بالمعيار لكنها خارج دعم هذه العينة)، أو 0.5، أو عدد ضخم غير آمن حسابيًا. وفي حالة إرسال ترويستين بقيمتي 2 و3، قرأت Fetch النص <bdi dir="ltr">2, 3</bdi>؛ لا ننتقي الأصغر أو الأول تلقائيًا. نوقف إعادة القراءة التلقائية في هذه الحالات؛ لا نفسّرها كصفر أو نخفض المدة المفروضة من الخادم.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفر متكرر:</strong> ثلاث استجابات 429؛ تبدأ القراءات عند 0 و100 و200 افتراضيًا، ثم تتوقف المحاولات عند 300. لا توجد محاولة رابعة ولو بقي وقت.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>403:</strong> فشل مختلف عن حد الطلبات؛ لم نكرر القراءة حتى عندما وصل بعد 429. لا نفترض إذنًا جديدًا أو أن الانتظار يعالج الصلاحية.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تحويل المسار:</strong> عقد القراءة هنا لا يسمح باتباع 302 تلقائيًا، حتى لو جاء بعد 429. مع redirect: manual في Node، نسجل http_error ولا يصل أي GET إلى مسار الهدف التدريبي. في تجربة مقارنة منفصلة، استدعاء Fetch واحد بالإعداد الافتراضي يتبع 302 محليًا ويعيد 200 بنفس بيانات القائمة، لكن الخادم رصد طلبَي GET، واحد لكل مسار. لا تحسب كل استدعاء Fetch على أنه طلب HTTP واحد بالضرورة، ولا تقبل جسمًا مطابقًا من مسار مختلف دون عقد صريح. سلوك manual المعروض هنا من Node وليس من متصفح أو مسار خارجي.</li>
       </ul>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>

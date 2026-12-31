@@ -30,6 +30,9 @@ function verify(source:string){
     'zero repeatedly: attempt_limit | GET 0,100,200 | end 300',
     'forbidden: http_error | GET 0 | end 100',
     'forbidden after 429: http_error | GET 0,100 | end 200',
+    'redirect: http_error | GET 0 | end 100',
+    'redirect after 429: http_error | GET 0,100 | end 200',
+    'default redirect: one Fetch, catalog GET=1, target GET=1, status=200',
     'Actual loopback replies, virtual clock; provider and real delay NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -43,6 +46,8 @@ function verify(source:string){
     ['if (now + delay >= budget)','if ((attempt === 1 ? now : 100) + delay >= budget)','second delay too long clock'],
     ['const raw = reply.headers.get("retry-after");','const raw = reply.headers.get("retry-after")?.split(",")[0] ?? null;','repeated header received'],
     ['if (reply.status !== 429) return "http_error";','if (reply.status !== 429 && attempt === 1) return "http_error";','forbidden after 429 outcome'],
+    ['redirect: "manual", signal: AbortSignal.timeout(5000)', 'signal: AbortSignal.timeout(5000)', 'redirect outcome'],
+    ['const weak = await fetch(url, { signal: AbortSignal.timeout(5000) });','const weak = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) });','default redirect status'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -72,6 +77,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('2, 3');
       await expect(lab.locator('details')).toContainText('لا ننتقي الأصغر أو الأول تلقائيًا');
       await expect(lab.locator('details')).toContainText('حتى عندما وصل بعد 429');
+      await expect(lab).toContainText('الخادم رصد طلبَي GET');
       await expect(lab).toContainText('لم نفحص مزود AI');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
