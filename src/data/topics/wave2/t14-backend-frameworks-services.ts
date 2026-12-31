@@ -2104,6 +2104,35 @@ async def uncached_middle(
             "firstIsLast": first[1] is last[1],
             "firstIsMiddle": first[1] is middle[1]}
 
+# A child acquires its own resource while its parent is still open.
+async def open_child(
+    parent: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+    fail_child: bool = False,
+):
+    parent_id, parent_handle = parent
+    assert not parent_handle.closed
+    child_handle = BytesIO(b"fixture")
+    resources.append(child_handle)
+    number = len(resources)
+    events.append(("open-child", number))
+    try:
+        if fail_child:
+            events.append(("setup-failed-child", number))
+            raise HTTPException(status_code=503, detail="child setup")
+        yield (number, child_handle)
+    finally:
+        child_handle.close()
+        events.append(("close-child", number))
+        assert not parent_handle.closed
+        events.append(("parent-still-open", parent_id))
+
+@app.get("/nested")
+async def nested(
+    child: Annotated[tuple[int, BytesIO], Depends(open_child)],
+    tail: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],
+):
+    return read_pair(child, tail)
+
 # TestClient converts the deliberately unhandled exception to HTTP 500.
 cases = [
     ("ok", "", {"quantity": 1}, 200, ["open", "handler", "close"]),
@@ -2161,7 +2190,28 @@ with TestClient(app, raise_server_exceptions=False) as client:
         assert len({id(h) for h in resources}) == count, path
         print(path, status, reply.json())
         print("events:", events[before:])
-print("15 distinct memory resources closed; no reuse across requests")</code></pre>
+    print("15 distinct memory resources closed; no reuse across requests")
+
+    nested_cases = [
+        ("/nested?fail_child=true", 503, {"detail": "child setup"},
+         [("open", 16), ("open-child", 17), ("setup-failed-child", 17),
+          ("close-child", 17), ("parent-still-open", 16), ("close", 16)], 17),
+        ("/nested", 200, {"ids": [19, 20], "same": False,
+          "first": "fixture", "second": "fixture"},
+         [("open", 18), ("open-child", 19), ("open", 20),
+          ("read-left", 19), ("read-right", 20), ("close", 20),
+          ("close-child", 19), ("parent-still-open", 18), ("close", 18)], 20),
+    ]
+    for path, status, expected_body, trace, count in nested_cases:
+        before = len(events)
+        reply = client.get(path)
+        assert reply.status_code == status and reply.json() == expected_body, path
+        assert events[before:] == trace, path
+        assert len(resources) == count and all(h.closed for h in resources), path
+        assert len({id(h) for h in resources}) == count, path
+        print(path, status, reply.json())
+        print("events:", events[before:])
+print("20 distinct memory resources closed; failed child did not open tail")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الأحداث وحالة المورد بعد الطلب</summary>
@@ -2176,6 +2226,11 @@ print("15 distinct memory resources closed; no reuse across requests")</code></p
         <p>في <bdi dir="ltr">/shared</bdi> يفتح مورد 7 واحد للطلب؛ كلا المستهلكين يرى نفس الهوية، الأول يقرأ fixture والثاني نصًا فارغًا لأن المؤشر بلغ النهاية. النص الفارغ لا يثبت غياب البيانات من المصدر. يغلق المورد مرة واحدة.</p>
         <p>في <bdi dir="ltr">/separate</bdi>، التبعية الثانية لا تعيد استخدام المورد الأول في هذا الترتيب، فتفتح 8 و9. كلاهما يقرأ fixture، والإغلاق بالترتيب 9 ثم 8. الرفض المقصود 409 بعد القراءتين يغلق 11 ثم 10 أيضًا.</p>
         <p>طلب <bdi dir="ltr">/shared</bdi> اللاحق يستخدم موردًا جديدًا 12 مرة واحدة للطلب، لا المورد 7 المغلق. في أول أربع حالات للمستهلكين فحصنا الموارد حتى 12. في /uncached-first، أول مستهلك مع use_cache=False يفتح 13؛ المستهلك الافتراضي التالي يرى نفس المورد 13 ويقرأ نصًا فارغًا. في /uncached-middle، الأول يفتح 14، والثاني مع use_cache=False يفتح 15، والثالث الافتراضي يرجع إلى المورد 14 لا 15؛ قِيم القراءات fixture وfixture ونص فارغ، ثم يغلق 15 قبل 14. فحصنا فعليًا إغلاق جميع الموارد الخمسة عشر. في إصدار العينة use_cache=False يتجاوز إعادة استعمال قيمة موجودة لذلك المستهلك، لكنه لا يعني أن التبعية كلها لا تشارك نتيجةً في نفس الطلب. راعينا ترتيب المعاملات في التوقيع والإصدار المحدد. اشتراك مورد Stateful له أثر على القراءة، فحدد مالك المورد وعقده ولا تعمّم أن كل تبعية تحتاج موردًا جديدًا أو أن هذا مخبأ بين الطلبات.</p>
+      </div>
+      <div class="mt-3 min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
+        <h5 class="font-bold">ماذا لو فشلت تبعية الطفل قبل تسليم موردها؟</h5>
+        <p>في <bdi dir="ltr">/nested?fail_child=true</bdi> تُفتح التبعية الأب 16 ثم الطفل 17، لكن تجهيز الطفل يفشل قبل yield. يفحص finally إغلاق 17 بينما الأب ما زال مفتوحًا، ثم يغلق إطار العمل 16. التبعية التالية tail لم تُفتح أصلًا؛ ولا دخلنا دالة الطلب أو قرأنا الموردين. الرد 503 وليس نجاحًا.</p>
+        <p>في الطلب التالي الناجح تُفتح موارد جديدة 18 و19 و20؛ يقرأ المعالج 19 و20، ثم يغلق 20 فالطفل 19 بينما الأب 18 لا يزال مفتوحًا، ثم يغلق الأب. فحصنا عشرين كائن ذاكرة مميزًا ووجدناها مغلقة بعد الطلبات. سجل الإغلاق وحده أو رمز الرد وحده لا يثبت ترتيب الإغلاق أو أن المورد الذي لم يُكتسب قد أُغلق.</p>
       </div>
     </details>
     <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>

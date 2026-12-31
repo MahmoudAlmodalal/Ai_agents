@@ -63,7 +63,7 @@ const cases=[
   ["fastapi-backend","fastapi-response-boundary-proof","fastapi_response_boundary_lab.py","829827841627266f30059015ed0693c1b79b9891bde039bf9d8d7a252373f914"],
   ["fastapi-backend","fastapi-partial-patch-proof","fastapi_patch_lab.py","52794a2b109985b75bb5956bd27ed19263c6a5bfd5eee51a84bd961ca493ed50"],
   ["fastapi-backend","fastapi-merged-invariant-proof","fastapi_merged_invariant_lab.py","b7f1ff0bce9f8adecb00670a930a18318311cb8117b6c24a86404bc01db1bd00"],
-  ["fastapi-backend","fastapi-dependency-cleanup-proof","fastapi_dependency_lab.py","02daea7d3e78d2837ef610e1a4f2424624dc6c4753ac2946b45d1d2450604ae5"],
+  ["fastapi-backend","fastapi-dependency-cleanup-proof","fastapi_dependency_lab.py","9e6b4c82457eec6534bd25f5814f8d9b64ce9b5b558a6a65876052d9159466c2"],
   ["fastapi-backend","fastapi-query-cardinality-proof","fastapi_query_cardinality_lab.py","fbd73e4ab4eb144ad0efef2cac88205780c3ca7722665cc42d2b67add16c5c33"],
   ["fastapi-backend","fastapi-route-order-proof","fastapi_route_order_lab.py","240c8bcbdbeb3360297b41281f12a409a85139e9fb2fe2a203eeb11184e5fe77"],
   ["auth-permissions","auth-action-scope-proof","auth_action_scope_lab.py","c8cc15cc7ee39c12723a32ceac20df9a9b5673436dbfc349d6866066ebcab7a8"],

@@ -37,6 +37,11 @@ function verify(source:string){
     "/uncached-middle 200 {'ids': [14, 15, 14], 'values': ['fixture', 'fixture', ''], 'firstIsLast': True, 'firstIsMiddle': False}",
     "events: [('open', 14), ('open', 15), ('read-first', 14), ('read-middle', 15), ('read-last', 14), ('close', 15), ('close', 14)]",
     "15 distinct memory resources closed; no reuse across requests",
+    "/nested?fail_child=true 503 {'detail': 'child setup'}",
+    "events: [('open', 16), ('open-child', 17), ('setup-failed-child', 17), ('close-child', 17), ('parent-still-open', 16), ('close', 16)]",
+    "/nested 200 {'ids': [19, 20], 'same': False, 'first': 'fixture', 'second': 'fixture'}",
+    "events: [('open', 18), ('open-child', 19), ('open', 20), ('read-left', 19), ('read-right', 20), ('close', 20), ('close-child', 19), ('parent-still-open', 18), ('close', 18)]",
+    "20 distinct memory resources closed; failed child did not open tail",
   ]);
   for(const mutated of [
     source.replace('handle.close()','pass  # falsely log closure'),
@@ -65,6 +70,18 @@ function verify(source:string){
     expect(bad.stderr).toContain('AssertionError: '+diagnostic);
     expect(bad.stdout).not.toContain('15 distinct memory resources closed');
   }
+  for(const [before,after,diagnostic] of [
+    ['if fail_child:', 'if False:', '/nested?fail_child=true'],
+    ['child_handle.close()', 'pass  # log without closing', '/nested?fail_child=true'],
+    ['tail: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],','tail: Annotated[tuple[int, BytesIO], Depends(open_resource)],','/nested'],
+  ]){
+    const changed=source.replace(before,after);
+    expect(changed).not.toBe(source);
+    const bad=run(changed);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError: '+diagnostic);
+    expect(bad.stdout).not.toContain('20 distinct memory resources closed');
+  }
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -90,6 +107,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('موردًا جديدًا 12 مرة واحدة للطلب');
       await expect(lab.locator('details')).toContainText('الثالث الافتراضي يرجع إلى المورد 14 لا 15');
       await expect(lab.locator('details')).toContainText('جميع الموارد الخمسة عشر');
+      await expect(lab.locator('details')).toContainText('التبعية التالية tail لم تُفتح أصلًا');
+      await expect(lab.locator('details')).toContainText('يغلق 20 فالطفل 19 بينما الأب 18 لا يزال مفتوحًا');
+      await expect(lab.locator('details')).toContainText('عشرين كائن ذاكرة مميزًا');
       await expect(lab).toContainText('لم نستعمل SQLAlchemy أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -98,6 +118,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -165,6 +187,7 @@ test('both extracted archives preserve exact FastAPI dependency cleanup source a
       await expect(lab).toContainText('كل الموارد الستة المغلقة فُحصت فعليًا');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فتح وإغلاق ستة موارد ذاكرة منفصلة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('القراءة الثانية فارغة بعد تقدّم المؤشر');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فشل إعداد الطفل 17 يغلقه بينما الأب 16 مفتوح');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
