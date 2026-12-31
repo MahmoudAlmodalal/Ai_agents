@@ -15,7 +15,7 @@ export function AssertionReachLab() {
     <ol className="list-decimal space-y-1 ps-6">
       <li>اقرأ الاختبار. شوف كيف النسخة الشرطية بتخرج لما المعرّف مش موجود بدون فشل، وقارنها بالنسخة اللي بتفرض وجوده.</li>
       <li>نزّل الملف لمجلد تدريب مستقل. تحتاج Python 3.11+ مع مكتبة <bdi dir="ltr">unittest</bdi> القياسية. شغّل يدويًا <bdi dir="ltr"><code>python3 assertion_reach_lab.py</code></bdi>.</li>
-      <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. في الحالات الثماني فشلان مقصودان لشرط التحقّق، وتخطٍّ معلن، وخطأ قراءة اصطناعي، ثم حالتان عليهما علامة فشل متوقّع.</li>
+      <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. في الحالات الإحدى عشرة نقارن الفشل والتخطي وخطأ القراءة والفشل المعلّم، ثم نميّز الخطأ أثناء التهيئة وجسم الاختبار والتنظيف.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_ASSERTION_LAB_URL} download={PRODUCTION_ASSERTION_LAB_FILENAME} aria-label={`تنزيل مختبر التحقّق: ${PRODUCTION_ASSERTION_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ASSERTION_LAB_FILENAME}</bdi></a>
     <ProductionLabTrainingLog />
@@ -35,8 +35,11 @@ export function AssertionReachLab() {
         <div><dt>السادسة: خطأ قراءة اصطناعي</dt><dd>أُطلق ConnectionError قبل أي تأكيد، فكانت errors=1 وfailures=0. نتيجة تشغيل الاختبار غير ناجحة؛ لا نعرف هل السجل موجود أو عنوانه صحيح لأن القراءة لم تتوفر. الخطأ مُحقن في الكود وليس انقطاع اتصال حقيقي.</dd></div>
         <div><dt>السابعة: عيب معروف معلّم</dt><dd>العنوان خاطئ والتأكيد نُفّذ وفشل؛ <bdi dir="ltr"><code>expectedFailure</code></bdi> يجعل expectedFailures=1 وwasSuccessful=True، مع failures=0. هذا ليس نجاح معيار العنوان. احتفظ بمرجع العيب في تقريرك.</dd></div>
         <div><dt>الثامنة: نجح التأكيد غير المتوقع</dt><dd>العنوان مطابق لكن علامة الفشل المتوقّع بقيت، لذلك unexpectedSuccesses=1 وwasSuccessful=False رغم failures=0 وerrors=0. راجع سبب تغيير النتيجة، ولا تكتفِ بحذف العلامة أو إغلاق العيب. أعد الفحص العادي بمعيار مستقل على النسخة المقصودة.</dd></div>
+        <div><dt>التاسعة: خطأ القراءة داخل الاختبار المعلّم</dt><dd>داخل جسم الاختبار أطلقنا ConnectionError قبل شرط العنوان. <bdi dir="ltr"><code>expectedFailure</code></bdi> يسجّل expectedFailures=1 وwasSuccessful=True مع title=0. نفس علامة الحالة السابعة، لكن لم نصل للعيب المعروف أصلًا. راجع مرحلة الخطأ ونوع الاستثناء والتأكيد الذي وصلت إليه.</dd></div>
+        <div><dt>العاشرة: خطأ التهيئة</dt><dd>نفس نوع الخطأ الاصطناعي داخل <bdi dir="ltr"><code>setUp</code></bdi> يمنع دخول جسم الاختبار، فكانت errors=1 وexpectedFailures=0 وtitle=0. العلامة لا تجعل خطأ التهيئة فشلًا متوقّعًا.</dd></div>
+        <div><dt>الحادية عشرة: خطأ التنظيف</dt><dd>العنوان مطابق والتأكيد نجح (title=1)، بعده أطلقنا RuntimeError في <bdi dir="ltr"><code>tearDown</code></bdi>. النتيجة errors=1 وunexpectedSuccesses=0 وwasSuccessful=False. نجاح التأكيد منفصل عن نجاح تشغيل الاختبار كله؛ وثّق خطأ التنظيف ولا تدّعِ أن العنوان فشل أو أن الاختبار اكتمل بنجاح.</dd></div>
       </dl>
-      <p>رسالة <bdi dir="ltr"><code>TRAINING CHECKS OK</code></bdi> تعني أن التجربة رصدت النتائج الثماني المتوقّعة، بما فيها الفشل والتخطي والخطأ والحالتان المعلّمتان. ليست تقرير نجاح للحالات الثماني ولا لمشروعك. PASS وFAIL في السطور هنا تلخّصان wasSuccessful() لكل تشغيل منفصل، ولا تعنيان تنفيذ كل شروط القبول.</p>
+      <p>رسالة <bdi dir="ltr"><code>TRAINING CHECKS OK</code></bdi> تعني أن التجربة رصدت النتائج الإحدى عشرة المتوقّعة، بما فيها الفشل والتخطي وخطأ المراحل الثلاث. ليست تقرير نجاح للحالات الإحدى عشرة ولا لمشروعك. PASS وFAIL في السطور هنا تلخّصان wasSuccessful() لكل تشغيل منفصل، ولا تعنيان تنفيذ كل شروط القبول.</p>
     </details>
     <p><strong>حدّ الدليل:</strong> هذه اختبارات فعلية لقراءة اصطناعية، لا تحاكي متصفحًا ولا تشغّل طلب حفظ أو API أو قاعدة بيانات. في مشروعك جهّز بيانات مأذونة ومعيارًا مستقلًا، وثّق التحقّق من نتيجة الحفظ الفعلية ومن كل حقل مطلوب. اكتب «لم يُنفّذ» قبل الفحص.</p>
     <div className={styles.actions}>

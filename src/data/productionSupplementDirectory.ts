@@ -22,7 +22,7 @@ const descriptions = {
     projectNext: 'اختَر حالة قبول واحدة؛ خلّي فشل شرط الوجود أو القيمة ظاهرًا وتحقّق أن الاختبار نفسه وصل للشرط.',
     title: 'وصول التحقّق',
     question: 'هل اختبار أخضر وصل للشرط المطلوب؟',
-    activity: 'شغّل ثماني حالات unittest: فشلان وتخطٍّ وخطأ قراءة مقصودة، وفشل متوقّع ونجاح غير متوقّع؛ قارن عدّادات الوصول.',
+    activity: 'شغّل 11 حالة unittest؛ قارن الفشل والتخطي والعلامة وأخطاء التهيئة والجسم والتنظيف مع عدّادات الوصول.',
     limit: 'قراءات اصطناعية؛ لا متصفح أو حفظ فعلي للمشروع.',
     library: 'unittest',
     templateId: 'production-assertion-lab-card',
@@ -30,7 +30,7 @@ const descriptions = {
     archiveId: 'production-assertion-lab',
     archiveLinkTitle: 'افتح مصدر مختبر التحقّق',
     archiveNote: 'نجاح التدريب لا يثبت نجاح كل حالة.',
-    reviewHint: 'قارن tests وskipped وpresence وtitle. الحالة الأولى نجحت شكليًا رغم عدّادَي التحقّق صفر. في الحالة الثانية فشل الوجود، لذلك العنوان لم يُفحص؛ الفشل الثالث عند العنوان. الخامسة skipped=1 رغم wasSuccessful=True؛ السادسة errors=1 وfailures=0 قبل التأكيدات. السابعة expectedFailures=1 مع wasSuccessful=True رغم فشل العنوان؛ الثامنة unexpectedSuccesses=1 مع wasSuccessful=False رغم مطابقته. راجع العيب وأعد فحص القبول دون العلامة قبل الحكم. لا تعتبر التخطي أو الفشل المعلّم نجاح قبول.',
+    reviewHint: 'قارن tests وskipped وpresence وtitle. الحالة الأولى نجحت شكليًا رغم عدّادَي التحقّق صفر. في الحالة الثانية فشل الوجود، لذلك العنوان لم يُفحص؛ الفشل الثالث عند العنوان. الخامسة skipped=1 رغم wasSuccessful=True؛ السادسة errors=1 وfailures=0 قبل التأكيدات. السابعة expectedFailures=1 مع wasSuccessful=True رغم فشل العنوان؛ الثامنة unexpectedSuccesses=1 مع wasSuccessful=False رغم مطابقته. التاسعة خطأ قراءة داخل الجسم يُصنّف expectedFailures=1 دون الوصول للعنوان؛ العاشرة خطأ setUp يسجل errors=1 والعنوان لم يُفحص؛ الحادية عشرة خطأ tearDown بعد تأكيد ناجح يسجل errors=1 رغم title=1. راجع مرحلة الخطأ وأعد فحص القبول دون العلامة قبل الحكم. لا تعتبر التخطي أو الفشل المعلّم نجاح قبول.',
   },
   16: {
     projectNext: 'راجع مسودة واحدة مقابل مصدر اصطناعي معلوم؛ افصل صحة العقد عن دعم القيمة قبل أي حفظ.',
