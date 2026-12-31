@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {BidiText} from '@/src/components/BidiText';
+import {PendingReaderAlternative} from '@/src/components/PendingReaderAlternative';
 import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAlignment';
 import {exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry,type ExampleSearchPracticeContext} from '@/src/lib/exampleDirectory';
 import {savedLessonFragment,savedExampleFragment} from '@/src/lib/savedLessonFragment';
@@ -176,10 +177,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
         <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} aria-describedby={description}
           onClick={event=>{if(internalSameTabLink(event)){navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,practiceOnly,practiceGroup});setPendingEntry(exampleDirectoryKey(entry));}}}
           className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></Link>
-        {pendingEntry===exampleDirectoryKey(entry)&&<div data-example-pending className="mx-2 my-1 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
-          <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">طلب فتح المثال بدأ. إذا ما فتح بعد، تقدر تفتح الدرس من رابط مباشر في تبويب جديد؛ الانتقال الأول ممكن يكتمل لاحقًا.</p>
-          <a href={exampleDirectoryHref(entry)} target="_blank" rel="noopener noreferrer" className={action+' max-w-full [overflow-wrap:anywhere]'}>افتح الدرس مباشرةً في تبويب جديد</a>
-        </div>}
+        {pendingEntry===exampleDirectoryKey(entry)&&<PendingReaderAlternative href={exampleDirectoryHref(entry)} directory="example" actionClassName={action}/>}
         {entry.codeFilenames.length>0&&<p id={codeId} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
         {context&&<p id={runtimeId} data-example-search-practice-context={context.key} className="mx-2 mb-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
           <strong className="text-[var(--text-main)]">بيئة تشغيل المثال الحالي: </strong><bdi dir="ltr">{context.runtime}</bdi> · {context.limit} <span>للنسخ من الشرح، مش تنزيل مستقل.</span>

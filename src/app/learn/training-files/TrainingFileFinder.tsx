@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect,useRef,useState,type MouseEvent } from 'react';
 import { BidiText } from '@/src/components/BidiText';
+import { PendingReaderAlternative } from '@/src/components/PendingReaderAlternative';
 import { useDirectoryFragmentAlignment } from '@/src/hooks/useDirectoryFragmentAlignment';
 import type { OnlineTrainingListing } from '@/src/lib/onlineTrainingFiles';
 import { searchTrainingFiles, findTrainingCodeReferences, trainingPackReadmeChoices, savedTrainingFileLessonSlug, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
@@ -20,6 +21,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
   const [query,setQuery]=useState('');
   const [showOtherCode,setShowOtherCode]=useState(false);
   const [returnPath,setReturnPath]=useState<string|null>(null);
+  const [pendingCode,setPendingCode]=useState<string|null>(null);
   const [restoredExpanded,setRestoredExpanded]=useState<string[]|null>(null);
   const field=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
@@ -58,7 +60,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
       query,path:'fallback:examples',expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode,
     });
   }
-  function updateQuery(value:string){setRestoredExpanded(null);setShowOtherCode(false);setQuery(value);}
+  function updateQuery(value:string){setRestoredExpanded(null);setShowOtherCode(false);setPendingCode(null);setQuery(value);}
   function focusSearch(clear=false){
     if(clear)updateQuery('');
     field.current?.focus({preventScroll:true});
@@ -135,7 +137,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
           className={action+' [overflow-wrap:anywhere]'}>ابحث باسم الملف في المحفوظات</Link>}
       </li>})}
     </ul>}
-    {mixed&&<button type="button" aria-expanded={showOtherCode} aria-controls="training-code-results-panel" onClick={()=>setShowOtherCode(value=>!value)} className={action+' mt-2 border border-[var(--border-color)] text-start [overflow-wrap:anywhere]'}>{showOtherCode?'أخفِ أمثلة الكود المطابقة':'اعرض أمثلة الكود المطابقة أيضًا'} <bdi dir="ltr" className="ms-1">({matchingCode.length})</bdi></button>}
+    {mixed&&<button type="button" aria-expanded={showOtherCode} aria-controls="training-code-results-panel" onClick={()=>{setShowOtherCode(value=>!value);setPendingCode(null);}} className={action+' mt-2 border border-[var(--border-color)] text-start [overflow-wrap:anywhere]'}>{showOtherCode?'أخفِ أمثلة الكود المطابقة':'اعرض أمثلة الكود المطابقة أيضًا'} <bdi dir="ltr" className="ms-1">({matchingCode.length})</bdi></button>}
     <div id="training-code-results-panel" hidden={codeMatches.length===0}>
     {codeMatches.length>0&&<div className="mt-2 rounded-lg border border-[var(--border-color)] p-2">
       <p id="training-code-copy-help" className="text-xs leading-6 text-[var(--text-muted)]">لقينا اسم كود مطابقًا كليًا أو جزئيًا، أو مسارًا تدريبيًا مطابقًا بالكامل في رأس الكود داخل الشرح. هاي روابط للأمثلة للقراءة والنسخ فقط، مش ملفات تنزيل ولا مسارات على جهازك. للتجارب المصنّفة نعرض البيئة والحدود للشرح الحالي، لا لنسخة محفوظة أقدم.</p>
@@ -145,8 +147,9 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
         {codeMatches.map(reference=>{const exactFragment=savedExampleFragmentFromReaderHref(reference.href);return <li key={reference.key} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
           <p id={trainingFileContextId(reference.key,"copy-code")} className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{reference.number}</bdi> · <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{reference.filename}</bdi></p>
           <Link prefetch={false} href={reference.href} data-training-code-result={reference.key} aria-describedby={trainingFileContextId(reference.key,"copy-code")+" training-code-copy-help"+(reference.practice?" "+trainingFileContextId(reference.key,"copy-runtime"):"")} aria-label={'افتح شرح مثال الكود: موضوع '+reference.number+' · '+reference.label}
-            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
+            onClick={event=>{if(internalSameTabLink(event)){navigationReturn.remember(window.location.href,{query,path:reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});setPendingCode(reference.key);}}}
             className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={reference.label}/></span></Link>
+          {pendingCode===reference.key&&<PendingReaderAlternative href={reference.href} directory="training-code" actionClassName={action}/>}
           {reference.practice&&<p id={trainingFileContextId(reference.key,"copy-runtime")} data-training-code-practice-context={reference.key} className="mx-2 mb-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
             <strong className="text-[var(--text-main)]">بيئة تشغيل المثال الحالي: </strong><bdi dir="ltr">{reference.practice.runtime}</bdi> · {reference.practice.limit} <span>للنسخ من الشرح، مش تنزيل مستقل.</span>
           </p>}
