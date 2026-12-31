@@ -11,7 +11,7 @@ export function DraftSourceLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_DRAFT_LAB_ID}>
     <ProductionSupplementFragment id={PRODUCTION_DRAFT_LAB_ID} />
     <h3 id={PRODUCTION_DRAFT_LAB_ID} tabIndex={-1} className={styles.jumpTarget}>مختبر إضافي: JSON صحيح، هل الدليل يدعم الموعد؟</h3>
-    <p>جرّب ملف Python مستقل مع 17 مسودة اصطناعية. نقرأ JSON فعليًا، ونفحص عقدًا تدريبيًا لثلاثة حقول: <bdi dir="ltr"><code>sourceId, taskId, dueDate</code></bdi>. بعدها نقارن القيمة بحقائق راجعناها مسبقًا لكل مهمة، مش بكلام النموذج نفسه. هذا مختبر إضافي للمحاضرة 16، منفصل عن المختبرات الأساسية والقوالب.</p>
+    <p>جرّب ملف Python مستقل مع 22 مسودة اصطناعية. نقرأ JSON فعليًا، ونفحص عقدًا تدريبيًا لثلاثة حقول: <bdi dir="ltr"><code>sourceId, taskId, dueDate</code></bdi>. بعدها نقارن القيمة بحقائق راجعناها مسبقًا لكل مهمة، مش بكلام النموذج نفسه. هذا مختبر إضافي للمحاضرة 16، منفصل عن المختبرات الأساسية والقوالب.</p>
     <dl className={styles.concepts}>
       <div><dt><bdi dir="ltr">NOTE-01</bdi></dt><dd>التقرير موعده <bdi dir="ltr">2027-06-15</bdi>، والشرائح بدون موعد مذكور.</dd></div>
       <div><dt><bdi dir="ltr">NOTE-02</bdi></dt><dd>الشرائح قد تكون يوم 16 أو 17 يونيو، لكن الموعد غير محسوم.</dd></div>
@@ -33,6 +33,7 @@ export function DraftSourceLab() {
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="مخرجات مختبر مصدر المسودة">{PRODUCTION_DRAFT_LAB_OUTPUT}</pre>
       <dl className={styles.concepts}>
         <div><dt>الصيغة والعقد</dt><dd>JSON غير صالح يوقف فحص العقد. الحقل الغائب، وكلمة <bdi dir="ltr"><code>"null"</code></bdi>، والتاريخ المستحيل تخالف العقد حتى لو القراءة نجحت. لا نحكم على دعم المصدر إن لم يصل فحصه.</dd></div>
+        <div><dt>صيغة JSON القياسية</dt><dd>محلل Python الافتراضي يقبل NaN وInfinity و-Infinity كقيم خاصة خارج صيغة JSON القياسية. نرفضها عبر parse_constant قبل فحص العقد، لذلك فحص الدليل NOT_RUN. النص المقتبس "NaN" صالح كـJSON لكنه مش تاريخ. والعدد 1e400 صحيح التركيب حتى لو تحوّل إلى Infinity في قراءة Python؛ عقد التاريخ يرفض الرقم، لا نص JSON. لا نعتمد على قبول المحلل الافتراضي ولا نخلط فشل العقد بفشل الصيغة.</dd></div>
         <div><dt>تكرار مفاتيح JSON</dt><dd>في Python قد يمحو التحويل لكائن dict القيمة الأولى قبل فحص العقد. في عقد التدريب لازم كل مفتاح يظهر مرة واحدة، حتى لو القيمتان متطابقتان أو أحد الاسمين مكتوب بترميز Unicode لكنه يفكّ إلى نفس المفتاح. نحتفظ بالأزواج أولًا، ونرفض التكرار قبل تحويلها إلى dict؛ المصفوفة الشبيهة بالأزواج ليست كائن JSON. إذا النص فيه جزء زائد غير صالح، يفشل فحص القراءة أولًا. فشل العقد يترك فحص الدليل NOT_RUN حتى لو القيمة الأخيرة توافق المصدر.</dd></div>
         <div><dt>قيمة موجودة، لكن لمهمة ثانية</dt><dd>موعد التقرير لا يدعم موعد الشرائح. حتى لو رقم المصدر صحيح ومرّ العقد، لازم يطابق الدليل المهمة المقصودة.</dd></div>
         <div><dt>ثلاثة أسباب للفراغ</dt><dd><bdi dir="ltr">UNSPECIFIED</bdi> يعني غير مذكور في مصدر مقروء، و<bdi dir="ltr">UNRESOLVED</bdi> يعني غير محسوم، و<bdi dir="ltr">UNKNOWN_SOURCE</bdi> يعني تعذّر التحقّق من المصدر. لا تساوي بينهم.</dd></div>

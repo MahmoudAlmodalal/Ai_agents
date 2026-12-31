@@ -23,6 +23,8 @@ function verifyPython(path: string, cwd: string) {
     for(const [old,replacement] of [
       ['if len(keys) != len(set(keys)):','if False:'],
       ['if not isinstance(pairs, ObjectPairs):','if not isinstance(pairs, list):'],
+      [',\n                           parse_constant=reject_constant',''],
+      ['parse_constant=reject_constant','parse_constant=reject_constant, parse_float=reject_constant'],
     ]){
       const mutant=PRODUCTION_DRAFT_LAB_SOURCE.replace(old,replacement);
       expect(mutant).not.toBe(PRODUCTION_DRAFT_LAB_SOURCE);
@@ -48,7 +50,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: JSON صحيح، هل الدليل يدعم الموعد؟' });
-      await expect(lab).toContainText('17 مسودة اصطناعية');
+      await expect(lab).toContainText('22 مسودة اصطناعية');
       await expect(lab).toContainText('لا يستخرج معنى النص الحر، لا يقيّم نموذجًا أو دقته');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر مصدر المسودة', { exact: true }).textContent()).toBe(PRODUCTION_DRAFT_LAB_SOURCE);
@@ -58,6 +60,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('موعد التقرير لا يدعم موعد الشرائح');
       await expect(lab).toContainText('لا تساوي بينهم');
       await expect(lab).toContainText('نحتفظ بالأزواج أولًا، ونرفض التكرار قبل تحويلها إلى dict');
+      await expect(lab).toContainText('العدد 1e400 صحيح التركيب');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر مصدر المسودة: draft_source_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);

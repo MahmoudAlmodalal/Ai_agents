@@ -5,6 +5,7 @@ export { PRODUCTION_DRAFT_LAB_FILENAME, PRODUCTION_DRAFT_LAB_ID, PRODUCTION_DRAF
 // Hand-reviewed synthetic source facts, not a language-model response or NLP parser.
 export const PRODUCTION_DRAFT_LAB_SOURCE = `# Training only: no model, API, real documents, database or writes.
 import json
+import math
 from datetime import date
 
 # Facts manually reviewed from three fictional notes, independently
@@ -36,10 +37,20 @@ class ObjectPairs(list):
     pass
 
 
+class NonJsonConstant(ValueError):
+    pass
+
+
+def reject_constant(token):
+    # Python's default decoder accepts non-standard NaN and infinities.
+    raise NonJsonConstant(token)
+
+
 def evaluate(raw, source_id, task_id):
     try:
-        pairs = json.loads(raw, object_pairs_hook=ObjectPairs)
-    except json.JSONDecodeError:
+        pairs = json.loads(raw, object_pairs_hook=ObjectPairs,
+                           parse_constant=reject_constant)
+    except (json.JSONDecodeError, NonJsonConstant):
         return ("FAIL", "NOT_RUN", "NOT_RUN")
     if not isinstance(pairs, ObjectPairs):
         return ("PASS", "FAIL", "NOT_RUN")
@@ -117,6 +128,16 @@ cases = [
     ("duplicate with trailing garbage",
      '{"sourceId":"NOTE-01","sourceId":"NOTE-01"} extra',
      "NOTE-01", "report", ("FAIL", "NOT_RUN", "NOT_RUN")),
+    ("raw NaN", '{"sourceId":"NOTE-01","taskId":"report","dueDate":NaN}',
+     "NOTE-01", "report", ("FAIL", "NOT_RUN", "NOT_RUN")),
+    ("raw Infinity", '{"sourceId":"NOTE-01","taskId":"report","dueDate":Infinity}',
+     "NOTE-01", "report", ("FAIL", "NOT_RUN", "NOT_RUN")),
+    ("raw negative Infinity", '{"sourceId":"NOTE-01","taskId":"report","dueDate":-Infinity}',
+     "NOTE-01", "report", ("FAIL", "NOT_RUN", "NOT_RUN")),
+    ("quoted NaN", proposal("NOTE-01", "report", "NaN"),
+     "NOTE-01", "report", ("PASS", "FAIL", "NOT_RUN")),
+    ("valid numeric exponent", '{"sourceId":"NOTE-01","taskId":"report","dueDate":1e400}',
+     "NOTE-01", "report", ("PASS", "FAIL", "NOT_RUN")),
 ]
 
 for label, raw, source, task, expected in cases:
@@ -126,7 +147,16 @@ for label, raw, source, task, expected in cases:
     syntax, contract, evidence = actual
     print(f"{label}: JSON={syntax}; contract={contract}; evidence={evidence}")
 
-print("REVIEW ONLY: 17 fixture checks; no model run or save performed")
+# Observe the default parser's acceptance separately; it is NOT approval.
+nan = json.loads("NaN")
+positive = json.loads("Infinity")
+negative = json.loads("-Infinity")
+if not (math.isnan(nan) and positive == math.inf and negative == -math.inf):
+    raise AssertionError("default parser fixture")
+if json.loads("1e400") != math.inf:
+    raise AssertionError("numeric exponent fixture")
+print("default decoder accepts non-JSON constants; valid exponent may overflow")
+print("REVIEW ONLY: 22 fixture checks; no model run or save performed")
 `;
 
 export const PRODUCTION_DRAFT_LAB_OUTPUT = `invalid JSON: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
@@ -146,6 +176,12 @@ duplicate equal date: JSON=PASS; contract=FAIL; evidence=NOT_RUN
 duplicate escaped key: JSON=PASS; contract=FAIL; evidence=NOT_RUN
 array of pairs: JSON=PASS; contract=FAIL; evidence=NOT_RUN
 duplicate with trailing garbage: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
-REVIEW ONLY: 17 fixture checks; no model run or save performed`;
+raw NaN: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
+raw Infinity: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
+raw negative Infinity: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
+quoted NaN: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+valid numeric exponent: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+default decoder accepts non-JSON constants; valid exponent may overflow
+REVIEW ONLY: 22 fixture checks; no model run or save performed`;
 
 export const PRODUCTION_DRAFT_LAB_URL = authoredLabDataUrl(PRODUCTION_DRAFT_LAB_SOURCE);
