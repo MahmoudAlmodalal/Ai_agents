@@ -29,6 +29,9 @@ function verifyObserved(source:string){
     "next transaction immediate; exactly 2 items and 2 loans",
     "caught 23503; read still rejected 25P02",
     "savepoint recovered; exact items 1,2,6 and loans 10,20,61",
+    "rollback to savepoint: orphan undone; immediate mode restored 23503",
+    "release succeeded; deferred orphan 80 and parent 81 still visible",
+    "outer commit rejected 23503; 80 and 81 absent; original final rows unchanged",
   ]);
 }
 function verifyRuntime(source:string){
@@ -41,12 +44,15 @@ function verifyRuntime(source:string){
     [source.replace('await db.exec("ROLLBACK TO SAVEPOINT optional_loan");',''),'25P02'],
     [source.replace('ROLLBACK TO SAVEPOINT optional_loan','ROLLBACK'),'25P01'],
     [source.replace('INSERT INTO training_loans VALUES (60, 99)','INSERT INTO training_loans VALUES (60, 6)'),'AssertionError'],
+    [source.replace('await db.exec("ROLLBACK TO SAVEPOINT timing");','await db.exec("RELEASE SAVEPOINT timing");'),'AssertionError'],
+    [source.replace('await db.exec("RELEASE SAVEPOINT timing_release");','await db.exec("ROLLBACK TO SAVEPOINT timing_release");'),'AssertionError'],
+    [source.replace('INSERT INTO training_items VALUES (81)','INSERT INTO training_items VALUES (80)'),'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
-    expect(bad.stdout).not.toContain('savepoint recovered; exact items 1,2,6 and loans 10,20,61');
+    expect(bad.stdout).not.toContain('outer commit rejected 23503; 80 and 81 absent; original final rows unchanged');
   }
 }
 
@@ -63,12 +69,13 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('ظهرا داخل المعاملة، لكن COMMIT يفشل');
       await expect(lab.locator('details')).toContainText('اختفى السجلان الجديدان');
       await expect(lab.locator('details')).toContainText('25P02');
       await expect(lab.locator('details')).toContainText('المعدات 1، 2، 6 والاستعارات 10، 20، 61');
       await expect(lab).toContainText('لا تنطبق على CHECK أو NOT NULL');
+      await expect(lab).toContainText('نجاح تحرير نقطة الحفظ ليس نجاح الحفظ النهائي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر المفتاح الأجنبي المؤجل'}).press('Enter');

@@ -4071,6 +4071,36 @@ try {
   assert.deepEqual(await items(), finalItems);
   assert.deepEqual(await loans(), [...committedLoans, { id: 61, item_id: 6 }]);
   console.log("savepoint recovered; exact items 1,2,6 and loans 10,20,61");
+  const finalLoans = [...committedLoans, { id: 61, item_id: 6 }];
+
+  // A mode change WITHIN a savepoint is undone by rollback to that point.
+  await db.exec("BEGIN");
+  await db.exec("SAVEPOINT timing");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_loans VALUES (70, 70)");
+  assert.deepEqual(await loans(), [...finalLoans, { id: 70, item_id: 70 }]);
+  await db.exec("ROLLBACK TO SAVEPOINT timing");
+  assert.deepEqual(await loans(), finalLoans);
+  await rejected("INSERT INTO training_loans VALUES (71, 71)");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await items(), finalItems);
+  assert.deepEqual(await loans(), finalLoans);
+  console.log("rollback to savepoint: orphan undone; immediate mode restored 23503");
+
+  // RELEASE does not perform the outer transaction's deferred check.
+  await db.exec("BEGIN");
+  await db.exec("SAVEPOINT timing_release");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_loans VALUES (80, 80)");
+  await db.exec("RELEASE SAVEPOINT timing_release");
+  assert.deepEqual(await loans(), [...finalLoans, { id: 80, item_id: 80 }]);
+  await db.exec("INSERT INTO training_items VALUES (81)");
+  assert.deepEqual(await items(), [...finalItems, { id: 81 }]);
+  console.log("release succeeded; deferred orphan 80 and parent 81 still visible");
+  await rejected("COMMIT");
+  assert.deepEqual(await items(), finalItems);
+  assert.deepEqual(await loans(), finalLoans);
+  console.log("outer commit rejected 23503; 80 and 81 absent; original final rows unchanged");
 } finally {
   await db.close();
 }</code></pre>
@@ -4083,6 +4113,8 @@ try {
         <li>فشل الالتزام: أدخلنا المعدّة 3 والاستعارة 30 لمعدّة 99 غير الموجودة. ظهرا داخل المعاملة، لكن COMMIT يفشل بالرمز نفسه. اختفى السجلان الجديدان، وليس الاستعارة المخالفة وحدها.</li>
         <li>يمكن إعادة الفحص مبكرًا باستخدام <code dir="ltr">SET CONSTRAINTS ... IMMEDIATE</code>؛ يفشل إذا بقي مرجع غير صالح. وبعد انتهاء المعاملة يعود الوضع الافتراضي الفوري في المعاملة التالية؛ حتى هذه الخطوة لدينا معدّتان واستعارتان بمعرّفات محددة.</li>
           <li>في معاملة جديدة أضفنا المعدّة 6 ثم أنشأنا نقطة حفظ لجزء اختياري مستقل. محاولة الاستعارة 60 للمعدّة 99 ترفض بـ<bdi dir="ltr">23503</bdi>. رغم التقاط الخطأ في JavaScript، حتى استعلام القراءة التالي يفشل بـ<bdi dir="ltr">25P02</bdi> (المعاملة في حالة فشل). بعد <bdi dir="ltr"><code>ROLLBACK TO SAVEPOINT</code></bdi> وrelease، نقرأ بقاء المعدّة 6 وغياب الاستعارة 60. نكتب استعارة مستقلة صالحة 61 للمعدّة 6 ثم نلتزم ونفحص كل المعرّفات: المعدات 1، 2، 6 والاستعارات 10، 20، 61. إذا كانت العملية الفاشلة جزءًا إلزاميًا من قاعدة العمل، يجب تراجع المعاملة كاملة بدل قبول جزء منها.</li>
+        <li>عند تغيير القيد إلى مؤجل <strong>داخل</strong> نقطة الحفظ timing، يظهر السجل 70 داخل المعاملة. بعد ROLLBACK TO، يختفي 70 ويعود الوضع الفوري قبل نقطة الحفظ، لذلك إدخال 71 لمعدّة غائبة يفشل مباشرة بـ23503. لا يكفي التحقق من رجوع الصفوف؛ افحص وضع القيد أيضًا.</li>
+        <li>في معاملة أخرى نؤجّل القيد داخل timing_release، ثم نضيف استعارة 80 لمعدّة غائبة. RELEASE ينجح ونقرأ 80، ثم نضيف معدّة 81 غير المرتبطة بها. لكن COMMIT الخارجي يرفض بـ23503 ويزيل السجلين 80 و81. نجاح تحرير نقطة الحفظ ليس نجاح الحفظ النهائي؛ لم تُرسل أي إشعارات في المثال.</li>
       </ol>
     </details>
     <p class="mt-3 leading-7"><strong>فرق المحرك مهم:</strong> التقاط الاستثناء في لغة التطبيق لا يعيد المعاملة لحالة قابلة للكتابة. في تجربة PostgreSQL هذه نحتاج تراجعًا كاملًا أو تراجعًا إلى نقطة حفظ أنشئت قبل الخطأ. <a href="#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن نجاح الالتزام الجزئي في مثال SQLite للدفعة</a>. لا تعمّم سلوك محرك على الآخر، ولا تستخدم نقطة الحفظ لتجاوز قاعدة إلزامية.</p>
