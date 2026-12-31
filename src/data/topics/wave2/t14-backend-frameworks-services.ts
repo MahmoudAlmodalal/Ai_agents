@@ -762,7 +762,7 @@ connection.close()</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-queryset-cache-proof">
     <h4 id="django-queryset-cache-proof" class="text-lg font-black">مختبر Django: البيانات تغيّرت، ليش القائمة لسه قديمة؟</h4>
     <p class="mt-2 leading-7">في Django، إنشاء QuerySet يصف الاستعلام ولا يعني تشغيله فورًا. بعد تقييمه كاملًا يمكن أن يعيد نفس النتائج المخزنة داخل كائن QuerySet نفسه. إذا تغيّرت بيانات قاعدة البيانات باستعلام آخر، إعادة استعمال المجموعة المقروءة سابقًا قد تعرض قيمًا ومعرّفات قديمة بلا استعلام جديد. هذا ليس cache موزعًا ولا قفلًا أو لقطة معاملات.</p>
-    <p class="mt-2 leading-7">تخيّل كتالوج معدات اصطناعيًا يعرض كل صف كميته موجبة. في البداية A=2 وB=0. ننشئ مجموعتي استعلام بالشروط نفسها: نقيم الأولى فقط، ثم نغيّر A إلى 0 وB إلى 3 ونضيف C=5. هل القراءة التالية من كل مجموعة ترجع نفس النتائج؟ وهل تحديث كائن واحد يعيد حساب أعضاء القائمة؟</p>
+    <p class="mt-2 leading-7">تخيّل كتالوج معدات اصطناعيًا يعرض كل صف كميته موجبة. في البداية A=2 وB=0. ننشئ مجموعتي استعلام بالشروط نفسها: نقيم الأولى فقط، ثم نغيّر A إلى 0 وB إلى 3 ونضيف C=5. هل القراءة التالية من كل مجموعة ترجع نفس النتائج؟ وهل تحديث كائن واحد يعيد حساب أعضاء القائمة؟ نفحص مجموعة ثالثة بعمليات exists وcount وقراءة العنصر الأول قبل التعديل؛ هل هذه العمليات تعني أن القائمة كلها مخزنة؟</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_queryset_cache_lab.py</code></bdi> في مجلد تدريب مستقل، جهّز Django 5.2 في بيئة افتراضية منفصلة، ثم شغّل <code dir="ltr">python django_queryset_cache_lab.py</code> دون <code dir="ltr">-O</code>. لا تشغّله داخل manage.py shell. الإعداد صريح لـ SQLite بالذاكرة فقط. نستخدم CaptureQueriesContext لقياس استعلامات كل عملية قراءة، لا عدّ الاستعلامات الكلي أو زمن الاستجابة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -817,6 +817,19 @@ try:
     assert len(q) == 1
     print("first evaluation: A:2; 1 query")
 
+    # These operations on an unevaluated queryset do not cache all rows.
+    probe = available()
+    with CaptureQueriesContext(connection) as q:
+        present = probe.exists()
+    assert present is True and len(q) == 1
+    with CaptureQueriesContext(connection) as q:
+        total = probe.count()
+    assert total == 1 and len(q) == 1
+    with CaptureQueriesContext(connection) as q:
+        first = probe[0]
+    assert (first.code, first.available_count) == ("A", 2) and len(q) == 1
+    print("unevaluated probes: exists=True, count=1, first=A:2; 1 query each")
+
     # Separate querysets perform these serial fixture writes.
     affected = Equipment.objects.filter(code="A").update(available_count=0)
     assert affected == 1
@@ -839,6 +852,15 @@ try:
     print("first evaluation of delayed: B:3,C:5; 1 query")
 
     with CaptureQueriesContext(connection) as q:
+        seen = snapshot(probe)
+        assert seen == [("B", 3), ("C", 5)]
+        total = probe.count()
+        assert total == 2
+    assert len(q) == 1
+    assert (first.code, first.available_count) == ("A", 2)
+    print("probed queryset full read: B:3,C:5, count=2; 1 query; old first=A:2")
+
+    with CaptureQueriesContext(connection) as q:
         cached[0].refresh_from_db()
         seen = snapshot(cached)
         assert seen == [("A", 0)]
@@ -855,7 +877,14 @@ try:
         assert count == 2
     assert len(q) == 1
     print("fresh clone: B:3,C:5, count=2; 1 query")
-    assert snapshot(cached) == [("A", 0)]
+    with CaptureQueriesContext(connection) as q:
+        streamed = snapshot(cached.iterator())
+    assert streamed == [("B", 3), ("C", 5)] and len(q) == 1
+    with CaptureQueriesContext(connection) as q:
+        old = snapshot(cached)
+        old_count = cached.count()
+    assert old == [("A", 0)] and old_count == 1 and len(q) == 0
+    print("iterator: B:3,C:5; 1 query; original cache A:0,count=1; 0 queries")
     assert list(Equipment.objects.order_by("code").values_list(
         "code", "available_count")) == [("A", 0), ("B", 3), ("C", 5)]
     print("exact database rows; PostgreSQL, API and concurrency NOT RUN")
@@ -868,7 +897,9 @@ finally:
         <li>إنشاء مجموعتي QuerySet: صفر استعلام. تقييم الأولى: استعلام واحد وA=2. التعديلات اللاحقة فعلًا تغيّر الجدول باستعلامات مستقلة.</li>
         <li>تقييم المجموعة المقروءة سابقًا مرة أخرى مع count يرجع A=2 وعددًا 1 من cache الداخلي، بلا استعلام. المجموعة التي لم تُقرأ سابقًا ترجع B=3 وC=5 عند أول تقييم؛ استعلام واحد.</li>
         <li>تحديث كائن A من قاعدة البيانات بـ <code dir="ltr">refresh_from_db()</code> يقرأ قيمته الحالية A=0 باستعلام واحد، لكنه ما زال ضمن المجموعة القديمة التي كان شرطها الكمية الموجبة. تحديث حقل الكائن لا يعيد تقييم عضوية القائمة.</li>
+        <li>قبل التعديل، المجموعة الثالثة غير المقروءة بالكامل تعيد exists=True وcount=1 والعنصر A=2، كل واحدة باستعلام واحد. بعد التعديل، تقييمها الكامل يقرأ B=3 وC=5 باستعلام واحد، ثم count=2 من مخبأ التقييم. كائن first السابق ما زال A=2. لا تساوِ قراءة عنصر واحد أو العدّ أو فحص الوجود بقراءة القائمة كاملةً.</li>
         <li>استعمال <code dir="ltr">cached.all()</code> ثم تقييم المجموعة الجديدة يقرأ B=3 وC=5 ويعطي count=2 باستعلام واحد للقراءة والعدّ المخزّن بعد التقييم. المجموعة السابقة لم تتغير إلى القائمة الجديدة. قراءة الجدول النهائي تثبت A=0 وB=3 وC=5.</li>
+        <li>استعمال <code dir="ltr">cached.iterator()</code> على المجموعة المقيّمة سابقًا يقرأ B وC باستعلام جديد، لكنه لا يستبدل مخبأ cached: الرجوع إلى المجموعة الأصلية بعده يعطي A=0 وعددًا 1 بلا استعلام. فحصنا قيم القراءة وعدّ الاستعلامات في نفس المحرك، لا الذاكرة المستعملة أو أداء streaming.</li>
       </ol>
     </details>
     <p class="mt-3 leading-7">في مشروعك سجّل وقت ومصدر قراءة القائمة بعد عملية تغيير في سجل التدريب، وجرّب فحص المعرّفات والقيم والعدد الفعلي بدل عدّ الاستعلامات وحده. لا تلغِ cache عشوائيًا؛ إعادة القراءة تحتاج أن تتبع عقد الحداثة ونطاق الصلاحية. هذا المثال يقيس QuerySet واحدة كاملة القراءة باستعلامات متسلسلة إلى SQLite، وليس كل أنواع الاستعلام أو تخزين العلاقات أو قاعدة PostgreSQL أو تغيرات متزامنة أو API أو cache التطبيق. سجّل «لم يُنفّذ» للطبقة التي لم تُختبر. مراجع: <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#caching-and-querysets" class="underline">Django: تقييم QuerySet والتخزين المؤقت</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#all" class="underline">all()</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#refreshing-objects-from-database" class="underline">تحديث الكائن من قاعدة البيانات</a>.</p>

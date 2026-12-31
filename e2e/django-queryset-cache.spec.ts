@@ -22,10 +22,13 @@ function verify(source:string){
   expect(good.stdout.trim().split('\n')).toEqual([
     "construct two querysets: 0 queries",
     "first evaluation: A:2; 1 query",
+    "unevaluated probes: exists=True, count=1, first=A:2; 1 query each",
     "cached after writes: A:2, count=1; 0 queries",
     "first evaluation of delayed: B:3,C:5; 1 query",
+    "probed queryset full read: B:3,C:5, count=2; 1 query; old first=A:2",
     "refresh instance: A:0 still in old queryset; 1 query",
     "fresh clone: B:3,C:5, count=2; 1 query",
+    "iterator: B:3,C:5; 1 query; original cache A:0,count=1; 0 queries",
     "exact database rows; PostgreSQL, API and concurrency NOT RUN",
   ]);
   for(const mutated of [
@@ -34,6 +37,9 @@ function verify(source:string){
     source.replace('cached[0].refresh_from_db()', 'pass'),
     source.replace('fresh = cached.all()', 'fresh = cached'),
     source.replace('available_count__gt=0','available_count__gte=0'),
+    source.replace('first = probe[0]', 'first = list(probe)[0]'),
+    source.replace('snapshot(cached.iterator())', 'snapshot(cached)'),
+    source.replace('streamed = snapshot(cached.iterator())', 'cached = cached.all(); streamed = snapshot(cached)'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -56,10 +62,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab.locator('details')).toContainText('بلا استعلام');
       await expect(lab.locator('details')).toContainText('تحديث حقل الكائن لا يعيد تقييم عضوية القائمة');
       await expect(lab).toContainText('أو قاعدة PostgreSQL');
+      await expect(lab).toContainText('لا تساوِ قراءة عنصر واحد');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر نتائج QuerySet'}).press('Enter');
@@ -99,6 +106,7 @@ test('Django queryset cache is preserved by genuine saved lesson navigation',asy
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(code);
+  verify((await lab.locator('pre code').textContent())!);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('المجموعة السابقة لم تتغير إلى القائمة الجديدة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));

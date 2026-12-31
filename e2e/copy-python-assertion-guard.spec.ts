@@ -52,7 +52,7 @@ const cases=[
   ["backend-architecture-api-contracts","api-file-byte-contract-proof","file_contract_lab.py","8bece23b40a2a633183faf0b16ef07df0e506181e2710a06d9ee4d81d70fd7bc"],
   ["django-backend","django-f-expression-proof","django_f_expression_lab.py","fc1d54311b98b820913dcbbe9a2a366d63dda0322797bf8c03f4d9de7ebc407b"],
   ["django-backend","django-create-or-compare-proof","django_create_or_compare_lab.py","14d098ada4be5cc19d6a2ba121bff7be0b7413bb65eeb24bdfe8dfec917a968a"],
-  ["django-backend","django-queryset-cache-proof","django_queryset_cache_lab.py","61dd0beb8781d67f5c6e294b4f87d3c3ae5705096c52a7ad83d6dab009475cdd"],
+  ["django-backend","django-queryset-cache-proof","django_queryset_cache_lab.py","aede9259a1ff10957b377f316564de0acff0c9d383a43682f91335b126757e04"],
   ["django-backend","django-update-invariant-proof","django_update_invariant_lab.py","99d77c9069751911e81c66449628bb39dd784dc1cab91c35a03553f7889e4a3d"],
   ["django-backend","django-bulk-conflicts-proof","django_bulk_conflicts_lab.py","f076e83257ae35b4d51008f6046c0b33bf7704414082c3161f84085423861604"],
   ["django-backend","django-partial-save-proof","django_partial_save_lab.py","c9261c1f3389cb6245829fc479d7985cc68cbad8cafffef59d310820f2701702"],
