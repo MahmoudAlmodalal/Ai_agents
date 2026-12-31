@@ -696,7 +696,7 @@ STITCH_API_KEY=your_stitch_api_key_here</code></pre>
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>٧٠٠</strong><p class="text-sm">المتاح للمحتوى</p></div>
       </div>
       <p class="leading-7">في المهمة التدريبية، نص المهمة ١٨٠، وقواعد المشروع ٢٨٠، وسجل القرار المرتبط ٢٤٠: كلها ضرورية. سجل قديم ١٢٠ ومثال مساعد ٧٠ اختياريان. ما بصير نرسل نص المهمة ونقص سجل القرار بصمت حتى يتسع السجل القديم. إذا نقص مصدر ضروري، وقف وجهّز المرجع الصحيح؛ إذا الميزانية ما بتكفي، ضيّق المهمة أو اختَر سياقًا مناسبًا بعد مراجعة المصادر.</p>
-      <p class="mt-3 leading-7">توقّع الست نتائج قبل ما تنسخ المثال إلى <bdi dir="ltr"><code>agent_context_budget_lab.py</code></bdi> وتشغّله بـ <bdi dir="ltr"><code>python agent_context_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الأسماء والأعداد ثابتة؛ الخوارزمية تختار مصادر كاملة بالترتيب المعلن، مش tokenizer أو استراتيجية عامة لاختيار السياق.</p>
+      <p class="mt-3 leading-7">توقّع الحالات الست للميزانية والخمس الإضافية لمرجع القرار قبل ما تنسخ المثال إلى <bdi dir="ltr"><code>agent_context_budget_lab.py</code></bdi> وتشغّله بـ <bdi dir="ltr"><code>python agent_context_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الأسماء والأعداد ثابتة؛ الخوارزمية تختار مصادر كاملة بالترتيب المعلن، مش tokenizer أو استراتيجية عامة لاختيار السياق.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · agent_context_budget_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية السياق">نسخ الكود</button></div>
@@ -743,10 +743,35 @@ for name, limit, counts, expected in cases:
     actual = plan(limit, counts)
     assert actual == expected, (name, actual, expected)
     state, files, used = actual
+    print(name, state, ",".join(files) or "-", used, "model-not-run")
+
+
+# A trusted training record says the required decision revision is D2.
+# These are supplied fixture labels, not a real signature or authorization.
+def plan_reviewed(limit, counts, required_revision, revision, reviewed):
+    if revision is None:
+        return ("BLOCKED_UNVERIFIED", ("decision",), 0)
+    if revision != required_revision:
+        return ("BLOCKED_REVISION", ("decision",), 0)
+    if reviewed is not True:
+        return ("BLOCKED_REVIEW", ("decision",), 0)
+    return plan(limit, counts)
+
+
+for name, revision, reviewed, expected in [
+    ("stale-decision", "D1", True, ("BLOCKED_REVISION", ("decision",), 0)),
+    ("unknown-revision", None, True, ("BLOCKED_UNVERIFIED", ("decision",), 0)),
+    ("current-unreviewed", "D2", False, ("BLOCKED_REVIEW", ("decision",), 0)),
+    ("current-review-unknown", "D2", None, ("BLOCKED_REVIEW", ("decision",), 0)),
+    ("current-reviewed", "D2", True, ("PLAN_ONLY", REQUIRED + OPTIONAL, 890)),
+]:
+    actual = plan_reviewed(1190, COUNTS, "D2", revision, reviewed)
+    assert actual == expected, (name, actual, expected)
+    state, files, used = actual
     print(name, state, ",".join(files) or "-", used, "model-not-run")</code></pre>
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن السيناريوهات الستة</summary>
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الميزانية وهوية القرار في ١١ حالة</summary>
         <ul class="space-y-2 text-sm leading-7">
           <li><bdi dir="ltr">exact</bdi>: المصادر المطلوبة وحدها تستهلك ٧٠٠. لا نضيف السجل أو المثال.</li>
           <li><bdi dir="ltr">space-for-example</bdi>: السجل لا يتسع، لكن المثال ٧٠ يتسع. عدم اختيار ملف اختياري مش خطأ بحد ذاته.</li>
@@ -754,10 +779,12 @@ for name, limit, counts, expected in cases:
           <li><bdi dir="ltr">one-short</bdi>: نقص وحدة واحدة يوقف الخطة بدل حذف مرجع القرار. الـ ٧٠٠ هنا هي التكلفة المطلوبة، ليست مدخلًا مُرسلًا.</li>
           <li><bdi dir="ltr">missing-decision</bdi>: السعة الأكبر لا تعوّض قرارًا غير متاح. <bdi dir="ltr">None</bdi> تعني غير متاح، مش صفر.</li>
           <li><bdi dir="ltr">unknown-old-log</bdi>: لا ندعي أن حجم السجل صفر؛ نتركه خارج الخطة لأنه اختياري ونحتفظ بالمثال.</li>
+          <li><strong>نفس الاسم والتكلفة، مرجع مختلف:</strong> بالخمسة الأخيرة السعة ١١٩٠ والتكلفة المحتملة ٨٩٠ ثابتة. سجل تدريبي موثوق يحدد نسخة القرار المطلوبة D2. النسخة القديمة D1 مرفوضة رغم مراجعتها؛ نسخة مجهولة لا نعاملها كـ D2، وD2 غير المراجعة أو مجهولة المراجعة تتوقفان أيضًا. فقط D2 المراجعة تعطي PLAN_ONLY. الرقم صفر في حالات الحظر يعني لم نبنِ خطة إرسال، مش أن المصدر بلا تكلفة.</li>
+          <li>في مشروعك اقرأ مرجع القرار وحالة المراجعة من مصدر موثوق قبل بناء السياق، لا تستنتجهما من اسم الملف أو حجمه أو العمر المتوقع. هنا نفترض الوسوم والقيم كمدخلات تدريبية، لم نتحقق من بصمة ملف أو تفويض حقيقي؛ والقرار المراجع لا يوسّع إذن تنفيذ الأداة.</li>
         </ul>
         <p class="mt-2 leading-7">جرّب إزالة حجز المخرج من المعادلة، ثم تغيير شرط الفحص من <bdi dir="ltr"><code>&gt;</code></bdi> إلى <bdi dir="ltr"><code>&gt;=</code></bdi>؛ كلا التغييرين يكشف خطأ مختلفًا عند تشغيل الفحوص. أعد الكود الأصلي.</p>
       </details>
-      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> سجّل المصدر المطلوب وسبب اختياره، وما استبعدت ولماذا، وميزانية المدخل والمخرج بحسب أداتك. لا تدخل سرًا حتى لو في مساحة. كلمة <bdi dir="ltr">PLAN_ONLY</bdi> ليست نجاح طلب أو فهمًا للمواصفات؛ كل سطر يقول <bdi dir="ltr">model-not-run</bdi>. ما شغّلنا وكيلًا أو نموذجًا ولا قرأنا ملفات مشروع حقيقي في هذا المختبر.</p>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> سجّل المصدر المطلوب وسبب اختياره، وما استبعدت ولماذا، ونسخة القرار المطلوبة والمشاهدة وحالة مراجعتها أو غير مؤكّدة، وميزانية المدخل والمخرج بحسب أداتك. لا تدخل سرًا حتى لو في مساحة. كلمة <bdi dir="ltr">PLAN_ONLY</bdi> ليست نجاح طلب أو فهمًا للمواصفات؛ كل سطر يقول <bdi dir="ltr">model-not-run</bdi>. ما شغّلنا وكيلًا أو نموذجًا ولا قرأنا ملفات مشروع حقيقي في هذا المختبر.</p>
       <p class="mt-2"><a href="#agent-resume-checkpoint" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مثال استعادة قرار الجلسة</a></p>
       <!-- reader-example-return:agent-context-budget-proof -->
     </section>

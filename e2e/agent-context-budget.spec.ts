@@ -14,6 +14,11 @@ const expected=[
   'one-short BLOCKED_BUDGET - 700 model-not-run',
   'missing-decision BLOCKED_MISSING decision 0 model-not-run',
   'unknown-old-log PLAN_ONLY task,rules,decision,example 770 model-not-run',
+  'stale-decision BLOCKED_REVISION decision 0 model-not-run',
+  'unknown-revision BLOCKED_UNVERIFIED decision 0 model-not-run',
+  'current-unreviewed BLOCKED_REVIEW decision 0 model-not-run',
+  'current-review-unknown BLOCKED_REVIEW decision 0 model-not-run',
+  'current-reviewed PLAN_ONLY task,rules,decision,old-log,example 890 model-not-run',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -46,6 +51,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('السعة الأكبر لا تعوّض قرارًا غير متاح');
       await expect(example).toContainText('ليست نجاح طلب');
+      await expect(example).toContainText('النسخة القديمة D1 مرفوضة رغم مراجعتها');
+      await expect(example).toContainText('القرار المراجع لا يوسّع إذن تنفيذ الأداة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر ميزانية السياق'}).press('Enter');
@@ -58,7 +65,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact agent context budget source checks six hypothetical budgets and detects four changed guards',async({page},testInfo)=>{
+test('exact agent context budget source checks eleven hypothetical budget and decision cases and detects seven changed guards',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -68,6 +75,9 @@ test('exact agent context budget source checks six hypothetical budgets and dete
     ['reject-exact','if used > budget:','if used >= budget:',"AssertionError: ('exact', ('BLOCKED_BUDGET'"],
     ['ignore-budget','if used > budget:','if False:',"AssertionError: ('one-short', ('PLAN_ONLY'"],
     ['unknown-as-zero','size = counts.get(name)','size = counts.get(name) or 0',"AssertionError: ('unknown-old-log', ('PLAN_ONLY'"],
+    ['ignore-revision','if revision != required_revision:', 'if False:',"AssertionError: ('stale-decision', ('PLAN_ONLY'"],
+    ['ignore-unknown-revision','if revision is None:', 'if False:',"AssertionError: ('unknown-revision', ('BLOCKED_REVISION'"],
+    ['ignore-review','if reviewed is not True:', 'if False:',"AssertionError: ('current-unreviewed', ('PLAN_ONLY'"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);
@@ -127,6 +137,7 @@ test('both archives retain the exact agent context budget source, blank rubric a
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('السعة الأكبر لا تعوّض قرارًا غير متاح');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر ميزانية السياق');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('خمس حالات إضافية');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
       await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
