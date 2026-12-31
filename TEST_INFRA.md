@@ -56,6 +56,21 @@ checkout while its production test server is running.
 
 `scripts/verify-all.ts` now forwards to the same Playwright suite. It accepts Playwright file paths and options; its legacy `--json` switch maps to `--reporter=json`. Retired `--tier` and `--milestone` filters fail with migration guidance instead of silently ignoring them. The JSON format is Playwright's reporter format.
 
+### Investigating a slow reader transition
+
+The exact return-scope tests in `e2e/example-directory-return-scope.spec.ts`
+retain the normal assertion deadline. On a failure, the test runner emits
+`[reader navigation]` with bounded, same-origin target/chunk request,
+response, completion and main-frame navigation events. Event times show
+when Playwright observed them; a response is not a completed body, a
+completed body is not a route commit or heading paint, and none alone
+establishes a root cause. The trace excludes URL queries, fragments,
+response bodies, learner search/storage and cross-origin requests.
+Set `AI_READER_NAVIGATION_TRACE=1` for successful comparisons too.
+The helper neither retries nor changes the application, and it removes
+its own listeners after each assertion. Keep the original failed result
+even if a serial rerun passes.
+
 ## Boundaries under test
 
 - Browser journeys: index, full reading and preview, previous/next boundaries, prompts and actual clipboard writes, reference pages, favorites/history compatibility, theme, print invocation and speech API support.

@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {expectReaderNavigation} from './support/reader-navigation';
 
 const route='/learn/examples';
 const query='cache_shared_miss_lab.py';
@@ -27,8 +28,7 @@ for(const kind of ['result','static']){
     const {search,field,code,practice,group}=controls(page);
     await filter(page);
     const link=kind==='result'?search.locator('a[data-example-result="'+resultKey+'"]'):page.locator('a[data-postgres-practice="'+staticKey+'"]');
-    await link.press('Enter');
-    await expect(page).toHaveURL('/learn/'+(kind==='result'?resultKey:staticKey));
+    await expectReaderNavigation(page,'/learn/'+(kind==='result'?resultKey:staticKey),()=>link.press('Enter'));
     await page.getByRole('button',{name:'فتح قائمة التنقل الرئيسية'}).press('Enter');
     const drawer=page.getByRole('dialog',{name:'قائمة التنقل الجانبية'});
     await expect(drawer).toBeVisible();
@@ -57,8 +57,7 @@ for(const entryKeysAvailable of [true,false]){
     const original=page.locator('a[data-authored-example="'+staticKey+'"]');
     const result=search.locator('a[data-example-result="'+resultKey+'"]');
     await expect(result).toHaveCount(1);
-    await original.press('Enter');
-    await expect(page).toHaveURL('/learn/'+staticKey);
+    await expectReaderNavigation(page,'/learn/'+staticKey,()=>original.press('Enter'));
     await page.goBack();
     await expect(page).toHaveURL(origin);
     await expect(field).toHaveValue(query);
