@@ -37,6 +37,14 @@ function verify(source:string){
     "B read after denial: 200, writes=1",
     "override removed: 401, writes=1",
     "Exact two memory records and one authorized edit; real auth and database NOT RUN",
+    "transfer fixture B edits: 200, writes=1",
+    "former owner reads: 404, writes=1",
+    "former owner edits: 404, writes=1",
+    "new owner reads: 200, writes=1",
+    "new owner lacks edit: 403, writes=1",
+    "new owner now edits: 200, writes=2",
+    "new owner reads final: 200, writes=2",
+    "Ownership changed in fixture; transfer endpoint and concurrency NOT RUN",
   ]);
   for(const mutated of [
     source.replace('authorized(actor, note_id, "edit")','authorized(actor, note_id, "read")'),
@@ -47,12 +55,15 @@ function verify(source:string){
     source.replace('ConfigDict(extra="forbid")','ConfigDict(extra="ignore")'),
     source.replace('    note: str','    note: str = "default"'),
     source.replace('    note: str','    note: str | None'),
+    source.replace('        records["N-B"]["owner"] = "A"','        pass'),
+    source.replace('        permissions["A"].add("edit")','        pass'),
+    source.replace('        records["N-B"]["owner"] = "A"','        records["N-B"]["owner"] = "A"\n        permissions["B"].clear()'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain('AssertionError');
-    expect(bad.stdout).not.toContain('Exact two memory records');
+    expect(bad.stdout).not.toContain('Ownership changed in fixture; transfer endpoint and concurrency NOT RUN');
   }
 }
 
@@ -69,11 +80,12 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('ملكيته لا تمنح إذن edit');
       await expect(lab.locator('details')).toContainText('كل واحد يرجع 422');
       await expect(lab).toContainText('422 وحده لا يثبت رفضًا بسبب الهوية');
       await expect(lab.locator('details')).toContainText('مجرد رمز رفض لا يثبت أن التعديل لم يحصل قبله');
+      await expect(lab.locator('details')).toContainText('المالك السابق يرجع 404 في القراءة والتعديل');
       await expect(lab).toContainText('ليس دليلًا على مصادقة حقيقية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -149,6 +161,7 @@ test('both extracted archives preserve exact auth action scope source and blank 
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('تؤكد إعادة القراءة أن revised لم تتغير');
+      await expect(lab).toContainText('المالك السابق يرجع 404 في القراءة والتعديل');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر إذن القراءة والتعديل');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

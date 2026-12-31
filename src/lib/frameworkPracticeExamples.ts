@@ -22,7 +22,7 @@ export const FRAMEWORK_PRACTICE_CANDIDATES=[
   {slug:'fastapi-backend',anchor:'fastapi-dependency-cleanup-proof',purpose:'fastapi',filename:'fastapi_dependency_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل ينغلق المورد في النجاح والفشل؟',limit:'موارد ذاكرة وطلبات متتالية؛ لا يثبت تحرير اتصال قاعدة بيانات أو التزامن.'},
   {slug:'fastapi-backend',anchor:'fastapi-query-cardinality-proof',purpose:'fastapi',filename:'fastapi_query_cardinality_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'متى يمثل معامل query المتكرر قائمة، وماذا يحدث عند كتابة اسم المعامل خطأ؟',limit:'22 معاينة ASGI محلية تشمل أسماء مرمّزة؛ لا بحث قاعدة بيانات أو API أو proxy.'},
   {slug:'fastapi-backend',anchor:'fastapi-route-order-proof',purpose:'fastapi',filename:'fastapi_route_order_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل توثيق مسار current يضمن اختياره أو يطابق المعالج عند تكرار GET؟',limit:'تسعة طلبات وخمس قراءات مواصفة ASGI في الذاكرة؛ لا مصادقة أو قاعدة بيانات أو خادم شبكة.'},
-  {slug:'auth-permissions',anchor:'auth-action-scope-proof',purpose:'fastapi',filename:'auth_action_scope_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل السماح بالقراءة يجيز تعديل المورد نفسه؟',limit:'هوية اختبارية وسجل ذاكرة؛ إذن لكل فعل وإعادة فحص، لا مصادقة أو قاعدة حقيقية.'},
+  {slug:'auth-permissions',anchor:'auth-action-scope-proof',purpose:'fastapi',filename:'auth_action_scope_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل السماح بالقراءة يجيز تعديل المورد نفسه؟',limit:'هوية اختبارية وسجل ذاكرة؛ إعادة فحص إذن الفعل وملكية المورد بعد التغيير، لا مسار نقل ملكية أو مصادقة أو قاعدة حقيقية.'},
 ] as const;
 
 // Curate only destinations with a uniquely indexed authored heading and the
