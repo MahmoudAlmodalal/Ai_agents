@@ -24,6 +24,8 @@ function verifyPython(path: string, cwd: string) {
     for(const [from,to,diagnostic] of [
       ['check(len(ids) == len(intake), "intake must have unique IDs")','pass','duplicate intake accepted'],
       ['[(ids[0], "failure")],\n       (4, 1, 1, 1, 3, 0, 0, 0)','[(ids[0], "success")],\n       (4, 1, 1, 1, 3, 0, 0, 0)','one measured failure'],
+      ['report("scoped join", current, mixed_scope,','report("scoped join", [key[1:] for key in current], [(key[1:], status) for key, status in mixed_scope],','scoped join'],
+      ['report("scoped join", current, mixed_scope,','report("scoped join", [(key[0],key[2]) for key in current], [((key[0],key[2]), status) for key,status in mixed_scope],','scoped join'],
     ] as const){
       const changed=PRODUCTION_INCIDENT_LAB_SOURCE.replace(from,to);
       expect(changed).not.toBe(PRODUCTION_INCIDENT_LAB_SOURCE);
@@ -50,7 +52,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: التغطية ونسبة الفشل من نفس المحاولات' });
-      await expect(lab).toContainText('تسع حالات اصطناعية');
+      await expect(lab).toContainText('اثنتي عشرة حالة اصطناعية');
       await expect(lab).toContainText('لا يوجد اتصال بمراقبة حيّة');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر تغطية الحادث', { exact: true }).textContent()).toBe(PRODUCTION_INCIDENT_LAB_SOURCE);
@@ -62,6 +64,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('الفشل المقاس غير قابل للحساب (0 من 0)');
       await expect(lab).toContainText('الفشل المقاس 100% من محاولة مقاسة واحدة');
       await expect(lab).toContainText('نوقف حساب المقام');
+      await expect(lab).toContainText('لا نستنتج من إعادة استخدام المعرّف أن العملية نفسها انتهت');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر تغطية الحادث: incident_coverage_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);

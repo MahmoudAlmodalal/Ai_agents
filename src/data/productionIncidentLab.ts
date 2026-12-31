@@ -3,7 +3,7 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 export { PRODUCTION_INCIDENT_LAB_FILENAME, PRODUCTION_INCIDENT_LAB_ID, PRODUCTION_INCIDENT_LAB_RESOURCE } from './productionSupplement';
 
 // Reconciliation, not live monitoring: independently supplied intake IDs
-// and final outcome rows, all synthetic and scoped to one agreed window.
+// and final outcome rows, all synthetic; the final cases test scope collisions.
 export const PRODUCTION_INCIDENT_LAB_SOURCE = `# Training only. Synthetic observations, no files, API or live logs.
 from collections import defaultdict
 
@@ -105,6 +105,25 @@ finals = [(key, "success") for key in operations]
 report("final operations", operations, finals, (10, 10, 10, 0, 0, 0, 0, 0))
 report("one final missing", operations, finals[1:], (10, 9, 9, 0, 1, 0, 0, 0))
 
+# Independent synthetic example: short IDs can be reused, so the key
+# includes the agreed window and operation. Both contexts are known here.
+current = [("W2", "save", key) for key in ("A", "B", "C")]
+mixed_scope = [
+    (("W1", "save", "A"), "success"),
+    (("W2", "read", "C"), "success"),
+    (("W2", "save", "B"), "failure"),
+]
+# Weak join drops scope; it looks like complete coverage but is false.
+report("unscoped join", [key[2] for key in current],
+       [(key[2], status) for key, status in mixed_scope],
+       (3, 3, 3, 1, 0, 0, 0, 0))
+report("scoped join", current, mixed_scope, (3, 3, 1, 1, 2, 0, 2, 0))
+
+# Another snapshot where actual matching outcomes for A and C are supplied.
+completed_scope = mixed_scope + [(current[0], "success"), (current[2], "success")]
+report("scoped with matching outcomes", current, completed_scope,
+       (3, 5, 3, 1, 0, 0, 2, 0))
+
 print("TRAINING ONLY: unknown outcomes remain unknown; no incident closed")
 `;
 
@@ -127,6 +146,12 @@ final operations: intake=10; rows=10; measured=10; failed=0; unknown=0; duplicat
   coverage=100.0%; measured failure=0.0%; all-outcome possible range=0.0%..0.0%
 one final missing: intake=10; rows=9; measured=9; failed=0; unknown=1; duplicate=0; outside=0; conflict=0
   coverage=90.0%; measured failure=0.0%; all-outcome possible range=0.0%..10.0%
+unscoped join: intake=3; rows=3; measured=3; failed=1; unknown=0; duplicate=0; outside=0; conflict=0
+  coverage=100.0%; measured failure=33.3%; all-outcome possible range=33.3%..33.3%
+scoped join: intake=3; rows=3; measured=1; failed=1; unknown=2; duplicate=0; outside=2; conflict=0
+  coverage=33.3%; measured failure=100.0%; all-outcome possible range=33.3%..100.0%
+scoped with matching outcomes: intake=3; rows=5; measured=3; failed=1; unknown=0; duplicate=0; outside=2; conflict=0
+  coverage=100.0%; measured failure=33.3%; all-outcome possible range=33.3%..33.3%
 TRAINING ONLY: unknown outcomes remain unknown; no incident closed`;
 
 export const PRODUCTION_INCIDENT_LAB_URL = authoredLabDataUrl(PRODUCTION_INCIDENT_LAB_SOURCE);

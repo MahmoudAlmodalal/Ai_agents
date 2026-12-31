@@ -85,7 +85,7 @@ for (const personal of [false, true]) {
         await expect(link).toHaveAttribute('href', './' + item.resource.filename);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(readFileSync(root + '/' + item.resource.path, 'utf8')).toBe(item.source);
-        if(item.resource.lesson===15||item.resource.lesson===16||item.resource.lesson===17||item.resource.lesson===18||item.resource.lesson===20){
+        if(item.resource.lesson===15||item.resource.lesson===16||item.resource.lesson===17||item.resource.lesson===18||item.resource.lesson===19||item.resource.lesson===20){
           // Execute the actual extracted specimen, not the imported expected text.
           const actual=spawnSync('python3',['-I','-B',root+'/'+item.resource.path],{encoding:'utf8',timeout:10000});
           expect(actual.status,actual.stderr).toBe(0);
@@ -106,6 +106,9 @@ for (const personal of [false, true]) {
             expect(actual.stdout).toContain('D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility');
             expect(actual.stdout).toContain('D / both rows exist; earlier HW-72 still matches');
             expect(actual.stdout).toContain('E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale');
+          }else if(item.resource.lesson===19){
+            expect(actual.stdout).toContain('scoped join: intake=3; rows=3; measured=1; failed=1; unknown=2; duplicate=0; outside=2; conflict=0');
+            expect(actual.stdout).toContain('scoped with matching outcomes: intake=3; rows=5; measured=3; failed=1; unknown=0; duplicate=0; outside=2; conflict=0');
           }else{
             expect(actual.stdout).toContain('missing reference: file=UNVERIFIED; reference=NOT_RUN; result=NOT_REVIEWED');
             expect(actual.stdout).toContain('wrong environment: file=MATCH; reference=WRONG_ENVIRONMENT; result=NOT_REVIEWED');
