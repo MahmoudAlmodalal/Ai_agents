@@ -1525,7 +1525,7 @@ with closing(sqlite3.connect(":memory:")) as db:
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجموع حتى نهاية اللحظة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>SUM(delta) OVER (PARTITION BY item ORDER BY tick)</code></bdi> في PostgreSQL يستخدم إطار RANGE الافتراضي مع الترتيب، فيضم جميع الصفوف المتعادلة عند اللحظة الحالية. الحدثان 11 و12 يعرضان 1؛ هذا قد يكون صحيحًا إذا التقرير يحسب نهاية كل لحظة.</p></div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجموع بعد كل حدث</strong><p class="mt-1 text-sm leading-7">حسب العقد التدريبي، <bdi dir="ltr"><code>ORDER BY tick, seq</code></bdi> مع <bdi dir="ltr"><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></bdi> يضيف كل حدث ضمن ترتيب واضح. هنا 11 يعرض 2، ثم 12 يعرض 1. افصل المجموعة لكل معدّة بـ PARTITION BY.</p></div>
     </div>
-    <p class="mt-2 leading-7">شغّل المحرك المضمّن PGlite 0.6.4، في مجلّد تدريب جديد مستقل مع Node.js 24 وnpm. جهّز الاعتماد بـ <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (يحتاج إنترنت أول مرة). انسخ إلى <bdi dir="ltr"><code>postgres_running_total_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_running_total_lab.mjs</code></bdi>. خمسة صفوف اصطناعية بقاعدة الذاكرة فقط؛ الحزمة لا ترفق npm ولا تحتاج خادمًا أو رابط اتصال فعلي.</p>
+    <p class="mt-2 leading-7">شغّل المحرك المضمّن PGlite 0.6.4، في مجلّد تدريب جديد مستقل مع Node.js 24 وnpm. جهّز الاعتماد بـ <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (يحتاج إنترنت أول مرة). انسخ إلى <bdi dir="ltr"><code>postgres_running_total_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_running_total_lab.mjs</code></bdi>. خمسة صفوف اصطناعية أولًا ثم حركة سابقة تصل متأخرة بقاعدة الذاكرة فقط؛ الحزمة لا ترفق npm ولا تحتاج خادمًا أو رابط اتصال فعلي.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_running_total_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المجموع التراكمي">نسخ الكود</button></div>
       <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -1595,6 +1595,27 @@ try {
     "SELECT item,tick,seq,delta FROM movement ORDER BY item,tick,seq"
   )).rows.map(r =&gt; [r.item,r.tick,r.seq,r.delta]), expected.map(row =&gt; row.slice(0,4)));
   console.log("known prior A=1 B=7; same 2 displayed events, all 5 rows unchanged");
+
+  // A later arrival describes an earlier event; tick is event time.
+  const previousReport = values(fullThenFilter);
+  await db.exec("INSERT INTO movement VALUES ('A',9,14,3)");
+  const periodAfter = await db.query(select + " WHERE tick = 11 ORDER BY item,seq");
+  const fullAfter = await db.query(
+    "WITH calculated AS (" + select + ") " +
+    "SELECT * FROM calculated WHERE tick = 11 ORDER BY item,seq"
+  );
+  assert.deepEqual(values(periodAfter), values(period), "same period movement");
+  assert.deepEqual(values(fullAfter), [["A",11,13,4,8],["B",11,22,-2,5]],
+    "late earlier event affects full history");
+  assert.deepEqual(previousReport, [["A",11,13,4,5],["B",11,22,-2,5]],
+    "captured previous result preserved");
+  assert.deepEqual((await db.query(
+    "SELECT item,tick,seq,delta FROM movement ORDER BY item,tick,seq"
+  )).rows.map(r =&gt; [r.item,r.tick,r.seq,r.delta]), [
+    ["A",9,14,3], ...expected.map(row =&gt; row.slice(0,4))
+  ], "only the known earlier movement added");
+  console.log("late seq 14 at tick 9: same displayed events 13,22; period A=4 B=-2");
+  console.log("previous full report A=5 B=5; recalculated A=8 B=5; 6 stored rows");
   console.log("PGlite memory fixture only; actual inventory and performance NOT RUN");
 } finally {
   await db.close();
@@ -1606,11 +1627,12 @@ try {
         <li>المعدّة A: ترتيب الأحداث 11، 12، 13. حسب اللحظة: 1، 1، 5. حسب الحدث: 2، 1، 5. كلاهما ينتهي بـ 5، لكن قراءة الحدث الأول اختلفت.</li>
         <li>المعدّة B: 7 ثم 5 في الطريقتين؛ تجميع A وB معًا يخالف نطاق التقرير. ترتيب إدخال الصفوف في المختبر مختلف عن ترتيب العقد.</li>
         <li>لو كان التقرير يعرض لحظة 11 فقط، يظهر نفس الحدثين 13 و22 في الحالتين. فلترة WHERE قبل النافذة تحسب حركة الفترة: A=4 وB=-2. أما حساب كامل التاريخ ثم اختيار لحظة 11 من CTE فيعطي المجموع منذ البداية المفترضة: A=5 وB=5. مجموع ما سبق الفترة A=1 وB=7؛ نثبت الفرق مع بقاء الصفوف الخمسة دون تغيير. كلا الاستعلامين صحيح لعقد مختلف.</li>
+        <li><strong>وصول حركة سابقة متأخرة:</strong> نضيف الحدث 14 للمعدّة A عند اللحظة 9 بقيمة +3، بعد استخراج التقرير الأول. لحظة الحدث ليست لحظة وصوله. بعد الإضافة تظهر نفس حركتي 13 و22، وحركة الفترة لا تزال A=4 وB=-2؛ لكن المجموع عبر التاريخ المعروف الآن يصبح A=8 وB=5. احتفظت العينة بقيم التقرير الأول A=5 وB=5 في الذاكرة وقارنت الصفوف الستة. إعادة تشغيل الاستعلام على البيانات الحالية لا تستعيد التقرير القديم؛ إن كان المطلوب تقرير «كما كان معروفًا وقت الإصدار»، يلزم حفظ نسخة أو تصميم تاريخ موثوق لوقت المعرفة والإصدارات. لم نختبر استعادة تاريخية أو حفظًا دائمًا.</li>
         <li>في نسخة تدريبية غيّر إطار الحدث إلى ترتيب اللحظة فقط والإطار الافتراضي، أو احذف PARTITION BY من أحد المجموعين. التأكيدات على المعرّفات والقيم في كل صف تكشف الفرق حتى لو الإجمالي العام بقي 10. جرّب أيضًا نقل فلتر لحظة 11 إلى داخل CTE؛ يفشل فحص التراكم منذ البداية.</li>
       </ul>
       <p class="mt-2 leading-7">لو ما عندك قاعدة موثوقة لترتيب الأحداث المتعادلة، لا تختر معرّفًا اعتباطيًا وتصفه بأنه التاريخ الحقيقي؛ اتّفق على معنى التقرير أو سجّل ترتيب الحدث «غير مؤكّد». ORDER BY الخارجي يحدد ترتيب عرض الناتج، لكن ORDER BY داخل OVER يحدد إطار الحساب. لا تسمّي حركة الفترة رصيدًا منذ البداية؛ إذا لم يُعرف الرصيد الابتدائي أو كان التاريخ ناقصًا، لا تختر صفرًا لتكميله. تحويل المجموع إلى int مناسب فقط للأعداد الصغيرة في العينة؛ لا تضيّق نوع مجاميع مشروعك بلا مراجعة حدودها.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق نطاق المجموعة، إطار النافذة وقاعدة التعادل، وفترة الحساب وفترة عرض النتائج، وافحص كل صف قبل مقارنة زمن التنفيذ، لا المجموع الأخير فقط. هذا محرك PostgreSQL مضمّن بمعطيات ثابتة، لا قياس أداء أو تزامن أو خادم خارجي أو API أو قاعدة مشروع فعلية. اكتب «لم يُنفّذ» إن لم تشغّل المثال.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق نطاق المجموعة، إطار النافذة وقاعدة التعادل، وفترة الحساب وفترة عرض النتائج، ونسخة البيانات التي استُخدمت، وافحص كل صف قبل مقارنة زمن التنفيذ، لا المجموع الأخير فقط. هذا محرك PostgreSQL مضمّن بمعطيات ثابتة، لا قياس أداء أو تزامن أو خادم خارجي أو API أو قاعدة مشروع فعلية. اكتب «لم يُنفّذ» إن لم تشغّل المثال.</p>
     <a href="#db-order-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع عقد الترتيب عند التعادل</a>
     <!-- reader-example-return:db-postgres-running-total-proof -->
   </section>

@@ -27,6 +27,8 @@ function verifyRuntime(source:string){
     'tick 11 period-only: A=4 B=-2',
     'tick 11 full history: A=5 B=5',
     'known prior A=1 B=7; same 2 displayed events, all 5 rows unchanged',
+    'late seq 14 at tick 9: same displayed events 13,22; period A=4 B=-2',
+    'previous full report A=5 B=5; recalculated A=8 B=5; 6 stored rows',
     'PGlite memory fixture only; actual inventory and performance NOT RUN',
   ]);
   for(const [variant,diagnostic] of [
@@ -35,6 +37,8 @@ function verifyRuntime(source:string){
     [source.replace('"WITH calculated AS (" + select + ") "', '"WITH calculated AS (" + select + " WHERE tick = 11) "'),'history retained before display filter'],
     [source.replace('select + " WHERE tick = 11 ORDER BY item,seq"','select + " ORDER BY item,seq"'),'period-only movement'],
     [source.replace('WHERE tick < 11 GROUP BY item ORDER BY item','WHERE tick = 11 GROUP BY item ORDER BY item'),'known prior history'],
+    [source.replace("VALUES ('A',9,14,3)","VALUES ('A',11,14,3)"),'same period movement'],
+    [source.replace("VALUES ('A',9,14,3)","VALUES ('A',9,14,0)"),'late earlier event affects full history'],
   ] as const){
     expect(variant).not.toBe(source);
     const rejected=run(variant);
@@ -60,6 +64,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('لا تضيّق نوع مجاميع مشروعك');
       await expect(lab).toContainText('فلترة WHERE قبل النافذة تحسب حركة الفترة');
       await expect(lab).toContainText('لا تسمّي حركة الفترة رصيدًا منذ البداية');
+      await expect(lab).toContainText('لحظة الحدث ليست لحظة وصوله');
+      await expect(lab).toContainText('إعادة تشغيل الاستعلام على البيانات الحالية لا تستعيد التقرير القديم');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر المجموع التراكمي'}).press('Enter');
@@ -74,7 +80,7 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
-test('actual PostgreSQL WASM checks per-row and period totals and rejects five mutations',async({page})=>{
+test('actual PostgreSQL WASM checks per-row and period totals and rejects seven mutations',async({page})=>{
   test.skip(!process.env.AI_PGLITE_TEST_PATH,'Requires an isolated directory with pinned PGlite 0.6.4 installed.');
   await page.goto(route+'#'+id);
   verifyRuntime((await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!);
@@ -124,6 +130,7 @@ test('both actual extracted archives retain the exact running-total training sou
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('فلترة WHERE قبل النافذة تحسب حركة الفترة');
       expect(readFileSync(root+'/course/topics/'+slug+'/learning-summary.md','utf8')).toContain('فترة العرض ليست دائمًا فترة الحساب');
+      expect(readFileSync(root+'/course/topics/'+slug+'/learning-summary.md','utf8')).toContain('إعادة الحساب ليست استعادة التقرير السابق');
       expect(readFileSync(root+'/course/topics/'+slug+'/rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(recovered);
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
