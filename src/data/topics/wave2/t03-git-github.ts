@@ -139,7 +139,7 @@ git status --short --ignored -- .env.local .env.production</code></pre>
 
         <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="git-ignore-history-local-lab">
           <h4 id="git-ignore-history-local-lab" class="text-lg font-black">مختبر محلي: التجاهل والتتبع والتاريخ ثلاث حالات مختلفة</h4>
-          <p class="mt-2 leading-7">جرّب في مستودع مؤقت جديد فقط: ملف <bdi dir="ltr">.env.production</bdi> فيه نص وهمي عادي، ونسجّله أولًا عمدًا، ثم نضيف قاعدة التجاهل وملفًا جديدًا <bdi dir="ltr">.env.local</bdi> وقالبًا عامًا <bdi dir="ltr">.env.example</bdi>. قبل التشغيل توقّع أي اسم يظهر في الفهرس وأي اسم يبقى في النسخة القديمة.</p>
+          <p class="mt-2 leading-7">جرّب في مستودع مؤقت جديد فقط: ملف <bdi dir="ltr">.env.production</bdi> فيه نص وهمي عادي، ونسجّله أولًا عمدًا، ثم نضيف قاعدة التجاهل وملفًا جديدًا <bdi dir="ltr">.env.local</bdi> وقالبًا عامًا <bdi dir="ltr">.env.example</bdi>. قبل التشغيل توقّع أي اسم يظهر في الفهرس وأي اسم يبقى في النسخة القديمة. في مستودع مستقل آخر نختبر استثناء README داخل مجلد generated: هل تنجح قاعدة الاستثناء إذا كان المجلد كله متجاهَلًا؟</p>
           <p class="mt-2 leading-7">يحتاج Bash وGit 2.32+. احفظ المقطع الكامل في ملف تدريبي <bdi dir="ltr"><code>git_ignore_history_lab.sh</code></bdi> وشغّله بـ <bdi dir="ltr"><code>bash git_ignore_history_lab.sh</code></bdi>: ينشئ <code dir="ltr">mktemp -d</code> مجلدًا خاصًا، ويعزل إعدادات Git وبيئة العملية، ولا يدخل مجلد مشروعك أو يقرأ ملفاته أو يرفع أي شيء. لا تشغّل الأوامر منفردة في مشروع حقيقي. محتويات الملفات في التجربة كلمات وهمية فقط، ولا تُطبع قيمها. المجلد يبقى للفحص بعد التشغيل.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">BASH · git_ignore_history_lab.sh · مستودع تدريبي فقط</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجاهل ملفات Git وتاريخها">نسخ</button></div>
@@ -189,6 +189,34 @@ test "$(git ls-tree --name-only "$old" -- .env.production)" = ".env.production"
 test "$(git ls-tree --name-only HEAD -- .env.production)" = ""
 test "$(git remote)" = ""
 echo "C: old snapshot still contains the filename"
+
+# Separate fixture: an exclusion of the entire parent hides its descendants.
+cd "$1"
+git init -q --initial-branch=training --template=empty rule-test
+cd rule-test
+mkdir generated
+echo "synthetic public instructions" &gt; generated/README.md
+echo "synthetic temporary output" &gt; generated/cache.txt
+printf '%s\\n' 'generated/' '!generated/README.md' &gt; .gitignore
+git check-ignore -q -- generated/README.md
+git check-ignore -q -- generated/cache.txt
+test "$(git ls-files -- generated)" = ""
+echo "D: excluding parent hides README despite file exception"
+
+# Ignore children instead of excluding the parent directory itself.
+printf '%s\\n' 'generated/*' '!generated/README.md' &gt; .gitignore
+if git check-ignore -q -- generated/README.md; then
+  echo "README unexpectedly ignored" &gt;&amp;2
+  exit 1
+else
+  test "$?" -eq 1
+fi
+git check-ignore -q -- generated/cache.txt
+git add -- .gitignore generated/README.md
+test "$(git ls-files -- generated)" = "generated/README.md"
+test "$(git status --short --ignored -- generated/cache.txt)" = "!! generated/cache.txt"
+test "$(git remote)" = ""
+echo "E: ignore children; only README staged, cache still ignored"
 echo "No remote; no real project or credentials checked"
 LAB
 )</code></pre>
@@ -197,6 +225,8 @@ LAB
             <li><strong>A:</strong> ملف جديد متجاهَل، والقديم متتبّع حتى لو طابقت قاعدة التجاهل اسمه. <code dir="ltr">check-ignore --no-index</code> يفحص مطابقة القاعدة، وليس حالة التتبع.</li>
             <li><strong>B:</strong> في المختبر فقط، إزالة اسم الملف من الفهرس باستخدام <code dir="ltr">git rm --cached</code> تبقي الملف نفسه على القرص. راجع أسماء الملفات المرحلية؛ سترى حذفًا من الفهرس وإضافة القاعدة والقالب.</li>
             <li><strong>C:</strong> آخر نسخة لا تحتوي الاسم القديم، لكن معرّف النسخة A ما زال يشير إليه. نتحقق بالأسماء لا بطباعة محتويات ملف البيئة. هذا لا يمحو التاريخ.</li>
+            <li><strong>D:</strong> في المجلد التدريبي الثاني، قاعدة <bdi dir="ltr">generated/</bdi> تستبعد الدليل بأكمله؛ حتى <bdi dir="ltr">!generated/README.md</bdi> لا تعيد إدراج الملف. فحصنا أن الاسمين متجاهلان ولا شيء منهما متتبّع.</li>
+            <li><strong>E:</strong> القاعدة <bdi dir="ltr">generated/*</bdi> تستبعد العناصر داخله دون استبعاد الدليل نفسه. الاستثناء يجعل README قابلًا للتجهيز بشكل عادي؛ اخترناه بالاسم وفحصنا الفهرس، وبقي cache.txt متجاهَلًا. هذا لا يعني أن كل اسم مستثنى آمن للمشاركة؛ افحص المحتوى المسموح قبل التجهيز ولا تستخدم git add -f لتجاوز قرار غير مفهوم.</li>
           </ol>
           <p class="mt-2 leading-7">إذا انكشف سر حقيقي، تدوير المفتاح أو إبطاله أولًا ثم معالجة التاريخ والصلاحيات مع مسؤول المستودع؛ لا تعتمد على هذا المختبر لتنظيف تاريخ مشروعك ولا تطبع قيمة المفتاح. في مشروعك راجع <code dir="ltr">git ls-files</code> و<code dir="ltr">git diff --cached --name-status</code> للملفات المقصودة، وتحقق محليًا من أن قالب الإعداد لا يحتوي بيانات حساسة قبل الحفظ. اكتب أسماء الملفات وحالة التتبع والدليل فقط، وليس قيمها. نجاح التدريب لا يعني أن مشروعك خالٍ من الأسرار.</p>
           <p class="mt-2"><a href="#git-ignore-tracked-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح الملفات المتجاهلة والمتتبّعة</a></p>

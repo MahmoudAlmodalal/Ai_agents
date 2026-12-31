@@ -75,6 +75,8 @@ test('the actual extracted Git ignore lab proves the preserved old snapshot and 
       'D\t.env.production',
       'A\t.gitignore',
       'C: old snapshot still contains the filename',
+      'D: excluding parent hides README despite file exception',
+      'E: ignore children; only README staged, cache still ignored',
       'No remote; no real project or credentials checked',
     ]);
     expect(result.stdout).not.toContain('synthetic old placeholder');
@@ -85,6 +87,22 @@ test('the actual extracted Git ignore lab proves the preserved old snapshot and 
     expect(git('ls-tree', '--name-only', 'HEAD').stdout.trim().split('\n')).toEqual(['.env.example', '.gitignore']);
     expect(git('remote').stdout.trim()).toBe('');
     expect(git('log', '-1', '--format=%an').stdout.trim()).toBe('Training Learner');
+    const ruleRepo=join(workspace,'rule-test');
+    const ruleGit=(...args:string[])=>spawnSync('git',['-C',ruleRepo,...args],{encoding:'utf8',env:{NODE_ENV:'test',PATH:process.env.PATH!,HOME:directory,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'}});
+    expect(ruleGit('ls-files','--','generated').stdout.trim()).toBe('generated/README.md');
+    expect(ruleGit('check-ignore','-q','--','generated/cache.txt').status).toBe(0);
+    expect(ruleGit('remote').stdout.trim()).toBe('');
+    for(const wrong of [
+      code.replace("'generated/*' '!generated/README.md'","'generated/' '!generated/README.md'"),
+      code.replace("'generated/*' '!generated/README.md'","'generated/*'"),
+    ]){
+      expect(wrong).not.toBe(code);
+      const invalid=run(wrong);
+      expect(invalid.status).not.toBe(0);
+      expect(invalid.stdout).toContain('D: excluding parent hides README despite file exception');
+      expect(invalid.stdout).not.toContain('E: ignore children; only README staged');
+      expect(invalid.stderr).toContain('README unexpectedly ignored');
+    }
     const wrong = code.replace('git rm -q --cached -- .env.production', 'true');
     expect(wrong).not.toBe(code);
     const rejected = run(wrong);

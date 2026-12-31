@@ -25,6 +25,8 @@ function runDownloadedBash(directory: string, file: string, i: number, temp: str
     expect(lines).toContain('A: old file tracked; new file ignored');
     expect(lines).toContain('B: old file now untracked; working file still present');
     expect(lines).toContain('C: old snapshot still contains the filename');
+    expect(lines).toContain('D: excluding parent hides README despite file exception');
+    expect(lines).toContain('E: ignore children; only README staged, cache still ignored');
     expect(lines.at(-1)).toBe('No remote; no real project or credentials checked');
   } else if (i === 1) {
     const local = lines.filter(line => /^[0-9a-f]{40,64}$/.test(line));
