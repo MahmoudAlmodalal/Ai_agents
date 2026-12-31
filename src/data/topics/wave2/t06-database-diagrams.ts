@@ -574,7 +574,7 @@ print("SQLite fixture only; product tests NOT RUN")</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="erd-postgres-null-unique-proof">
     <h4 id="erd-postgres-null-unique-proof" class="text-lg font-black">مختبر PostgreSQL: هل UNIQUE يمنع تكرار NULL؟</h4>
     <p class="mt-2 leading-7">لنفترض سجلات تدريبية تخص فرقًا ولها مرجع خارجي اختياري. المرجع المعروف يجب أن يكون فريدًا داخل الفريق. لكن ماذا تريد للمرجع المجهول (NULL)؟ هل يسمح بعدّة سجلات مؤقتة للفريق أم سجل واحد فقط بانتظار المرجع؟ أم المرجع مطلوب من البداية؟ هذه ثلاث قواعد مختلفة يجب أن يحددها المتطلب قبل اختيار القيد المركب، لا افتراض في BorrowHub.</p>
-    <p class="mt-2 leading-7">في PostgreSQL، <code dir="ltr">UNIQUE (team, ref)</code> افتراضيًا يسمح بتكرار NULL في المكوّن الاختياري. <code dir="ltr">UNIQUE NULLS NOT DISTINCT (team, ref)</code> (متاح منذ PostgreSQL 15) يعامل NULL كغير متميز عند فحص التفرد، فيسمح بمرجع مجهول واحد لكل فريق في هذا المثال. هذا لا يعني تحويل NULL إلى نص أو قيمة رقمية، ولا يغيّر قواعد مقارنة SQL الأخرى. وإذا كان المرجع يجب أن يكون موجودًا منذ الإدخال، استخدم قيد <code dir="ltr">NOT NULL</code> وفق المتطلب.</p>
+    <p class="mt-2 leading-7">في PostgreSQL، <code dir="ltr">UNIQUE (team, ref)</code> افتراضيًا يسمح بتكرار NULL في المكوّن الاختياري. <code dir="ltr">UNIQUE NULLS NOT DISTINCT (team, ref)</code> (متاح منذ PostgreSQL 15) يعامل NULL كغير متميز عند فحص التفرد، فيسمح بمرجع مجهول واحد لكل فريق في هذا المثال. هذا لا يعني تحويل NULL إلى نص أو قيمة رقمية، ولا يغيّر قواعد مقارنة SQL الأخرى. وإذا كان المرجع يجب أن يكون موجودًا منذ الإدخال، استخدم قيد <code dir="ltr">NOT NULL</code> وفق المتطلب. وفي تجربة مستقلة ننتقل من قيد التفرّد إلى مفتاح أجنبي مركب: هل يجوز أن يكون أحد جزأيه مجهولًا دون الآخر؟</p>
     <p class="mt-2 leading-7">جرّب محرك PostgreSQL مضمّنًا عبر WASM: في تشغيل المرجع <bdi dir="ltr">PGlite 0.6.4</bdi> ومحرك يبلغ عن <bdi dir="ltr">19.0</bdi> على Node.js 24. في مجلد تدريب جديد مستقل، جهّز npm، ثم نفّذ <code dir="ltr">npm init -y</code> و<code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت أول تثبيت). انسخ إلى <code dir="ltr">postgres_unique_null_lab.mjs</code> وشغّل <code dir="ltr">node postgres_unique_null_lab.mjs</code>. قاعدة الذاكرة لا تتصل بمشروعك ولا تحتاج Docker أو خادم خارجي.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_unique_null_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر PostgreSQL للتفرّد وNULL">نسخ الكود</button></div>
@@ -636,6 +636,49 @@ try {
   assert.deepEqual((await db.query("SELECT id FROM required_ref")).rows, []);
   console.log("NOT NULL rejects first missing ref; no row stored");
   console.log("exact rows: ordinary=6, one_pending=5, required=0");
+
+  // Independent relationship fixture: the two key parts identify one parent.
+  await db.exec(
+    "CREATE TABLE parent_ref (team TEXT, ref TEXT, PRIMARY KEY (team, ref));" +
+    "INSERT INTO parent_ref VALUES ('A','R-1'),('B','R-2');" +
+    "CREATE TABLE child_simple (id INTEGER PRIMARY KEY, team TEXT, ref TEXT, " +
+    "FOREIGN KEY (team, ref) REFERENCES parent_ref(team, ref) MATCH SIMPLE);" +
+    "CREATE TABLE child_full (id INTEGER PRIMARY KEY, team TEXT, ref TEXT, " +
+    "FOREIGN KEY (team, ref) REFERENCES parent_ref(team, ref) MATCH FULL);" +
+    "CREATE TABLE child_required (id INTEGER PRIMARY KEY, team TEXT NOT NULL, ref TEXT NOT NULL, " +
+    "FOREIGN KEY (team, ref) REFERENCES parent_ref(team, ref) MATCH FULL);"
+  );
+  const relationCases = [
+    [1, "A", "R-1", "accepted", "accepted", "accepted"],
+    [2, "B", "R-1", "23503", "23503", "23503"],
+    [3, "A", null, "accepted", "23503", "23502"],
+    [4, null, "R-1", "accepted", "23503", "23502"],
+    [5, null, null, "accepted", "accepted", "23502"],
+    [6, "B", "R-2", "accepted", "accepted", "accepted"],
+  ];
+  for (const [id, team, ref, simple, full, required] of relationCases) {
+    for (const [table, outcome] of [
+      ["child_simple", simple], ["child_full", full], ["child_required", required],
+    ]) {
+      const insert = () =&gt; db.query("INSERT INTO " + table + " VALUES ($1,$2,$3)", [id, team, ref]);
+      if (outcome === "accepted") await insert();
+      else await assert.rejects(insert, { code: outcome });
+    }
+    console.log("FK", id, JSON.stringify([team, ref]), simple, full, required);
+  }
+  const read = async (table) =&gt; (await db.query("SELECT id,team,ref FROM " + table + " ORDER BY id")).rows;
+  const linked = [{id: 1, team: "A", ref: "R-1"}, {id: 6, team: "B", ref: "R-2"}];
+  assert.deepEqual(await read("child_simple"), [
+    linked[0], {id: 3, team: "A", ref: null}, {id: 4, team: null, ref: "R-1"},
+    {id: 5, team: null, ref: null}, linked[1],
+  ]);
+  assert.deepEqual(await read("child_full"), [
+    linked[0], {id: 5, team: null, ref: null}, linked[1],
+  ]);
+  assert.deepEqual(await read("child_required"), linked);
+  assert.deepEqual((await db.query("SELECT team,ref FROM parent_ref ORDER BY team")).rows,
+    [{team: "A", ref: "R-1"}, {team: "B", ref: "R-2"}]);
+  console.log("FK exact rows: simple=5, full=3, required=2");
 } finally {
   await db.close();
 }</code></pre>
@@ -647,9 +690,10 @@ try {
         <li>المرجع <bdi dir="ltr">R-1</bdi> يتكرر داخل الفريق A فيُرفض تحت القيدين، لكنه يقبل للفريق B. لا تحوّل القيد إلى فريد على ref وحده إذا كان نطاقه الفريق.</li>
         <li>النص الفارغ <bdi dir="ltr">""</bdi> قيمة غير NULL؛ يقبله المثال مرة واحدة ثم يرفض تكراره في نفس الفريق. إذا كان النص الفارغ غير صالح، فهذه قاعدة أخرى تحتاج تحققًا خاصًا.</li>
         <li>قيد NOT NULL في الجدول الثالث يرفض أول مرجع مجهول بالرمز <bdi dir="ltr">23502</bdi>. القراءة النهائية تتحقق من كل المعرّفات والقيم: 6 صفوف تحت القيد الافتراضي، و5 تحت القيد الثاني، ولا صف في الجدول الثالث.</li>
+        <li>علاقة مستقلة: الأب يملك (A,R-1) و(B,R-2) فقط. كل القيود الأجنبية ترفض (B,R-1) بـ23503 رغم وجود R-1 لفريق آخر. MATCH SIMPLE يسمح بغياب أحد الجزأين أو كليهما؛ لا يعني ذلك وجود أب مطابق. MATCH FULL يرفض غياب جزء واحد بـ23503 لكنه يسمح بكلا الجزأين NULL إذا كانت العلاقة اختيارية. إضافة NOT NULL للجزأين ترفض أي غياب بـ23502. نقرأ 5 و3 وصفين بالمعرّفات والقيم الدقيقة ونثبت بقاء صفّي الأب دون تغيير.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">اكتب في <code dir="ltr">docs/database-review.md</code> هل الغياب مسموح، وكم سجلًا يُسمح به لكل نطاق، وما معنى النص الفارغ، ثم اختبر القيم نفسها على محرك مشروعك. <a href="#erd-partial-unique-proof" class="underline">قارن الفهرس الفريد المشروط لتاريخ التعيينات</a> فهو يحمي قاعدة مختلفة. المختبر متسلسل على محرك مضمّن في الذاكرة؛ لا يثبت ترحيلًا أو قفلًا أو أداءً أو خادم PostgreSQL شبكيًا. مرجع: <a href="https://www.postgresql.org/docs/19/ddl-constraints.html" class="underline">PostgreSQL: القيود الفريدة</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite</a>. إذا تعذر التشغيل سجّل «لم يُنفّذ».</p>
+    <p class="mt-3 leading-7">اكتب في <code dir="ltr">docs/database-review.md</code> هل الغياب مسموح، وكم سجلًا يُسمح به لكل نطاق، وما معنى النص الفارغ، وهل غياب العلاقة يتطلب غياب كل أجزاء المفتاح أم العلاقة إلزامية، ثم اختبر القيم نفسها على محرك مشروعك. <a href="#erd-partial-unique-proof" class="underline">قارن الفهرس الفريد المشروط لتاريخ التعيينات</a> فهو يحمي قاعدة مختلفة. المختبر متسلسل على محرك مضمّن في الذاكرة؛ لا يثبت ترحيلًا أو قفلًا أو أداءً أو خادم PostgreSQL شبكيًا. مرجع: <a href="https://www.postgresql.org/docs/19/ddl-constraints.html" class="underline">PostgreSQL: القيود الفريدة</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite</a>. إذا تعذر التشغيل سجّل «لم يُنفّذ».</p>
     <!-- reader-example-return:erd-postgres-null-unique-proof -->
   </section>
 

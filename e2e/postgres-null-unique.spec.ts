@@ -26,18 +26,28 @@ function verifyRuntime(source:string){
     '7 A "" accepted accepted','8 A "" rejected rejected',
     "NOT NULL rejects first missing ref; no row stored",
     "exact rows: ordinary=6, one_pending=5, required=0",
+    'FK 1 ["A","R-1"] accepted accepted accepted',
+    'FK 2 ["B","R-1"] 23503 23503 23503',
+    'FK 3 ["A",null] accepted 23503 23502',
+    'FK 4 [null,"R-1"] accepted 23503 23502',
+    'FK 5 [null,null] accepted accepted 23502',
+    'FK 6 ["B","R-2"] accepted accepted accepted',
+    'FK exact rows: simple=5, full=3, required=2',
   ]);
   for(const [mutated,error] of [
     [source.replace('UNIQUE NULLS NOT DISTINCT (team, ref)','UNIQUE NULLS DISTINCT (team, ref)'),'AssertionError'],
     [source.replace('UNIQUE NULLS NOT DISTINCT (team, ref)','UNIQUE NULLS NOT DISTINCT (ref)'),'23505'],
     [source.replace('UNIQUE (team, ref)','UNIQUE NULLS NOT DISTINCT (team, ref)'),'23505'],
     [source.replace('ref TEXT NOT NULL UNIQUE','ref TEXT UNIQUE'),'AssertionError'],
+    [source.replace('REFERENCES parent_ref(team, ref) MATCH FULL','REFERENCES parent_ref(team, ref) MATCH SIMPLE'),'AssertionError'],
+    [source.replace('child_required (id INTEGER PRIMARY KEY, team TEXT NOT NULL, ref TEXT NOT NULL','child_required (id INTEGER PRIMARY KEY, team TEXT, ref TEXT'),'AssertionError'],
+    [source.replace("('B','R-2')","('B','R-1')"),'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
-    expect(bad.stdout).not.toContain('exact rows: ordinary=6');
+    expect(bad.stdout).not.toContain('FK exact rows: simple=5');
   }
 }
 
@@ -54,8 +64,9 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('يقبل القيد الثاني الأول فقط ويرفض الثاني');
+      await expect(lab.locator('details')).toContainText('MATCH FULL يرفض غياب جزء واحد');
       await expect(lab.locator('details')).toContainText('قيمة غير NULL');
       await expect(lab).toContainText('لا يثبت ترحيلًا أو قفلًا أو أداءً');
       if(javaScriptEnabled){
@@ -65,6 +76,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -128,6 +141,7 @@ test('both extracted archives preserve exact PostgreSQL nullable unique source a
       verifySyntax(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('قيمة غير NULL');
+      await expect(lab).toContainText('MATCH FULL يرفض غياب جزء واحد');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مرجع مجهول واحد لكل فريق');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

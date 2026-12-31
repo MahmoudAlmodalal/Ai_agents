@@ -40,7 +40,7 @@
   "python-backend-foundation": "9b9353a2a617df7800168b6ca5a7ae8142ecd97001ce05cb5cf2ea4854c874e3",
   "react-components-state": "6d96ce441fc84b85ae28f31d3e497e48f822e08138ef4bc4a294a23f42864b06",
   "redis-optional-infrastructure": "bd5593d794bd1ce2536ada40b91cc2eb6cea724da1bc84361c6df9db10a323a3",
-  "relational-erd-design": "52426fe74f1176271bc15160813cf5193963f67ce3f2c5a25a9eda1dc563b51e",
+  "relational-erd-design": "399416a1894e9456e0af239bdc99f6818b3a168866030493853c97fd44244f86",
   "screen-inventory": "9541831943790b48175914a95f40e914c6ba9280dd6d0f6b404d6c74499ded2b",
   "sequence-diagram-modeling": "dc0d2921fe06dbc06be9e4ba5bfec8b6d45507cc5739ad3ac661f6906b0ae948",
   "services-selectors": "ee251af42d4f5a2ee61ff8038f20462c762b06ad38a041fd9e1ba3c8a67dc26c",
