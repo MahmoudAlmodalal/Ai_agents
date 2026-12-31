@@ -124,6 +124,27 @@ completed_scope = mixed_scope + [(current[0], "success"), (current[2], "success"
 report("scoped with matching outcomes", current, completed_scope,
        (3, 5, 3, 1, 0, 0, 2, 0))
 
+# Independent groups: same outcome definition, disjoint known intake IDs.
+# A has complete coverage, B has many missing outcomes.
+group_a = ["GROUP-A-01"]
+group_b = [f"GROUP-B-{n:02}" for n in range(1, 100)]
+outcomes_a = [(group_a[0], "failure")]
+outcomes_b = [(key, "success") for key in group_b[:9]]
+report("group A", group_a, outcomes_a, (1, 1, 1, 1, 0, 0, 0, 0))
+report("group B", group_b, outcomes_b, (99, 9, 9, 0, 90, 0, 0, 0))
+check(not set(group_a).intersection(group_b), "groups overlap")
+intake = group_a + group_b
+outcomes = outcomes_a + outcomes_b
+report("combined groups", intake, outcomes, (100, 10, 10, 1, 90, 0, 0, 0))
+a = summarize(group_a, outcomes_a)
+b = summarize(group_b, outcomes_b)
+combined = summarize(intake, outcomes)
+# Both measured denominators are nonzero in this specific fixture.
+mean_rates = (a[3] / a[2] + b[3] / b[2]) / 2
+measured_rate = combined[3] / combined[2]
+check(mean_rates == 0.5 and measured_rate == 0.1, "group rate aggregation")
+print(f"mean of group rates={mean_rates:.1%}; combined measured failure={measured_rate:.1%}")
+
 print("TRAINING ONLY: unknown outcomes remain unknown; no incident closed")
 `;
 
@@ -152,6 +173,13 @@ scoped join: intake=3; rows=3; measured=1; failed=1; unknown=2; duplicate=0; out
   coverage=33.3%; measured failure=100.0%; all-outcome possible range=33.3%..100.0%
 scoped with matching outcomes: intake=3; rows=5; measured=3; failed=1; unknown=0; duplicate=0; outside=2; conflict=0
   coverage=100.0%; measured failure=33.3%; all-outcome possible range=33.3%..33.3%
+group A: intake=1; rows=1; measured=1; failed=1; unknown=0; duplicate=0; outside=0; conflict=0
+  coverage=100.0%; measured failure=100.0%; all-outcome possible range=100.0%..100.0%
+group B: intake=99; rows=9; measured=9; failed=0; unknown=90; duplicate=0; outside=0; conflict=0
+  coverage=9.1%; measured failure=0.0%; all-outcome possible range=0.0%..90.9%
+combined groups: intake=100; rows=10; measured=10; failed=1; unknown=90; duplicate=0; outside=0; conflict=0
+  coverage=10.0%; measured failure=10.0%; all-outcome possible range=1.0%..91.0%
+mean of group rates=50.0%; combined measured failure=10.0%
 TRAINING ONLY: unknown outcomes remain unknown; no incident closed`;
 
 export const PRODUCTION_INCIDENT_LAB_URL = authoredLabDataUrl(PRODUCTION_INCIDENT_LAB_SOURCE);

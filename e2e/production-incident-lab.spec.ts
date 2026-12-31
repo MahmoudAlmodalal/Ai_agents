@@ -26,6 +26,9 @@ function verifyPython(path: string, cwd: string) {
       ['[(ids[0], "failure")],\n       (4, 1, 1, 1, 3, 0, 0, 0)','[(ids[0], "success")],\n       (4, 1, 1, 1, 3, 0, 0, 0)','one measured failure'],
       ['report("scoped join", current, mixed_scope,','report("scoped join", [key[1:] for key in current], [(key[1:], status) for key, status in mixed_scope],','scoped join'],
       ['report("scoped join", current, mixed_scope,','report("scoped join", [(key[0],key[2]) for key in current], [((key[0],key[2]), status) for key,status in mixed_scope],','scoped join'],
+      ['intake = group_a + group_b','intake = group_a + group_b[:9]','combined groups'],
+      ['outcomes = outcomes_a + outcomes_b','outcomes = outcomes_b','combined groups'],
+      ['measured_rate = combined[3] / combined[2]','measured_rate = mean_rates','group rate aggregation'],
     ] as const){
       const changed=PRODUCTION_INCIDENT_LAB_SOURCE.replace(from,to);
       expect(changed).not.toBe(PRODUCTION_INCIDENT_LAB_SOURCE);
@@ -52,7 +55,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: التغطية ونسبة الفشل من نفس المحاولات' });
-      await expect(lab).toContainText('اثنتي عشرة حالة اصطناعية');
+      await expect(lab).toContainText('خمس عشرة حالة اصطناعية');
       await expect(lab).toContainText('لا يوجد اتصال بمراقبة حيّة');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر تغطية الحادث', { exact: true }).textContent()).toBe(PRODUCTION_INCIDENT_LAB_SOURCE);
@@ -65,9 +68,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('الفشل المقاس 100% من محاولة مقاسة واحدة');
       await expect(lab).toContainText('نوقف حساب المقام');
       await expect(lab).toContainText('لا نستنتج من إعادة استخدام المعرّف أن العملية نفسها انتهت');
+      await expect(lab).toContainText('النطاق الممكن من 1% إلى 91%');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر تغطية الحادث: incident_coverage_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(() => {document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await context.setOffline(true);
       const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
@@ -153,6 +159,11 @@ test('both archives keep the incident lab exact, with no extra core lab or works
   const personalManifest=JSON.parse(readFileSync(personalRoot+'/resources/availability-manifest.json','utf8'));
   expect(personalManifest.includedProductionSupplementLabs).toEqual(manifest.includedProductionSupplementLabs);
   verifyPython(personalRoot+'/'+PRODUCTION_INCIDENT_LAB_RESOURCE.path,personalRoot+'/resources/production-labs');
+  for(const archiveRoot of [root,personalRoot]){
+    const worksheet=readFileSync(archiveRoot+'/resources/production-worksheets/runbook.md','utf8');
+    expect(worksheet).toContain('إذا جمعت نسب الفشل لمجموعات متفاوتة التغطية: [تعريف الفشل');
+    expect(worksheet).not.toContain('mean of group rates=50.0%');
+  }
   const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const reader = await context.newPage();
