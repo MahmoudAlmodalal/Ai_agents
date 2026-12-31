@@ -16,7 +16,7 @@ const cases=[
   ["screen-inventory","screen-address-state-proof","screen_inventory_states_lab.py","167df6c91a3deaeafabe3db98a97e7341be8f60307a70c883f42ebd57016985f"],
   ["ai-coding-agent","agent-test-contract-proof","agent_test_contract.py","aefce5c57ec573739121cc6cfb891d2c5c3c3fb5695d132f257ff9b2e0916ce0"],
   ["ai-coding-agent","agent-context-budget-proof","agent_context_budget_lab.py","7b4a70862407b5ddceb838cdab3c472a9c98a5376173de361d2050463da80580"],
-  ["agent-skills","skill-reference-fingerprint-proof","skill_package_lab.py","863a1a5c4eb4203a0ab9bfdbb8a5980f1e20b1792bc4562dd45225e765dfe429"],
+  ["agent-skills","skill-reference-fingerprint-proof","skill_package_lab.py","20507730f595cd179a2889f08fb944ba0ab7c784126c38ff0deb848d0c36d6d3"],
   ["agent-skills","skill-trigger-matrix-proof","skill_trigger_matrix_lab.py","ba571c654c8b7f9784e5d0a3d8b523b3b7f12947c5e2b7415b214d2b66c06e0a"],
   ["mcp-protocol","mcp-result-authority-proof","mcp_authority_lab.py","b3a9d59abb1cd8728fcd3da542c85bcb77ce56559b10d8ac6c9725fefd305224"],
   ["mcp-protocol","mcp-page-coverage-proof","mcp_page_review_lab.py","80f56bdebaaafbfb68bf709239ebb504c84a5c4a7154b1277ac15e5a488da6b9"],

@@ -1797,7 +1797,7 @@ for label, captured_bytes, observation, expected in fixtures:
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجلد التدريب المتوقع</strong><pre dir="ltr" class="text-left whitespace-pre-wrap [overflow-wrap:anywhere]">SKILL.md
 references/rules.txt
 scripts/check.py</pre><p>نقارن بصمة البايتات لكل مسار باسمه داخل المجلد.</p></div>
-        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>نسخة تدريب ثانية</strong><p>قد يبقى SKILL.md مطابقًا بينما يتغير المرجع، يغيب ملف مطلوب، أو تتبادل الملفات محتواها. لا يكفي عدد الملفات أو مجموعة بصمات بلا أسماء.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>نسخة تدريب ثانية</strong><p>قد يبقى SKILL.md مطابقًا بينما يتغير المرجع، يغيب ملف مطلوب، يوجد مسار لا يمكن قراءته كملف، أو تتبادل الملفات محتواها. لا يكفي عدد الملفات أو مجموعة بصمات بلا أسماء.</p></div>
       </div>
       <p class="mt-2 leading-7"><strong>توقّع:</strong> لو النص الرئيسي مطابق والمرجع ناقص، هل نكتب match أو incomplete؟ ولو نفس مجموعة البايتات موجودة لكن تبدلت مساراتها، ماذا يجب أن يظهر؟</p>
       <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>skill_package_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_package_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ مجلدًا تدريبيًا مؤقتًا جديدًا فيه الملفات المصطنعة، ويقرأ فقط المسارات الثلاثة المحددة فيه؛ لا يقرأ مهاراتك المثبتة ولا يشغّل السكربت أو وكيلًا. ليس ماسحًا آمنًا لمسارات خارجية أو روابط رمزية غير موثوقة.</p>
@@ -1813,6 +1813,7 @@ from tempfile import TemporaryDirectory
 
 # Explicit trusted fixture paths, not discovery of an installed skill.
 SCOPE = ("SKILL.md", "references/rules.txt", "scripts/check.py")
+UNREADABLE = "UNREADABLE"  # not a digest
 BASE = {
     SCOPE[0]: b"Use references/rules.txt and scripts/check.py.",
     SCOPE[1]: b"Missing token: report TOKEN_UNDECIDED.",
@@ -1823,7 +1824,11 @@ def write_fixture(root, files):
     for name, data in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        if data is None:
+            # Make a directory instead of the expected file in this fixture.
+            path.mkdir()
+        else:
+            path.write_bytes(data)
 
 def manifest(root):
     result = {}
@@ -1832,17 +1837,20 @@ def manifest(root):
             result[name] = sha256((root / name).read_bytes()).hexdigest()
         except FileNotFoundError:
             result[name] = None
+        except OSError:
+            result[name] = UNREADABLE
     return result
 
 def review(expected, captured):
-    assert all(expected[name] is not None for name in SCOPE)
+    assert all(expected[name] not in (None, UNREADABLE) for name in SCOPE)
     missing = [name for name in SCOPE if captured[name] is None]
+    unreadable = [name for name in SCOPE if captured[name] == UNREADABLE]
     changed = [name for name in SCOPE
-               if captured[name] is not None and captured[name] != expected[name]]
-    main = ("unknown" if captured["SKILL.md"] is None else
+               if captured[name] not in (None, UNREADABLE) and captured[name] != expected[name]]
+    main = ("unknown" if captured["SKILL.md"] in (None, UNREADABLE) else
             "different" if "SKILL.md" in changed else "match")
-    package = "incomplete" if missing else ("different" if changed else "match")
-    return main, package, missing, changed
+    package = "incomplete" if missing or unreadable else ("different" if changed else "match")
+    return main, package, missing, changed, unreadable
 
 with TemporaryDirectory(prefix="skill-scope-training-") as directory:
     root = Path(directory)
@@ -1851,27 +1859,36 @@ with TemporaryDirectory(prefix="skill-scope-training-") as directory:
     swapped = {**BASE, SCOPE[1]: BASE[SCOPE[2]], SCOPE[2]: BASE[SCOPE[1]]}
     assert sorted(swapped.values()) == sorted(BASE.values())
     cases = [
-        ("same", BASE, ("match", "match", [], [])),
+        ("same", BASE, ("match", "match", [], [], [])),
         ("reference changed", {**BASE, SCOPE[1]: b"Suggest a token."},
-         ("match", "different", [], [SCOPE[1]])),
+         ("match", "different", [], [SCOPE[1]], [])),
         ("reference missing", {k: v for k, v in BASE.items() if k != SCOPE[1]},
-         ("match", "incomplete", [SCOPE[1]], [])),
-        ("swapped paths", swapped, ("match", "different", [], [SCOPE[1], SCOPE[2]])),
+         ("match", "incomplete", [SCOPE[1]], [], [])),
+        ("swapped paths", swapped, ("match", "different", [], [SCOPE[1], SCOPE[2]], [])),
         ("main changed", {**BASE, SCOPE[0]: b"Different instructions."},
-         ("different", "different", [], [SCOPE[0]])),
+         ("different", "different", [], [SCOPE[0]], [])),
         ("outside scope", {**BASE, "notes.txt": b"Other bytes."},
-         ("match", "match", [], [])),
+         ("match", "match", [], [], [])),
         ("missing and changed", {SCOPE[0]: BASE[SCOPE[0]], SCOPE[2]: b"# changed"},
-         ("match", "incomplete", [SCOPE[1]], [SCOPE[2]])),
+         ("match", "incomplete", [SCOPE[1]], [SCOPE[2]], [])),
+        ("reference directory", {**BASE, SCOPE[1]: None},
+         ("match", "incomplete", [], [], [SCOPE[1]])),
+        ("main absent", {k: v for k, v in BASE.items() if k != SCOPE[0]},
+         ("unknown", "incomplete", [SCOPE[0]], [], [])),
+        ("main directory", {**BASE, SCOPE[0]: None},
+         ("unknown", "incomplete", [], [], [SCOPE[0]])),
+        ("missing unreadable changed", {SCOPE[1]: None, SCOPE[2]: b"# changed"},
+         ("unknown", "incomplete", [SCOPE[0]], [SCOPE[2]], [SCOPE[1]])),
     ]
     for number, (label, files, wanted) in enumerate(cases, start=1):
         folder = root / str(number)
         write_fixture(folder, files)
         actual = review(expected, manifest(folder))
         assert actual == wanted, (label, actual, wanted)
-        main, package, missing, changed = actual
+        main, package, missing, changed, unreadable = actual
         print(label, "main=" + main, "scope=" + package,
-              "missing=" + str(missing), "changed=" + str(changed))
+              "missing=" + str(missing), "changed=" + str(changed),
+              "unreadable=" + str(unreadable))
 
 print("Fixture bytes only; skill loaded and behavior NOT RUN")</code></pre>
       </div>
@@ -1880,10 +1897,11 @@ print("Fixture bytes only; skill loaded and behavior NOT RUN")</code></pre>
         <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
           <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير المرجع:</strong> main=match لكن scope=different، مع مسار المرجع المختلف.</li>
           <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>غياب المرجع:</strong> scope=incomplete، وليس match أو تأكيدًا أن البايتات متطابقة. لو تغيّر السكربت أيضًا، نسجّل الناقص والمختلف معًا.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مسار موجود لكن القراءة غير ممكنة:</strong> أنشأنا مجلدًا باسم الملف المتوقع، فتفشل قراءة البايتات. نضعه في unreadable لا missing ولا changed، وتبقى scope=incomplete. لا نستنتج سبب صلاحيات؛ نوع المسار هو سبب عينة التدريب. إذا غاب SKILL.md أو تعذرت قراءته فـ main=unknown. وإذا غاب الرئيسي وكان المرجع غير مقروء وتغيّر السكربت، نحتفظ بالقوائم الثلاث منفصلة.</li>
           <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تبادل الملفات:</strong> نفس مجموعة البايتات لكن البصمات المرتبطة بمساري المرجع والسكربت تختلف؛ تطابق العدد لا يكفي.</li>
           <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ملف إضافي خارج النطاق:</strong> match في المسارات الثلاثة فقط، لا ادعاء تطابق المجلد كله أو صلاحية أي ملف آخر.</li>
         </ul>
-        <p class="mt-3 leading-7">في كل الحالات تحميل المهارة وسلوك الوكيل لم يُختبرا. لو قرأت ملفات المجلد المحلي وبصماتها مطابقة، لا تعتبر ذلك دليلًا أنها وصلت للوكيل أو أنه اتبعها. إذا تعذّر الوصول إلى ملف أو سجل، لا تخترع بصمة.</p>
+        <p class="mt-3 leading-7">في كل الحالات تحميل المهارة وسلوك الوكيل لم يُختبرا. لو قرأت ملفات المجلد المحلي وبصماتها مطابقة، لا تعتبر ذلك دليلًا أنها وصلت للوكيل أو أنه اتبعها. إذا تعذّر الوصول إلى ملف أو سجل، لا تخترع بصمة. يميّز المثال FileNotFoundError عن أخطاء القراءة الأخرى، لا يشخّص كل مشكلة وصول ولا يختبر أذونات ملفات حقيقية.</p>
       </details>
       <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/PROJECT_AGENT_SKILLS.md</code></bdi> حدّد قائمة الملفات التي تتوقع مراجعتها ومصدرها، البصمات بعناوين المسارات، حدود النطاق، وما ظهر فعلًا في تشغيل الوكيل عند الاختبار. افصل تطابق المصدر عن دليل التحميل وعن الالتزام السلوكي.</p>
       <a href="#skill-version-evidence-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر بصمة النص مقابل الالتزام</a>
