@@ -24,6 +24,10 @@ function verify(source:string){
     'strict C: check constraint rejected',
     'ignore: returned 3 objects without PKs; stored A=2, B=5',
     'C absent; A old value; only B newly stored',
+    'duplicate one batch: count=1; A=7 B=5',
+    'duplicate two batches: count=2; A=8 B=5',
+    'missing PK: count=1; A=7 B=5; missing row absent',
+    'distinct existing PKs: count=2; A=7 B=8',
     'Django 5.2 SQLite fixture; PostgreSQL, API and concurrency NOT RUN',
   ]);
   for(const [mutated,error] of [
@@ -31,6 +35,10 @@ function verify(source:string){
     [source.replace('max_length=20, unique=True','max_length=20'),'check actual rows'],
     [source.replace('condition=models.Q(quantity__gte=0)','condition=models.Q(quantity__gte=-1)'),'quantity constraint missing'],
     [source.replace('Entry(ref="B", quantity=5)','Entry(ref="B", quantity=6)'),'check actual rows'],
+    [source.replace('updates(a.pk), ["quantity"], batch_size=2','updates(a.pk), ["quantity"], batch_size=1'),'AssertionError'],
+    [source.replace('updates(a.pk), ["quantity"], batch_size=1','updates(a.pk), ["quantity"], batch_size=2'),'AssertionError'],
+    [source.replace('missing_pk = 9999','missing_pk = b.pk'),'AssertionError'],
+    [source.replace('updates(b.pk), ["quantity"], batch_size=2','updates(a.pk), ["quantity"], batch_size=2'),'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -53,10 +61,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('لا تعتبر طول القائمة عدد الصفوف الجديدة');
       await expect(lab.locator('details')).toContainText('القراءة الفعلية تعيد A=2 وB=5 فقط');
       await expect(lab).toContainText('لا ترحيل PostgreSQL');
+      await expect(lab.locator('details')).toContainText('نفس العدد 2 لا يثبت تحديث هويتين مختلفتين');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر تجاهل تعارض الدفعة'}).press('Enter');
@@ -127,7 +136,7 @@ test('both extracted archives preserve exact Django bulk conflict source and bla
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('القراءة الفعلية تعيد A=2 وB=5 فقط');
-      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نتيجة الدفعة ليست عدد الصفوف المحفوظة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('العدد 2 نفسه لا يعني صفين مختلفين');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

@@ -879,6 +879,7 @@ finally:
     <h4 id="django-bulk-conflicts-proof" class="text-lg font-black">مختبر Django: رجعت ثلاثة كائنات من الدفعة، هل انحفظت كلها؟</h4>
     <p class="mt-2 leading-7">في دفعة تدريبية لاستيراد الكميات، المرجع فريد والكمية لا تقل عن صفر. يبدأ الجدول بسجل A كميته 2. الدفعة تحاول إضافة B بكمية 5، ثم A بكمية 9، ثم C بكمية سالبة. تكرار المرجع مع قيمة مختلفة ليس موافقة على استبدال السجل ولا نجاح استيراد القيمة الجديدة.</p>
     <p class="mt-2 leading-7">قارن <bdi dir="ltr"><code>bulk_create()</code></bdi> العادي و<bdi dir="ltr"><code>bulk_create(ignore_conflicts=True)</code></bdi> بالمحرك نفسه. نحدد batch_size=1 لتجربة أكثر من عبارة إدخال في استدعاء واحد. في Django 5.2 على SQLite، خيار تجاهل التعارض قد يتجاوز صفًا مخالفًا لقيد كمية أيضًا؛ لا تعتمد على هذا السلوك في PostgreSQL أو محرك آخر. ارجع إلى القراءة الفعلية لكل مرجع.</p>
+    <p class="mt-2 leading-7">بعد تجربة الإنشاء نستخدم السجلين A وB نفسيهما في أربع تجارب تحديث مستقلة. المطلوب التدريبي هو تعديل هويتين مختلفتين موجودتين، وليس مجرد رجوع عدد 2 من <bdi dir="ltr"><code>bulk_update()</code></bdi>. ماذا يحصل إذا كررنا PK نفسه داخل دفعة واحدة، أو قسمنا الكائنين إلى دفعتين، أو مررنا PK غير موجود؟ نعيد نقطة البداية قبل كل مقارنة.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_bulk_conflicts_lab.py</code></bdi> إلى مجلد تدريب مستقل مع Python 3.11+ وDjango 5.2، ثم شغّل <bdi dir="ltr"><code>python django_bulk_conflicts_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi>. يجهّز SQLite بالذاكرة ولا يقرأ إعدادات مشروعك أو يتصل بقاعدة خارجية. لا تشغّله داخل manage.py shell.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا عطلت تأكيدات Python بواسطة <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل تهيئة المحرك. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -957,6 +958,48 @@ try:
     assert observed == [("A", 2), ("B", 5)], "check actual rows"
     print("ignore: returned 3 objects without PKs; stored A=2, B=5")
     print("C absent; A old value; only B newly stored")
+    # Four independent update trials, starting from A=2, B=5.
+    a = Entry.objects.get(ref="A")
+    b = Entry.objects.get(ref="B")
+
+    def reset():
+        Entry.objects.filter(pk=a.pk).update(quantity=2)
+        Entry.objects.filter(pk=b.pk).update(quantity=5)
+        rows = read_rows()
+        assert rows == [("A", 2), ("B", 5)]
+
+    def updates(second_pk):
+        return [
+            Entry(pk=a.pk, quantity=7),
+            Entry(pk=second_pk, quantity=8),
+        ]
+
+    count = Entry.objects.bulk_update(updates(a.pk), ["quantity"], batch_size=2)
+    rows = read_rows()
+    assert count == 1 and rows == [("A", 7), ("B", 5)]
+    print("duplicate one batch: count=1; A=7 B=5")
+
+    reset()
+    count = Entry.objects.bulk_update(updates(a.pk), ["quantity"], batch_size=1)
+    rows = read_rows()
+    assert count == 2 and rows == [("A", 8), ("B", 5)]
+    print("duplicate two batches: count=2; A=8 B=5")
+
+    reset()
+    missing_pk = 9999
+    exists = Entry.objects.filter(pk=missing_pk).exists()
+    assert not exists
+    count = Entry.objects.bulk_update(updates(missing_pk), ["quantity"], batch_size=2)
+    exists = Entry.objects.filter(pk=missing_pk).exists()
+    rows = read_rows()
+    assert count == 1 and not exists and rows == [("A", 7), ("B", 5)]
+    print("missing PK: count=1; A=7 B=5; missing row absent")
+
+    reset()
+    count = Entry.objects.bulk_update(updates(b.pk), ["quantity"], batch_size=2)
+    rows = read_rows()
+    assert count == 2 and rows == [("A", 7), ("B", 8)]
+    print("distinct existing PKs: count=2; A=7 B=8")
     print("Django 5.2 SQLite fixture; PostgreSQL, API and concurrency NOT RUN")
 finally:
     connection.close()</code></pre>
@@ -968,9 +1011,12 @@ finally:
         <li>مع تجاهل التعارض ترجع قائمة من ثلاثة كائنات في هذه العينة، وكل PK فيها غير معيّن. لا تعتبر طول القائمة عدد الصفوف الجديدة ولا غياب PK دليلًا على عدم حفظ أي صف.</li>
         <li>القراءة الفعلية تعيد A=2 وB=5 فقط، وC غائب. B هو السجل الجديد الوحيد في نقطة البداية المعروفة؛ A ما تغير، وC لم يظهر. عدم ظهور سجل من دفعة مجهولة لا يحدد وحده سبب رفضه؛ نستخدم هنا حالات اختبار معلومة وقيدًا منفصلًا.</li>
         <li>إذا كان العقد يشترط قبول الدفعة كلها أو رفضها كلها، النتيجة الجزئية ليست نجاحًا للشرط. وإذا يسمح بنتائج منفصلة، سجّل هوية كل بند وما أُنشئ أو بقي أو رُفض أو لم يتأكد؛ لا تعِد إرسال الدفعة أو تستبدل تعارضات لم يوافق عليها المستخدم.</li>
+        <li>في تجربة التحديث الأولى، نرسل A مرتين بقيمتي 7 و8 في دفعة واحدة: العدد 1، وA=7 وB=5. في دفعتين بحجم 1: العدد 2 لكن A=8 وB=5؛ صف واحد مختلف عن الأصل رغم عدّ تحديثين.</li>
+        <li>إذا كان المرجع الثاني PK غير موجود، لا ينشئه bulk_update؛ العدد 1، وA=7 وB=5، والهوية الغائبة ما زالت غائبة. في حالة المقارنة الصحيحة بهويتين موجودتين مختلفتين: العدد 2، وA=7 وB=8.</li>
+        <li>نفس العدد 2 لا يثبت تحديث هويتين مختلفتين. إذا كان عقد مشروعك يطلب هويات فريدة، افحصها قبل التنفيذ وحدد سياسة الغائب والتعارض. قارِن الهوية والقيم بقراءة مستقلة، لا طول القائمة أو عدّ التحديث وحده. هذه تجربة متسلسلة لا تثبت معالجة تعديل متزامن.</li>
       </ol>
     </details>
-    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> أزل unique أو قيد الكمية في نسخة تدريبية ثانية. يجب أن تكشف التأكيدات غياب الضمان. في مشروعك اختر عقد الدفعة من المتطلبات، واختبر المحرك والقيود الفعليين في بيئة مأذونة، اقرأ الهوية والقيمة بعد كل حالة، وسجّل دليلك في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>. هذه تجربة SQLite متسلسلة، لا ترحيل PostgreSQL أو API أو صلاحيات أو تزامن. <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#bulk-create" class="inline-flex min-h-[44px] items-center underline">مرجع Django 5.2: bulk_create</a>. مثال للنسخ، لا تنزيل مستقل.</p>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> أزل unique أو قيد الكمية في نسخة تدريبية ثانية. يجب أن تكشف التأكيدات غياب الضمان. في مشروعك اختر عقد الدفعة من المتطلبات، واختبر المحرك والقيود الفعليين في بيئة مأذونة، اقرأ الهوية والقيمة بعد كل حالة، وسجّل دليلك في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>. هذه تجربة SQLite متسلسلة، لا ترحيل PostgreSQL أو API أو صلاحيات أو تزامن. <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#bulk-create" class="inline-flex min-h-[44px] items-center underline">مرجع Django 5.2: bulk_create</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#bulk-update" class="inline-flex min-h-[44px] items-center underline">bulk_update</a>. مثال للنسخ، لا تنزيل مستقل.</p>
     <!-- reader-example-return:django-bulk-conflicts-proof -->
   </section>
 
