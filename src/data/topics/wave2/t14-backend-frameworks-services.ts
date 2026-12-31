@@ -4404,7 +4404,10 @@ async function apply(row) {
     "RETURNING team,item,rev,available", params(row)
   );
   // In this sequential fixture, no other writer runs between these queries.
-  const read = await current(row);
+  return classify(row, rows, await current(row));
+}
+
+function classify(row, rows, read) {
   if (read.length !== 1 || rows.length &gt; 1) {
     return { status: "UNCONFIRMED", returned: rows, current: read };
   }
@@ -4497,6 +4500,26 @@ try {
   assert.deepEqual((await db.query("SELECT * FROM snapshots ORDER BY team")).rows,
     beforeBatch);
   console.log("one row per key applied A=6/5,D=1/2; original unchanged");
+
+  // Different keys: one SQL statement can complete while only one row applies.
+  const d2 = record("D", 2, 0);
+  const mixed = [record("A", 5, 99), b9, record("C", 1, 7), d2];
+  const mixedReturned = await bulk(mixed);
+  const after = (await db.query("SELECT * FROM batch ORDER BY team")).rows;
+  assert.deepEqual(mixedReturned, [d2]);
+  assert.deepEqual(after, [a6,b9,c1,d2]);
+  const sameKey = (left, right) =&gt; left.team === right.team &amp;&amp; left.item === right.item;
+  const outcomes = mixed.map(row =&gt; classify(
+    row, mixedReturned.filter(candidate =&gt; sameKey(candidate, row)),
+    after.filter(candidate =&gt; sameKey(candidate, row))
+  ));
+  assert.deepEqual(outcomes.map(outcome =&gt; outcome.status),
+    ["STALE", "REPLAY", "CONFLICT", "APPLIED"]);
+  assert.deepEqual(outcomes.map(outcome =&gt; outcome.returned.length), [0,0,0,1]);
+  assert.deepEqual(outcomes.map(outcome =&gt; outcome.current), [[a6],[b9],[c1],[d2]]);
+  assert.deepEqual((await db.query("SELECT * FROM snapshots ORDER BY team")).rows, beforeBatch);
+  console.log("mixed: 4 distinct keys, SQL completed, RETURNING only D=2/0");
+  console.log("A STALE; B REPLAY; C CONFLICT; D APPLIED; exact readback verified");
   console.log("sequential PGlite memory fixture; concurrency and API NOT RUN");
 } finally {
   await db.close();
@@ -4510,6 +4533,7 @@ try {
         <li>إعادة A بإصدار 4 وكمية صفر ثم إصدار 4 بكمية 7 ثم إصدار 1 بكمية 8: الثلاث ترجع صفر صف من RETURNING، لكن الحالات مختلفة <bdi dir="ltr">REPLAY / CONFLICT / STALE</bdi>، وتبقى A عند 4/0. لا تكفي نتيجة الكتابة وحدها؛ نقرأ الحالة والقيم.</li>
         <li>B بإصدار 9 وكمية 6 يُحدَّث مستقلًا، وC بنفس اسم المعدّة وإصدار 1 وكمية 2 يُنشأ. المحاولة A بإصدار 5 وكمية سالبة ترفض بقيد <bdi dir="ltr">23514</bdi>، لا نبتلع الاستثناء باعتباره إعادة آمنة. القراءة النهائية A=4/0، B=9/6، C=1/2؛ افحص الثلاث قيم والمعرّفات.</li>
         <li>دفعة مستقلة تبدأ من الصفوف الثلاثة. نفس جملة INSERT تحمل D الجديد ثم A بإصدار 5 وA بإصدار 6. يرفض المحرك الجملة برمز <bdi dir="ltr">21000</bdi> حتى عند عكس ترتيب إصداري A؛ القراءة تؤكد A وB وC بلا تغيير وD غائب. لا تتوقع اختيار آخر صف تلقائيًا ولا نجاح D منفردًا. في حالة ضابطة اختير فيها A بإصدار 6 فقط وD، أُعيد الصفان الفعليان وتطابقت القراءة؛ الجدول الأصلي بقي ثابتًا.</li>
+        <li>في دفعة بأربعة مفاتيح مختلفة، أرسلنا A بإصدار 5 بعد 6، وB بنفس الإصدار والقيمة، وC بنفس الإصدار لكن كمية 7 بدل 2، وD بإصدار 2 وكمية صفر. الجملة نجحت، لكن RETURNING أعاد D فقط. ربطنا الصفوف بالزوج (الفريق، المعدّة) ثم قرأنا الحالة لكل مرشح: A قديم، وB إعادة مطابقة، وC تعارض، وD مطبّق. لا تعتبر نجاح الجملة أن كل أربعة صفوف طُبّقت، ولا تعامل الثلاثة الغائبة عن RETURNING جميعًا كفشل أو إعادة. الجدول الأصلي بقي ثابتًا.</li>
       </ol>
       <p class="mt-2 leading-7">في نسخة تدريبية جرّب استبدال شرط &lt; بـ &lt;=، أو إزالة شرط الإصدار، أو اعتبار نفس الإصدار إعادة مقبولة دائمًا. ستفشل فحوص النتائج. أعد النسخة الأصلية بعد كل تعديل. الشرط يقارن إصدار مصدر معروف وليس عدد المحاولات، ويفترض لقطة كاملة لا عملية خصم. قبل كتابة دفعة حقيقية حدّد تكرار المفتاح المركب وسياسة مراجعة اللقطات. لا تختزل بيانات متعارضة باختيار آخر صف أو أعلى إصدار بلا التحقق من هوية المصدر وصحة اللقطة؛ المثال الضابط ليس خوارزمية إزالة تكرار.</p>
     </details>

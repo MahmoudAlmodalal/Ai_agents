@@ -33,6 +33,8 @@ function verifyRuntime(source:string){
     "duplicate A 5/6 rejected 21000; A,B,C unchanged; D absent",
     "duplicate A 6/5 rejected 21000; A,B,C unchanged; D absent",
     "one row per key applied A=6/5,D=1/2; original unchanged",
+    "mixed: 4 distinct keys, SQL completed, RETURNING only D=2/0",
+    "A STALE; B REPLAY; C CONFLICT; D APPLIED; exact readback verified",
     "sequential PGlite memory fixture; concurrency and API NOT RUN",
   ]);
   for(const [mutated,error] of [
@@ -43,6 +45,8 @@ function verifyRuntime(source:string){
     [source.replace('[d1, a5, a6]', '[d1, a5]'), 'AssertionError'],
     [source.replace('[d1, a6, a5]', '[d1, a6]'), 'AssertionError'],
     [source.replace('await bulk([d1, a6])','await bulk([d1, a5])'), 'AssertionError'],
+    [source.replace('WHERE batch.rev < EXCLUDED.rev ','WHERE batch.rev <= EXCLUDED.rev '), 'AssertionError'],
+    [source.replace('left.team === right.team && left.item === right.item','left.item === right.item'), 'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -65,10 +69,12 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab.locator('details')).toContainText('حتى عند عكس ترتيب إصداري A');
       await expect(lab.locator('details')).toContainText('A موجود بإصدار 3 وكمية 4');
       await expect(lab.locator('details')).toContainText('REPLAY / CONFLICT / STALE');
+      await expect(lab.locator('details')).toContainText('RETURNING أعاد D فقط');
+      await expect(lab.locator('details')).toContainText('نجاح الجملة أن كل أربعة صفوف طُبّقت');
       await expect(lab).toContainText('بين RETURNING والقراءة في نظام متزامن قد يتغير السجل');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -77,6 +83,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -143,10 +151,12 @@ test('both extracted archives preserve exact PostgreSQL revision upsert source a
         expect(replay.status,replay.stderr).toBe(0);
         expect(replay.stdout).toContain('duplicate A 6/5 rejected 21000; A,B,C unchanged; D absent');
         expect(replay.stdout).toContain('one row per key applied A=6/5,D=1/2; original unchanged');
+        expect(replay.stdout).toContain('A STALE; B REPLAY; C CONFLICT; D APPLIED; exact readback verified');
       }
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('REPLAY / CONFLICT / STALE');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('لا تستبدل لقطة حديثة بإصدار أقدم');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نجاح الجملة لا يثبت تطبيق كل المرشحين');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
