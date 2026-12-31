@@ -26,6 +26,8 @@ function verify(source:string){
     'once alone [["A","B"],[]]',
     'once and abort [["B"],[]]',
     'already aborted signal 0',
+    'cleanup only old-started=1 old-finished=1 displayed=A',
+    'cleanup and guard old-started=1 old-finished=1 displayed=B',
     'Local EventTarget only; React lifecycle and API NOT RUN',
   ]);
   const altered=source.replace('const toRemove = broken ? () => calls.push(group) : onRefresh;','const toRemove = () => calls.push(group);');
@@ -42,6 +44,8 @@ function verify(source:string){
     ['if (cancelOld) old.abort();','if (false) old.abort();','once after switch'],
     ['{ once: true, signal: current.signal }','{ once: false, signal: current.signal }','once after switch'],
     ['retired.abort();','void retired;','aborted signal cannot subscribe again'],
+    ['old.abort(); // stop future events','void old; // stop future events','no new old callback after cleanup'],
+    ['if (!guard || !old.signal.aborted) displayed = value;','if (true) displayed = value;','late completion guard'],
     ['target.removeEventListener("refresh", callback, { capture: false });\n    const wrongCapture', 'target.removeEventListener("refresh", callback, { capture: true });\n    const wrongCapture','wrong capture retains listener'],
     ['target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", callback, { capture: false });','target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", () => count++, { capture: false });','two distinct capture registrations'],
     ['target.removeEventListener("refresh", callback, { capture: true });\n    const none','target.removeEventListener("refresh", callback, { capture: false });\n    const none','both registrations removed'],
@@ -72,6 +76,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('لا تسلسل مرور الحدث بعناصر DOM');
       await expect(lab.locator('details')).toContainText('إشارة أُلغيَت لا تُصفّر');
       await expect(lab.locator('details')).toContainText('يستجيب A وB معًا لأول حدث');
+      await expect(lab.locator('details')).toContainText('العمل الذي بدأ ما زال يكمل');
+      await expect(lab.locator('details')).toContainText('التنظيف صحيح في التجربتين');
       await expect(lab).toContainText('المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);

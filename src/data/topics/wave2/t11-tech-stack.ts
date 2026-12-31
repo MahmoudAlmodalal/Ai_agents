@@ -1751,6 +1751,49 @@ onceAtSwitch(true, [["B"], []]);
   assert.equal(count, 0, "aborted signal cannot subscribe again");
   console.log("already aborted signal", count);
 }
+// Removal prevents new callbacks, not completion of work already started.
+async function inFlightAtSwitch(guard, expected) {
+  const target = new EventTarget();
+  const old = new AbortController();
+  const current = new AbortController();
+  let release;
+  const pending = new Promise(resolve =&gt; { release = resolve; });
+  const jobs = [];
+  let started = 0;
+  let finished = 0;
+  let displayed = "-";
+  const emit = () =&gt; target.dispatchEvent(new Event("refresh"));
+  try {
+    target.addEventListener("refresh", () =&gt; {
+      started++;
+      jobs.push(pending.then(value =&gt; {
+        finished++;
+        if (!guard || !old.signal.aborted) displayed = value;
+      }));
+    }, { signal: old.signal });
+    emit(); // A has started and waits on the controlled promise.
+    old.abort(); // stop future events
+    target.addEventListener("refresh", () =&gt; { displayed = "B"; },
+      { signal: current.signal });
+    emit(); // Only B responds to the new event.
+    assert.equal(started, 1, "no new old callback after cleanup");
+    assert.equal(displayed, "B", "current result before late completion");
+    release("A");
+    await Promise.all(jobs);
+    assert.equal(finished, 1, "old work already started still finished");
+    assert.equal(displayed, expected, "late completion guard");
+    console.log(guard ? "cleanup and guard" : "cleanup only",
+      "old-started=" + started, "old-finished=" + finished,
+      "displayed=" + displayed);
+  } finally {
+    old.abort();
+    current.abort();
+    release("A");
+    await Promise.all(jobs);
+  }
+}
+await inFlightAtSwitch(false, "A");
+await inFlightAtSwitch(true, "B");
 console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1761,10 +1804,11 @@ console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></
       </div>
       <p class="mt-2 leading-7"><strong>نفس الدالة، إعداد مختلف:</strong> سجّلنا callback واحدًا مع <bdi dir="ltr"><code>capture: true</code></bdi>، ثم حاولنا إزالته مع <bdi dir="ltr"><code>capture: false</code></bdi>. النداء بقي واحدًا. سجّلنا الدالة نفسها مرتين مع false؛ التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا، لكن تسجيل true السابق بقي، فصارا نداءين. إزالة false تترك true (نداء واحد)، وإزالة true بعد ذلك تترك صفرًا. هذه تجربة هوية التسجيل على EventTarget منفرد، لا تسلسل مرور الحدث بعناصر DOM.</p>
       <p class="mt-2 leading-7"><strong>حالة ثانية: لم يصل أول حدث بعد.</strong> سجّلنا A بخيار <bdi dir="ltr"><code>once: true</code></bdi> ثم بدّلنا إلى B قبل أي refresh. حتى لو كان المستمع يعمل مرة واحدة فقط، في التجربة الأولى يستجيب A وB معًا لأول حدث، ولا أحد للثاني. في التجربة الثانية نلغي إشارة A عند تبديل السياق باستخدام <bdi dir="ltr"><code>AbortController</code></bdi>؛ يستجيب B وحده ثم لا أحد. إشارة أُلغيَت لا تُصفّر؛ تسجيل جديد باستخدامها لا يستجيب. أنشئ controller مستقلًا لكل دورة اشتراك. هذه التجربة لا تتضمن طلب fetch.</p>
+      <p class="mt-2 leading-7"><strong>حالة ثالثة: العمل بدأ قبل التنظيف.</strong> نرسل حدث A قبل التبديل؛ ينطلق callback وينتظر Promise محلية نتحكم بموعد حلها. بعد إلغاء اشتراك A، حدث جديد يحدّث B وحدها (عداد نداءات A يبقى 1). لكن عند حل الوعد القديم، العمل الذي بدأ ما زال يكمل (old-finished=1) وفي التجربة الأولى يعرض A بدل B. في الثانية نفحص إشارة الدورة القديمة قبل تحديث القيمة، فيبقى العرض B. التنظيف صحيح في التجربتين؛ الفرق في حراسة أثر الإكمال. الإشارة هنا لا تتصل بالوعد لإلغائه؛ لا نعلن أن العمل أو طلب شبكة توقف.</p>
       <p class="mt-2 leading-7">في مكوّن React الفعلي، لو استخدمت <bdi dir="ltr"><code>useEffect</code></bdi> للاشتراك بمصدر أحداث خارجي، احتفظ بالدالة داخل التأثير وارجع دالة تنظيف تزيل نفس الدالة من نفس المصدر والنوع وبنفس قيمة capture. ضع القيم التي يعتمد عليها التأثير ضمن الاعتماديات؛ عند تغيّرها يتم تنظيف الاشتراك السابق قبل إنشاء الجديد، وعند إزالة المكوّن يتم التنظيف. لا تعتمد على عدد نداءات setup في وضع التطوير لقياس وظائف المستخدم.</p>
-      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي، مع حالة تنظيف قبل أول حدث وإشارة أُلغيَت. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
+      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي، مع حالة تنظيف قبل أول حدث وإشارة أُلغيَت، ومقارنة إكمال عمل محلي سبق التنظيف. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
     </details>
-    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> حدّد المصدر ووقت الاشتراك وتغيّر السياق والتنظيف. افحص فعليًا في مكوّنك أن الحدث بعد التبديل يحدّث المجموعة الحالية فقط، وأن المكوّن الذي أُزيل لا يعالج حدثًا جديدًا. اكتب «لم يُنفّذ» إن لم تجرّب المكوّن؛ المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> حدّد المصدر ووقت الاشتراك وتغيّر السياق والتنظيف. افحص فعليًا في مكوّنك أن الحدث بعد التبديل يحدّث المجموعة الحالية فقط، وأن المكوّن الذي أُزيل لا يعالج حدثًا جديدًا، واختبر على حدة ما بدأ قبل التنظيف وكيف تمنع تحديثًا متأخرًا من دورة قديمة. اكتب «لم يُنفّذ» إن لم تجرّب المكوّن؛ المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API.</p>
     <a href="#react-search-response-order" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين تنظيف اشتراك ووصول رد بحث قديم</a>
     <!-- reader-example-return:react-listener-cleanup-proof -->
   </section>
