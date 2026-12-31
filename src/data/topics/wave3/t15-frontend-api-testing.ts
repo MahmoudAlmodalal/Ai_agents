@@ -2216,16 +2216,17 @@ async function verdict(check) {
   }
 }
 
-async function scenario(rows, status, wantedRows, wantedStatus) {
+async function scenario(rows, status, wantedRows, wantedStatus, hiddenId, hideStatus) {
   const context = await browser.newContext({ offline: true });
   try {
     const page = await context.newPage();
     const html = rows.map(([id, state]) =>
-      "<tr><td>" + id + "</td><td data-state>" + state + "</td></tr>"
+      "<tr" + (id === hiddenId ? " hidden" : "") + "><td>" + id + "</td><td data-state>" + state + "</td></tr>"
     ).join("");
     await page.setContent('<table aria-label="Records"><tbody>' + html +
-      '</tbody></table><p role="status">' + status + '</p>');
+      '</tbody></table><p role="status"' + (hideStatus ? ' hidden' : '') + '>' + status + '</p>');
     const matches = page.getByRole("table", { name: "Records" }).locator("tbody tr");
+    const statusNode = page.locator('[role="status"]');
     let visited = 0;
     const weak = await verdict(async () => {
       for (const row of await matches.all()) {
@@ -2241,9 +2242,17 @@ async function scenario(rows, status, wantedRows, wantedStatus) {
         items.map(row => [...row.querySelectorAll("td")].map(td => td.textContent))
       );
       assert.deepEqual(values, wantedRows);
-      assert.equal(await page.getByRole("status").textContent(), wantedStatus);
+      assert.equal(await statusNode.textContent(), wantedStatus);
     });
-    return { visited, weak, count, exact };
+    // Raw DOM content is not proof that the user can see it.
+    const visible = await verdict(async () => {
+      for (const row of await matches.all()) {
+        assert.equal(await row.isVisible(), true);
+      }
+      assert.equal(await statusNode.isVisible(), true);
+    });
+    const contract = exact === "pass" && visible === "pass" ? "pass" : "fail";
+    return { visited, weak, count, exact, visible, contract };
   } finally {
     await context.close();
   }
@@ -2251,18 +2260,20 @@ async function scenario(rows, status, wantedRows, wantedStatus) {
 
 try {
   const cases = [
-    ["correct", expectedRows, "Ready", expectedRows, "Ready", [2,"pass","pass","pass"]],
-    ["missing", [], "Ready", expectedRows, "Ready", [0,"pass","fail","fail"]],
-    ["wrong-id", [["R-A","active"],["R-X","active"]], "Ready", expectedRows, "Ready", [2,"pass","pass","fail"]],
-    ["wrong-state", [["R-A","active"],["R-B","archived"]], "Ready", expectedRows, "Ready", [2,"fail","pass","fail"]],
-    ["empty-ok", [], "No records", [], "No records", [0,"pass","pass","pass"]],
-    ["empty-no-message", [], "Ready", [], "No records", [0,"pass","pass","fail"]],
+    ["correct", expectedRows, "Ready", expectedRows, "Ready", [2,"pass","pass","pass","pass","pass"]],
+    ["missing", [], "Ready", expectedRows, "Ready", [0,"pass","fail","fail","pass","fail"]],
+    ["wrong-id", [["R-A","active"],["R-X","active"]], "Ready", expectedRows, "Ready", [2,"pass","pass","fail","pass","fail"]],
+    ["wrong-state", [["R-A","active"],["R-B","archived"]], "Ready", expectedRows, "Ready", [2,"fail","pass","fail","pass","fail"]],
+    ["empty-ok", [], "No records", [], "No records", [0,"pass","pass","pass","pass","pass"]],
+    ["empty-no-message", [], "Ready", [], "No records", [0,"pass","pass","fail","pass","fail"]],
+    ["hidden-row", expectedRows, "Ready", expectedRows, "Ready", [2,"pass","pass","pass","fail","fail"], "R-B", false],
+    ["hidden-empty-message", [], "No records", [], "No records", [0,"pass","pass","pass","fail","fail"], null, true],
   ];
-  for (const [name, rows, status, wantedRows, wantedStatus, expected] of cases) {
-    const { visited, weak, count, exact } = await scenario(rows, status, wantedRows, wantedStatus);
-    assert.deepEqual([visited, weak, count, exact], expected, name);
+  for (const [name, rows, status, wantedRows, wantedStatus, expected, hiddenId, hideStatus] of cases) {
+    const { visited, weak, count, exact, visible, contract } = await scenario(rows, status, wantedRows, wantedStatus, hiddenId, hideStatus);
+    assert.deepEqual([visited, weak, count, exact, visible, contract], expected, name);
     console.log(name + ": checks=" + visited + " weak=" + weak +
-      " count=" + count + " exact=" + exact);
+      " count=" + count + " exact=" + exact + " visible=" + visible + " contract=" + contract);
   }
   console.log("Static local DOM only; live loading, API and database NOT RUN");
 } finally {
@@ -2696,7 +2707,7 @@ export const topic46TestingJourneysHtml = `
 R-B · active</pre><p>افحص العدد والهوية والحالة من معيار مستقل، وليس أي صف وجدته فقط.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة متوقعة: فارغة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">[] · No records</pre><p>صفر صف متوقع هنا، لكن يلزم أيضًا فحص الرسالة المطلوبة بدل اعتبار فشل العرض فراغًا سليمًا.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>empty_loop_lab.mjs</code></bdi> إلى مجلد تدريب مستقل فيه Node.js 24 وحزمة Playwright ومتصفح Chromium متوافقان (التثبيت الأول يحتاج اتصالًا). شغّله بـ <bdi dir="ltr"><code>node empty_loop_lab.mjs</code></bdi>. يمكن تحديد مسار المتصفح المحلي عبر CHROMIUM_EXECUTABLE. المثال يعرض ست صفحات HTML اصطناعية ثابتة في سياقات بلا شبكة. نحصي مرات تنفيذ التأكيد داخل الحلقة، ثم نجرب العدد وحده، ثم نقارن القيم والرسالة مع العقد. لا نختبر انتظار التحميل في هذه الصفحة الثابتة.</p>
+    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>empty_loop_lab.mjs</code></bdi> إلى مجلد تدريب مستقل فيه Node.js 24 وحزمة Playwright ومتصفح Chromium متوافقان (التثبيت الأول يحتاج اتصالًا). شغّله بـ <bdi dir="ltr"><code>node empty_loop_lab.mjs</code></bdi>. يمكن تحديد مسار المتصفح المحلي عبر CHROMIUM_EXECUTABLE. المثال يعرض ثماني صفحات HTML اصطناعية ثابتة في سياقات بلا شبكة. نحصي مرات تنفيذ التأكيد داخل الحلقة، ثم نجرب العدد وحده، ثم نقارن القيم والرسالة مع العقد. نفصل مطابقة DOM الخام عن ظهور الصفوف والرسالة فعليًا حسب isVisible في Chromium. لا نختبر انتظار التحميل في هذه الصفحة الثابتة.</p>
     ${copyableCode(emptyLoopLab, 'نسخ مختبر الحلقة الفارغة', 'JavaScript / Playwright · empty_loop_lab.mjs')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف عدد التأكيدات ونتيجة كل فحص</summary>
@@ -2705,10 +2716,12 @@ R-B · active</pre><p>افحص العدد والهوية والحالة من م�
         <li>الحالة wrong-id: عدد الصفوف اثنان وحالتهما active، لكن R-X حل محل R-B. الحلقة والعدد ينجحان؛ فحص القيم الدقيقة يفشل.</li>
         <li>الحالة wrong-state: المعرّفان والعدد صحيحان لكن واحدة archived، فيفشل فحص الحالة وفحص القيم.</li>
         <li>الحالة empty-ok: صفر صف متوقع مع No records، فتنجح المقارنة الصريحة. أما empty-no-message فتمر الحلقة والعدد لكن الرسالة المطلوبة غائبة؛ تفشل المقارنة النهائية.</li>
+        <li>في hidden-row، الصف R-B موجود في DOM بنفس المعرّف والحالة الصحيحة، لكنه hidden. الحلقة والعدد ومطابقة النص الخام تمر؛ فحص الظهور يفشل، وبالتالي العقد النهائي يفشل. وجود النص في DOM ليس دليلًا على ظهوره.</li>
+        <li>في hidden-empty-message يوجد النص No records في DOM لكنه مخفي، فيمر فحص النص والعدد صفرًا وتفشل نتيجة الظهور. لاحظ أننا نحتاج مطابقة العقد والظهور معًا؛ في missing فحص الظهور وحده يمر لأن لا صفوف في الحلقة، لكن العقد النهائي يفشل. isVisible في هذه العينة لا يثبت عدم حجب عنصر أو وجوده داخل مجال العرض أو قابلية استخدامه بقارئ شاشة.</li>
       </ul>
-      <p class="mt-2 leading-7">نجاح سكربت المختبر يعني أنه كشف الفروق المقصودة؛ لا يعني أن الحالات المعيبة نجحت وفق العقد. <bdi dir="ltr"><code>locator.all()</code></bdi> يُرجع العناصر المطابقة الموجودة وقت الاستدعاء ولا ينتظر ظهورها. هنا HTML ثابت؛ في مشروعك انتظر حالة اكتمال الطلب الموثقة، واستعمل تأكيدات Playwright التي تعيد التحقق مثل <bdi dir="ltr"><code>await expect(rows).toHaveCount(2)</code></bdi> حسب العقد بدل انتظار زمني عشوائي، ثم افحص القيم والرسالة. لا تجعل العدد اثنين قاعدة لكل القوائم.</p>
+      <p class="mt-2 leading-7">نجاح سكربت المختبر يعني أنه كشف الفروق المقصودة؛ لا يعني أن الحالات المعيبة نجحت وفق العقد. <bdi dir="ltr"><code>locator.all()</code></bdi> يُرجع العناصر المطابقة الموجودة وقت الاستدعاء ولا ينتظر ظهورها. هنا HTML ثابت؛ في مشروعك انتظر حالة اكتمال الطلب الموثقة، واستعمل تأكيدات Playwright التي تعيد التحقق مثل <bdi dir="ltr"><code>await expect(rows).toHaveCount(2)</code></bdi> حسب العقد بدل انتظار زمني عشوائي، ثم افحص القيم والرسالة والظهور المطلوب. عند انتظار الظهور استخدم تأكيدًا يعيد التحقق مثل <bdi dir="ltr"><code>await expect(row).toBeVisible()</code></bdi> بدل الاعتماد على نص DOM فقط؛ هذه اللقطات ثابتة ولا تختبر الانتظار. لا تجعل العدد اثنين قاعدة لكل القوائم.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الحالة المطلوبة والصفوف المتوقعة والمشاهدة وعدد التأكيدات والرسالة ومصدر البيانات. افصل انتظار التحميل عن حالة الفراغ المعتمدة. هذا مختبر Chromium لصفحات DOM ثابتة فقط، لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a> · <a href="https://playwright.dev/docs/api/class-locator#locator-all" class="underline">Playwright: locator.all</a> · <a href="https://playwright.dev/docs/test-assertions" class="underline">تأكيدات Playwright</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الحالة المطلوبة والصفوف المتوقعة والمشاهدة وعدد التأكيدات والرسالة ومصدر البيانات، وافصل القيم الموجودة في DOM عن نتيجة الظهور. افصل انتظار التحميل عن حالة الفراغ المعتمدة. هذا مختبر Chromium لصفحات DOM ثابتة فقط، لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a> · <a href="https://playwright.dev/docs/api/class-locator#locator-all" class="underline">Playwright: locator.all</a> · <a href="https://playwright.dev/docs/test-assertions" class="underline">تأكيدات Playwright</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
     ${testEvidenceChoiceReturn('test-empty-loop-proof')}
     <!-- reader-example-return:test-empty-loop-proof -->
   </section>

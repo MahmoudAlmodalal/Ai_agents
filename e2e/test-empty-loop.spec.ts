@@ -16,20 +16,25 @@ function verify(source:string){
   expect(result.status,result.stderr).toBe(0);
   expect(result.stderr).toBe('');
   expect(result.stdout.trim().split('\n')).toEqual([
-    'correct: checks=2 weak=pass count=pass exact=pass',
-    'missing: checks=0 weak=pass count=fail exact=fail',
-    'wrong-id: checks=2 weak=pass count=pass exact=fail',
-    'wrong-state: checks=2 weak=fail count=pass exact=fail',
-    'empty-ok: checks=0 weak=pass count=pass exact=pass',
-    'empty-no-message: checks=0 weak=pass count=pass exact=fail',
+    'correct: checks=2 weak=pass count=pass exact=pass visible=pass contract=pass',
+    'missing: checks=0 weak=pass count=fail exact=fail visible=pass contract=fail',
+    'wrong-id: checks=2 weak=pass count=pass exact=fail visible=pass contract=fail',
+    'wrong-state: checks=2 weak=fail count=pass exact=fail visible=pass contract=fail',
+    'empty-ok: checks=0 weak=pass count=pass exact=pass visible=pass contract=pass',
+    'empty-no-message: checks=0 weak=pass count=pass exact=fail visible=pass contract=fail',
+    'hidden-row: checks=2 weak=pass count=pass exact=pass visible=fail contract=fail',
+    'hidden-empty-message: checks=0 weak=pass count=pass exact=pass visible=fail contract=fail',
     'Static local DOM only; live loading, API and database NOT RUN',
   ]);
 }
 function mutations(source:string){
   for(const [before,after,diagnostic] of [
     ['assert.deepEqual(values, wantedRows);','assert.equal(values.length, wantedRows.length);','wrong-id'],
-    ['assert.equal(await page.getByRole("status").textContent(), wantedStatus);','// Dropped message assertion','empty-no-message'],
+    ['assert.equal(await statusNode.textContent(), wantedStatus);','// Dropped message assertion','empty-no-message'],
     ['.locator("tbody tr");','.locator("tbody tr.missing");','correct'],
+    ['assert.equal(await row.isVisible(), true);','// Dropped row visibility','hidden-row'],
+    ['assert.equal(await statusNode.isVisible(), true);','// Dropped status visibility','hidden-empty-message'],
+    ['exact === "pass" && visible === "pass"','exact === "pass"','hidden-row'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -52,6 +57,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الحلقة تمرّ مع صفر تأكيد');
       await expect(lab.locator('details')).toContainText('الرسالة المطلوبة غائبة');
+      await expect(lab.locator('details')).toContainText('وجود النص في DOM ليس دليلًا على ظهوره');
       await expect(lab).toContainText('لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -116,7 +122,7 @@ test('both extracted archives retain the exact zero-assertion loop lab and blank
       expect(actual).toBe(source);verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الحلقة تمرّ مع صفر تأكيد');
-      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('الحلقة الناجحة قد لا تفحص أي صف');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('يلزم تطابق القيم والظهور معًا');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

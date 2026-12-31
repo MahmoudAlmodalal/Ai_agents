@@ -27,7 +27,7 @@ export const NODE_PRACTICE_CANDIDATES=[
   {slug:'frontend-backend-integration',anchor:'integration-session-switch-proof',purpose:'node-only',filename:'session_switch_lab.mjs',runtime:'Node.js 22+ · built-in',question:'هل رد متأخر من جلسة منتهية يغيّر بيانات الحساب الحالي؟',limit:'دون حزم إضافية؛ حالة ووعود اصطناعية في الذاكرة، لا مصادقة أو HTTP أو متصفح فعلي.'},
   {slug:'full-stack-journey-testing',anchor:'test-async-boundary-proof',purpose:'node-only',filename:'async_test_boundary_lab.mjs',runtime:'Node.js 24 · node:test',question:'هل ظل الاختبار ناجحًا لأنه انتهى قبل التأكيد غير المتزامن؟',limit:'دون حزم إضافية؛ أربع عمليات Node بوعد يدوي، لا متصفح أو API أو CI.'},
   {slug:'full-stack-journey-testing',anchor:'test-mock-evidence-proof',purpose:'playwright',filename:'mock_evidence_lab.mjs',runtime:'Node.js 24 · Playwright + Chromium',question:'نفس رسالة Saved، هل وصل الطلب إلى الخادم وهل حُفظ السجل؟',limit:'متصفح وخادم HTTP تدريبيان محليان بذاكرة فقط؛ لا ORM أو قاعدة بيانات دائمة.'},
-  {slug:'full-stack-journey-testing',anchor:'test-empty-loop-proof',purpose:'playwright',filename:'empty_loop_lab.mjs',runtime:'Node.js 24 · Playwright + Chromium',question:'هل مرّ الاختبار لأن الحلقة لم تفحص أي صف؟',limit:'ست صفحات DOM ثابتة؛ لا اختبار انتظار تحميل حي أو API أو قاعدة بيانات.'},
+  {slug:'full-stack-journey-testing',anchor:'test-empty-loop-proof',purpose:'playwright',filename:'empty_loop_lab.mjs',runtime:'Node.js 24 · Playwright + Chromium',question:'هل مرّ الاختبار لأن الحلقة فارغة أو الصف الصحيح مخفي؟',limit:'ثماني صفحات DOM ثابتة؛ لا اختبار انتظار تحميل حي أو API أو قاعدة بيانات.'},
 ] as const;
 
 export function nodePracticeExamples(topics:readonly ExampleDirectoryTopic[]){
