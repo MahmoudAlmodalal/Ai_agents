@@ -2943,7 +2943,7 @@ for name, rows, expected in cases:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع الاتجاه الخاطئ</strong><p class="mt-1 text-sm leading-7">قائمة المضيف في هذا المثال تبدأ بـ design-B. البحث باسم الأداة وحده يختار B. لا تنقل قرار المستخدم إلى B بسبب تطابق الاسم أو المخطط.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>مرجع المراجعة مستقل</strong><p class="mt-1 text-sm leading-7">نربط القرار بمفتاح الاتصال والتشغيل واسم الأداة وبصمة الوصف الفعلي والمعاملات الدقيقة. عند تغير وصف الأداة أو مخططها، أو انتهاء سياق الاتصال، نعيد المراجعة بدل استخدام الموافقة القديمة.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_tool_binding_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_tool_binding_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). كل القوائم والاتصالات والموافقات مصطنعة في ذاكرة البرنامج. البصمة من الوصف الذي سجّله المضيف في العينة، وليست حقلًا إلزاميًا في MCP أو إثبات هوية أو سلوك الخادم. نختار JSON مرتب المفاتيح لهذا العقد البسيط فقط؛ لا نعرّف تطبيع كل مدخلات MCP. حتى النجاح يعيد خطة محلية دون تنفيذ الأداة أو أي كتابة.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_tool_binding_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_tool_binding_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). كل القوائم والاتصالات والموافقات مصطنعة في ذاكرة البرنامج. البصمة من الوصف الذي سجّله المضيف في العينة، وليست حقلًا إلزاميًا في MCP أو إثبات هوية أو سلوك الخادم. نختار JSON مرتب المفاتيح لهذا العقد البسيط فقط؛ لا نعرّف تطبيع كل مدخلات MCP. حتى النجاح يعيد خطة محلية دون تنفيذ الأداة أو أي كتابة. في عينة ثانية، نفترض أن الموافقة مشروطة بنسخة الشاشة التي راجعها المستخدم، ونفحص النسخة من مرجع مستقل عند إعادة مراجعة الخطة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mcp_tool_binding_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ربط تفويض أداة MCP">نسخ الكود</button></div>
@@ -3037,6 +3037,41 @@ for label, key, args, catalog, sessions, approval, enabled, expected in cases:
     assert result == expected, (label, result)
     print(f"{label}: {result[0]}; route={result[1]}")
 
+# Independent policy: approval applies to a particular observed revision.
+# The host fixture supplies revisions, not the tool's response text.
+revisions = {("design-A", "A"): "REV-1", ("design-B", "A"): "REV-1"}
+approved_revision = revisions[("design-A", "A")]
+
+def review_revision(key, args, catalog, sessions, approved, enabled,
+                    observed, reviewed_revision):
+    decision = review(key, args, catalog, sessions, approved, enabled)
+    if decision[0] != "planning-match":
+        return decision
+    current = observed.get((key[0], args["screen"]))
+    if current is None or reviewed_revision is None:
+        return ("resource-revision-unknown", None)
+    if current != reviewed_revision:
+        return ("resource-revision-changed", None)
+    return ("planning-match", key)
+
+revision_cases = [
+    ("same revision", revisions, approved_revision, GRANT, ("planning-match", A)),
+    ("new revision", {**revisions, ("design-A", "A"): "REV-2"},
+     approved_revision, GRANT, ("resource-revision-changed", None)),
+    ("only other server known", {("design-B", "A"): "REV-1"},
+     approved_revision, GRANT, ("resource-revision-unknown", None)),
+    ("no reviewed revision", revisions, None, GRANT, ("resource-revision-unknown", None)),
+    ("approval revoked", revisions, approved_revision, None, ("approval-required", None)),
+    # A separate, explicitly reviewed synthetic grant for REV-2, not auto-updated.
+    ("fresh revision review", {**revisions, ("design-A", "A"): "REV-2"},
+     "REV-2", GRANT, ("planning-match", A)),
+]
+for label, observed, reviewed, grant, expected in revision_cases:
+    result = review_revision(A, ARGS, CATALOG, SESSIONS, grant, {A,B},
+                             observed, reviewed)
+    assert result == expected, (label, result)
+    print(f"{label}: {result[0]}; route={result[1]}")
+
 print("Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -3045,9 +3080,10 @@ print("Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN
         <li>البحث بالاسم وحده اختار design-B. المطابقة الكاملة تسمح بخطة A فقط، وترفض الخادم الآخر وإعادة الاتصال حتى لو لم تتغير البيانات.</li>
         <li>في الوصف الجديد أُضيف حقل اختياري notify. لا نثبت ما يفعله الخادم بهذا الحقل ولا نعيد استخدام التفويض القديم لأن نفس الأسماء ما زالت موجودة. تغيير الشاشة من A إلى B يرفض المعاملات أيضًا؛ إعادة ترتيب مفاتيح JSON في العينة وحدها لا تغير الخطة.</li>
         <li>غياب الأداة أو تعطيل القدرة أو غياب الموافقة يمنع الخطة. لا يعني planning-match أن الأداة نُفّذت أو أن الصلاحية التقنية في خدمة فعلية تحققت.</li>
+        <li>في العينة الثانية، وافق المستخدم افتراضيًا على الشاشة A عند REV-1. نفس الاتصال والأداة والمعاملات بعد تغير الشاشة إلى REV-2 لا تكفي؛ النتيجة resource-revision-changed دون مسار. إذا كانت نسخة A مجهولة، لا يمكن استعارة REV-1 من الشاشة A على design-B؛ النتيجة resource-revision-unknown. غياب النسخة التي راجعها المستخدم أو سحب الموافقة يمنع الخطة. المراجعة المستقلة لـREV-2 فقط تعيد planning-match. المساواة هنا لا تضمن أن النسخة لا تتغير بين الفحص والتنفيذ؛ لا اتصال أو حفظ أو شرط كتابة ذري في هذه التجربة.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق مصدر هوية الأداة كما يعرفه المضيف، ونسخة تعريفها ومن وافق على أي فعل وما الذي يبطل الموافقة. البصمة وحدها لا تمنع تبدّل سلوك خادم بنفس الوصف؛ يلزم تحقق فعلي من هوية المصدر وقدراته وحدود الصلاحيات. عند غموض المصدر أو تغيّر النطاق اطلب مراجعة مستقلة بدل استدعاء آخر بالاسم نفسه. هذا نموذج قرار افتراضي لا يختبر بروتوكولًا أو خادمًا أو إذنًا فعليًا. مثال للنسخ فقط، لا تنزيل مستقل. <a href="#mcp-result-authority-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع لماذا رد الأداة لا يمنح التفويض</a>.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق مصدر هوية الأداة كما يعرفه المضيف، ونسخة تعريفها ومن وافق على أي فعل وما الذي يبطل الموافقة. إذا كانت الموافقة مرتبطة بنسخة مورد، سجّل مصدر نسخة موثوقًا وتحقق من دعم شرط الكتابة على النسخة المتوقعة قبل أي تنفيذ حقيقي؛ لا تستخدم مجرد إعادة القراءة كضمان ذري. البصمة وحدها لا تمنع تبدّل سلوك خادم بنفس الوصف؛ يلزم تحقق فعلي من هوية المصدر وقدراته وحدود الصلاحيات. عند غموض المصدر أو تغيّر النطاق اطلب مراجعة مستقلة بدل استدعاء آخر بالاسم نفسه. هذا نموذج قرار افتراضي لا يختبر بروتوكولًا أو خادمًا أو إذنًا فعليًا. مثال للنسخ فقط، لا تنزيل مستقل. <a href="#mcp-result-authority-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع لماذا رد الأداة لا يمنح التفويض</a>.</p>
     <!-- reader-example-return:mcp-tool-binding-proof -->
   </section>
 

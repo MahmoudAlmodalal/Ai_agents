@@ -21,7 +21,7 @@ const cases=[
   ["mcp-protocol","mcp-result-authority-proof","mcp_authority_lab.py","b3a9d59abb1cd8728fcd3da542c85bcb77ce56559b10d8ac6c9725fefd305224"],
   ["mcp-protocol","mcp-page-coverage-proof","mcp_page_review_lab.py","80f56bdebaaafbfb68bf709239ebb504c84a5c4a7154b1277ac15e5a488da6b9"],
   ["mcp-protocol","mcp-trace-scope-proof","mcp_trace_scope_lab.py","45fed541193c9418aca6683d1ddc1b44cd15d26e15ba6f2c46196b55394e468b"],
-  ["mcp-protocol","mcp-tool-binding-proof","mcp_tool_binding_lab.py","a7a11a2bc871e120408198617137c1fc2f93b1e73a14395493d616c1896f63bf"],
+  ["mcp-protocol","mcp-tool-binding-proof","mcp_tool_binding_lab.py","9ab9e92b0e7309148713faaaa2536040825dd0da64cedfeaf31b4aac4528f941"],
   ["frontend-architecture-planning","frontend-task-dependency-proof","task_dependency_lab.py","65a691c0b44835df3383bfe677e178fd0c7142715deb85da308b513d39e7284a"],
   ["frontend-architecture-planning","frontend-parallel-scope-proof","frontend_parallel_scope_lab.py","74162989e33fc50975ee22169a80cfe0afede5fd290f3116d564a2ab53448719"],
   ["frontend-architecture-planning","frontend-change-impact-proof","frontend_change_impact_lab.py","36ac591975249383e5dbde6362a7fc665c3f41e321cfaf2c319ccf9c47f7ca10"],

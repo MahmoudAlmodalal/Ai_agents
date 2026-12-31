@@ -25,6 +25,12 @@ function verify(source:string){
     'missing: unavailable; route=None',
     'no approval: approval-required; route=None',
     "same args different order: planning-match; route=('design-A', 'set_review_state')",
+    "same revision: planning-match; route=('design-A', 'set_review_state')",
+    'new revision: resource-revision-changed; route=None',
+    'only other server known: resource-revision-unknown; route=None',
+    'no reviewed revision: resource-revision-unknown; route=None',
+    'approval revoked: approval-required; route=None',
+    "fresh revision review: planning-match; route=('design-A', 'set_review_state')",
     'Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -33,6 +39,11 @@ function verify(source:string){
     ['if actual[3] != approved[3]:','if False:',"('changed descriptor'"],
     ['if actual[4] != approved[4]:','if False:',"('changed arguments'"],
     ['if key not in enabled:','if False:',"('disabled'"],
+    ['if current != reviewed_revision:','if False:',"('new revision'"],
+    ['current = observed.get((key[0], args["screen"]))','current = next((rev for (server, screen), rev in observed.items() if screen == args["screen"]), None)',"('only other server known'"],
+    ['if current is None or reviewed_revision is None:','if current is None:',"('no reviewed revision'"],
+    ['if decision[0] != "planning-match":','if False:',"('approval revoked'"],
+
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -56,6 +67,7 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('ترفض الخادم الآخر وإعادة الاتصال');
+      await expect(lab.locator('details')).toContainText('لا يمكن استعارة REV-1');
       await expect(lab.locator('details')).toContainText('إعادة ترتيب مفاتيح JSON');
       await expect(lab).toContainText('لا يختبر بروتوكولًا أو خادمًا أو إذنًا فعليًا');
       if(javaScriptEnabled){
@@ -65,6 +77,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await lab.getByRole('link',{name:'راجع لماذا رد الأداة لا يمنح التفويض'}).press('Enter');
       await expect(page.locator('#mcp-result-authority-proof')).toBeFocused();
@@ -95,6 +109,7 @@ test('genuine saved Python lesson keeps MCP tool binding sample and authoritativ
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('إعادة ترتيب مفاتيح JSON');
+  await expect(lab.locator('details')).toContainText('لا يمكن استعارة REV-1');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -124,6 +139,7 @@ test('both extracted archives preserve MCP tool binding source, example and blan
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('إعادة ترتيب مفاتيح JSON');
+      await expect(lab).toContainText('لا يمكن استعارة REV-1');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر ربط الأداة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
