@@ -5,7 +5,7 @@ export const PRODUCTION_VERSION_LAB_RESOURCE = {
   filename: PRODUCTION_VERSION_LAB_FILENAME,
   path: `resources/production-labs/${PRODUCTION_VERSION_LAB_FILENAME}`,
   runtime: 'Python 3.11+ (sqlite3 standard library)',
-  scope: 'in-memory-sequential-synthetic-record',
+  scope: 'in-memory-sequential-version-and-record-identity',
   execution: 'manual-terminal',
 } as const;
 

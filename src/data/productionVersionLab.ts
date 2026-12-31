@@ -70,6 +70,65 @@ with closing(sqlite3.connect(":memory:")) as db:
     check(rows == 1 and final == ("Read chapter 2", "Wednesday", 3), "review")
     print(f"B reviewed: rows={rows}; {final}")
     print("local version check: passed; API and concurrent load: not run")
+
+
+# Two independent databases for an ID-reuse contract.
+# G1/G2 stand for distinct creation identities, not reusable user input.
+def reused_identity_trial(use_generation):
+    with closing(sqlite3.connect(":memory:")) as db:
+        with db:
+            db.execute("CREATE TABLE assignment (id TEXT PRIMARY KEY, "
+                       "generation TEXT NOT NULL, title TEXT NOT NULL, "
+                       "due_date TEXT NOT NULL, version INTEGER NOT NULL)")
+            db.execute("INSERT INTO assignment VALUES (?, ?, ?, ?, ?)",
+                       ("HW-LOCAL-42", "G1", "Old chapter", "Monday", 1))
+        def read():
+            return db.execute(
+                "SELECT generation, title, due_date, version FROM assignment WHERE id=?",
+                ("HW-LOCAL-42",),
+            ).fetchone()
+
+        original = read()
+        check(original == ("G1", "Old chapter", "Monday", 1), "original generation")
+        # Simulate an allowed ID reuse in this isolated fixture only.
+        with db:
+            db.execute("DELETE FROM assignment WHERE id=?", ("HW-LOCAL-42",))
+            db.execute("INSERT INTO assignment VALUES (?, ?, ?, ?, ?)",
+                       ("HW-LOCAL-42", "G2", "New chapter", "Friday", 1))
+        recreated = read()
+        check(recreated == ("G2", "New chapter", "Friday", 1), "new generation")
+        print("before stale:", original, "now:", recreated)
+
+        sql = ("UPDATE assignment SET due_date=?, version=version+1 "
+               "WHERE id=? AND version=?")
+        args = ("Wednesday", "HW-LOCAL-42", original[3])
+        if use_generation:
+            sql += " AND generation=?"
+            args += (original[0],)
+        with db:
+            rows = db.execute(sql, args).rowcount
+        after = read()
+
+        if not use_generation:
+            check(rows == 1 and after == ("G2", "New chapter", "Wednesday", 2),
+                  "weak guard wrongly edits new generation")
+            print(f"ID + version: rows={rows}; {after}")
+            return
+
+        check(rows == 0 and after == recreated, "generation guard")
+        print(f"ID + version + generation: rows={rows}; {after}")
+        # Separate new edit explicitly based on the new record, not a retry.
+        with db:
+            rows = db.execute(sql, ("Thursday", "HW-LOCAL-42",
+                                   recreated[3], recreated[0])).rowcount
+        final = read()
+        check(rows == 1 and final == ("G2", "New chapter", "Thursday", 2),
+              "new generation control")
+        print(f"new record edit: rows={rows}; {final}")
+
+
+reused_identity_trial(False)
+reused_identity_trial(True)
 `;
 
 export const PRODUCTION_VERSION_LAB_OUTPUT = [
@@ -78,6 +137,11 @@ export const PRODUCTION_VERSION_LAB_OUTPUT = [
   "B stale: rows=0; ('Read chapter 2', 'Monday', 2)",
   "B reviewed: rows=1; ('Read chapter 2', 'Wednesday', 3)",
   "local version check: passed; API and concurrent load: not run",
+  "before stale: ('G1', 'Old chapter', 'Monday', 1) now: ('G2', 'New chapter', 'Friday', 1)",
+  "ID + version: rows=1; ('G2', 'New chapter', 'Wednesday', 2)",
+  "before stale: ('G1', 'Old chapter', 'Monday', 1) now: ('G2', 'New chapter', 'Friday', 1)",
+  "ID + version + generation: rows=0; ('G2', 'New chapter', 'Friday', 1)",
+  "new record edit: rows=1; ('G2', 'New chapter', 'Thursday', 2)",
 ].join('\n');
 
 export const PRODUCTION_VERSION_LAB_URL = authoredLabDataUrl(PRODUCTION_VERSION_LAB_SOURCE);

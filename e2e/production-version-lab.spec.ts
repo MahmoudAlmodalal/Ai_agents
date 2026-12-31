@@ -15,6 +15,19 @@ function verifyPython(path: string, cwd: string) {
   expect(run.status, run.stderr).toBe(0);
   expect(run.stderr).toBe('');
   expect(run.stdout.trimEnd()).toBe(PRODUCTION_VERSION_LAB_OUTPUT);
+  const mutations = [
+    ['sql += " AND generation=?"\n            args += (original[0],)', 'sql += " AND generation=?"\n            args += (recreated[0],)', 'generation guard'],
+    ['recreated[3], recreated[0]', 'recreated[3], original[0]', 'new generation control'],
+  ] as const;
+  for (const [original, changed, diagnostic] of mutations) {
+    expect(PRODUCTION_VERSION_LAB_SOURCE.split(original)).toHaveLength(2);
+    for (const flags of [[], ['-O']]) {
+      const mutated = spawnSync('python3', ['-I', ...flags, '-c', PRODUCTION_VERSION_LAB_SOURCE.replace(original, changed)], { cwd, encoding: 'utf8', timeout: 30000 });
+      expect(mutated.status, mutated.stderr).not.toBe(0);
+      expect(mutated.stderr).toContain('AssertionError');
+      expect(mutated.stderr).toContain(diagnostic);
+    }
+  }
   expect(readdirSync(cwd).sort()).toEqual(before);
 }
 
@@ -39,6 +52,8 @@ for (const javaScriptEnabled of [true, false]) {
       const output = lab.getByText('قارن مع المخرجات المتوقعة', { exact: true });
       await output.press('Enter');
       expect(await lab.getByLabel('المخرجات المتوقعة لاختبار الإصدار', { exact: true }).textContent()).toBe(PRODUCTION_VERSION_LAB_OUTPUT);
+      await expect(lab).toContainText('إضافة هوية إنشاء ثابتة');
+      await expect(lab).toContainText('لا تحتاج بالضرورة حقل generation إضافيًا');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر الإصدار: version_guard_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
