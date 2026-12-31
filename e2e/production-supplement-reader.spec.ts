@@ -101,6 +101,7 @@ for (const personal of [false, true]) {
           }else if(item.resource.lesson===17){
             expect(actual.stdout).toContain('C / guide-read-only: read OK; no save step in this guide');
             expect(actual.stdout).toContain('D / same guide-read-only: exit=4; read blocked; save NOT_RUN');
+            expect(actual.stdout).toContain('E / read from web: exit=4; expected output NOT CREATED');
           }else if(item.resource.lesson===18){
             expect(actual.stdout).toContain('D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility');
             expect(actual.stdout).toContain('D / both rows exist; earlier HW-72 still matches');

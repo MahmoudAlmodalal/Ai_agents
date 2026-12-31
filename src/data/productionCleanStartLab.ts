@@ -2,7 +2,7 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_CLEAN_START_LAB_FILENAME, PRODUCTION_CLEAN_START_LAB_ID, PRODUCTION_CLEAN_START_LAB_RESOURCE } from './productionSupplement';
 
-// A tiny CLI fixture, four independently created temporary directories and
+// A tiny CLI fixture, five independently created temporary directories and
 // three authored guide variants. No project files, dependencies or network.
 export const PRODUCTION_CLEAN_START_LAB_SOURCE = `# All generated files stay inside a newly created TemporaryDirectory.
 import json
@@ -153,6 +153,26 @@ with TemporaryDirectory(prefix="clean-guide-lab-") as scratch:
     check(not (d / "web/saved.json").exists(), "D unexpected output")
     print("D / same guide-read-only: exit=4; read blocked; save NOT_RUN")
 
+    # E has the same flawed root-relative guide as A, but an extra copy
+    # of the synthetic config hides the missing working directory.
+    e = Path(scratch) / "E"
+    create_fixture(e, OLD_GUIDE)
+    (e / "demo.json").write_bytes((e / "web/demo.json").read_bytes())
+    check(not (e / "saved.json").exists()
+          and not (e / "web/saved.json").exists(), "E not clean")
+    revision, masked = run_guide(e)
+    check(revision == "guide-v1" and masked == expected, "E masked run")
+    check(json.loads((e / "saved.json").read_text()) == RECORD, "E root record")
+    check(not (e / "web/saved.json").exists(), "E wrong output path")
+    print("E / guide-v1 + extra root config: save/read OK; same record")
+    print("E / root saved.json exists; web/saved.json missing")
+    # Check the expected location with a separate read-only process.
+    intended = run_steps(e, READ_ONLY_GUIDE["steps"])
+    check(intended == [(4, "READ_BLOCKED: saved.json missing")],
+          "E intended read must fail")
+    check(not (e / "web/saved.json").exists(), "E read wrote output")
+    print("E / read from web: exit=4; expected output NOT CREATED")
+
 print("TRAINING ONLY: temporary fixtures cleaned; no human handoff tested")
 `;
 
@@ -164,6 +184,9 @@ B / record: HW-LOCAL-41 | Read chapter
 C / prior separate save: OK
 C / guide-read-only: read OK; no save step in this guide
 D / same guide-read-only: exit=4; read blocked; save NOT_RUN
+E / guide-v1 + extra root config: save/read OK; same record
+E / root saved.json exists; web/saved.json missing
+E / read from web: exit=4; expected output NOT CREATED
 TRAINING ONLY: temporary fixtures cleaned; no human handoff tested`;
 
 export const PRODUCTION_CLEAN_START_LAB_URL = authoredLabDataUrl(PRODUCTION_CLEAN_START_LAB_SOURCE);
