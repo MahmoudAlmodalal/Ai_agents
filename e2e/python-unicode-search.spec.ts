@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const slug='python-backend-foundation';
 const route='/learn/'+slug;
@@ -26,6 +27,11 @@ function verify(source:string){
     "wide id: ['Other meter']",
     'lowercase id: []',
     'NFKC would merge the two ID spellings; original rows unchanged',
+    "lower strasse: ['cam-a']",
+    "folded strasse: ['CAM-A', 'cam-a']",
+    "folded accented: ['CAFE-1', 'CAFE-2']",
+    "folded plain: ['CAFE-3']",
+    'Casefold would merge two exact IDs; source labels preserved',
     'Synthetic strings only; database collation and API NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -33,6 +39,9 @@ function verify(source:string){
     ['if item_id == raw','if normalize("NFKC", item_id) == normalize("NFKC", raw)',"AssertionError: ('ascii id'"],
     ['return normalize("NFC", text)','return normalize("NFC", text).replace("ة", "ه")',"AssertionError: ('taa marbuta'"],
     ['return [item_id for item_id, name in records if nfc(name) == nfc(query)]','return [item_id for item_id, name in records if nfc(name) == nfc(query)][:1]',"AssertionError: ('composed'"],
+    ['return nfc(nfc(text).casefold())','return nfc(text).lower()',"AssertionError: ('folded strasse'"],
+    ['return nfc(nfc(text).casefold())','return text.casefold()',"AssertionError: ('folded accented'"],
+    ['for item_id, name in international if item_id == raw','for item_id, name in international if folded_key(item_id) == folded_key(raw)',"AssertionError: ('exact international ID'"],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -56,6 +65,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لا ندمجهما');
       await expect(lab.locator('details')).toContainText('NFC ليس حذف همزات');
+      await expect(lab.locator('details')).toContainText('casefold يرجع CAM-A وcam-a');
       await expect(lab).toContainText('لا تعمم سياسة البحث على معرّفات أو رموز اعتماد أو كلمات مرور');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -67,6 +77,8 @@ for(const javaScriptEnabled of [true,false]){
       await lab.getByRole('link',{name:'راجع معنى الرموز في البحث بقاعدة البيانات عند الاتصال'}).press('Enter');
       await expect(page).toHaveURL('/learn/database-performance-engineering#db-literal-like-proof');
       await expect(page.locator('#db-literal-like-proof')).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -96,6 +108,7 @@ test('both extracted archives preserve exact Unicode name fixture and ID boundar
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا ندمجهما');
+      await expect(lab).toContainText('casefold يرجع CAM-A وcam-a');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('NFC يطابق التمثيلين المتكافئين لنفس الاسم دون دمج السجلين');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
@@ -104,4 +117,34 @@ test('both extracted archives preserve exact Unicode name fixture and ID boundar
       expect(network).toEqual([]);
     }
   }finally{await context.close();}
+});
+
+test('genuine saved Python lesson preserves Unicode casefold and the exact ID policy',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  const actual=(await lab.locator('pre code').textContent())!;
+  expect(actual).toBe(source);
+  verify(actual);
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('casefold يرجع CAM-A وcam-a');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  await fresh.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

@@ -348,7 +348,7 @@ stored inputs unchanged; exact display: 1000.01</pre>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-unicode-search-proof">
     <h4 id="python-unicode-search-proof" class="text-lg font-black">مختبر Python: الكلمتان تظهران بنفس الشكل، ليش البحث لقى نتيجة واحدة؟</h4>
-    <p class="mt-2 leading-7">قد يظهر اسم <strong>أداة</strong> للمستخدم بالشكل نفسه تقريبًا، لكن تمثيل الهمزة قد يكون محرفًا واحدًا <bdi dir="ltr"><code>U+0623</code></bdi>، أو ألفًا <bdi dir="ltr"><code>U+0627</code></bdi> متبوعة بعلامة الهمزة <bdi dir="ltr"><code>U+0654</code></bdi>. المقارنة النصية الخام قد تعتبرهما مختلفين. نفترض عقد بحث تدريبيًا يطابق الاسم كاملًا بعد التطبيع القياسي <bdi dir="ltr">NFC</bdi>، مع الإبقاء على الاسم الأصلي والبحث عن المعرّف المطابق حرفيًا. ليس هذا قرارًا عامًا لكل بحث عربي أو حقل معرّف.</p>
+    <p class="mt-2 leading-7">قد يظهر اسم <strong>أداة</strong> للمستخدم بالشكل نفسه تقريبًا، لكن تمثيل الهمزة قد يكون محرفًا واحدًا <bdi dir="ltr"><code>U+0623</code></bdi>، أو ألفًا <bdi dir="ltr"><code>U+0627</code></bdi> متبوعة بعلامة الهمزة <bdi dir="ltr"><code>U+0654</code></bdi>. المقارنة النصية الخام قد تعتبرهما مختلفين. نفترض عقد بحث تدريبيًا يطابق الاسم كاملًا بعد التطبيع القياسي <bdi dir="ltr">NFC</bdi>، مع الإبقاء على الاسم الأصلي والبحث عن المعرّف المطابق حرفيًا. ليس هذا قرارًا عامًا لكل بحث عربي أو حقل معرّف. وفي عينة أسماء متعددة اللغات مستقلة، نفرّق بين lower وcasefold عندما يطلب عقد البحث تجاهل حالة الأحرف.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>unicode_search_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python unicode_search_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نولّد التمثيلين باستخدام chr حتى لا يتبدّل الكود بسبب الخط أو المحرّر، ونقارن عدد نقاط Unicode والقيم، لا عرض الحروف أو عدد الأشكال المرئية. الأمثلة أسماء ومعرّفات اصطناعية في الذاكرة، لا ملفات أو بيانات مستخدمين أو قاعدة بيانات.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -406,6 +406,42 @@ for label, query, expected in [
     print(label + ":", actual)
 assert tuple(records) == before
 print("NFKC would merge the two ID spellings; original rows unchanged")
+
+# Independent name policy: case-insensitive matching, not ID equality.
+international = [
+    ("CAM-A", "Stra" + chr(0x00DF) + "e"),
+    ("cam-a", "STRASSE"),
+    ("CAFE-1", "Caf" + chr(0x00E9)),
+    ("CAFE-2", "CAFE" + chr(0x0301)),
+    ("CAFE-3", "CAFE"),
+]
+originals = tuple(international)
+
+def lower_key(text):
+    return nfc(text).lower()
+
+def folded_key(text):
+    return nfc(nfc(text).casefold())
+
+def names(query, key):
+    return [item_id for item_id, name in international if key(name) == key(query)]
+
+for label, query, key, expected in [
+    ("lower strasse", "STRASSE", lower_key, ["cam-a"]),
+    ("folded strasse", "STRASSE", folded_key, ["CAM-A", "cam-a"]),
+    ("folded accented", "CAF" + chr(0x00C9), folded_key, ["CAFE-1", "CAFE-2"]),
+    ("folded plain", "CAFE", folded_key, ["CAFE-3"]),
+]:
+    actual = names(query, key)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual)
+
+for raw, expected in [("CAM-A", international[0][1]), ("cam-a", international[1][1])]:
+    found = [name for item_id, name in international if item_id == raw]
+    assert found == [expected], ("exact international ID", raw, found)
+assert folded_key("CAM-A") == folded_key("cam-a")
+assert tuple(international) == originals
+print("Casefold would merge two exact IDs; source labels preserved")
 print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -414,10 +450,11 @@ print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
         <li>تمثيلا كلمة أداة: غير متساويين خامًا، ومتساويان بعد NFC؛ البحث بأحدهما يرجع <bdi dir="ltr">E-01, E-02</bdi> بالترتيب. هذان سجلان مختلفان رغم تطابق الاسم بعد التطبيع؛ لا ندمجهما.</li>
         <li>«اداة» دون همزة ترجع <bdi dir="ltr">E-03</bdi> فقط وفق هذا العقد. «معدة» ترجع <bdi dir="ltr">E-04</bdi>، و«معده» ترجع <bdi dir="ltr">E-05</bdi>، والبحث الفارغ لا يرجع شيئًا. NFC ليس حذف همزات أو تحويل تاء مربوطة إلى هاء.</li>
         <li>المعرّف <bdi dir="ltr">BH-01</bdi> والمعرّف ذو الحرفين العريضين التوافقيين <bdi dir="ltr">ＢＨ-01</bdi> مختلفان خامًا في عينة التدريب؛ NFKC يجعلهما متساويين. البحث الحرفي بالمعرّف يرجع كل اسم على حدة، و<strong>bh-01</strong> لا يطابقهما. اختيار سياسة تطبيع المعرّفات يحتاج قرارًا مستقلًا قبل التخزين أو التحقق من الفردية.</li>
+        <li>في عينة مستقلة لأسماء متعددة اللغات، البحث عن STRASSE بعد lower يرجع cam-a فقط، بينما casefold يرجع CAM-A وcam-a؛ لأن الحرف ß يُطابق ss في سياسة تجاهل حالة الأحرف هذه. وNFC مع casefold يطابق تمثيلي CAFÉ، لكنه لا يحذف العلامة لتطابق CAFE. المعرّفان CAM-A وcam-a يبقيان مختلفين حرفيًا في العقد؛ لا نطبّق مفتاح بحث الأسماء عليهما ولا نغيّر النص الأصلي. هذه ليست قاعدة ترتيب أو مطابقة خاصة بكل لغة.</li>
       </ul>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> اجعل nfc ترجع النص الخام؛ يفشل فحص التمثيلين المتكافئين. أعدها ثم طبّق NFKC على طرفي مقارنة المعرّف؛ يفشل فحص <bdi dir="ltr">ascii id</bdi> لأن المعرّفين يطابقان نفس المدخل. جرّب أيضًا تحويل ة إلى ه داخل nfc؛ تتغير نتائج الأسماء وفق سياسة لم نعتمدها.</p>
-    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/BACKEND_SETUP.md</code></bdi> أو عقد البحث معنى المساواة، طريقة التطبيع والحقول التي تطبق عليها وكيف تحافظ على القيمة الأصلية، وافحص الحالات بالمعرّفات الفعلية لا العدد فقط. لا تعمم سياسة البحث على معرّفات أو رموز اعتماد أو كلمات مرور. المثال لا يفحص الأشكال المشابهة بصريًا أو الحروف الخفية أو الترتيب اللغوي أو collation في PostgreSQL أو Django أو API. <a href="/learn/database-performance-engineering#db-literal-like-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع معنى الرموز في البحث بقاعدة البيانات عند الاتصال</a>.</p>
+    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/BACKEND_SETUP.md</code></bdi> أو عقد البحث معنى المساواة، طريقة التطبيع والحقول التي تطبق عليها وكيف تحافظ على القيمة الأصلية، وافحص الحالات بالمعرّفات الفعلية لا العدد فقط. لا تعمم سياسة البحث على معرّفات أو رموز اعتماد أو كلمات مرور. المثال لا يفحص الأشكال المشابهة بصريًا أو الحروف الخفية أو الترتيب والمطابقة الخاصة باللغة أو collation في PostgreSQL أو Django أو API. <a href="/learn/database-performance-engineering#db-literal-like-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع معنى الرموز في البحث بقاعدة البيانات عند الاتصال</a>.</p>
     <!-- reader-example-return:python-unicode-search-proof -->
   </section>
 
