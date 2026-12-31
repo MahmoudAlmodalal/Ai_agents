@@ -84,3 +84,38 @@ test('a disconnected production no-match does not navigate or lose the local phr
   await expect(field).toHaveValue('private-offline-case');
   await expect(recovery).toBeFocused();
 });
+
+for(const entryKeysAvailable of [true,false]){
+  for(const variant of variants){
+    test('fresh lecture card does not restore obsolete case phrase: '+variant.lesson+' keys '+entryKeysAvailable,async({page})=>{
+      if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+      await page.setViewportSize({width:320,height:800});
+      const origin='/learn/production/'+variant.lesson;
+      const phrase='Private_Fixture_'+variant.lesson+'_XYZ';
+      await page.goto(origin);
+      const search=page.getByRole('search',{name:variant.search,exact:true});
+      const field=search.getByRole('searchbox');
+      await field.fill(phrase);
+      await field.press('Enter');
+      const recovery=search.getByRole('link',{name:label,exact:true});
+      await expect(recovery).toBeFocused();
+      await page.evaluate(()=>Object.defineProperty(window,'__caseNavigationFixture',{value:true}));
+      await recovery.press('Enter');
+      await expect(page).toHaveURL('/learn/production#lectures');
+      await page.goBack();
+      await expect(page).toHaveURL(origin);
+      await expect(field).toHaveValue(phrase);
+      await expect(recovery).toBeFocused();
+      await recovery.press('Enter');
+      await expect(page).toHaveURL('/learn/production#lectures');
+      await page.locator('#production-lecture-'+variant.lesson).press('Enter');
+      await expect(page).toHaveURL(origin);
+      expect(await page.evaluate(()=>Boolean((window as Window & {__caseNavigationFixture?:boolean}).__caseNavigationFixture))).toBe(true);
+      await expect(field).toHaveValue('');
+      await expect(recovery).toHaveCount(0);
+      await expect(search.locator('[data-production-case-result]')).toHaveCount(0);
+      expect(await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).not.toContain(phrase);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    });
+  }
+}

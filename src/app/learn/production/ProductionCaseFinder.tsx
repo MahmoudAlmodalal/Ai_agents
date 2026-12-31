@@ -4,11 +4,11 @@ import {useEffect,useRef,useState,type MouseEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import {BidiText} from '@/src/components/BidiText';
 import {searchReleaseCases,type ReleaseCaseSearchEntry} from '@/src/lib/releaseCaseSearch';
-import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 import {RELEASE_CASE_INDEX_ID,QA_CASE_INDEX_ID,INCIDENT_CASE_INDEX_ID,DRAFT_CASE_INDEX_ID,PRODUCTION_LECTURE_INDEX_PATH} from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
-const lectureReturn=createLocalNavigationReturn<{query:string}>();
+const lectureReturn=createHistoryScopedNavigationReturn<{query:string}>();
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 const variants={
@@ -49,9 +49,13 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
       const group=(section&&nav?.contains(section)?section.querySelector('h4')?.textContent?.trim():undefined)??(kind==='incident'?indexTitle:undefined)??'';
       return label&&title&&group?[{id,label,title,group}]:[];
     });
-    setEntries(cases.filter(item=>cases.filter(other=>other.id===item.id).length===1));
-    const previous=lectureReturn.take(window.location.href);
-    if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
+    const uniqueCases=cases.filter(item=>cases.filter(other=>other.id===item.id).length===1);
+    // Wait for history traversal before exposing the interactive search;
+    // a fresh visit to the same lecture must not restore an old phrase.
+    const cancelReturn=lectureReturn.takeAfterTraversal(window.location.href,previous=>{
+      if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
+      setEntries(uniqueCases);
+    });
     const sync=()=>setOffline(!navigator.onLine);
     sync();
     window.addEventListener('online',sync);
@@ -76,6 +80,7 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
     }
     window.addEventListener('popstate',onPop);
     return()=>{
+      cancelReturn();
       window.cancelAnimationFrame(frame);
       window.removeEventListener('popstate',onPop);
       window.removeEventListener('online',sync);
