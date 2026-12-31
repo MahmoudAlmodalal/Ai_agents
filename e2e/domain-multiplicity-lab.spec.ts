@@ -32,6 +32,18 @@ function verify(code: string, run: typeof localRun = localRun) {
       'complete empty, max-one sample-consistent (0, 0) product-test=not-run',
       'complete empty, max-zero sample-consistent (0, 0) product-test=not-run',
       'observed link, max-zero sample-conflict (1, 0) product-test=not-run',
+      'exact-one each sample-consistent (1, 1) product-test=not-run',
+      'missing B, complete lower-conflict (1, 0) product-test=not-run',
+      'missing B, partial incomplete-sample (1, 0) product-test=not-run',
+      'too many A, partial upper-conflict (2, 0) product-test=not-run',
+      'optional empty sample-consistent (0, 0) product-test=not-run',
+      'min open rule-open (0, 0) product-test=not-run',
+      'max open, missing B lower-conflict (1, 0) product-test=not-run',
+      'max open, each one rule-open (1, 1) product-test=not-run',
+      'inverted bounds invalid-review None product-test=not-run',
+      'Boolean minimum invalid-review None product-test=not-run',
+      'negative minimum invalid-review None product-test=not-run',
+      'required empty lower-conflict (0, 0) product-test=not-run',
     ]);
     for (const [from, to, failure] of [
       ['return ("rule-open", observed)', 'return ("sample-consistent", observed)', "AssertionError: ('one-each, open'"],
@@ -43,6 +55,10 @@ function verify(code: string, run: typeof localRun = localRun) {
       ['type(approved_max) is not int or approved_max < 0','not isinstance(approved_max, int) or approved_max < 0',"AssertionError: ('Boolean maximum'"],
       ['type(approved_max) is not int or approved_max < 0','type(approved_max) is not int',"AssertionError: ('negative maximum'"],
       ['if approved_max is None:', 'if not approved_max:', "AssertionError: ('complete empty, max-zero'"],
+      ['if not complete:\n        return ("incomplete-sample", observed)\n    if approved_min', 'if False:\n        return ("incomplete-sample", observed)\n    if approved_min', "AssertionError: ('missing B, partial'"],
+      ['if approved_min is None or approved_max is None:', 'if False:', "AssertionError: ('min open'"],
+      ['if approved_min > approved_max:', 'if False:', "AssertionError: ('inverted bounds'"],
+      ['type(approved_min) is not int or approved_min < 0','not isinstance(approved_min, int) or approved_min < 0',"AssertionError: ('Boolean minimum'"],
     ] as const) {
       let edited = code.replace(from, to);
       if (failure === null) edited = edited.replace('related[request].add(equipment)', 'related[request].append(equipment)');
@@ -72,6 +88,11 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(code).toContainText('approved_max is None');
       await expect(example).toContainText('صفر مرصود للطلب B لا يعني أنه لا يرتبط بأي معدة');
       await expect(example).toContainText('توافق العينة مع الحد الأقصى لا يثبت أن الطلب الفارغ مسموح');
+      await expect(example).toContainText('الحد الأدنى المفتوح ليس صفرًا');
+      await expect(example).toContainText('إذا الرصد ناقص لا نحكم على B من الصفر المرصود');
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       verify((await code.textContent())!);
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);

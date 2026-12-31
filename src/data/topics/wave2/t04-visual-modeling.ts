@@ -809,6 +809,47 @@ cases = [
 for name, pairs, approved_max, complete, expected in cases:
     result = review(pairs, approved_max, complete)
     assert result == expected, (name, result)
+    print(name, *result, "product-test=not-run")
+
+# Independent exercise: review hypothetical lower and upper bounds.
+def review_bounds(pairs, approved_min, approved_max, complete):
+    status, observed = review(pairs, approved_max, complete)
+    if approved_min is not None and (
+        type(approved_min) is not int or approved_min &lt; 0
+    ):
+        return ("invalid-review", None)
+    if status in ("invalid-review", "invalid-sample"):
+        return (status, observed)
+    if approved_min is not None and approved_max is not None:
+        if approved_min &gt; approved_max:
+            return ("invalid-review", None)
+    if status == "sample-conflict":
+        return ("upper-conflict", observed)
+    if not complete:
+        return ("incomplete-sample", observed)
+    if approved_min is not None and any(n &lt; approved_min for n in observed):
+        return ("lower-conflict", observed)
+    if approved_min is None or approved_max is None:
+        return ("rule-open", observed)
+    return ("sample-consistent", observed)
+
+bounds = [
+    ("exact-one each", [ONE, OTHER], 1, 1, True, ("sample-consistent", (1, 1))),
+    ("missing B, complete", [ONE], 1, 1, True, ("lower-conflict", (1, 0))),
+    ("missing B, partial", [ONE], 1, 1, False, ("incomplete-sample", (1, 0))),
+    ("too many A, partial", [ONE, TWO], 1, 1, False, ("upper-conflict", (2, 0))),
+    ("optional empty", [], 0, 1, True, ("sample-consistent", (0, 0))),
+    ("min open", [], None, 1, True, ("rule-open", (0, 0))),
+    ("max open, missing B", [ONE], 1, None, True, ("lower-conflict", (1, 0))),
+    ("max open, each one", [ONE, OTHER], 1, None, True, ("rule-open", (1, 1))),
+    ("inverted bounds", [], 2, 1, True, ("invalid-review", None)),
+    ("Boolean minimum", [], False, 1, True, ("invalid-review", None)),
+    ("negative minimum", [], -1, 1, True, ("invalid-review", None)),
+    ("required empty", [], 1, 1, True, ("lower-conflict", (0, 0))),
+]
+for name, pairs, low, high, complete, expected in bounds:
+    result = review_bounds(pairs, low, high, complete)
+    assert result == expected, (name, result)
     print(name, *result, "product-test=not-run")</code></pre>
     </div>
     <ul class="mt-3 list-disc space-y-2 ps-5 text-sm leading-7">
@@ -819,6 +860,8 @@ for name, pairs, approved_max, complete, expected in cases:
       <li><strong>حد أقصى فقط:</strong> عينة كاملة بدون ارتباطات تتوافق مع الحد الأقصى 1 المفترض، وحتى الحد 0 المفترض. وجود ارتباط واحد يتعارض مع الحد 0. لكن الحد الأدنى لم يُفحص؛ توافق العينة مع الحد الأقصى لا يثبت أن الطلب الفارغ مسموح.</li>
     </ul>
     <p class="mt-2 leading-7">جرّب تغيير <code dir="ltr">rule-open</code> إلى <code dir="ltr">sample-consistent</code> في فرع القرار المفتوح؛ يفشل أول اختبار لأنك خلطت بين الدليل والقاعدة. ثم أعده وغيّر المقارنة <code dir="ltr">&gt;</code> إلى <code dir="ltr">&gt;=</code>؛ يفشل الحد الصحيح بالضبط. كل الحالات <bdi dir="ltr">product-test=not-run</bdi>، وليست فحصًا لقاعدة بيانات أو سياسة فعلية في BorrowHub.</p>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: الفرق بين 0..1 و1..1.</strong> نفترض فقط في هذه الحالات التدريبية أن الحد الأقصى واحد، ولا نفترض أنه قرار BorrowHub. عند اكتمال سجل الطلبين، غياب معدة B يتوافق مع حد أدنى 0، لكنه يتعارض مع حد أدنى 1. إذا الرصد ناقص لا نحكم على B من الصفر المرصود؛ أما وجود معدتين صحيحتين لـ A فيثبت تعارضًا مع الحد الأقصى 1 حتى لو الرصد ناقص. عند وجود تعارض علوي نعرضه أولًا، لا قائمة شاملة بكل المخالفات.</p>
+    <p class="mt-2 leading-7">الحد الأدنى المفتوح ليس صفرًا، والحد الأقصى المفتوح ليس غير محدود. يمكن كشف مخالفة حد أدنى معلوم في سجل كامل حتى لو الحد الأقصى لم يحسم؛ وإذا لم يظهر تعارض وبقي أحد الحدين مفتوحًا، النتيجة <bdi dir="ltr">rule-open</bdi> وليست اعتمادًا للعلاقة. حد أدنى أكبر من الحد الأقصى أو قيمة غير صالحة تعطي <bdi dir="ltr">invalid-review</bdi>. جرّب حذف فحص اكتمال الرصد في الدالة الثانية: سيُرفض B بلا دليل مكتمل. هذه الأمثلة لا تتحقق من قانون عمل أو قيد قاعدة بيانات حقيقي.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/domain-model.md</code></bdi> اكتب العبارة اللغوية للعلاقة ومصدرها والحد الأدنى/الأقصى فقط إن حُسم كل منهما؛ إذا لم يحسم الحد سجّله كسؤال مفتوح، ولا تنقل قيم العينة كقاعدة. ظلّ على المستوى المفاهيمي؛ تصميم جدول الربط والقيود يأتي لاحقًا في ERD.</p>
     <p class="mt-2"><a href="#domain-handover-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى الفرق بين نوع المعدّة والقطعة والتسليم</a></p>
     <!-- reader-example-return:domain-multiplicity-local-lab -->
