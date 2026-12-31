@@ -58,6 +58,30 @@ async function exercise(browser: Browser, source: string) {
     await form.getByRole('button',{name:'Submit request',exact:true}).click();
     await expect(preview).toHaveText(expected('submit','submit','Tripod'));
     await expect(events).toHaveText('8');
+    const mode=form.getByRole('combobox',{name:'Hidden intent fixture'});
+    const candidates=form.getByLabel('Intent candidates');
+    await mode.selectOption('draft');
+    await expect(preview).toHaveText('Not run for edited fixture');
+    await expect(events).toHaveText('8');
+    await form.getByRole('button',{name:'Submit request',exact:true}).press('Enter');
+    await expect(preview).toHaveText(JSON.stringify({title:'Tripod',plainIntent:'draft',selectedIntent:null,decision:'needs-choice'}));
+    await expect(candidates).toHaveText('["draft","submit"]');
+    await expect(events).toHaveText('9');
+    await mode.selectOption('submit');
+    await form.getByRole('button',{name:'Submit request',exact:true}).press('Enter');
+    await expect(preview).toHaveText(JSON.stringify({title:'Tripod',plainIntent:'submit',selectedIntent:null,decision:'needs-choice'}));
+    await expect(candidates).toHaveText('["submit","submit"]');
+    await expect(events).toHaveText('10');
+    await mode.selectOption('draft');
+    await form.getByRole('button',{name:'Simulate no submitter',exact:true}).press('Enter');
+    await expect(preview).toHaveText(JSON.stringify({title:'Tripod',plainIntent:'draft',selectedIntent:null,decision:'needs-choice'}));
+    await expect(candidates).toHaveText('["draft"]');
+    await expect(events).toHaveText('11');
+    await mode.selectOption('');
+    await form.getByRole('button',{name:'Submit request',exact:true}).press('Enter');
+    await expect(preview).toHaveText(expected('submit','submit','Tripod'));
+    await expect(candidates).toHaveText('["submit"]');
+    await expect(events).toHaveText('12');
     expect(requests).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
@@ -81,6 +105,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('selectedIntent = draft');
       await expect(example).toContainText('selectedIntent = null وdecision = needs-choice');
       await expect(example).toContainText('زر المسودة وحده يحمل formnovalidate');
+      await expect(example).toContainText('قراءة get وحدها تعيد draft');
       await expect(example).toContainText('لا يشغّل هذا المثال API أو حفظًا حقيقيًا أو صلاحيات');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -116,6 +141,7 @@ test('both extracted ZIPs preserve the form submitter exercise with native navig
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('selectedIntent = null وdecision = needs-choice');
       await expect(example).toContainText('زر المسودة وحده يحمل formnovalidate');
+      await expect(example).toContainText('قراءة get وحدها تعيد draft');
       await example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true }).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -199,6 +225,7 @@ test('the copied form stays unavailable without scripts and never implies an act
     demo.on('request',r=>requests.push(r.url()));
     await expect(demo.getByText('JavaScript needed; preview not run.',{exact:true})).toBeVisible();
     await expect(demo.getByRole('textbox')).toBeDisabled();
+    await expect(demo.getByRole('combobox')).toBeDisabled();
     for(const button of await demo.getByRole('button').all())await expect(button).toBeDisabled();
     await expect(demo.getByLabel('Action preview')).toHaveText('Not run');
     await expect(demo.getByLabel('Preview events')).toHaveText('0');
@@ -226,6 +253,30 @@ test('changing formnovalidate scope changes native validation, not the submitter
       await expect(demo.getByLabel('Preview events')).toHaveText(count);
       expect(await demo.getByRole('textbox',{name:'Title'}).evaluate((el:HTMLInputElement)=>el.validity.valueMissing)).toBe(true);
       if(count==='1')await expect(demo.getByLabel('Action preview')).toContainText('"selectedIntent":"submit"');
+      expect(requests).toEqual([]);
+      await demo.close();
+    }
+  }finally{await context.close();}
+});
+
+test('selecting the first intent or accepting an intent without submitter loses the contract',async({page,browser})=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const anchor='const intent = event.submitter && values.length === 1 &&\n      event.submitter.name === "intent" && event.submitter.value === values[0]\n      ? values[0] : null;';
+  const context=await browser.newContext({offline:true,viewport:{width:320,height:800}});
+  try{
+    for (const [replacement,button,expected] of [
+      ['const intent = chosen.get("intent");','Submit request','draft'],
+      ['const intent = values.length === 1 ? values[0] : null;','Simulate no submitter','draft'],
+    ] as const) {
+      const changed=source.replace(anchor,replacement);
+      expect(changed).not.toBe(source);
+      const demo=await context.newPage(),requests:string[]=[];
+      demo.on('request',r=>requests.push(r.url()));
+      await demo.setContent(changed);
+      await demo.getByRole('combobox',{name:'Hidden intent fixture'}).selectOption('draft');
+      await demo.getByRole('button',{name:button,exact:true}).press('Enter');
+      await expect(demo.getByLabel('Action preview')).toContainText('"decision":"'+expected+'"');
       expect(requests).toEqual([]);
       await demo.close();
     }

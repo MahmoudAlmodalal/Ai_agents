@@ -1139,7 +1139,7 @@ export const topic19UxBlueprintHtml = `
     <h4 id="ux-form-submitter-proof" class="text-lg font-black">مختبر النموذج: حفظ مسودة ولا إرسال طلب؟ أي زر وصل مع البيانات؟</h4>
     <p class="mt-2 leading-7">في مثال تدريبي فيه زر حفظ المسودة وزر إرسال الطلب، الاثنين يطلقان حدث submit. لكن اسم الإجراء مهم حتى ما يتحول حفظ المسودة إلى إجراء نهائي. <bdi dir="ltr"><code>new FormData(form)</code></bdi> يقرأ الحقول الناجحة بدون قيمة زر الإرسال. في متصفح يدعم الوسيط الثاني، <bdi dir="ltr"><code>new FormData(form, event.submitter)</code></bdi> يضم قيمة زر الإرسال المسمّى الذي فعّل الحدث.</p>
     <p class="mt-2 leading-7">توقّع قبل التشغيل: هل يختلف <bdi dir="ltr">intent</bdi> عند ضغط Save draft وSubmit request؟ ماذا يحدث عند Enter في حقل العنوان؟ ولو لم يُحدّد زر الإرسال أصلًا؟ في عقد هذه العينة المسودة قد تكون ناقصة العنوان، وهي أول زر إرسال، بينما العنوان مطلوب عند إرسال الطلب النهائي. إذا لم يظهر إجراء معروف نرجع <bdi dir="ltr">needs-choice</bdi> ولا نفترض إرسالًا نهائيًا. لازم تتفق على سلوك Enter في متطلبات مشروعك بدل الاعتماد على شكل الأزرار.</p>
-    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>form_submitter_lab.html</code></bdi> وافتحه محليًا بمتصفح حديث يدعم FormData مع submitter وrequestSubmit. إذا كانت JavaScript معطّلة تبقى الحقول والأزرار غير متاحة وتظهر رسالة أن المعاينة لم تُنفّذ. جرّب كل زر، ثم Enter من حقل العنوان، ثم زر محاكاة عدم تحديد زر. قارن أيضًا النقر وEnter وrequestSubmit مع زر المسودة عند إفراغ العنوان. راقب JSON وعدد أحداث submit؛ كل الأحداث تمنع الإرسال، ولا يجري حفظ أو طلب شبكة.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>form_submitter_lab.html</code></bdi> وافتحه محليًا بمتصفح حديث يدعم FormData مع submitter وrequestSubmit. إذا كانت JavaScript معطّلة تبقى الحقول والأزرار غير متاحة وتظهر رسالة أن المعاينة لم تُنفّذ. جرّب كل زر، ثم Enter من حقل العنوان، ثم زر محاكاة عدم تحديد زر. قارن أيضًا النقر وEnter وrequestSubmit مع زر المسودة عند إفراغ العنوان. ثم اختَر محاكاة حقل intent إضافي من Hidden intent fixture، وجرّب قيمة متعارضة مع زر الإرسال، وقيمة مطابقة له، وحالة غياب الزر مع وجود الحقل. راقب JSON وقائمة القيم وعدد أحداث submit؛ كل الأحداث تمنع الإرسال، ولا يجري حفظ أو طلب شبكة.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">HTML · form_submitter_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر زر الإرسال المختار">نسخ الكود</button></div>
       <pre class="code-content"><code>&lt;!doctype html&gt;
@@ -1150,23 +1150,40 @@ export const topic19UxBlueprintHtml = `
 &lt;form id="draft" aria-label="Draft actions"&gt;
   &lt;label for="title"&gt;Title&lt;/label&gt;
   &lt;input id="title" name="title" required value="Camera" disabled&gt;
+  &lt;label for="collisionMode"&gt;Hidden intent fixture&lt;/label&gt;
+  &lt;select id="collisionMode" disabled&gt;
+    &lt;option value=""&gt;No extra intent&lt;/option&gt;
+    &lt;option value="draft"&gt;Extra draft&lt;/option&gt;
+    &lt;option value="submit"&gt;Extra submit&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;input id="collision" type="hidden" name="intent" disabled&gt;
   &lt;button id="saveDraft" type="submit" name="intent" value="draft" formnovalidate disabled&gt;Save draft&lt;/button&gt;
   &lt;button type="submit" name="intent" value="submit" disabled&gt;Submit request&lt;/button&gt;
   &lt;button type="button" id="noAction" disabled&gt;Simulate no submitter&lt;/button&gt;
   &lt;button type="button" id="draftAction" disabled&gt;Simulate draft submitter&lt;/button&gt;
   &lt;p&gt;Preview events: &lt;span id="eventCount" aria-label="Preview events"&gt;0&lt;/span&gt;&lt;/p&gt;
   &lt;output id="preview" aria-label="Action preview"&gt;Not run&lt;/output&gt;
+  &lt;output id="candidates" aria-label="Intent candidates"&gt;Not run&lt;/output&gt;
 &lt;/form&gt;
 &lt;p id="needsScript"&gt;JavaScript needed; preview not run.&lt;/p&gt;
 &lt;style&gt;
   form { display: grid; gap: 8px; }
-  button, input { min-height: 44px; box-sizing: border-box; max-width: 100%; }
+  button, input, select { min-height: 44px; box-sizing: border-box; max-width: 100%; }
   output { overflow-wrap: anywhere; }
 &lt;/style&gt;
 &lt;script&gt;
   const form = document.getElementById("draft");
   const preview = document.getElementById("preview");
+  const candidates = document.getElementById("candidates");
+  const mode = document.getElementById("collisionMode");
+  const collision = document.getElementById("collision");
   let events = 0;
+  mode.addEventListener("change", () =&gt; {
+    collision.value = mode.value;
+    collision.disabled = mode.value === "";
+    preview.textContent = "Not run for edited fixture";
+    candidates.textContent = "Not run for edited fixture";
+  });
   document.getElementById("draftAction").addEventListener("click", () =&gt; {
     form.requestSubmit(document.getElementById("saveDraft"));
   });
@@ -1180,7 +1197,11 @@ export const topic19UxBlueprintHtml = `
     const chosen = event.submitter
       ? new FormData(form, event.submitter)
       : new FormData(form);
-    const intent = chosen.get("intent");
+    const values = chosen.getAll("intent");
+    candidates.textContent = JSON.stringify(values);
+    const intent = event.submitter &amp;&amp; values.length === 1 &amp;&amp;
+      event.submitter.name === "intent" &amp;&amp; event.submitter.value === values[0]
+      ? values[0] : null;
     const decision = intent === "draft" || intent === "submit"
       ? intent : "needs-choice";
     preview.textContent = JSON.stringify({
@@ -1190,7 +1211,7 @@ export const topic19UxBlueprintHtml = `
       decision
     });
   });
-  form.querySelectorAll("input, button").forEach(control =&gt; {
+  form.querySelectorAll("input:not([type=hidden]), button, select").forEach(control =&gt; {
     control.disabled = false;
   });
   document.getElementById("needsScript").hidden = true;
@@ -1206,6 +1227,7 @@ export const topic19UxBlueprintHtml = `
         <li>Simulate no submitter: requestSubmit بلا زر، selectedIntent = null وdecision = needs-choice. عدم وجود الزر ليس موافقة على إرسال الطلب.</li>
       </ul>
       <p class="mt-2 leading-7">فرّغ العنوان: required يمنع الإرسال النهائي وrequestSubmit بلا زر، فيبقى عداد أحداث submit والمعاينة كما هما. لا تعتبرها نتيجة محاولة جديدة. زر المسودة وحده يحمل formnovalidate وفق العقد التدريبي؛ مع أن validity.valueMissing يبقى true، النقر أو Enter هنا أو requestSubmit مع زر المسودة يطلق حدثًا بقيمة draft وعنوان فارغ. تغيير هذا الخيار لا يزيل required من الحقل ولا يعطل تحقق النموذج كله؛ تحقق من السماح بالمسودة الناقصة على الخادم بشكل مستقل. جرّب إزالة الوسيط الثاني من FormData في نسخة مستقلة: يصبح الإجراء مفقودًا حتى عند ضغط الزر النهائي. أعد الكود الأصلي.</p>
+      <p class="mt-2 leading-7"><strong>تكرار الإجراء:</strong> مع عنوان صالح اختَر Extra draft ثم Submit request؛ قائمة intent في Chromium هنا هي ["draft","submit"]. قراءة get وحدها تعيد draft رغم زر submit. في عقد العينة getAll يكشف قيمتين فنرجع needs-choice، حتى إذا اخترنا Extra submit وضغطنا Submit request فتصبح القيمتان متطابقتين. وإذا فعّلنا Extra draft مع Simulate no submitter، نجد قيمة واحدة draft من الحقل وحده لكن لا زر اختارها؛ القرار يحتاج اختيارًا. بعد إزالة الحقل الإضافي يفيد زر الإرسال المسمّى مرة أخرى. هذه محاكاة خطأ تصميم في نموذج محلي وليست حماية الخادم من طلبات معدّلة.</p>
     </details>
     <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> سجّل في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> الزر والإجراء وقيمة الطلب المتوقعة لكل مسار، بما فيها Enter وغياب الإجراء والحقول غير الصالحة. بيانات الواجهة ليست تصريحًا للتنفيذ؛ الخادم يتحقق من الإجراء المسموح وهوية المستخدم ومتطلبات الانتقال بشكل مستقل. لا يشغّل هذا المثال API أو حفظًا حقيقيًا أو صلاحيات.</p>
     <a href="#ux-form-button-type-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين زر المعاينة وزر الإرسال</a>
