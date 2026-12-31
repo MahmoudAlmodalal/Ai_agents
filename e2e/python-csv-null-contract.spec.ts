@@ -25,6 +25,9 @@ function verify(source:string){
     "reordered: missing=[]; extra=[]; order=MISMATCH; wrong-values=[]",
     "swapped values: missing=[]; extra=[]; order=MATCH; wrong-values=['E-01', 'E-02']",
     "header only: missing=['E-01', 'E-02', 'E-03', 'E-04']; extra=[]; order=NOT_COMPARABLE; wrong-values=[]",
+    'unknown reference REFERENCE_UNKNOWN','duplicate reference REFERENCE_ID','conflicting reference REFERENCE_ID','blank reference id REFERENCE_ID',
+    'known empty reference: MATCH for empty file',
+    'known empty reference: extra four IDs for nonempty file',
     'Spreadsheet, actual import and database NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -35,6 +38,9 @@ function verify(source:string){
     ['actual = compare_scope(decoded, rows)','actual = compare_scope(decoded, decoded)',"AssertionError: ('missing'"],
     ['wrong = sorted(k for k in actual.keys() & expected.keys() if actual[k] != expected[k])','wrong = []',"AssertionError: ('swapped values'"],
     ['order = "MATCH" if [k for k, _ in decoded] == [k for k, _ in reference] else "MISMATCH"','order = "MATCH"',"AssertionError: ('reordered'"],
+    ['if reference is None:\n        raise ValueError("REFERENCE_UNKNOWN")','if reference is None:\n        reference = []','unknown reference unexpectedly comparable'],
+    ['len(set(reference_keys)) != len(reference_keys)','False','duplicate reference unexpectedly comparable'],
+    ['not all(reference_keys) or len(set(reference_keys)) != len(reference_keys)','len(set(reference_keys)) != len(reference_keys)','blank reference id unexpectedly comparable'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -59,6 +65,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('لا يمكن حل الالتباس من الخانة نفسها');
       await expect(lab.locator('details')).toContainText('لا يستخدم كلمة NULL كعلامة سرية');
       await expect(lab.locator('details')).toContainText('العدد نفسه لا يثبت نفس المعرّفات');
+      await expect(lab.locator('details')).toContainText('المرجع الغائب (None) ليس قائمة فارغة مؤكدة');
+      await expect(lab.locator('details')).toContainText('حتى لو تساوت القيم');
       await expect(lab).toContainText('لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -126,6 +134,7 @@ test('both extracted ZIPs preserve nullable CSV source, summary and blank eviden
       await expect(lab).toContainText('لا يمكن حل الالتباس من الخانة نفسها');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('القيمة المجهولة والنص الفارغ في CSV');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نفس المعرفات والترتيب لا يثبتان ربط القيم');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('المرجع الغائب ليس قائمة فارغة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

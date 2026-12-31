@@ -37,7 +37,7 @@ const cases=[
   ["python-backend-foundation","python-key-identity-proof","key_identity_lab.py","8c6d1030a4b627c9bd4989125151a05bf2c0d1dd6e6468de2c140364d3a4882c"],
   ["python-backend-foundation","python-csv-roundtrip-proof","csv_roundtrip_lab.py","ef66d966f3bc0099523e7ca61a34357532ae5fc28aea06ce34f94e05e57a639b"],
   ["python-backend-foundation","python-csv-literal-cells-proof","csv_literal_cells_lab.py","48f6df564f9d4334f52599f929553d92d027c1f33b3641b4dc6397a308179fea"],
-  ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","06fa004b5622baa6cf3f8572f8eba2c477cd146c7fd55f2b8ce97af773e9e606"],
+  ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","4531ac92b4603d35943b183956be88dcaf40ba0bee93a1b29c2e3e4fa4ccc36a"],
   ["python-backend-foundation","python-iterator-validation-proof","iterator_validation_lab.py","f42eae33387c4512046cfc739cada23c34be7e4a7dc1a626187216eb58db661c"],
   ["python-backend-foundation","python-zip-identity-proof","zip_identity_lab.py","fac176f9afb4baa2186a4815df4cb50ecf6f441bfd52c4fe77d2bed99cf7e62d"],
   ["python-backend-foundation","python-mutable-default-proof","mutable_default_lab.py","1f9af0c2919451a670730ba183bd9336423522c46b15c2dcba1f80363a405fd2"],

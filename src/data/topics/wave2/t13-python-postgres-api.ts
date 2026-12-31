@@ -745,6 +745,11 @@ for label, records, expected in bad_cases:
 # Valid individual rows are not proof of a complete, correctly ordered file.
 # Compare with an independently agreed reference for this synthetic exercise.
 def compare_scope(decoded, reference):
+    if reference is None:
+        raise ValueError("REFERENCE_UNKNOWN")
+    reference_keys = [item for item, _ in reference]
+    if not all(reference_keys) or len(set(reference_keys)) != len(reference_keys):
+        raise ValueError("REFERENCE_ID")
     actual, expected = dict(decoded), dict(reference)
     missing = sorted(set(expected) - set(actual))
     extra = sorted(set(actual) - set(expected))
@@ -775,6 +780,28 @@ for label, records, expected in scope_cases:
     assert actual == expected, (label, actual)
     missing, extra, order, wrong = actual
     print(f"{label}: missing={missing}; extra={extra}; order={order}; wrong-values={wrong}")
+
+# The comparison itself needs a usable independent reference.
+reference_cases = [
+    ("unknown reference", None, "REFERENCE_UNKNOWN"),
+    ("duplicate reference", [rows[0], rows[0]], "REFERENCE_ID"),
+    ("conflicting reference", [rows[0], ("E-01", "")], "REFERENCE_ID"),
+    ("blank reference id", [("", None)], "REFERENCE_ID"),
+]
+for label, reference, expected in reference_cases:
+    try:
+        compare_scope(restored, reference)
+    except ValueError as exc:
+        assert str(exc) == expected, (label, str(exc))
+        print(label, expected)
+    else:
+        raise AssertionError(label + " unexpectedly comparable")
+empty = decode(encode([]))
+assert compare_scope(empty, []) == ([], [], "MATCH", [])
+print("known empty reference: MATCH for empty file")
+actual = compare_scope(restored, [])
+assert actual == ([], ["E-01", "E-02", "E-03", "E-04"], "NOT_COMPARABLE", [])
+print("known empty reference: extra four IDs for nonempty file")
 print("Spreadsheet, actual import and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -783,10 +810,11 @@ print("Spreadsheet, actual import and database NOT RUN")</code></pre>
         <li>القارئ العادي استعاد النص الفارغ للمعرّفين E-01 وE-02 رغم أن الأول None والثاني فارغ مقصود. لا يمكن حل الالتباس من الخانة نفسها.</li>
         <li>العقد المضاف يعيد الأربع قيم كما كانت: None و"" و"NULL" والملاحظة العربية، مع نفس المعرفات والترتيب. لا يستخدم كلمة NULL كعلامة سرية قد تكون نصًا فعليًا.</li>
         <li>القيمة 2 في عمود الحالة تُرفض، و0 مع نص غير فارغ تُرفض بسبب التناقض. العمود الناقص أو المعرّف المتكرر يُرفض بدل افتراض قيمة. رفض هذه الحالات لا يعني أن كل ملف مستورد صحيح أو أن قائمة كاملة موجودة.
-        <li><strong>فحص النطاق والقيم بعد قبول الصفوف:</strong> ملف بأربعة صفوف صالحة للعقد قد يحذف E-02 ويضيف E-99؛ العدد نفسه لا يثبت نفس المعرّفات. رأس فقط لا يعني أن المصدر فارغ: في المرجع المستقل أربع سجلات وكلها غائبة من التصدير. عند اختلاف المجموعة، مقارنة الترتيب NOT_COMPARABLE. حتى مع نفس المجموعة والترتيب قد نبدّل None والنص الفارغ بين E-01 وE-02؛ نكتشف القيم الخاطئة لكل معرّف بدل مقارنة مجموعة القيم وحدها. الترتيب مطلوب في عقد هذه العينة فقط.</li></li>
+        <li><strong>فحص النطاق والقيم بعد قبول الصفوف:</strong> ملف بأربعة صفوف صالحة للعقد قد يحذف E-02 ويضيف E-99؛ العدد نفسه لا يثبت نفس المعرّفات. رأس فقط لا يعني أن المصدر فارغ: في المرجع المستقل أربع سجلات وكلها غائبة من التصدير. عند اختلاف المجموعة، مقارنة الترتيب NOT_COMPARABLE. حتى مع نفس المجموعة والترتيب قد نبدّل None والنص الفارغ بين E-01 وE-02؛ نكتشف القيم الخاطئة لكل معرّف بدل مقارنة مجموعة القيم وحدها. الترتيب مطلوب في عقد هذه العينة فقط.</li>
+        <li><strong>قبل المقارنة:</strong> المرجع الغائب (None) ليس قائمة فارغة مؤكدة. والتكرار في المرجع، حتى لو تساوت القيم، أو وجود معرّف فارغ يجعله غير صالح لهذا العقد؛ تحويله إلى <bdi dir="ltr"><code>dict</code></bdi> أولًا قد يخفي التكرار ويختار آخر قيمة. نوقف المقارنة مع مرجع غائب أو غير صالح، ولا نحذف صفًا أو نخمّن القيمة. إذا كان المرجع معلومًا وفارغًا فعلًا، فالملف ذو الرأس فقط يطابقه، بينما أربعة معرّفات زائدة لا تطابقه.</li>
       </ul>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هل الحقل مجهول أو فارغ أو غير موجود في سجل أصلًا، وكيف يمثل ذلك في ملف التبادل وفق العقد المعتمد. اختبر بايتات المصدر والقارئ المقصود، ومعرّفات الصفوف والقيم والأنواع المتوقعة والمرصودة. استخرج قائمة المعرفات/القيم المتوقعة من مرجع مستقل موثوق، لا من الصفوف الواردة؛ إذا غاب المرجع فلا تعتبر قبول شكل الملف دليل اكتمال أو ترتيب؛ لو كان مستهلك قديم يعتمد رأسًا من عمودين، راجع التوافق قبل تغييره. المثال محلي في الذاكرة، لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي أو فحص أمان شامل. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://docs.python.org/3.11/library/csv.html#csv.writer" class="underline">مرجع Python لكتابة CSV</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هل الحقل مجهول أو فارغ أو غير موجود في سجل أصلًا، وكيف يمثل ذلك في ملف التبادل وفق العقد المعتمد. اختبر بايتات المصدر والقارئ المقصود، ومعرّفات الصفوف والقيم والأنواع المتوقعة والمرصودة. استخرج قائمة المعرفات/القيم المتوقعة من مرجع مستقل موثوق، لا من الصفوف الواردة؛ إذا غاب المرجع فلا تعتبره قائمة فارغة ولا تعتبر قبول شكل الملف دليل اكتمال أو ترتيب؛ وثّق مصدر المرجع وصلاحيته قبل المقارنة؛ لو كان مستهلك قديم يعتمد رأسًا من عمودين، راجع التوافق قبل تغييره. المثال محلي في الذاكرة، لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي أو فحص أمان شامل. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://docs.python.org/3.11/library/csv.html#csv.writer" class="underline">مرجع Python لكتابة CSV</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
     <!-- reader-example-return:python-csv-null-contract-proof -->
   </section>
 
