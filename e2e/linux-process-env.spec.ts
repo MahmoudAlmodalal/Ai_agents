@@ -82,6 +82,7 @@ test('genuine saved Linux lesson retains exact environment experiment and revisi
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const fileSource=(await page.locator('section[aria-labelledby="linux-open-config-proof"] pre code').textContent())!;
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
@@ -100,6 +101,16 @@ test('genuine saved Linux lesson retains exact environment experiment and revisi
   await lab.locator('summary').press('Enter');
   await expect(lab).toContainText('الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  await lab.getByRole('link',{name:'راجع الفرق مع ملف الإعداد المفتوح'}).press('Enter');
+  const fileLab=fresh.locator('section[aria-labelledby="linux-open-config-proof"]');
+  await expect(fileLab.getByRole('heading')).toBeFocused();
+  expect(await fileLab.locator('pre code').textContent()).toBe(fileSource);
+  const fileRun=run(fileSource);
+  expect(fileRun.status,fileRun.stderr).toBe(0);
+  expect(fileRun.stdout).toContain('unlinked: name=MISSING held=REV-A links=0');
+  expect(fileRun.stdout).toContain('recreated: same-file=False held=REV-A new-open=REV-C');
+  await fileLab.locator('summary').press('Enter');
+  await expect(fileLab).toContainText('لم نقس مساحة القرص');
 });
 test('both extracted ZIPs keep actual Linux environment code and scope, not a new independent file',async({page,browser},testInfo)=>{
   await page.goto(route+'#'+id);
