@@ -79,7 +79,7 @@ LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 4;
 
-LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 18;
+LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 19;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 8;
 
 LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 7;

@@ -20,6 +20,9 @@ function verify(source:string,inherited:Record<string,string>={}){
     'neither commit is ancestor; one exclusive commit each',
     'A vs C: SRS-only diff exit 0; SRS bytes match',
     'A vs C: whole diff exit 1; README differs; trees differ',
+    'missing path on both: diff exit 0; file NOT PRESENT',
+    'SRS absent in base, present in A: diff exit 1',
+    'missing revision: comparison NOT COMPLETED',
     'main unchanged; no remote, merge, push or deployment',
   ]);
   for(const [before,after] of [
@@ -30,6 +33,9 @@ function verify(source:string,inherited:Record<string,string>={}){
     ['readme="Different setup guide")','readme=None)'],
     ['run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)','run("diff", "--exit-code", a, c, check=False)'],
     ['whole = run("diff", "--exit-code", a, c, check=False)','whole = run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)'],
+    ['absent_path = "SRS-typo.md"','absent_path = "SRS.md"'],
+    ['added = run("diff", "--exit-code", base, a, "--", "SRS.md", check=False)','added = run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)'],
+    ['a, "refs/heads/not-present",','a, c,'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -56,6 +62,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('نفس معرّف الشجرة ونفس محتوى SRS');
       await expect(lab.locator('details')).toContainText('لا أحد منهما سلف للآخر');
       await expect(lab.locator('details')).toContainText('الملف المختلف هو README.md فقط');
+      await expect(lab.locator('details')).toContainText('لا يعرض ملفًا في أي من الشجرتين');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.fontSize='16px');
