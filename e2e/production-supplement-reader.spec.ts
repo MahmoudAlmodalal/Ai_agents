@@ -104,6 +104,7 @@ for (const personal of [false, true]) {
           }else if(item.resource.lesson===18){
             expect(actual.stdout).toContain('D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility');
             expect(actual.stdout).toContain('D / both rows exist; earlier HW-72 still matches');
+            expect(actual.stdout).toContain('E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale');
           }else{
             expect(actual.stdout).toContain('missing reference: file=UNVERIFIED; reference=NOT_RUN; result=NOT_REVIEWED');
             expect(actual.stdout).toContain('wrong environment: file=MATCH; reference=WRONG_ENVIRONMENT; result=NOT_REVIEWED');

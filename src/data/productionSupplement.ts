@@ -73,7 +73,7 @@ export const PRODUCTION_ROLLBACK_LAB_RESOURCE = {
   filename: PRODUCTION_ROLLBACK_LAB_FILENAME,
   path: `resources/production-labs/${PRODUCTION_ROLLBACK_LAB_FILENAME}`,
   runtime: 'Python 3.11+ (sqlite3 standard library)',
-  scope: 'three-isolated-in-memory-schema-compatibility-scenarios',
+  scope: 'five-isolated-in-memory-schema-compatibility-scenarios',
   execution: 'manual-terminal',
 } as const;
 

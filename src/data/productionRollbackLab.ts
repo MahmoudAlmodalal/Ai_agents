@@ -2,8 +2,8 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_ROLLBACK_LAB_FILENAME, PRODUCTION_ROLLBACK_LAB_ID, PRODUCTION_ROLLBACK_LAB_RESOURCE } from './productionSupplement';
 
-// Four independent, synthetic in-memory databases. Never open a real DB.
-export const PRODUCTION_ROLLBACK_LAB_SOURCE = `# SQLite training only. Four separate in-memory databases.
+// Five independent, synthetic in-memory databases. Never open a real DB.
+export const PRODUCTION_ROLLBACK_LAB_SOURCE = `# SQLite training only. Five separate in-memory databases.
 import sqlite3
 from contextlib import closing
 
@@ -136,7 +136,32 @@ with closing(sqlite3.connect(":memory:")) as db:
     print("D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility")
     print("D / both rows exist; earlier HW-72 still matches")
 
-print("TRAINING ONLY: 4 memory fixtures; no deployment or restore")
+# Scenario E: distinguish an unmigrated value from an explicitly cleared one.
+# Both rows have the same old/new pair, but only one new value is authoritative.
+with closing(sqlite3.connect(":memory:")) as db:
+    seed(db)
+    with db:
+        db.execute("ALTER TABLE assignment ADD COLUMN due_date TEXT")
+        db.execute("ALTER TABLE assignment ADD COLUMN due_date_ready INTEGER NOT NULL DEFAULT 0")
+        db.execute("INSERT INTO assignment(id,due_on) VALUES (?,?)", ("HW-73", OLD))
+        cleared = db.execute("UPDATE assignment SET due_date=NULL,due_date_ready=1 WHERE id=?", ("HW-73",))
+        check(cleared.rowcount == 1, "E clear write")
+    raw = list(db.execute("SELECT id,due_on,due_date,due_date_ready FROM assignment ORDER BY id"))
+    check(raw == [(ROW, OLD, None, 0), ("HW-73", OLD, None, 1)], "E source states")
+    print("E / same old date and new NULL; HW-72 pending, HW-73 explicitly cleared")
+
+    fallback = list(db.execute("SELECT id,COALESCE(due_date,due_on) FROM assignment ORDER BY id"))
+    check(fallback == [(ROW, OLD), ("HW-73", OLD)], "E fallback read")
+    print("E / COALESCE returns old date for both; cleared HW-73 is wrong")
+
+    chosen = list(db.execute("""SELECT id,
+        CASE WHEN due_date_ready=1 THEN due_date ELSE due_on END
+        FROM assignment ORDER BY id"""))
+    check(chosen == [(ROW, OLD), ("HW-73", None)], "E marker read")
+    check(old_read(db, "HW-73") == OLD, "E old reader limitation")
+    print("E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale")
+
+print("TRAINING ONLY: 5 memory fixtures; no deployment or restore")
 `;
 
 export const PRODUCTION_ROLLBACK_LAB_OUTPUT = `A / old reader: FAIL (due_on missing)
@@ -149,6 +174,9 @@ C / explicit clear: both=NULL
 D / existing row HW-72: both=2027-06-12
 D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility
 D / both rows exist; earlier HW-72 still matches
-TRAINING ONLY: 4 memory fixtures; no deployment or restore`;
+E / same old date and new NULL; HW-72 pending, HW-73 explicitly cleared
+E / COALESCE returns old date for both; cleared HW-73 is wrong
+E / marker reader: HW-72=2027-06-10; HW-73=NULL; old reader still stale
+TRAINING ONLY: 5 memory fixtures; no deployment or restore`;
 
 export const PRODUCTION_ROLLBACK_LAB_URL = authoredLabDataUrl(PRODUCTION_ROLLBACK_LAB_SOURCE);

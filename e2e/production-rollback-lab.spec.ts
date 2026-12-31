@@ -20,16 +20,18 @@ function verifyPython(path: string, cwd: string) {
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
     expect(run.stdout.trimEnd()).toBe(PRODUCTION_ROLLBACK_LAB_OUTPUT);
-    for(const [old,replacement] of [
+    for(const [old,replacement,diagnostic] of [
       ['INSERT INTO assignment(id,due_on) VALUES (?,?)','INSERT INTO assignment(id,due_on,due_date) VALUES (?,?,?)'],
       ['old, new = pair(db, inserted)','old, new = pair(db, ROW)'],
+      ['due_date=NULL,due_date_ready=1','due_date=NULL,due_date_ready=0','E source states'],
+      ['CASE WHEN due_date_ready=1 THEN due_date ELSE due_on END','COALESCE(due_date,due_on)','E marker read'],
     ]){
       let mutant=PRODUCTION_ROLLBACK_LAB_SOURCE.replace(old,replacement);
       if(old.startsWith('INSERT'))mutant=mutant.replace('(inserted, "2027-06-14"))','(inserted, "2027-06-14", "2027-06-14"))');
       expect(mutant).not.toBe(PRODUCTION_ROLLBACK_LAB_SOURCE);
       const bad=spawnSync('python3',['-I',...flags,'-B','-c',mutant],{cwd,encoding:'utf8',timeout:10000});
       expect(bad.status,bad.stderr).not.toBe(0);
-      expect(bad.stderr).toContain('D insert divergence');
+      expect(bad.stderr).toContain(diagnostic ?? 'D insert divergence');
       expect(bad.stdout).not.toContain('TRAINING ONLY');
     }
     expect(readdirSync(cwd).sort()).toEqual(before);
@@ -49,7 +51,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: رجوع الكود مش رجوع البيانات' });
-      await expect(lab).toContainText('أربع قواعد SQLite مستقلة بالذاكرة');
+      await expect(lab).toContainText('خمس قواعد SQLite مستقلة بالذاكرة');
       await expect(lab).toContainText('لا نختبر الحذف أو الكتابات المتزامنة');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر توافق الرجوع', { exact: true }).textContent()).toBe(PRODUCTION_ROLLBACK_LAB_SOURCE);
@@ -59,6 +61,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('القراءة القديمة تنجح شكليًا');
       await expect(lab).toContainText('بما فيها المسح الصريح');
       await expect(lab).toContainText('توافق إضافة HW-73 فشل');
+      await expect(lab).toContainText('اختيار المصدر في القارئ الجديد وحده ليس توافق رجوع');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر توافق الرجوع: rollback_compatibility_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
