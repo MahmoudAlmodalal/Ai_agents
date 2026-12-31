@@ -1004,6 +1004,7 @@ print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
     <p class="mt-2 leading-7">في كتالوج تدريبي مستقل، اتفقنا أن الطالب يبحث عن جزء من اسم المعدّة، وأن الرموز المكتوبة <bdi dir="ltr">%</bdi> و<bdi dir="ltr">_</bdi> لازم تُعامل كأحرف داخل الاسم، مش كأنماط بحث خاصة. لكن SQL <bdi dir="ltr">LIKE</bdi> يفسّر % كأي سلسلة و_ كمحرف واحد؛ تمرير القيمة كمعامل لا يلغي هذا المعنى.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> أي معدّة لازم تظهر عند البحث عن <bdi dir="ltr">Rack_</bdi>؟ هل <bdi dir="ltr">RackXA</bdi> مطابقة حرفية؟ وماذا إذا كان الاسم يحتوي !، وهو حرف الهروب الذي اخترناه في هذا المثال؟</p>
     <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>literal_search_lab.py</code></bdi> وشغّله بـ Python 3.11+ بدون <code dir="ltr">-O</code>. قاعدة SQLite جديدة في الذاكرة. في الطريقتين نمرر النمط كمعامل <bdi dir="ltr">?</bdi> ولا ندمج مدخل المستخدم بنص SQL. الفرق أن البحث الحرفي يهرب ! أولًا ثم % و_، ويعلن <bdi dir="ltr">ESCAPE '!'</bdi>، ويضيف علامتي % المقصودتين حول النص بعد الهروب.</p>
+    <p class="mt-2 leading-7">الهروب يحدد معنى الرموز، مش سياسة الحروف. بعد حالات الرموز نضيف أسماء بحالة حروف مختلفة وحرف عربي مركب ومفكك شكلهما متشابه. نقارن LIKE في SQLite الافتراضية مع <bdi dir="ltr"><code>instr()</code></bdi> للبحث الحرفي الحساس للحروف، ثم مثال اختياري لعقد يطلب تكافؤ NFC في الاسم والبحث دون تغيير الأصل.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · literal_search_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر البحث الحرفي">نسخ الكود</button></div>
@@ -1011,6 +1012,7 @@ print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
 import sqlite3
+import unicodedata
 from contextlib import closing
 
 fixture = [
@@ -1061,6 +1063,55 @@ with closing(sqlite3.connect(":memory:")) as db:
     assert search("!_%", literal=True) == [13], ("mixed symbols", "literal")
     assert search("%", literal=True) == [1, 8, 11, 12, 13]
     print("mixed symbols after insert: pattern=[5, 10, 11, 13] literal=[13]")
+    # Separate case/normalization fixtures after the symbol tests.
+    composed = "أداة"  # U+0623
+    decomposed = "أداة"  # U+0627 followed by U+0654
+    assert composed != decomposed
+    assert unicodedata.normalize("NFC", decomposed) == composed
+    db.executemany("INSERT INTO items VALUES (?, ?)", [
+        (14, "Camera"), (15, "camera"),
+        (16, "Écran"), (17, "écran"),
+        (18, composed), (19, decomposed),
+    ])
+
+    def sensitive(query):
+        if query == "":
+            return []
+        return [row[0] for row in db.execute(
+            "SELECT id FROM items WHERE instr(label, ?) &gt; 0 ORDER BY id",
+            (query,),
+        )]
+
+    symbols = sensitive("!_%")
+    empty = sensitive("")
+    assert symbols == [13] and empty == []
+    for query, like_expected, sensitive_expected in [
+        ("Camera", [14, 15], [14]),
+        ("Écran", [16], [16]),
+        (composed, [18], [18]),
+        (decomposed, [19], [19]),
+    ]:
+        escaped = search(query, literal=True)
+        exact = sensitive(query)
+        assert escaped == like_expected, ("LIKE policy", query, escaped)
+        assert exact == sensitive_expected, ("sensitive policy", query, exact)
+        print(f"case / {query}: LIKE={escaped} instr={exact}")
+
+    # Only for a contract that explicitly equates canonical Unicode forms.
+    # Keep original labels, including NULL, unchanged.
+    def nfc(value):
+        return None if value is None else unicodedata.normalize("NFC", value)
+
+    db.create_function("nfc", 1, nfc, deterministic=True)
+    for query in (composed, decomposed):
+        normalized = [row[0] for row in db.execute(
+            "SELECT id FROM items WHERE instr(nfc(label), ?) &gt; 0 ORDER BY id",
+            (nfc(query),),
+        )]
+        assert normalized == [18, 19], ("NFC policy", query, normalized)
+    stored = list(db.execute("SELECT label FROM items WHERE id IN (18,19) ORDER BY id"))
+    assert stored == [(composed,), (decomposed,)]
+    print("NFC: each Arabic form matches [18, 19]; originals unchanged")
     print("SQLite fixture only; performance and product tests NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1069,10 +1120,12 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li>البحث عن % أو _ كنمط يرجع الأحد عشر اسمًا غير المجهول. البحث الحرفي عن % يرجع 1 و8 و11 و12 فقط. البحث الحرفي عن _ يرجع 3 و10 و12. السجل 9 اسمه NULL، وليس اسمًا فارغًا أو مطابقًا.</li>
         <li><bdi dir="ltr">Rack_</bdi> كنمط يُطابق 3 و4، والحرفي يطابق 3 فقط. البحث عن <bdi dir="ltr">!_</bdi> حرفيًا يرجع 10 لا كل أسماء Kit!. وبعد إضافة سجل 13 يحوي <bdi dir="ltr">!_%</bdi>، تظهر نتيجة حرفية واحدة لهذا النص المركب.</li>
         <li>الأسماء التي تحتوي علامات خاصة لا تحتاج تركيب نص SQL من المدخل. الاسم <bdi dir="ltr">O'Reilly</bdi> يمر في الطريقتين كبيانات. عدم وجود تطابق يختلف عن عقد البحث الفارغ؛ في هذه العينة الفراغ وحده يرجع قائمة فارغة صراحةً.</li>
+        <li>بعد إضافة أسماء جديدة، LIKE بعد الهروب يطابق Camera وcamera عند البحث عن Camera في النسخة الافتراضية المقاسة؛ instr يطابق 14 فقط. البحث عن Écran في هذه العينة يطابق الصيغة الكبيرة فقط في الطريقتين، وليس 17 بصيغة é. لا تستنتج من حروف ASCII سياسة لكل اللغات.</li>
+        <li>الاسمان العربيان <bdi dir="rtl">أداة</bdi> و<bdi dir="rtl">أداة</bdi> يبدوان متشابهين، لكن تمثيل ألف الهمزة مختلف. البحث قبل التطبيع يعطي 18 أو 19 لكل صيغة على الترتيب. إذا كان العقد يقصد تكافؤ NFC، نطبّق التطبيع على الاسم والكلمة معًا فنسترجع 18 و19 لأي منهما، مع بقاء القيم الأصلية كما هي. هذا ليس حذف التشكيل أو توحيد كل أنواع الألف أو مطابقة لغوية شاملة.</li>
       </ul>
-      <p class="mt-2 leading-7">نقارن المعرّفات المرتبة مع توقعات مكتوبة قبل التشغيل، وليس مجرد حصولنا على استجابة أو عدد كبير من الصفوف. لو كان عقدك يقصد السماح بالأنماط، لا تغير معناه من نفسك. المثال لا يحسم حساسية حالة الأحرف أو اللهجات أو تطبيع Unicode، ولا يثبت سلوك البحث في PostgreSQL أو ORM آخر.</p>
+      <p class="mt-2 leading-7">نقارن المعرّفات المرتبة مع توقعات مكتوبة قبل التشغيل، وليس مجرد حصولنا على استجابة أو عدد كبير من الصفوف. لو كان عقدك يقصد السماح بالأنماط، لا تغير معناه من نفسك. الجزء الثاني يقيس حالات محددة لحساسية الأحرف وNFC دون افتراض أن هذه سياسة مشروعك. لا يثبت قواعد لغة أخرى أو سلوك PostgreSQL أو ORM آخر، ولا يقارن أداء instr أو دالة التطبيع بالفهارس.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/DATABASE_PERFORMANCE_REPORT.md</bdi> سجّل معنى البحث، الرموز المسموح بها، قرار الفراغ وNULL، ومعرّفات النتائج المتوقعة والمرصودة. جرّب % و_ وحرف الهروب معًا قبل مقارنة خطط الفهرس وزمن الاستعلام. نجاح ربط المعاملات لا يثبت قواعد البحث كلها أو صلاحيات السجلات. لم نقس الأداء أو نفحص قاعدة حقيقية أو أمان تطبيق كامل. <a href="#db-index-plan-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الفهرس بعد تثبيت صحة النتائج</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/DATABASE_PERFORMANCE_REPORT.md</bdi> سجّل معنى البحث، الرموز المسموح بها، قرار الفراغ وNULL وسياسة الأحرف والتطبيع، ومعرّفات النتائج المتوقعة والمرصودة. جرّب % و_ وحرف الهروب معًا قبل مقارنة خطط الفهرس وزمن الاستعلام. نجاح ربط المعاملات لا يثبت قواعد البحث كلها أو صلاحيات السجلات. لم نقس الأداء أو نفحص قاعدة حقيقية أو أمان تطبيق كامل. <a href="#db-index-plan-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الفهرس بعد تثبيت صحة النتائج</a>.</p>
     <!-- reader-example-return:db-literal-like-proof -->
   </section>
 

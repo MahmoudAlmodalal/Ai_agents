@@ -26,6 +26,11 @@ function verify(source: string) {
     'missing: pattern=[] literal=[]',
     'empty: pattern=[] literal=[]',
     'mixed symbols after insert: pattern=[5, 10, 11, 13] literal=[13]',
+    'case / Camera: LIKE=[14, 15] instr=[14]',
+    'case / Écran: LIKE=[16] instr=[16]',
+    'case / أداة: LIKE=[18] instr=[18]',
+    'case / أداة: LIKE=[19] instr=[19]',
+    'NFC: each Arabic form matches [18, 19]; originals unchanged',
     'SQLite fixture only; performance and product tests NOT RUN',
   ]);
   for (const [from, to, diagnostic] of [
@@ -33,6 +38,9 @@ function verify(source: string) {
     ['.replace("_", "!_")', '', "AssertionError: ('literal', 'underscore'"],
     ['.replace("!", "!!")', '', "AssertionError: ('literal', 'escape char'"],
     [`(" ESCAPE '!'" if literal else "")`, '""', "AssertionError: ('literal', 'percent'"],
+    ['instr(label, ?) > 0',`label LIKE '%' || ? || '%'`,'AssertionError'],
+    ['instr(nfc(label), ?) > 0','instr(label, ?) > 0','NFC policy'],
+    ['(nfc(query),)','(query,)','NFC policy'],
   ]) {
     const changed = source.replace(from, to);
     expect(changed).not.toBe(source);
@@ -58,6 +66,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab.locator('details')).toContainText('السجل 9 اسمه NULL');
       await expect(lab.locator('details')).toContainText('تظهر نتيجة حرفية واحدة لهذا النص المركب');
       await expect(lab).toContainText('لم نقس الأداء أو نفحص قاعدة حقيقية');
+      await expect(lab.locator('details')).toContainText('NFC، نطبّق التطبيع على الاسم والكلمة معًا');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await lab.getByRole('button', { name: 'نسخ مختبر البحث الحرفي' }).press('Enter');
@@ -100,7 +109,7 @@ test('both extracted archives preserve bound literal LIKE search and scope', asy
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('السجل 9 اسمه NULL');
-      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('LIKE يفسر % و_ كرموز نمط حتى مع ربط المعامل');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('NFC على الاسم والكلمة معًا');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md', 'utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
       await expect(entry).toBeFocused();

@@ -29,7 +29,7 @@ const cases=[
   ["database-performance-engineering","db-weighted-mean-proof","weighted_mean_lab.py","6f16452f34fa985c98291d3985d6a014475aa2a0db733e70e1ca28b1ba9ac27c"],
   ["database-performance-engineering","db-null-exclusion-proof","null_exclusion_lab.py","ff5e0023e511ccb13a54c8627581ee3f2a92d2b1401b362f9da81a8e5c652edd"],
   ["database-performance-engineering","db-left-join-filter-proof","outer_join_lab.py","82b8e777e5ebab2a77c51ae8e6a17f10417774644da8cc09978e51d0a7ecc117"],
-  ["database-performance-engineering","db-literal-like-proof","literal_search_lab.py","527acde5970506fb32198dba32fe7fba09e73cfcaba9fc423e135cd8fe78de42"],
+  ["database-performance-engineering","db-literal-like-proof","literal_search_lab.py","493813baf57aec55510be336a13923457fb8422b7c3f07ea3572e60b6b1646ef"],
   ["database-performance-engineering","db-latest-reading-proof","latest_reading_lab.py","a49e89a80ca8b5db121336c40fa0cb77b32c311e7885ce84aef42da1cfe514e3"],
   ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","50132d47fb40bde48ae1c772020aa1d622a7b46445f57dd3865617bbdd897437"],
   ["python-backend-foundation","python-decimal-policy-proof","decimal_policy_lab.py","7c6b4230bc118e2d354a6e886282b361bfeecdb6ad116c674b993a3ed935be81"],
