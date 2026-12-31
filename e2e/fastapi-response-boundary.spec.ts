@@ -30,6 +30,10 @@ function verifyRuntime(source:string){
     "invalid path: 422 before handler; invalid output: 500 after handler",
     "same declared schema; raw response still has internal field and invalid values",
     "developer test: ResponseValidationError at response.available",
+    "invalid request: 422, writes=0",
+    "invalid response: 500, writes=1",
+    "read after response failure: SAVE-1 / 0, writes=1",
+    "valid response: 201, two exact memory records",
     "ASGI fixtures only: no database, authentication or external server",
   ]);
   for(const [mutated,error] of [
@@ -38,6 +42,9 @@ function verifyRuntime(source:string){
     [source.replace('Field(strict=True, ge=0)','Field(ge=0)'), 'AssertionError'],
     [source.replace('Field(strict=True, ge=0)','Field(strict=True)'), 'AssertionError'],
     [source.replace('ConfigDict(extra="ignore")','ConfigDict(extra="forbid")'), 'AssertionError'],
+    [source.replace('saved[body.code] = row.copy()','saved[body.code] = row'), 'AssertionError'],
+    [source.replace('saved[body.code] = row.copy()','pass'), 'AssertionError'],
+    [source.replace('row["available"] = str(row["available"])','pass'), 'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -60,9 +67,10 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('خطأ خادم 500 في هذا الإعداد الافتراضي');
       await expect(lab.locator('details')).toContainText('JSONResponse المباشر لا يلتزم به تلقائيًا');
+      await expect(lab.locator('details')).toContainText('الحالة 500 لا تثبت عدم الكتابة');
       await expect(lab).toContainText('لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -74,6 +82,8 @@ for(const javaScriptEnabled of [true,false]){
       await lab.getByRole('link',{name:'قارن مع فحص عقد الطلب الصارم'}).press('Enter');
       await expect(page).toHaveURL('/learn/fastapi-backend#fastapi-strict-contract-proof');
       await expect(page.locator('#fastapi-strict-contract-proof')).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -108,6 +118,7 @@ test('FastAPI response boundary is preserved by genuine saved lesson navigation'
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('JSONResponse المباشر لا يلتزم به تلقائيًا');
+      await expect(lab.locator('details')).toContainText('الحالة 500 لا تثبت عدم الكتابة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -137,6 +148,7 @@ test('both extracted archives preserve exact FastAPI response boundary source an
       verifySyntax(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('JSONResponse المباشر لا يلتزم به تلقائيًا');
+      await expect(lab).toContainText('الحالة 500 لا تثبت عدم الكتابة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('اختبر الرد الفعلي حتى لو وُثّق نموذج الخرج');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

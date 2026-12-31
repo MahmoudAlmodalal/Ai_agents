@@ -1704,7 +1704,7 @@ print("accepted responses: exact public fields")</code></pre>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>خطأ تدريبي متعمّد</strong><p class="mt-1 text-sm leading-7">JSONResponse من السجل مباشرة: قد يعيد الحقول الداخلية وقيمًا مخالفة رغم تعريف النموذج.</p></div>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>رد مخصص عند الحاجة</strong><p class="mt-1 text-sm leading-7">تحقق صراحة من نموذج عام ثم حوّله إلى جسم JSON. إذا لم تحتج ردًا مخصصًا فالمسار المعتاد أبسط.</p></div>
     </div>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_response_boundary_lab.py</code></bdi> في مجلد تدريب جديد مع FastAPI وPydantic v2 وTestClient متوافقة، وشغّل <code dir="ltr">python fastapi_response_boundary_lab.py</code> دون <code dir="ltr">-O</code>. يقارن أربع لقطات اصطناعية في ثلاثة مسارات ASGI داخل العملية. آخر مسار اختبار محلي يعرض موقع خلل التحقق فقط، لا بيانات خطأ خامًا. لا تضع المسار الخاطئ في مشروع أو تستعمل بيانات حقيقية، ولا تشغّل خادم شبكة.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_response_boundary_lab.py</code></bdi> في مجلد تدريب جديد مع FastAPI وPydantic v2 وTestClient متوافقة، وشغّل <code dir="ltr">python fastapi_response_boundary_lab.py</code> دون <code dir="ltr">-O</code>. يقارن أربع لقطات اصطناعية في ثلاثة مسارات ASGI داخل العملية. آخر مسار اختبار محلي يعرض موقع خلل التحقق فقط، لا بيانات خطأ خامًا. ونضيف عينة كتابة منفصلة في الذاكرة: نميّز رفض المدخل من رفض الخرج بعد تغير الحالة. لا تضع المسار الخاطئ في مشروع أو تستعمل بيانات حقيقية، ولا تشغّل خادم شبكة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_response_boundary_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر حدود نموذج استجابة FastAPI">نسخ الكود</button></div>
@@ -1805,6 +1805,48 @@ with TestClient(app) as client:
     else:
         raise AssertionError("expected response validation exception")
 
+# Independent write/read fixture, no database or transaction.
+saved = {}
+write_calls = []
+
+@app.post("/training/save/{case}", response_model=PublicItem, status_code=201)
+def save(case: Literal["good", "text"], body: PublicItem):
+    row = body.model_dump()
+    saved[body.code] = row.copy()
+    write_calls.append(body.code)
+    # Deliberately broken response, after the memory write.
+    if case == "text":
+        row["available"] = str(row["available"])
+    return row
+
+@app.get("/training/saved/{code}", response_model=PublicItem)
+def read_saved(code: Literal["SAVE-1", "SAVE-2"]):
+    return saved[code]
+
+with TestClient(app, raise_server_exceptions=False) as client:
+    bad_input = client.post("/training/save/text",
+                            json={"code": "SAVE-1", "available": "0"})
+    assert bad_input.status_code == 422
+    assert saved == {} and write_calls == []
+    print("invalid request: 422, writes=0")
+
+    first = {"code": "SAVE-1", "available": 0}
+    broken = client.post("/training/save/text", json=first)
+    assert broken.status_code == 500 and broken.text == "Internal Server Error"
+    assert saved == {"SAVE-1": first} and write_calls == ["SAVE-1"]
+    print("invalid response: 500, writes=1")
+    readback = client.get("/training/saved/SAVE-1")
+    assert readback.status_code == 200 and readback.json() == first
+    assert type(readback.json()["available"]) is int
+    assert write_calls == ["SAVE-1"]
+    print("read after response failure: SAVE-1 / 0, writes=1")
+
+    second = {"code": "SAVE-2", "available": 2}
+    accepted = client.post("/training/save/good", json=second)
+    assert accepted.status_code == 201 and accepted.json() == second
+    assert saved == {"SAVE-1": first, "SAVE-2": second}
+    assert write_calls == ["SAVE-1", "SAVE-2"]
+    print("valid response: 201, two exact memory records")
 print("ASGI fixtures only: no database, authentication or external server")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1814,10 +1856,11 @@ print("ASGI fixtures only: no database, authentication or external server")</cod
         <li>العدد كنص "0" أو الحقل الغائب أو العدد السالب: المعتاد والمخصص بعد التحقق يفشلان بخطأ خادم 500 في هذا الإعداد الافتراضي، بعد دخول المعالج. الخاطئ يعيد 200 وجسمًا مخالفًا. لا نحول خطأ الخرج إلى 422 يوحي بأن خطأ الخادم كان من مدخل المستخدم.</li>
         <li>قيمة مسار غير مسموحة: 422 قبل دخول المعالج. وفي اختبار المطور بالإعداد المعتاد الذي يرفع استثناء الخادم بدل تمثيل رده، فشل نموذج الخرج يعطي ResponseValidationError عند response.available. لا ترجع تفاصيل الاستثناء أو السجل الداخلي للعميل.</li>
         <li>الثلاث لها نفس مرجع PublicItem في OpenAPI، لكن JSONResponse المباشر لا يلتزم به تلقائيًا. لذلك اختبار الوثيقة وحدها لا يثبت الرد الحقيقي. قارننا 12 ردًا أساسيًا، وطلب مسار غير صالح، ووثيقة OpenAPI، وطلب اختبار استثناء منفصل.</li>
+        <li>عينة كتابة مستقلة: POST بجسم available كنص يرجع 422 قبل الكتابة. جسم صحيح يحفظ SAVE-1 في الذاكرة، لكن الخرج المخالف يرجع 500؛ القراءة التالية من مسار مستقل ترجع 200 وSAVE-1 بقيمة صفر فعلية، وسجل الكتابة يبقى واحدًا. طلب صالح آخر يحفظ SAVE-2 ويرجع 201. الحالة 500 لا تثبت عدم الكتابة، فلا تعد الطلب تلقائيًا دون معرفة نتيجته وسياسة الإعادة. هذه أربع طلبات محلية ولا تثبت التزام transaction أو تراجعه في قاعدة بيانات.</li>
       </ol>
       <p class="mt-2 leading-7">في نسخة تدريبية استبدل public.model_dump باللقطة الخام، أو أزل صرامة available أو شرط مجالها. يفشل فحص الجسم أو الرموز. أعد الكود الأصلي بعد المقارنة. إن كانت سياسة مشروعك تسمح بتحويل محدد للنوع، وثّقه واختبره بدل نسخ سياسة الأعداد التدريبية حرفيًا.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FASTAPI_BACKEND_SETUP.md</code></bdi> و<bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> راجع المسارات التي تعيد dict أو ردًا مخصصًا، واختبر حالة صالحة مع حقل داخلي اصطناعي، وخطأ مدخل وخطأ خرج، ثم راجع رد العميل الفعلي دون كشف أسرار. لا يثبت النموذج إذن الوصول للسجل أو الحقول المسموحة لكل دور. لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا أو خادم HTTP خارجيًا أو معالج أخطاء مخصصًا. إذا تعذر تشغيل البيئة سجّل «لم يُنفّذ». <a href="#fastapi-strict-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع فحص عقد الطلب الصارم</a>.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FASTAPI_BACKEND_SETUP.md</code></bdi> و<bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> راجع المسارات التي تعيد dict أو ردًا مخصصًا، واختبر حالة صالحة مع حقل داخلي اصطناعي، وخطأ مدخل وخطأ خرج، ثم راجع رد العميل الفعلي دون كشف أسرار. في مسار كتابة اختبر أيضًا حالة السجل من مصدر قراءة مستقل ومأذون بعد خطأ الخرج، ولا تخلط أثر الذاكرة في العينة مع التزام قاعدة بيانات حقيقية. لا يثبت النموذج إذن الوصول للسجل أو الحقول المسموحة لكل دور. لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا أو خادم HTTP خارجيًا أو معالج أخطاء مخصصًا. إذا تعذر تشغيل البيئة سجّل «لم يُنفّذ». <a href="#fastapi-strict-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع فحص عقد الطلب الصارم</a>.</p>
     <!-- reader-example-return:fastapi-response-boundary-proof -->
   </section>
 
