@@ -7,6 +7,7 @@ import {mkdirSync,readdirSync} from 'node:fs';
 // snippets; the associated domain-specific specs check the actual rows.
 const cases=[
   ["database-performance-engineering","db-sort-field-proof","order_field_lab.py","a08fcdf997e154549d3fa951f142bd3c988f47e64f0d8dedfe765045f30f8826"],
+  ["django-backend","django-delete-policy-proof","django_delete_policy_lab.py","a18ab9fa472f69ee63d05b36f8beeea0599a01a517e822c053576f537d911f5c"],
   ["django-backend","django-related-filter-proof","django_related_filter_lab.py","f47c5d2ad246bd430ec321a4630ceecc134364e09fc65e5745fbb25df6cb4b7c"],
   ["relational-erd-design","erd-quantity-storage-proof","quantity_storage_lab.py","1babcc7abf2347cb9736eb7f60fb25af97cf27019cbd85d8a22c440b50e77c30"],
   ["relational-erd-design","erd-one-to-one-proof","receipt_cardinality_lab.py","840c085e448ff5556ee42d295a2a854bc347a4f3c71dde566e02a2710bf1cd1c"],

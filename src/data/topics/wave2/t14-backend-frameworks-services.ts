@@ -310,6 +310,145 @@ class Equipment(models.Model):
     </div>
   </div>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-delete-policy-proof">
+    <h4 id="django-delete-policy-proof" class="text-lg font-black">مختبر Django: هل on_delete يساوي سياسة الحذف في SQL؟</h4>
+    <p class="mt-2 leading-7">في Django 5.2، <bdi dir="ltr"><code>on_delete=models.CASCADE</code></bdi> يحدد سلوك حذف العلاقات عبر ORM، وPROTECT يمنع الحذف المرتبط الذي يحميه. لا تفترض أن اختيار أحدهما ولّد نفس إجراء ON DELETE في قاعدة البيانات. إذا كان لمشروعك أكثر من كاتب، راجع الإجراء الموجود في DDL والقيود الفعلية وفحص كل مسار مسموح.</p>
+    <p class="mt-2 leading-7">عينة افتراضية لا تحدد سياسة BorrowHub: ثلاث معدات A وB وC، ولكل منها مسودة واحدة؛ B لها إيصال محمي أيضًا. نتوقع أن حذف A عبر ORM يحذف المسودة، بينما حذف B عبر ORM مرفوض ويحافظ على كل الصفوف. هل حذف A مباشرة عبر SQL يعطي النتيجة نفسها؟ وهل مجرد rowcount=1 داخل المعاملة يثبت الالتزام؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_delete_policy_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python django_delete_policy_lab.py</code></bdi> في مجلد وبيئة تدريب منفصلة فيها Django 5.2. لا تستخدم shell مشروعك. ينشئ ثلاثة جداول مؤقتة داخل SQLite بالذاكرة فقط؛ لا تتصل بقاعدة مشروعك ولا تنفذ عليها الحذف أو تعطّل قيودها. مثال للنسخ، لا تنزيل مستقل.</p>
+    <p class="mt-2 text-sm leading-7">إذا عُطلت تأكيدات Python بخيار <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف قبل الإعداد. رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_delete_policy_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة الحذف في Django">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone Django 5.2 fixture, not manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
+from django.apps import AppConfig
+from django.conf import settings
+from pathlib import Path
+
+assert django.VERSION[:2] == (5, 2), "Use Django 5.2"
+
+class TrainingConfig(AppConfig):
+    name = __name__
+    label = "training"
+    path = str(Path.cwd())
+
+settings.configure(
+    INSTALLED_APPS=[__name__ + ".TrainingConfig"],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection, transaction, IntegrityError
+from django.db.models.deletion import ProtectedError
+
+class Equipment(models.Model):
+    code = models.CharField(max_length=8, primary_key=True)
+
+    class Meta:
+        app_label = "training"
+
+class Draft(models.Model):
+    equipment = models.ForeignKey(Equipment, on_delete=models.CASCADE)
+
+    class Meta:
+        app_label = "training"
+
+class Receipt(models.Model):
+    equipment = models.ForeignKey(Equipment, on_delete=models.PROTECT)
+
+    class Meta:
+        app_label = "training"
+
+def snapshot():
+    return (
+        list(Equipment.objects.order_by("pk").values_list("pk", flat=True)),
+        list(Draft.objects.order_by("pk").values_list("pk", "equipment_id")),
+        list(Receipt.objects.order_by("pk").values_list("pk", "equipment_id")),
+    )
+
+expected = (["A", "B", "C"], [(1, "A"), (2, "B"), (3, "C")], [(1, "B")])
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    for model in (Equipment, Draft, Receipt):
+        schema.create_model(model)
+
+try:
+    for code in ("A", "B", "C"):
+        Equipment.objects.create(code=code)
+    for pk, code in expected[1]:
+        Draft.objects.create(pk=pk, equipment_id=code)
+    Receipt.objects.create(pk=1, equipment_id="B")
+    assert snapshot() == expected
+    with connection.cursor() as cursor:
+        cursor.execute("PRAGMA foreign_keys")
+        enabled = cursor.fetchone()[0]
+        actions = []
+        for model in (Draft, Receipt):
+            table = connection.ops.quote_name(model._meta.db_table)
+            cursor.execute("PRAGMA foreign_key_list(" + table + ")")
+            actions.append(cursor.fetchone()[6])
+    assert enabled == 1
+    assert actions == ["NO ACTION", "NO ACTION"]
+    print("database actions:", actions)
+
+    # CASCADE here belongs to Django's deletion collector, not this SQL FK.
+    raw_executed = False
+    rejected = False
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("DELETE FROM training_equipment WHERE code = %s", ["A"])
+                affected = cursor.rowcount
+            intermediate = snapshot()
+            assert affected == 1
+            assert intermediate == (["B", "C"], expected[1], expected[2])
+            raw_executed = True
+            print("raw inside atomic:", intermediate)
+    except IntegrityError:
+        rejected = True
+    assert raw_executed and rejected
+    after_raw = snapshot()
+    assert after_raw == expected
+    print("raw commit rejected; restored:", after_raw)
+
+    protected = False
+    try:
+        Equipment.objects.filter(pk="B").delete()
+    except ProtectedError:
+        protected = True
+    assert protected
+    after_protect = snapshot()
+    assert after_protect == expected
+    print("ORM PROTECT; unchanged:", after_protect)
+
+    deleted, per_model = Equipment.objects.filter(pk="A").delete()
+    assert deleted == 2
+    assert per_model == {"training.Draft": 1, "training.Equipment": 1}
+    final = snapshot()
+    assert final == (["B", "C"], [(2, "B"), (3, "C")], [(1, "B")])
+    print("ORM CASCADE:", final)
+    print("Django 5.2 SQLite fixture; production deletion policy NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف نتيجة كل مسار وأثر المعاملة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li><strong>افحص قاعدة البيانات أولًا:</strong> المفاتيح الأجنبية مفعّلة، وPRAGMA foreign_key_list يعرض NO ACTION للعلاقتين في هذه العينة، رغم اختلاف on_delete في النموذج.</li>
+        <li><strong>SQL داخل atomic:</strong> حذف A يرجع صفًا متأثرًا واحدًا، لكن مسودتها 1 ما زالت تشير إلى A. القيد المؤجل يرفض الالتزام عند خروج المعاملة، فتعود المعدات A وB وC والمسودات الثلاث والإيصال. لا تُسجّل rowcount=1 كحذف ملتزم.</li>
+        <li><strong>ORM مع PROTECT:</strong> حذف B يرفع ProtectedError؛ القراءة المستقلة تؤكد بقاء B ومسودتها وإيصالها وكل الصفوف الأخرى.</li>
+        <li><strong>ORM مع CASCADE:</strong> حذف A يمر عبر مجمّع الحذف في Django؛ النتيجة صفّان، المعدّة A والمسودة 1. تبقى B وC والمسودتان 2 و3 وإيصال B. اقرأ الهويات، لا العدد فقط.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> افصل سياسة الحذف المطلوبة من ERD عن طريقة تنفيذ ORM وعن قيد SQL الذي تراه في قاعدة الاختبار. راجع <a class="underline" href="/learn/dbml-dbdiagram-io#dbml-delete-history-proof">مختبر سياسات الحذف في SQL</a> للمقارنة. وثّق في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> المتوقع والمرصود والصفوف التي بقيت بعد نجاح أو تراجع العملية. لا يعتبر هذا إثباتًا لصلاحية الحذف أو سياسة الاحتفاظ أو migration أو PostgreSQL أو API أو تزامن في مشروع حقيقي. اختبارات الإنتاج لم تُنفّذ.</p>
+    <!-- reader-example-return:django-delete-policy-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-choices-constraint-proof">
     <h4 id="django-choices-constraint-proof" class="text-lg font-black">مختبر Django: هل choices وحدها تمنع قيمة غير مسموحة من الحفظ؟</h4>
     <p class="mt-2 leading-7">إذا كانت خيارات حالة المعدّة مضبوطة في <code dir="ltr">choices</code>، فإن فحص النموذج يستطيع رفض حالة غير معرفة. لكن في Django 5.2، <code dir="ltr">save()</code> لا يستدعي <code dir="ltr">full_clean()</code> تلقائيًا. وإذا كتب تطبيق آخر أو مسار تحديث مختلف إلى الجدول، نحتاج قيد قاعدة البيانات للقاعدة التي يجب أن تبقى صحيحة دائمًا. التحقق في النموذج والقيد في التخزين يتكاملان؛ لا يغنيان عن الصلاحيات أو منطق العمل.</p>
