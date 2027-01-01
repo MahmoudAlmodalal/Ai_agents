@@ -116,15 +116,20 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
     for (const event of inputEvents) window.addEventListener(event, intent, { capture: true, passive: true });
     function align(explicitNavigation = false) {
       window.cancelAnimationFrame(frame);
-      // After the finder mounts, the stages are lower than in the static document.
+      // The hydrated finder is inserted above the stages and project
+      // drafts. A late layout change can move an already focused summary
+      // outside the viewport even when the underlying URL is correct.
       const hash = window.location.hash;
-      if (!/^#template-(discovery|modeling|interface|build)$/.test(hash)) return;
+      const stage = /^#template-(discovery|modeling|interface|build)$/.test(hash);
+      const draft = hash.startsWith('#starter-');
+      if (!stage && !draft) return;
       frame = window.requestAnimationFrame(() => {
         const target = document.getElementById(hash.slice(1));
         const active = document.activeElement;
         if (!target || window.location.hash !== hash) return;
+        if (draft && (target.tagName !== 'SUMMARY' || active !== target)) return;
         if (explicitNavigation ? active !== target : interacted || (active !== target && active !== document.body)) return;
-        const heading = target.querySelector('h2');
+        const heading = stage ? target.querySelector('h2') : target;
         const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
         const top = heading?.getBoundingClientRect().top ?? 0;
         if (top < header || top >= window.innerHeight) target.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -133,9 +138,16 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
     const onHashChange = () => align(true);
     const onLoad = () => align();
     align();
+    // Observe the actual finder height, not arbitrary page scroll events.
+    // Never correct a learner's chosen scroll or focus after interaction.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (!interacted && window.location.hash.startsWith('#starter-')) align();
+    });
+    if (finderRoot.current) observer?.observe(finderRoot.current);
     window.addEventListener('load', onLoad, { once: true });
     window.addEventListener('hashchange', onHashChange);
     return () => {
+      observer?.disconnect();
       window.cancelAnimationFrame(frame);
       window.removeEventListener('load', onLoad);
       window.removeEventListener('hashchange', onHashChange);
