@@ -161,4 +161,4 @@ LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersio
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 15;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 5;
-LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 10;
+LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 11;

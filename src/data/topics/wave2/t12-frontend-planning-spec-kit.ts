@@ -1593,8 +1593,8 @@ for name, plan, tasks, report, expected in cases:
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-ok</bdi></strong><p class="mt-1 text-sm">بعد فشل الأول، محاولة يدوية ثانية ناجحة: 2، ready.</p></div>
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-fails</bdi></strong><p class="mt-1 text-sm">المحاولة اليدوية الثانية تفشل: 2، error.</p></div>
       </div>
-      <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم وحالة تنفيذ كل حالة في سجل تدريبي. اتفقنا على مراجعة تشغيل واحد RUN-07؛ يجب ربط كل مشاهدة بذلك التشغيل، لا يكفي عنوان التقرير أو تطابق القيمة. تجميع تشغيلات متعددة يحتاج سياسة ومراجع صريحة مختلفة. وجود قيمة تطابق المتوقع لا يكفي: لو كان سجل الحالة يقول Not Run أو Blocked، فالنسخة المنسوخة من النتيجة لا تتحول إلى دليل. في المثال نفترض أن حالة التنفيذ سُجلت من مصدر مراجَع، لا نحاول إثبات صحة ذلك المصدر آليًا. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
-      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات الخمس عشرة. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
+      <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم وحالة تنفيذ كل حالة في سجل تدريبي. اتفقنا على مراجعة تشغيل واحد RUN-07؛ يجب ربط كل مشاهدة بذلك التشغيل، لا يكفي عنوان التقرير أو تطابق القيمة. تجميع تشغيلات متعددة يحتاج سياسة ومراجع صريحة مختلفة. وجود قيمة تطابق المتوقع لا يكفي: لو كان سجل الحالة يقول Not Run أو Blocked، فالنسخة المنسوخة من النتيجة لا تتحول إلى دليل. في المثال نفترض أن حالة التنفيذ سُجلت من مصدر مراجَع، لا نحاول إثبات صحة ذلك المصدر آليًا. نضيف أيضًا ترتيب خطوات الحالة المرصودة: بدء القراءة، ثم فشل المحاولة الأولى، ثم اختيار إعادة المحاولة يدويًا. عدد المحاولات والنتيجة وحدهما لا يثبتان أن المستخدم هو الذي أعاد المحاولة أو أن الفشل سبقها. في هذا التمرين نقارن قائمة أحداث مختصرة مُعدّة يدويًا، لا نستنتج الأحداث من عدد المحاولات ولا نفحص سجلات مشروع أو أوقات تنفيذ فعلية. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات العشرين. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · spec_acceptance_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مصفوفة شروط القبول">نسخ الكود</button></div>
@@ -1610,6 +1610,11 @@ APPROVED = {
     "initial-ok": (1, "ready"),
     "retry-ok": (2, "ready"),
     "retry-fails": (2, "error"),
+}
+APPROVED_STEPS = {
+    "initial-ok": ("initial-read",),
+    "retry-ok": ("initial-read", "first-error", "manual-retry"),
+    "retry-fails": ("initial-read", "first-error", "manual-retry"),
 }
 
 
@@ -1645,6 +1650,11 @@ def review(rows):
         if run_id != EXPECTED_RUN:
             issues.append("wrong-run:" + case)
             continue
+        trace = row.get("trace")
+        if trace is None:
+            issues.append("steps-unconfirmed:" + case)
+        elif trace != APPROVED_STEPS[case]:
+            issues.append("steps-mismatch:" + case)
         if row["observed"] is None:
             issues.append("observation-missing:" + case)
         elif row["observed"] != want:
@@ -1652,15 +1662,18 @@ def review(rows):
     return ("NEEDS_REVIEW", issues) if issues else ("MATCHES_FIXTURE", [])
 
 
-def record(case, expected, observed, execution="observed", run_id="RUN-07"):
+def record(case, expected, observed, execution="observed", run_id="RUN-07", trace=None):
     # Execution labels are synthetic input evidence, not proof of real runs.
     return {"case": case, "expected": expected, "observed": observed,
-            "execution": execution, "run_id": run_id}
+            "execution": execution, "run_id": run_id, "trace": trace}
 
 
-initial = record("initial-ok", (1, "ready"), (1, "ready"))
-ok = record("retry-ok", (2, "ready"), (2, "ready"))
-fails = record("retry-fails", (2, "error"), (2, "error"))
+# Hand-written synthetic observations; record() never infers trace from case.
+initial_steps = ("initial-read",)
+manual_steps = ("initial-read", "first-error", "manual-retry")
+initial = record("initial-ok", (1, "ready"), (1, "ready"), trace=initial_steps)
+ok = record("retry-ok", (2, "ready"), (2, "ready"), trace=manual_steps)
+fails = record("retry-fails", (2, "error"), (2, "error"), trace=manual_steps)
 cases = [
     ("complete", [initial, ok, fails], []),
     ("missing", [initial, ok], ["missing:retry-fails"]),
@@ -1668,31 +1681,49 @@ cases = [
      ["missing:retry-fails", "duplicate:initial-ok"]),
     ("extra", [initial, ok, fails, record("extra", (1, "ready"), (1, "ready"))],
      ["unexpected:extra"]),
-    ("self-consistent-wrong", [initial, record("retry-ok", (2, "error"), (2, "error")), fails],
+    ("self-consistent-wrong", [initial, record("retry-ok", (2, "error"), (2, "error"), trace=manual_steps), fails],
      ["expectation-drift:retry-ok", "observed-mismatch:retry-ok"]),
-    ("wrong-expectation-only", [initial, record("retry-ok", (2, "error"), (2, "ready")), fails],
+    ("wrong-expectation-only", [initial, record("retry-ok", (2, "error"), (2, "ready"), trace=manual_steps), fails],
      ["expectation-drift:retry-ok"]),
-    ("wrong-attempt-count", [initial, ok, record("retry-fails", (2, "error"), (1, "error"))],
+    ("wrong-attempt-count", [initial, ok, record("retry-fails", (2, "error"), (1, "error"), trace=manual_steps)],
      ["observed-mismatch:retry-fails"]),
     ("unobserved", [initial, record("retry-ok", (2, "ready"), None, "not-run"), fails],
      ["not-run:retry-ok"]),
     ("not-run-with-copied-value",
-     [initial, record("retry-ok", (2, "ready"), (2, "ready"), "not-run"), fails],
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"), "not-run", trace=manual_steps), fails],
      ["not-run:retry-ok", "unverified-observation:retry-ok"]),
     ("blocked", [initial, record("retry-ok", (2, "ready"), None, "blocked"), fails],
      ["blocked:retry-ok"]),
     ("execution-unknown", [initial, {k: v for k, v in ok.items() if k != "execution"}, fails],
      ["execution-unconfirmed:retry-ok", "unverified-observation:retry-ok"]),
-    ("observed-without-value", [initial, record("retry-ok", (2, "ready"), None), fails],
+    ("observed-without-value", [initial, record("retry-ok", (2, "ready"), None, trace=manual_steps), fails],
      ["observation-missing:retry-ok"]),
     ("prior-run-matching-value",
-     [initial, record("retry-ok", (2, "ready"), (2, "ready"), run_id="RUN-06"), fails],
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"), run_id="RUN-06", trace=manual_steps), fails],
      ["wrong-run:retry-ok"]),
     ("prior-run-conflicting-value",
-     [initial, record("retry-ok", (2, "ready"), (2, "error"), run_id="RUN-06"), fails],
+     [initial, record("retry-ok", (2, "ready"), (2, "error"), run_id="RUN-06", trace=manual_steps), fails],
      ["wrong-run:retry-ok"]),
     ("run-unconfirmed", [initial, {k: v for k, v in ok.items() if k != "run_id"}, fails],
      ["run-unconfirmed:retry-ok"]),
+    ("automatic-instead-of-manual",
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"),
+                      trace=("initial-read", "first-error", "auto-retry")), fails],
+     ["steps-mismatch:retry-ok"]),
+    ("first-error-not-observed",
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"),
+                      trace=("initial-read", "manual-retry")), fails],
+     ["steps-mismatch:retry-ok"]),
+    ("wrong-step-order",
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"),
+                      trace=("initial-read", "manual-retry", "first-error")), fails],
+     ["steps-mismatch:retry-ok"]),
+    ("trace-missing",
+     [initial, record("retry-ok", (2, "ready"), (2, "ready")), fails],
+     ["steps-unconfirmed:retry-ok"]),
+    ("trace-empty",
+     [initial, record("retry-ok", (2, "ready"), (2, "ready"), trace=()), fails],
+     ["steps-mismatch:retry-ok"]),
 ]
 for name, rows, reasons in cases:
     result = review(rows)
@@ -1710,10 +1741,11 @@ for name, rows, reasons in cases:
           <li><bdi dir="ltr">unobserved</bdi>: الحالة مسجّلة لم تُنفّذ ولا توجد مشاهدة. ليست نجاحًا أو فشل سلوك مؤكدًا. <bdi dir="ltr">not-run-with-copied-value</bdi>: قيمة ready المنسوخة تطابق المرجع، لكن التنفيذ مسجّل Not Run؛ نحتفظ بالقيمة غير المتحققة منفصلة ولا نعتمدها.</li>
           <li><bdi dir="ltr">blocked</bdi>: عائق منع تنفيذ الحالة. وثّق العائق بدل وصف السلوك بأنه فشل. <bdi dir="ltr">execution-unknown</bdi>: حالة التنفيذ مفقودة؛ لا نفترض أنه نُفّذ أو لم يُنفّذ من وجود القيمة. <bdi dir="ltr">observed-without-value</bdi>: السجل يقول إن هناك تنفيذًا مرصودًا لكن المشاهدة غائبة؛ راجع الدليل بدل اعتماد النتيجة.</li>
           <li><bdi dir="ltr">prior-run-matching-value</bdi>: سجل retry-ok من RUN-06 يحمل ready مطابقًا، لكن التشغيل المطلوب RUN-07. <bdi dir="ltr">prior-run-conflicting-value</bdi>: حتى لو كانت نتيجة RUN-06 هي error، لا ننسب الفشل للتشغيل الحالي. <bdi dir="ltr">run-unconfirmed</bdi>: معرّف تشغيل المشاهدة غائب. نترك نتيجة RUN-07 غير محققة، ونرجع إلى الدليل المرتبط بكل حالة، لا نملأ المعرّف من عنوان التقرير.</li>
+          <li>في الحالات الخمس الجديدة، النتيجة نفسها (2، ready) في RUN-07، لكن تسلسل الخطوات مختلف: المحاولة الثانية تلقائية بدل يدوية، أو الفشل الأول غير مرصود، أو إعادة المحاولة سبقت الفشل. لا تعتمدها كاختبار السيناريو اليدوي. إذا غاب حقل التتبّع، الخطوات غير متحققة؛ أما وجود قائمة فارغة في السجل فلا يطابق الخطوات المطلوبة. لا تستنتج من غياب خطوة في السجل أنها لم تحصل في المنتج. سجلنا الاصطناعي يكشف اختلاف الدليل فقط، ولا يثبت أن الأحداث حدثت فعلًا.</li>
         </ul>
-        <p class="mt-2 leading-7">جرّب مقارنة المرصود مع المتوقع داخل السجل بدل المرجع المستقل، أو تجاهل المكرر أو الغائب أو حالة التنفيذ أو معرّف تشغيل المشاهدة. تكشف الفحوص الخطأ. أعد الشفرة الأصلية بعد كل تجربة.</p>
+        <p class="mt-2 leading-7">جرّب مقارنة المرصود مع المتوقع داخل السجل بدل المرجع المستقل، أو تجاهل المكرر أو الغائب أو حالة التنفيذ أو معرّف تشغيل المشاهدة أو ترتيب الخطوات. تكشف الفحوص الخطأ. أعد الشفرة الأصلية بعد كل تجربة.</p>
       </details>
-      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>spec.md</code></bdi> وثّق معيار القبول والحالات المتفق عليها، واربط الحالات في <bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> بمصدر متوقع ثابت ونسخة بناء محددة. وثّق حالة التنفيذ ومعرّف تشغيل المشاهدة ومرجعها لكل حالة؛ احتفظ بالمشاهدات المرفوضة أو غير المتحققة منفصلة ولا تعيد كتابة التوقع دون قرار. التقرير المطابق لهذه السجلات لا يثبت تشغيل أداة Spec Kit أو اختبار المنتج؛ كل سطر <bdi dir="ltr">product-test=not-run</bdi>.</p>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>spec.md</code></bdi> وثّق معيار القبول والحالات المتفق عليها، واربط الحالات في <bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> بمصدر متوقع ثابت ونسخة بناء محددة. وثّق حالة التنفيذ ومعرّف تشغيل المشاهدة ومرجعها لكل حالة؛ سجّل أيضًا الخطوات اللازمة والمرصودة بالترتيب، بما فيها التحقق من الفشل الأول وفعل المستخدم قبل اعتماد نتيجة إعادة المحاولة؛ احتفظ بالمشاهدات المرفوضة أو غير المتحققة منفصلة ولا تعيد كتابة التوقع دون قرار. التقرير المطابق لهذه السجلات لا يثبت تشغيل أداة Spec Kit أو اختبار المنتج؛ كل سطر <bdi dir="ltr">product-test=not-run</bdi>.</p>
       <p class="mt-2"><a href="#spec-trace-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص هوية المعيار والنسخة والبناء</a></p>
       <!-- reader-example-return:spec-acceptance-matrix-proof -->
     </section>

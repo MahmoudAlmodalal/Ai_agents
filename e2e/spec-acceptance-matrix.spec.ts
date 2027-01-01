@@ -23,6 +23,11 @@ const expected=[
   'prior-run-matching-value NEEDS_REVIEW wrong-run:retry-ok product-test=not-run',
   'prior-run-conflicting-value NEEDS_REVIEW wrong-run:retry-ok product-test=not-run',
   'run-unconfirmed NEEDS_REVIEW run-unconfirmed:retry-ok product-test=not-run',
+  'automatic-instead-of-manual NEEDS_REVIEW steps-mismatch:retry-ok product-test=not-run',
+  'first-error-not-observed NEEDS_REVIEW steps-mismatch:retry-ok product-test=not-run',
+  'wrong-step-order NEEDS_REVIEW steps-mismatch:retry-ok product-test=not-run',
+  'trace-missing NEEDS_REVIEW steps-unconfirmed:retry-ok product-test=not-run',
+  'trace-empty NEEDS_REVIEW steps-mismatch:retry-ok product-test=not-run',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -58,6 +63,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(example).toContainText('قيمة ready المنسوخة تطابق المرجع');
       await expect(example).toContainText('حالة التنفيذ مفقودة');
       await expect(example.locator('details')).toContainText('لا ننسب الفشل للتشغيل الحالي');
+      await expect(example.locator('details')).toContainText('المحاولة الثانية تلقائية بدل يدوية');
+      await expect(example.locator('details')).toContainText('إعادة المحاولة سبقت الفشل');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
@@ -73,7 +80,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact Spec acceptance matrix source checks fifteen trace coverage/expectation/execution cases and detects ten changed guards',async({page},testInfo)=>{
+test('exact Spec acceptance matrix source checks twenty coverage/expectation/execution/step cases and detects thirteen changed guards',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -89,6 +96,9 @@ test('exact Spec acceptance matrix source checks fifteen trace coverage/expectat
     ['missing-as-not-run','issues.append("observation-missing:" + case)','issues.append("not-run:" + case)',"AssertionError: ('observed-without-value', ('NEEDS_REVIEW'"],
     ['ignore-run','if run_id != EXPECTED_RUN:','if False:',"AssertionError: ('prior-run-matching-value', ('MATCHES_FIXTURE'"],
     ['infer-run','run_id = row.get("run_id")','run_id = row.get("run_id", EXPECTED_RUN)',"AssertionError: ('run-unconfirmed', ('MATCHES_FIXTURE'"],
+    ['ignore-observed-steps','elif trace != APPROVED_STEPS[case]:','elif False:',"AssertionError: ('automatic-instead-of-manual', ('MATCHES_FIXTURE'"],
+    ['infer-steps','trace = row.get("trace")','trace = APPROVED_STEPS[case] if row.get("trace") is None else row.get("trace")',"AssertionError: ('trace-missing', ('MATCHES_FIXTURE'"],
+    ['ignore-order','elif trace != APPROVED_STEPS[case]:','elif sorted(trace) != sorted(APPROVED_STEPS[case]):',"AssertionError: ('wrong-step-order', ('MATCHES_FIXTURE'"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);
@@ -122,6 +132,7 @@ test('Spec acceptance matrix source and correct revision reopen from a genuine o
   await expect(example.locator('details')).toContainText('انحراف المتوقع ومخالفة المشاهدة معًا');
   await expect(example).toContainText('قيمة ready المنسوخة تطابق المرجع');
   await expect(example).toContainText('لا ننسب الفشل للتشغيل الحالي');
+  await expect(example).toContainText('المحاولة الثانية تلقائية بدل يدوية');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -154,6 +165,7 @@ test('both archives retain the exact Spec acceptance matrix source, blank rubric
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر مصفوفة شروط القبول');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('لا تنسب خطأ التشغيل القديم للحالي');
       await expect(example).toContainText('لا ننسب الفشل للتشغيل الحالي');
+      await expect(example).toContainText('المحاولة الثانية تلقائية بدل يدوية');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
       await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

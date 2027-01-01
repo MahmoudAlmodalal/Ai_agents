@@ -25,7 +25,7 @@ const cases=[
   ["frontend-architecture-planning","frontend-task-dependency-proof","task_dependency_lab.py","65a691c0b44835df3383bfe677e178fd0c7142715deb85da308b513d39e7284a"],
   ["frontend-architecture-planning","frontend-parallel-scope-proof","frontend_parallel_scope_lab.py","74162989e33fc50975ee22169a80cfe0afede5fd290f3116d564a2ab53448719"],
   ["frontend-architecture-planning","frontend-change-impact-proof","frontend_change_impact_lab.py","36ac591975249383e5dbde6362a7fc665c3f41e321cfaf2c319ccf9c47f7ca10"],
-  ["spec-kit-workflow","spec-acceptance-matrix-proof","spec_acceptance_matrix_lab.py","e281f45da3b98560cd8d133f7ceb453587631ce3b81805c6f54543096ebbc3db"],
+  ["spec-kit-workflow","spec-acceptance-matrix-proof","spec_acceptance_matrix_lab.py","d862fbcd787b9e97c7401b6bf35fcb30ebdf9fd08ed72c7ae1090a57190d3cbb"],
   ["postgresql-database-setup","postgres-uri-encoding-proof","uri_parts_lab.py","ad653ba66e3e3b7f527da63c61153a176294fd06bd560995e14064e8ceb39136"],
   ["backend-architecture-api-contracts","api-local-wall-time-proof","wall_time_lab.py","92055d9441ef11b5e8d7983e5ab81dd34d6d0d1bb4a93933c3c291651c1e761b"],
   ["backend-architecture-api-contracts","api-pagination-mutable-proof","mutable_cursor_lab.py","b48ababf3dcf2c036900193023231eb271f072bfef9bb5f253b3fc8d7d724be9"],
