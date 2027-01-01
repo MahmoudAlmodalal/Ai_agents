@@ -2637,6 +2637,114 @@ print("20 distinct memory resources closed; failed child did not open tail")</co
     <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-alias-contract-proof">
+    <h4 id="fastapi-alias-contract-proof" class="text-lg font-black">مختبر FastAPI: هل اسم الحقل في schema يطابق الطلب والرد الفعلي؟</h4>
+    <p class="mt-2 leading-7">في عقد BorrowHub تدريبي مستقل، اسم معرّف المعدّة العام هو <bdi dir="ltr"><code>equipmentCode</code></bdi> بينما الاسم الداخلي code. نفترض قرار توافق مؤقت مع عميل قديم يرسل legacyCode فقط. حدد سياسة التضارب: نرفض إرسال الاسمين معًا حتى لو تساوت القيمة، ونمنع أي حقل زائد. هذه سياسة العينة لا قاعدة عامة لكل API.</p>
+    <p class="mt-2 leading-7">في Pydantic v2، <bdi dir="ltr"><code>validation_alias</code></bdi> يحدد أسماء المدخلات، و<bdi dir="ltr"><code>serialization_alias</code></bdi> يُستخدم عند إخراج الأسماء البديلة. افصل الطلب المقروء، القاموس الداخلي، الرد على العميل، والمواصفة المولّدة. مسار debug-training أدناه خطأ مقصود للتشخيص، لا تضفه إلى تطبيق فعلي.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_alias_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python fastapi_alias_contract_lab.py</code></bdi> في بيئة تدريب منفصلة فيها FastAPI وPydantic v2 وTestClient. النطاق المقاس FastAPI 0.141.1 وPydantic 2.13.4، بلا خادم شبكة أو قاعدة بيانات. إذا كانت التأكيدات معطلة مع -O أو PYTHONOPTIMIZE يتوقف المثال قبل الإعداد. Checks not run تعني «لم يُنفّذ»، لا نجاحًا. مثال كامل للنسخ، لا تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · FastAPI · fastapi_alias_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أسماء الحقول في FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+
+app = FastAPI(debug=False)
+observed = []
+
+class PreviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    code: str = Field(validation_alias=AliasChoices("equipmentCode", "legacyCode"))
+    quantity: int = Field(gt=0)
+
+class PublicOut(BaseModel):
+    code: str = Field(serialization_alias="equipmentCode")
+    quantity: int
+
+@app.post("/preview", response_model=PublicOut)
+def preview(body: PreviewIn):
+    value = body.model_dump()
+    observed.append(value)
+    return value
+
+@app.post("/debug-training", response_model=PublicOut, response_model_by_alias=False)
+def debug_training(body: PreviewIn):
+    value = body.model_dump()
+    observed.append(value)
+    return value
+
+with TestClient(app) as client:
+    for supplied in [
+        {"equipmentCode": "BH-A", "quantity": 2},
+        {"legacyCode": "BH-A", "quantity": 2},
+    ]:
+        result = client.post("/preview", json=supplied)
+        assert result.status_code == 200
+        assert result.json() == {"equipmentCode": "BH-A", "quantity": 2}
+    assert observed == [{"code": "BH-A", "quantity": 2}] * 2
+    print("canonical and legacy: same public reply and internal fields")
+
+    bad_cases = [
+        ({"equipmentCode": "BH-A", "legacyCode": "BH-B", "quantity": 2},
+         {("legacyCode", "extra_forbidden")}),
+        ({"equipmentCode": "BH-A", "legacyCode": "BH-A", "quantity": 2},
+         {("legacyCode", "extra_forbidden")}),
+        ({"code": "BH-A", "quantity": 2},
+         {("code", "extra_forbidden"), ("equipmentCode", "missing")}),
+        ({"equipmentCode": "BH-A", "quantity": "2"},
+         {("quantity", "int_type")}),
+    ]
+    for payload, expected in bad_cases:
+        result = client.post("/preview", json=payload)
+        assert result.status_code == 422
+        errors = {(item["loc"][-1], item["type"]) for item in result.json()["detail"]}
+        assert errors == expected
+    assert len(observed) == 2
+    print("4 rejected requests: handler not entered")
+
+    result = client.post("/debug-training", json={"equipmentCode": "BH-B", "quantity": 1})
+    assert result.status_code == 200
+    assert result.json() == {"code": "BH-B", "quantity": 1}
+    assert observed[-1] == {"code": "BH-B", "quantity": 1}
+    spec_reply = client.get("/openapi.json")
+    assert spec_reply.status_code == 200
+    spec = spec_reply.json()
+    def schema(path, direction):
+        operation = spec["paths"][path]["post"]
+        if direction == "request":
+            content = operation["requestBody"]["content"]
+        else:
+            content = operation["responses"]["200"]["content"]
+        ref = content["application/json"]["schema"]["$ref"]
+        return spec["components"]["schemas"][ref.split("/")[-1]]
+    for path in ["/preview", "/debug-training"]:
+        assert set(schema(path, "request")["properties"]) == {"equipmentCode", "quantity"}
+        assert set(schema(path, "response")["properties"]) == {"equipmentCode", "quantity"}
+    assert observed == [
+        {"code": "BH-A", "quantity": 2},
+        {"code": "BH-A", "quantity": 2},
+        {"code": "BH-B", "quantity": 1},
+    ]
+    print("same advertised fields; debug-training actually returns code")
+    print("legacyCode accepted but absent from generated request properties")
+
+print("ASGI preview only; no database, authentication or external HTTP")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين أسماء الطلب والرد والتوثيق</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>طلب باسم equipmentCode أو legacyCode وحده ينجح 200 بنفس القيم. قاموس model_dump الداخلي يحوي code، بينما الرد العام يحتوي equipmentCode. فحصنا القيم والأسماء وليس العدد فقط.</li>
+        <li>إرسال الاسمين بقيمتين مختلفتين أو بالقيمة نفسها يرفض 422 لأن legacyCode حقل زائد في هذا العقد؛ الاسم الداخلي code يرفض أيضًا، والكمية النصية مرفوضة بسبب الصرامة. سجل دخول المعالج لم يزد في الحالات الأربع، فنعرف أن التنفيذ لم يصل إلى المعاينة.</li>
+        <li>المسار التشخيصي يرجع 200 بنفس القيم لكنه يستخدم code بدل equipmentCode عند response_model_by_alias=False. مع ذلك، مواصفة OpenAPI المعروضة لكلا المسارين تصف equipmentCode. نفس المواصفة لا تثبت تطابق الرد الفعلي.</li>
+        <li>المواصفة المتولدة في الإصدار المقاس تعرض equipmentCode وquantity في الطلب ولا تعرض legacyCode كخاصية، رغم قبوله بالفعل كاسم بديل. إذا قرر مشروعك التوافق مع عميل قديم، وثّق القرار وسلوك التضارب والمدة واختباراته صراحةً، ولا تعتمد على الاستنتاج من OpenAPI وحده.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك حدّد الأسماء العامة والداخلية وأي توافق قديم قبل تنفيذ التعديل، واختبر الشكل الدقيق للطلب والرد وحالات الأسماء المكررة على نسخة الإطار المعتمدة. افصل معاينة الرد عن الحفظ؛ observed هنا قائمة دخول اصطناعية في الذاكرة، لا سجل دائم أو تفويض. لم نفحص مصادقة أو قاعدة بيانات أو عميلًا خارجيًا أو نقل بيانات فعلية. <a href="#fastapi-response-boundary-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حالات حدود نموذج الاستجابة</a>.</p>
+    <!-- reader-example-return:fastapi-alias-contract-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-background-proof">
     <h4 id="fastapi-background-proof" class="text-lg font-black">مختبر FastAPI: هل 202 يعني أن المهمة الخلفية انتهت؟</h4>
     <p class="mt-2 leading-7">تخيّل طلب تجهيز تقرير تدريبي. يستخدم الخادم <bdi dir="ltr"><code>BackgroundTasks</code></bdi> لتنفيذ عمل بعد إرسال رسائل الاستجابة في تطبيق ASGI. رمز 202 وقيمة accepted يعنيان قبول الطلب في عقد العينة، لا اكتمال العمل أو وصول إشعار. هذا ليس طابورًا دائمًا ولا ضمان تنفيذ عند توقف العملية.</p>
