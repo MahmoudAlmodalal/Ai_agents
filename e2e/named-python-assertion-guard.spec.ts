@@ -43,7 +43,7 @@ const cases=[
   ["docker-container-workflow","docker-compose-network-proof","compose_network_lab.py",null],
   ["docker-container-workflow","docker-readiness-budget-proof","readiness_budget_lab.py","37364f1268e625a88cc049de2760f9602728182696133ba32e93866a1fb971f2"],
   ["linux-server-operations","linux-parent-traversal-proof","path_permission_lab.py","c19e7b4b66ee5d033fb0d9c208c15bc45d0420a4fec112849695be21d556fb06"],
-  ["linux-server-operations","linux-working-directory-proof","working_directory_lab.py","035c3589b617a2e8cc96d47fb8a1dd2ad41a63d7f98b3570f5295584e8bb030a"],
+  ["linux-server-operations","linux-working-directory-proof","working_directory_lab.py","a148af8ce439862a6f7fc5eb1bb15a12a635de478b46766ffe881d040f601c87"],
   ["linux-server-operations","linux-resolved-path-proof","path_identity.py","38fb102740938b15ff59c8714ba5dee5233917bc1e23ba6e9e08f3bb6a04e661"],
   ["linux-server-operations","linux-open-config-proof","open_config_lab.py","12d0af217a71fbe67dd23b2e07ff52dbde69dbd59a9de0b9f60bf28d5a8d1ddd"],
   ["linux-server-operations","linux-process-env-proof","linux_env_snapshot.py","9d9fdd7461deb12f786f97eb885212438bed290426260616f65de4e03908d914"],
