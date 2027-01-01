@@ -835,7 +835,27 @@ const filtered = new Map([
   ["/public-catalog?kind=cable", accessories],
 ]);
 const requests = [];
+const localizedPath = "/public-localized";
+const localized = new Map([
+  ["en", { tag: '"locale-en"', items: [{ id: "EQ-1", name: "Camera" }] }],
+  ["ar", { tag: '"locale-ar"', items: [{ id: "EQ-1", name: "كاميرا" }] }],
+]);
+const localizedRequests = [];
 const server = createServer((req, res) => {
+  if (req.method === "GET" && req.url === localizedPath) {
+    // The fixture supports only these exact two language values.
+    const language = req.headers["accept-language"];
+    const selected = localized.get(language);
+    if (!selected) return res.writeHead(406).end();
+    const sent = req.headers["if-none-match"] ?? null;
+    localizedRequests.push([req.url, language, sent]);
+    const headers = { ETag: selected.tag, "Cache-Control": "no-cache",
+                      Vary: "Accept-Language" };
+    if (sent === selected.tag) return res.writeHead(304, headers).end();
+    res.writeHead(200, { ...headers, "Content-Type": "application/json",
+                         "Content-Language": language });
+    return res.end(JSON.stringify(selected.items));
+  }
   if (req.method !== "GET" ||
       (!["/public-catalog", "/public-accessories"].includes(req.url) && !filtered.has(req.url))) {
     res.writeHead(404).end();
@@ -970,6 +990,85 @@ try {
   ]);
   assert.equal(requests.length, 13);
   console.log("304 exact query and tag: Cable retained; GET=13, no HTTP writes");
+
+  // Same target, different representation-selecting request header.
+  async function readLocalized(language, validator) {
+    const response = await fetch(base + localizedPath, {
+      redirect: "error",
+      headers: { "Accept-Language": language,
+                 ...(validator ? { "If-None-Match": validator } : {}) },
+      signal: AbortSignal.timeout(5000),
+    });
+    const url = new URL(response.url);
+    const reply = { path: url.pathname + url.search, language,
+                    status: response.status, tag: response.headers.get("etag"),
+                    vary: response.headers.get("vary"), raw: await response.text(),
+                    contentLanguage: response.headers.get("content-language") };
+    assert.equal(reply.path, localizedPath);
+    assert.equal(reply.vary?.toLowerCase(), "accept-language");
+    return reply;
+  }
+
+  // A fixed manual cache key for the one declared Vary field in this fixture.
+  const variantKey = (path, language) => JSON.stringify([path, language]);
+  const variants = new Map();
+  const pathOnly = new Map(); // deliberately insufficient for two variants
+  function localizedRepresentation(reply, stored) {
+    if (reply.status === 304) {
+      assert.equal(reply.raw, "");
+      return stored?.path === reply.path && stored.language === reply.language
+        && stored.tag === reply.tag ? stored : null;
+    }
+    assert.equal(reply.status, 200);
+    assert.equal(reply.contentLanguage, reply.language);
+    return { path: reply.path, language: reply.language,
+             tag: reply.tag, items: JSON.parse(reply.raw) };
+  }
+
+  const english = localizedRepresentation(await readLocalized("en"), null);
+  assert.deepEqual(english, { path: localizedPath, language: "en",
+    tag: '"locale-en"', items: [{ id: "EQ-1", name: "Camera" }] });
+  variants.set(variantKey(localizedPath, "en"), english);
+  pathOnly.set(localizedPath, english);
+
+  const arabic = localizedRepresentation(await readLocalized("ar", english.tag), null);
+  assert.deepEqual(arabic, { path: localizedPath, language: "ar",
+    tag: '"locale-ar"', items: [{ id: "EQ-1", name: "كاميرا" }] });
+  assert.notEqual(english.tag, arabic.tag);
+  variants.set(variantKey(localizedPath, "ar"), arabic);
+  pathOnly.set(localizedPath, arabic);
+  assert.equal(variants.size, 2);
+  assert.equal(pathOnly.size, 1);
+  console.log("Same URL, English tag sent for Arabic: 200 locale-ar; distinct variants");
+
+  // A path-only slot has displaced the English entry. Its validator is wrong
+  // for English, so the server sends English bytes again, not 304.
+  const pathOnlyEntry = pathOnly.get(localizedPath);
+  assert.deepEqual(pathOnlyEntry, arabic);
+  const repeat = await readLocalized("en", pathOnlyEntry.tag);
+  assert.equal(repeat.status, 200);
+  assert.deepEqual(localizedRepresentation(repeat, pathOnlyEntry), english);
+  console.log("Path-only cache lost English: 200 locale-en, not 304");
+
+  const storedEnglish = variants.get(variantKey(localizedPath, "en"));
+  const storedArabic = variants.get(variantKey(localizedPath, "ar"));
+  const en304 = await readLocalized("en", storedEnglish.tag);
+  const ar304 = await readLocalized("ar", storedArabic.tag);
+  assert.equal(en304.status, 304);
+  assert.equal(ar304.status, 304);
+  assert.deepEqual(localizedRepresentation(en304, storedEnglish), english);
+  assert.deepEqual(localizedRepresentation(ar304, storedArabic), arabic);
+  assert.equal(localizedRepresentation(en304, storedArabic), null);
+  assert.equal(localizedRepresentation(ar304, storedEnglish), null);
+  assert.deepEqual(localizedRequests, [
+    [localizedPath, "en", null],
+    [localizedPath, "ar", '"locale-en"'],
+    [localizedPath, "en", '"locale-ar"'],
+    [localizedPath, "en", '"locale-en"'],
+    [localizedPath, "ar", '"locale-ar"'],
+  ]);
+  assert.equal(requests.length + localizedRequests.length, 18);
+  console.log("304 exact language and tag: both variants retained; GET=18, no HTTP writes");
 } finally {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
@@ -1667,7 +1766,7 @@ Date required</pre>
     <h4 id="api-read-revalidation-proof" class="text-lg font-black">مختبر HTTP: رد 304 بلا جسم، هل القائمة فاضية؟</h4>
     <p class="mt-2 leading-7">تخيّل قائمة عامة من معدات BorrowHub. قرأ العميل تمثيل القائمة وفيه Camera وعلامة <bdi dir="ltr"><code>ETag: "v1"</code></bdi>. يطلب نفس التمثيل لاحقًا مع <bdi dir="ltr"><code>If-None-Match: "v1"</code></bdi> للتحقق من النسخة المحتفظ بها. إذا لم تتغير، يرد الخادم 304 دون جسم؛ ليس 200 مع مصفوفة فارغة، ولا إثباتًا لحفظ أو تعديل. إذا تغيّرت، يمكن أن يعيد 200 مع تمثيل جديد وعلامته.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> شو نعرض لو الجسم السابق موجود؟ ولو ظلّت العلامة فقط وضاعت بيانات القائمة؟ وفي أي حالة تصبح القائمة فارغة فعلاً؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>read_revalidation_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node read_revalidation_lab.mjs</code></bdi> (Node.js 22+). ثلاثة عشر طلب GET فعليًا لخادم تدريبي محلي على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام. نحتفظ بالتمثيل والعلامة يدويًا في الذاكرة، ونغيّر بيانات العينة داخل العملية بين الطلبات (ليس عبر HTTP). لا يوجد مخبأ متصفح فعلي. المساران catalog وaccessories يستخدمان العلامة v1 نفسها في البداية لكن يعيدان بيانات مختلفة. في أربع قراءات إضافية، مسار catalog نفسه مع استعلامين مختلفين يعيد قائمتين ثابتتين لكل عنوان طلب مستقل. الكود يربط التمثيل بعنوان طلبه الكامل (المسار والاستعلام) داخل أصل تدريبي ثابت، ويقارن علامة واحدة قوية معروفة فقط، وليس تنفيذًا عامًا لمقارنة العلامات الضعيفة أو قوائم العلامات أو <bdi dir="ltr">*</bdi>.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>read_revalidation_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node read_revalidation_lab.mjs</code></bdi> (Node.js 22+). ثمانية عشر طلب GET فعليًا لخادم تدريبي محلي على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام. نحتفظ بالتمثيل والعلامة يدويًا في الذاكرة، ونغيّر بيانات العينة داخل العملية بين الطلبات (ليس عبر HTTP). لا يوجد مخبأ متصفح فعلي. المساران catalog وaccessories يستخدمان العلامة v1 نفسها في البداية لكن يعيدان بيانات مختلفة. في أربع قراءات إضافية، مسار catalog نفسه مع استعلامين مختلفين يعيد قائمتين ثابتتين لكل عنوان طلب مستقل. وفي خمس قراءات مستقلة نستخدم نفس العنوان مع قيمتي Accept-Language ثابتتين en وar وعلامتين قويتين مختلفتين، ويعلن الخادم Vary. الكود يربط التمثيل بعنوان طلبه الكامل (المسار والاستعلام) داخل أصل تدريبي ثابت، وفي عينة اللغة يضيف قيمة الترويسة المحددة إلى المفتاح، ويقارن علامة واحدة قوية معروفة فقط، وليس تنفيذًا عامًا لمقارنة العلامات الضعيفة أو قوائم العلامات أو <bdi dir="ltr">*</bdi>.</p>
     ${copyableCode(readRevalidationLab, 'نسخ مختبر إعادة التحقق من القراءة', 'JavaScript · read_revalidation_lab.mjs · HTTP محلي')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين التحقق والبيانات الفارغة</summary>
@@ -1678,11 +1777,12 @@ Date required</pre>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>علامة مطابقة لمسار آخر:</strong> أرسلنا عمدًا علامة قائمة Camera إلى مسار الملحقات، فرجع 304 بنفس v1. لكن المسار مختلف، فلا نعرض Camera للملحقات. قراءة الملحقات بلا شرط تعيد 200 وCable بنفس v1؛ وإعادة التحقق بتمثيل الملحقات الصحيح تعيد 304 وتحافظ على Cable. العلامة ليست معرّفًا عالميًا للمورد.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيّر التمثيل:</strong> أرسل v1 بعد تغيير العينة، فيرجع 200 و v2 و Mic. استبدل النسخة المحلية بالقيمة الجديدة؛ v1 ليست ضمانًا للحداثة.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فارغة فعلًا:</strong> تغيرت العينة إلى []، وعاد 200 و v3 مع مصفوفة فارغة. هون فقط نعرض empty حسب عقد المثال. سجل الطلبات يثبت أول تسع قراءات بمساراتها وترويساتها دون طلب كتابة.</li>
-        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نفس المسار مع استعلام مختلف:</strong> <bdi dir="ltr"><code>?kind=camera</code></bdi> يرجع Camera وv1؛ أرسلنا علامته عمدًا إلى <bdi dir="ltr"><code>?kind=cable</code></bdi> فاستلمنا 304 بنفس v1. لكن عنوان الطلب الكامل مختلف: لا نستخدم Camera للنتيجة الثانية. قراءة صريحة بلا الشرط تعيد 200 وCable، ثم 304 للعنوان والعلامة المطابقين يحافظ على Cable. مجموع التجربة 13 قراءة، بلا طلب كتابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نفس المسار مع استعلام مختلف:</strong> <bdi dir="ltr"><code>?kind=camera</code></bdi> يرجع Camera وv1؛ أرسلنا علامته عمدًا إلى <bdi dir="ltr"><code>?kind=cable</code></bdi> فاستلمنا 304 بنفس v1. لكن عنوان الطلب الكامل مختلف: لا نستخدم Camera للنتيجة الثانية. قراءة صريحة بلا الشرط تعيد 200 وCable، ثم 304 للعنوان والعلامة المطابقين يحافظ على Cable. مجموع الجزء الأول 13 قراءة، بلا طلب كتابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نفس عنوان الطلب لكن اللغة تختلف:</strong> الخادم يعلن <bdi dir="ltr"><code>Vary: Accept-Language</code></bdi> في ردّي 200 و304. القراءة الإنجليزية تعيد Camera وعلامة locale-en، ثم القراءة العربية مع العلامة الإنجليزية تعيد 200 وكاميرا وعلامة locale-ar، لا 304. نخزّن النسختين بمفتاح يضم العنوان واللغة؛ أما خانة بعنوان الطلب وحده فتستبدل الإنجليزية بالعربية. لو أرسلنا العلامة العربية في قراءة إنجليزية نحتاج 200 جديدًا بالبايتات الإنجليزية بدل 304. مع المفتاح الصحيح ترد القراءتان الأخيرتان 304 بالعلامتين المطابقتين، ونستعيد التمثيل المقابل لكل لغة فقط. هذه خمس قراءات إضافية، والمجموع 18 بلا كتابة؛ لا نعيد استخدام علامة قوية واحدة لتمثيلين مختلفين في هذا المورد.</li>
       </ol>
       <p class="mt-2 leading-7">الترويسة <bdi dir="ltr"><code>Cache-Control: no-cache</code></bdi> لا تعني منع الاحتفاظ بالرد؛ تمنع إعادة استعماله دون تحقق ناجح لدى مخبأ HTTP. المتصفح قد يدير التحقق ويعيد تمثيلًا صالحًا من مخبئه دون أن يتلقى كود الواجهة 304 يدوياً. لا تفترض أن كل Fetch يرى 304.</p>
     </details>
-    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. في التطبيق الحقيقي، اربط التمثيل بعنوان الطلب الكامل ومعايير اختيار التمثيل مثل Vary وسياق الوصول؛ مثالنا يطابق المسار والاستعلام حرفيًا في أصل واحد؛ لا يفترض تكافؤ ترتيب معاملات الاستعلام ولا يختبر اختيار التمثيل بترويسات مختلفة. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. في التطبيق الحقيقي، اربط التمثيل بعنوان الطلب الكامل ومعايير اختيار التمثيل مثل Vary وسياق الوصول؛ مثالنا يطابق المسار والاستعلام حرفيًا في أصل واحد، ويختبر Vary مع قيمتي لغة ثابتتين ومخبأ يدوي فقط؛ لا يفترض تكافؤ ترتيب معاملات الاستعلام أو يدعم تفاوض اللغة الكامل أو تحليل كل ترويسات Vary. لم نفحص مخبأ المتصفح أو الوسيط أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
     ${integrationDecisionReturn('api-read-revalidation-proof')}
     <!-- reader-example-return:api-read-revalidation-proof -->
   </section>

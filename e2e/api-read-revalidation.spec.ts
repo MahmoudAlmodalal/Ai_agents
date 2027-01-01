@@ -32,6 +32,9 @@ function verify(source: string) {
     '304 same pathname and tag, different query: unknown, not Camera',
     'Explicit filtered Cable GET: 200 v1',
     '304 exact query and tag: Cable retained; GET=13, no HTTP writes',
+    'Same URL, English tag sent for Arabic: 200 locale-ar; distinct variants',
+    'Path-only cache lost English: 200 locale-en, not 304',
+    '304 exact language and tag: both variants retained; GET=18, no HTTP writes',
   ]);
   for (const mutated of [
     source.replace('if (sent === currentTag)', 'if (false)'),
@@ -41,12 +44,16 @@ function verify(source: string) {
     source.replace('items = [{ id: "EQ-2", name: "Mic" }];\n  revision++;', 'items = [{ id: "EQ-2", name: "Mic" }];'),
     source.replace('path: url.pathname + url.search,','path: url.pathname,'),
     source.replace('stored?.path === reply.path && stored.tag === reply.tag','stored?.path.split("?")[0] === reply.path.split("?")[0] && stored.tag === reply.tag'),
+    source.replace('Vary: "Accept-Language"','Vary: "Accept-Encoding"'),
+    source.replace('JSON.stringify([path, language])','JSON.stringify([path])'),
+    source.replace(`tag: '"locale-ar"'`,`tag: '"locale-en"'`),
+
   ]) {
     expect(mutated).not.toBe(source);
     const failed = run(mutated);
     expect(failed.status).not.toBe(0);
     expect(failed.stderr).toContain('AssertionError');
-    expect(failed.stdout).not.toContain('GET=13');
+    expect(failed.stdout).not.toContain('GET=18');
   }
 }
 
@@ -63,10 +70,12 @@ for (const javaScriptEnabled of [true, false]) {
       const summary = lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(7);
+      await expect(lab.getByRole('listitem')).toHaveCount(8);
       await expect(lab.locator('details')).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
       await expect(lab.locator('details')).toContainText('عنوان الطلب الكامل مختلف');
-      await expect(lab.locator('details')).toContainText('مجموع التجربة 13 قراءة');
+      await expect(lab.locator('details')).toContainText('مجموع الجزء الأول 13 قراءة');
+      await expect(lab.locator('details')).toContainText('خانة بعنوان الطلب وحده فتستبدل الإنجليزية بالعربية');
+      await expect(lab.locator('details')).toContainText('المجموع 18 بلا كتابة');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.fontSize='16px');
@@ -108,10 +117,12 @@ test('a saved integration lesson preserves the actual 304 example and version of
   const lab = fresh.getByRole('region', { name: title, exact: true });
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('التمثيل المحلي مفقود');
   await expect(lab.locator('details')).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
   await expect(lab.locator('details')).toContainText('عنوان الطلب الكامل مختلف');
+  await expect(lab.locator('details')).toContainText('خانة بعنوان الطلب وحده فتستبدل الإنجليزية بالعربية');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -142,8 +153,10 @@ test('both extracted archives preserve the same 304 example, source and blank ru
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('التمثيل المحلي مفقود');
       await expect(lab).toContainText('العلامة ليست معرّفًا عالميًا للمورد');
-      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('ثلاثة عشر طلب HTTP محليًا بلا كتابة');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('ثمانية عشر طلب HTTP محليًا بلا كتابة');
       expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('304 لاستعلام مختلف لا يجيز عرض Camera');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('المفتاح الذي يضم اللغة يحافظ على التمثيلين عند 304');
+      await expect(lab).toContainText('خانة بعنوان الطلب وحده فتستبدل الإنجليزية بالعربية');
       expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('304 لمسار آخر لا يجيز إعادة استعمال التمثيل');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md', 'utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
