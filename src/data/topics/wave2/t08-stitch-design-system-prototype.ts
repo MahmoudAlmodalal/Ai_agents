@@ -932,18 +932,20 @@ export const topic23PrototypeHtml = `
       &lt;option value="laptop"&gt;حواسيب&lt;/option&gt;
     &lt;/select&gt;
     &lt;div&gt;
-      &lt;button id="camera" data-kind="camera" disabled&gt;تفاصيل كاميرا التدريب&lt;/button&gt;
-      &lt;button id="laptop" data-kind="laptop" disabled&gt;تفاصيل حاسوب التدريب&lt;/button&gt;
+      &lt;button id="camera" data-kind="camera" data-item-id="CAM-01" disabled&gt;تفاصيل كاميرا التدريب&lt;/button&gt;
+      &lt;button id="laptop" data-kind="laptop" data-item-id="LAP-02" disabled&gt;تفاصيل حاسوب التدريب&lt;/button&gt;
     &lt;/div&gt;
   &lt;/section&gt;
   &lt;section id="detail" aria-labelledby="detail-title" hidden&gt;
     &lt;h2 id="detail-title" tabindex="-1"&gt;&lt;/h2&gt;
+    &lt;p&gt;معرّف المعدة: &lt;bdi dir="ltr" id="detail-id"&gt;&lt;/bdi&gt;&lt;/p&gt;
     &lt;button id="open" type="button"&gt;فتح تأكيد الطلب التدريبي&lt;/button&gt;
     &lt;button id="back" type="button"&gt;الرجوع للكتالوج&lt;/button&gt;
   &lt;/section&gt;
   &lt;dialog id="confirm-dialog" aria-labelledby="dialog-title"&gt;
     &lt;h2 id="dialog-title"&gt;تأكيد الطلب التدريبي&lt;/h2&gt;
     &lt;p id="item"&gt;&lt;/p&gt;
+    &lt;p&gt;معرّف المعدة: &lt;bdi dir="ltr" id="dialog-item-id"&gt;&lt;/bdi&gt;&lt;/p&gt;
     &lt;form method="dialog"&gt;
       &lt;button value="cancel" autofocus&gt;إلغاء قبل الإرسال&lt;/button&gt;
       &lt;button value="confirm"&gt;تأكيد المحاكاة&lt;/button&gt;
@@ -951,6 +953,7 @@ export const topic23PrototypeHtml = `
   &lt;/dialog&gt;
   &lt;section id="result" aria-labelledby="result-title" hidden&gt;
     &lt;h2 id="result-title" tabindex="-1"&gt;قيد المراجعة · محاكاة&lt;/h2&gt;
+    &lt;p&gt;آخر عنصر مؤكّد في المحاكاة: &lt;span id="confirmed-label"&gt;&lt;/span&gt; · &lt;bdi dir="ltr" id="confirmed-id"&gt;&lt;/bdi&gt;&lt;/p&gt;
     &lt;p&gt;ليست موافقة أو تسليمًا فعليًا.&lt;/p&gt;
     &lt;button id="browse" type="button"&gt;العودة للتصفح دون إلغاء&lt;/button&gt;
   &lt;/section&gt;
@@ -964,6 +967,7 @@ export const topic23PrototypeHtml = `
   const dialog = byId("confirm-dialog");
   const status = byId("status");
   let opener = null;
+  let dialogSelection = null;
   let count = 0;
   function applyFilter() {
     for (const button of catalog.querySelectorAll("[data-kind]")) {
@@ -976,6 +980,7 @@ export const topic23PrototypeHtml = `
     button.addEventListener("click", () =&gt; {
       opener = button;
       byId("detail-title").textContent = button.textContent;
+      byId("detail-id").textContent = button.dataset.itemId;
       catalog.hidden = true;
       detail.hidden = false;
       byId("detail-title").focus();
@@ -992,8 +997,11 @@ export const topic23PrototypeHtml = `
   byId("back").addEventListener("click", returnToCatalog);
   byId("browse").addEventListener("click", returnToCatalog);
   byId("open").addEventListener("click", () =&gt; {
+    if (!opener || dialog.open) return;
+    dialogSelection = { id: opener.dataset.itemId, label: opener.textContent };
     dialog.returnValue = "";
-    byId("item").textContent = byId("detail-title").textContent;
+    byId("item").textContent = dialogSelection.label;
+    byId("dialog-item-id").textContent = dialogSelection.id;
     dialog.showModal();
   });
   dialog.addEventListener("cancel", event =&gt; {
@@ -1001,8 +1009,12 @@ export const topic23PrototypeHtml = `
     dialog.close("cancel");
   });
   dialog.addEventListener("close", () =&gt; {
-    if (dialog.returnValue === "confirm") {
+    const selection = dialogSelection;
+    dialogSelection = null;
+    if (dialog.returnValue === "confirm" &amp;&amp; selection) {
       byId("count").value = String(++count);
+      byId("confirmed-label").textContent = selection.label;
+      byId("confirmed-id").textContent = selection.id;
       detail.hidden = true;
       result.hidden = false;
       status.textContent = "تم تأكيد المحاكاة فقط.";
@@ -1022,11 +1034,11 @@ export const topic23PrototypeHtml = `
       <ol class="list-decimal ps-5 space-y-2 leading-7">
         <li>اختر الكاميرات وافتح التفاصيل، ثم افحص انتقال التركيز إلى عنوانها. افتح التأكيد وألغِه بزر الإلغاء، ثم جرّب Escape: تبقى التفاصيل والعداد صفر، ويعود التركيز لزر فتح التأكيد.</li>
         <li>ارجع للكتالوج: بقي فلتر الكاميرات وزر تفاصيل الكاميرا هو موضع التركيز. جرّب الحاسوب أيضاً لتتأكد أن المسار ليس مثبتًا على الكاميرا.</li>
-        <li>أكّد في المحاكاة فقط؛ تظهر «قيد المراجعة»، ويرتفع العداد مرة واحدة. العودة للتصفح لا تلغي التأكيد ولا تزيد العداد. افتح التأكيد مرة أخرى وألغِه: يجب أن يبقى العداد كما هو، حتى بعد تأكيد سابق.</li>
+        <li>أكّد في المحاكاة فقط؛ تظهر «قيد المراجعة» ويرتفع العداد مرة واحدة. افحص أيضًا معرّف المعدة: <bdi dir="ltr">CAM-01</bdi> للكاميرا، و<bdi dir="ltr">LAP-02</bdi> للحاسوب. يجب أن يطابق معرّف التفاصيل ونافذة التأكيد. العودة للتصفح لا تلغي التأكيد ولا تزيد العداد. افتح تأكيد معدة مختلفة ثم ألغِه: يبقى العداد وآخر عنصر مؤكّد كما هما. ثم أكّد المعدة المختلفة وافحص معرّف النتيجة الجديد. العداد الصحيح وحده لا يثبت أنك أكّدت العنصر الصحيح.</li>
       </ol>
     </div>
-    <p class="mt-2 leading-7">في نسخة التدريب جرّب تصفير قيمة الفلتر داخل <code dir="ltr">returnToCatalog()</code> قبل <code dir="ltr">applyFilter()</code>؛ سترجع إلى الكتالوج الصحيح لكن بسياق بحث خاطئ. أو جرّب معاملة إغلاق النافذة كأنه تأكيد دائمًا؛ سترى أثرًا لم يطلبه المستخدم. أعد النسخة الأصلية بعد المقارنة.</p>
-    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/PROTOTYPE_JOURNEYS_AUDIT.md</code></bdi> سجّل إصدار النموذج والمصدر والمشغل والوجهة، وماذا بقي من سياق المستخدم وحالة التركيز والأثر قبل وبعد. العداد هنا محاكاة في الذاكرة، لا عدد طلبات مخزنة. إلغاء طلب مرسل إجراء آخر، وليس زر إغلاق نافذة. تشغيل Stitch وفحص التطبيق الحقيقي والجلسة مع مستخدم لم يُنفّذوا في هذا المختبر.</p>
+    <p class="mt-2 leading-7">في نسخة التدريب جرّب تصفير قيمة الفلتر داخل <code dir="ltr">returnToCatalog()</code> قبل <code dir="ltr">applyFilter()</code>؛ سترجع إلى الكتالوج الصحيح لكن بسياق بحث خاطئ. أو جرّب معاملة إغلاق النافذة كأنه تأكيد دائمًا؛ سترى أثرًا لم يطلبه المستخدم. جرّب كذلك تثبيت معرّف النتيجة على CAM-01: عند تأكيد الحاسوب، قد يظل العداد صحيحًا رغم خطأ هوية العنصر. أعد النسخة الأصلية بعد المقارنة.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/PROTOTYPE_JOURNEYS_AUDIT.md</code></bdi> سجّل إصدار النموذج والمصدر والمشغل والوجهة، وماذا بقي من سياق المستخدم وحالة التركيز والأثر قبل وبعد. العداد وآخر عنصر هنا محاكاة في الذاكرة، لا عدد طلبات مخزنة أو معرّف طلب أو سجل تاريخي. عند تأكيد النافذة ننسخ اختيارها المحدد؛ لا نحدّث آخر نتيجة عند إلغاء اختيار جديد. إلغاء طلب مرسل إجراء آخر، وليس زر إغلاق نافذة. تشغيل Stitch وفحص التطبيق الحقيقي والجلسة مع مستخدم لم يُنفّذوا في هذا المختبر.</p>
     <!-- reader-example-return:prototype-return-local-lab -->
   </section>
 
