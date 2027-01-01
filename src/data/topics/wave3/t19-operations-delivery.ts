@@ -1238,6 +1238,112 @@ print("in-memory fixtures only; EXTRACTED=0; application and remote archive NOT 
     <!-- reader-example-return:handoff-archive-preflight-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-lfs-pointer-proof">
+    <h4 id="handoff-lfs-pointer-proof" class="text-lg font-black">مختبر التسليم: الملف داخل ZIP، هل هو أصل Git LFS الحقيقي؟</h4>
+    <p class="mt-2 leading-7">عندما يعتمد المشروع Git LFS للملفات الكبيرة، قد تحتوي شجرة Git ملف مؤشر نصّي يذكر بصمة SHA-256 وحجم الأصل بدل تخزين بايتات الأصل نفسها في blob. وجود اسم الملف في ZIP لا يثبت احتواء صورة أو ملف نموذج صالح للاستخدام، حتى لو نجح CRC. فحص المؤشر يوضح المرجع، لا الوصول إلى الأصل أو صلاحية تنزيله.</p>
+    <p class="mt-2 leading-7">في مستودع تدريبي معزول نستخدم أصلًا ثنائيًا اصطناعيًا حجمه 128 بايت. Git LFS الحقيقي على الجهاز يكتب مؤشرًا عند تجهيز الأصل. نقارن blob مع الملف العامل، ثم نفحص ZIP الذي ينتجه <bdi dir="ltr"><code>git archive</code></bdi> محليًا دون استخراج. بعدها ننشئ حزمتين تدريبيتين صغيرتين مستقلتين في الذاكرة: واحدة تحتوي نفس الأصل، والأخرى نفس الحجم ببايتات مختلفة. هل يكفي الحجم أو نجاح CRC؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>handoff_lfs_pointer_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python3 handoff_lfs_pointer_lab.py</code></bdi> في مجلد تدريب مستقل (Python 3.11+ وGit 2.32+ و<strong>Git LFS مثبت محليًا</strong>؛ جُرّب Git LFS 3.6.1). افحص التوفر بـ <bdi dir="ltr"><code>git lfs version</code></bdi>. هذا مثال اختياري إضافي للنسخ؛ إذا لم توجد الأداة سجّل «لم يُنفّذ». يكتب الإعدادات المحلية فقط داخل مستودع مؤقت بقالب فارغ، بلا remote أو fetch أو دفع. لا تستخدم أوامر الإعداد في مشروعك من هذا المثال أو تنقل إعداد بروتوكول التدريب إلى Git العام.</p>
+    <p class="mt-2 text-sm leading-7">إذا عُطلت تأكيدات Python بخيار <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف قبل إنشاء المستودع. رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Git LFS · handoff_lfs_pointer_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مؤشر Git LFS">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone synthetic Git LFS exercise. No remote, fetch or upload.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import hashlib
+import os
+import subprocess
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+payload = bytes(range(128))
+oid = hashlib.sha256(payload).hexdigest()
+asset = "assets/preview.bin"
+
+with TemporaryDirectory(prefix="lfs-handoff-training-") as folder:
+    root = Path(folder)
+    repo, home, empty = (root / name for name in ("repo", "home", "empty"))
+    for directory in (repo, home, empty):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "GIT_LFS_SKIP_SMUDGE": "1",
+        "LC_ALL": "C",
+    }
+
+    def run(*args, check=True):
+        return subprocess.run(["git", *args], cwd=repo, env=env,
+                              capture_output=True, check=check, timeout=20)
+
+    def git(*args):
+        return run(*args).stdout.decode("utf-8").strip()
+
+    git("lfs", "version")
+    git("init", "--initial-branch=training", "--template=" + str(empty))
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("lfs", "install", "--local", "--skip-smudge")
+    git("lfs", "track", "*.bin")
+    (repo / "assets").mkdir()
+    (repo / asset).write_bytes(payload)
+    git("add", "--", ".gitattributes", asset)
+    git("commit", "-m", "Synthetic asset")
+    revision = git("rev-parse", "HEAD")
+
+    pointer = run("show", revision + ":" + asset).stdout
+    expected_pointer = (
+        "version https://git-lfs.github.com/spec/v1\\n"
+        "oid sha256:" + oid + "\\nsize " + str(len(payload)) + "\\n"
+    ).encode("ascii")
+    assert pointer == expected_pointer and pointer != payload
+    assert (repo / asset).read_bytes() == payload
+    print("tracked blob: LFS pointer; working file: reviewed asset bytes")
+
+    archived = run("archive", "--format=zip", revision).stdout
+    with ZipFile(BytesIO(archived)) as bundle:
+        assert bundle.testzip() is None
+        assert bundle.namelist().count(asset) == 1
+        archived_member = bundle.read(asset)
+    assert archived_member == pointer
+    assert hashlib.sha256(archived_member).hexdigest() != oid
+    print("Git archive: file exists, CRC ok, pointer only")
+
+    # Build independent tiny fixture bundles in memory, never extract.
+    def compare(body):
+        buffer = BytesIO()
+        with ZipFile(buffer, "w") as bundle:
+            bundle.writestr(asset, body)
+        with ZipFile(BytesIO(buffer.getvalue())) as bundle:
+            assert bundle.testzip() is None
+            member = bundle.read(asset)
+        return len(member) == len(payload), hashlib.sha256(member).hexdigest() == oid
+
+    correct = compare((repo / asset).read_bytes())
+    wrong_equal_size = compare(bytes(reversed(payload)))
+    assert correct == (True, True)
+    assert wrong_equal_size == (True, False)
+    print("explicit payload bundle: size match, digest match")
+    print("different equal-size bundle: size match, digest mismatch")
+    assert git("rev-parse", "HEAD") == revision
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("local fixtures only; LFS remote, rendering and deployment NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف ما تحتويه الحزمة فعليًا</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>قراءة blob من commit تعيد مؤشر LFS الفعلي، مع oid SHA-256 وحجم الأصل مطابقين للبايتات الاصطناعية. الملف العامل يحتوي بايتات الأصل لا المؤشر.</li>
+        <li>ZIP من git archive المحلي فيه اسم الأصل مرة واحدة وCRC ناجح، لكن المدخل يحتوي المؤشر فقط؛ بصمته ليست بصمة الأصل. لا تعمم هذه النتيجة على كل آلية توليد حزم على GitHub أو مزود آخر؛ افحص الملف المسلم نفسه.</li>
+        <li>حزمة الذاكرة الصريحة بالأصل تعيد حجمًا وبصمة مطابقين. الحزمة التي فيها بايتات معكوسة تعطي الحجم نفسه وبصمة مختلفة. مرجع البصمة هنا محسوب من الأصل الاصطناعي المستقل قبل بناء الحزم، لا من ملف داخل الحزمة الخاطئة. بقي HEAD والحالة نظيفين ولا remote.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> عند تسليم ملفات LFS أو موارد تعتمد تحميلًا منفصلًا، حدّد مصدر الأصل المسموح، وتحقق من المدخل النهائي وحجمه وبصمته مقابل مرجع مستقل. راجع <a href="#handoff-independent-digest-proof" class="underline">مختبر بصمة التقرير المستقلة</a>؛ سجل المفقود وخطوة الاسترجاع بدل ادعاء نجاح التسليم. تحقق من تشغيل الملف الفعلي في بيئة المراجع إن كان مطلوبًا. المثال لا يختبر خادم LFS أو صلاحيات أو تنزيل أو عرض صورة أو تشغيل نموذج أو نشر.</p>
+    <!-- reader-example-return:handoff-lfs-pointer-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-submodule-proof">
     <h4 id="handoff-submodule-proof" class="text-lg font-black">مختبر التسليم: الكود في commit فرعي، ليش الملف غايب من النسخة؟</h4>
     <p class="mt-2 leading-7">بعض المشاريع تستخدم Git Submodule لمستودع مستقل. المستودع الرئيسي لا يخزّن كل ملفات الفرعي في شجرته؛ يسجل مرجع gitlink إلى commit معين، ومعه ملف .gitmodules يصف موقع المستودع. لذلك قد يطابق clone الرئيسي المعرّف المطلوب ويظل دليل فرعي مفقودًا إلى أن يُسترجع المستودع المطلوب وcommit المحدد. كذلك ZIP الناتج عن git archive للمستودع الرئيسي لا يجمع تلقائيًا ملفات مستودعه الفرعي.</p>
