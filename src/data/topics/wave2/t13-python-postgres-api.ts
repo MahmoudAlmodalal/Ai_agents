@@ -4166,6 +4166,124 @@ fragmented metadata: 13 bytes, read 0, calls 0 -&gt; METADATA</pre>
       <!-- reader-example-return:api-file-byte-contract-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-multipart-proof">
+      <h4 id="api-multipart-proof" class="text-lg font-black">مختبر HTTP: الملف وصل، ليش تعذّر تحليل FormData؟</h4>
+      <p class="mt-2 leading-7">في معاينة تدريبية مستقلة نرسل حقل equipment واحدًا بقيمة EQ-1 وملف attachment واحدًا غير فارغ. مع FormData يضع Fetch الفاصل (boundary) ضمن ترويسة Content-Type تلقائيًا لكي يعرف المحلّل أين يبدأ وينتهي كل جزء. ماذا يحدث إذا كتبنا <bdi dir="ltr"><code>Content-Type: multipart/form-data</code></bdi> يدويًا دون هذا الفاصل، أو وضعنا فاصلًا لا يطابق الجسم؟ وهل قراءة أول قيمة للحقل تثبت أنه أُرسل مرة واحدة؟</p>
+      <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>multipart_contract_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node multipart_contract_lab.mjs</code></bdi> مع Node.js 24 دون حزم إضافية. خادم مؤقت على 127.0.0.1 ومنفذ تختاره البيئة، وسبعة طلبات من Fetch الحقيقي في Node؛ المحلل Request.formData يقرأ البايتات المستقبلة والترويسة الفعلية. لا ملف على القرص أو قاعدة بيانات أو شبكة خارجية. نستخدم ثلاث بايتات اصطناعية فقط، وليس ملف مستخدم.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">JavaScript · multipart_contract_lab.mjs · HTTP loopback</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد FormData">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+const received = [];
+let previews = 0;
+const server = createServer(async (req, res) =&gt; {
+  const respond = (status, body) =&gt; {
+    res.writeHead(status, {"Content-Type":"application/json"});
+    res.end(JSON.stringify(body));
+  };
+  // Only the fixed local fixture sends tiny bodies; not an upload limit.
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks);
+  const type = req.headers["content-type"] ?? "";
+  received.push({type, bytes:raw.length});
+  let form;
+  try {
+    form = await new Request("http://training.invalid/preview", {
+      method:"POST", body:raw, headers:{"Content-Type":type}
+    }).formData();
+  } catch {
+    return respond(400, {error:"BAD_MULTIPART"});
+  }
+  const codes = form.getAll("equipment");
+  const attachments = form.getAll("attachment");
+  if (codes.length !== 1 || codes[0] !== "EQ-1" ||
+      attachments.length !== 1 || !(attachments[0] instanceof File) ||
+      [...form.keys()].some(key =&gt; !["equipment","attachment"].includes(key))) {
+    return respond(422, {error:"FIELD_SHAPE"});
+  }
+  const file = attachments[0];
+  const bytes = [...new Uint8Array(await file.arrayBuffer())];
+  if (bytes.length === 0) return respond(422, {error:"EMPTY_FILE"});
+  previews++;
+  respond(200, {equipment:codes[0], filename:file.name, bytes});
+});
+try {
+  await new Promise((resolve,reject) =&gt; {
+    server.once("error",reject);
+    server.listen(0,"127.0.0.1",resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/preview";
+  const fixtureFile = () =&gt; new File([Uint8Array.of(0,255,65)],"demo.bin",
+    {type:"application/octet-stream"});
+  const form = () =&gt; {
+    const data = new FormData();
+    data.append("equipment","EQ-1");
+    data.append("attachment",fixtureFile());
+    return data;
+  };
+  async function send(data, contentType) {
+    const response = await fetch(url, {
+      method:"POST", body:data,
+      headers:contentType ? {"Content-Type":contentType} : {},
+      signal:AbortSignal.timeout(5000), redirect:"error"
+    });
+    return {status:response.status, body:await response.json()};
+  }
+  const ok = {status:200,body:{equipment:"EQ-1",filename:"demo.bin",bytes:[0,255,65]}};
+  const bad = error =&gt; ({status:error==="BAD_MULTIPART" ? 400 : 422,body:{error}});
+  assert.deepEqual(await send(form()),ok);
+  assert.match(received[0].type,/^multipart\\/form-data; boundary=.+$/);
+  assert.ok(received[0].bytes &gt; 3);
+  console.log("automatic boundary: 200; exact file bytes 0,255,65");
+  assert.deepEqual(await send(form(),"multipart/form-data"),bad("BAD_MULTIPART"));
+  assert.deepEqual(await send(form(),"multipart/form-data; boundary=training-wrong"),bad("BAD_MULTIPART"));
+  assert.equal(received[1].type,"multipart/form-data");
+  assert.equal(received[2].type,"multipart/form-data; boundary=training-wrong");
+  assert.ok(received[1].bytes &gt; 3 &amp;&amp; received[2].bytes &gt; 3);
+  console.log("missing or wrong declared boundary: 400; bodies received");
+
+  const duplicate = form();
+  duplicate.append("equipment","EQ-2");
+  assert.equal(duplicate.get("equipment"),"EQ-1");
+  assert.deepEqual(duplicate.getAll("equipment"),["EQ-1","EQ-2"]);
+  assert.deepEqual(await send(duplicate),bad("FIELD_SHAPE"));
+  const duplicateFile = form();
+  duplicateFile.append("attachment",fixtureFile());
+  assert.deepEqual(await send(duplicateFile),bad("FIELD_SHAPE"));
+  console.log("repeated text or file field: 422; first text alone hides second");
+
+  const absent = form();
+  absent.delete("attachment");
+  assert.deepEqual(await send(absent),bad("FIELD_SHAPE"));
+  const empty = form();
+  empty.set("attachment",new File([],"demo.bin"));
+  assert.deepEqual(await send(empty),bad("EMPTY_FILE"));
+  assert.equal(received.length,7);
+  assert.equal(previews,1);
+  console.log("absent file: 422 FIELD_SHAPE; empty file: 422 EMPTY_FILE");
+  console.log("7 requests; 1 preview; no file or database writes");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve =&gt; server.close(resolve));
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة فحص النقل والحقول</summary>
+        <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+          <li>عند ترك الترويسة لـ Fetch، يرجع 200 ومعاينة الملف demo.bin بالبايتات 0,255,65 بالترتيب. نتحقق من وجود boundary ومن البايتات الفعلية؛ اسم الملف ونوعه ليسا إثبات سلامته.</li>
+          <li>مع الفاصل الغائب أو الخاطئ، وصل جسم غير فارغ للخادم لكن المحلّل يرفضه: 400 BAD_MULTIPART في عقد التدريب. لا نعيد الإرسال تلقائيًا ولا نفترض أن كل مكتبة تستعمل نفس رمز الخطأ.</li>
+          <li>عند تكرار equipment، يرجع get أول قيمة EQ-1 وحدها بينما getAll يكشف EQ-1 وEQ-2. وفي محاولة ثانية تكرر الملف نفسه. العقد هنا يرفض كليهما 422 FIELD_SHAPE بدل اختيار أول قيمة بصمت.</li>
+          <li>غياب الملف يعيد 422 FIELD_SHAPE، ووجود ملف بحجم صفر يعيد 422 EMPTY_FILE. سبعة طلبات ومعاينة واحدة؛ لا حفظ للملفات أو السجلات. لو يسمح عقد مشروعك بتعدد الملفات أو الملف الفارغ، غيّر التحقق وفق قرار موثق.</li>
+        </ol>
+        <p class="mt-2 leading-7">المثال يجمع الأجسام الصغيرة بالكامل في الذاكرة؛ ليس تنفيذًا صالحًا لخدمة رفع إنتاجية ولا اختبار حدود الحجم أو حجز الموارد. لا تفتحه للشبكة ولا تنسخه كمسار رفع عام.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> في نسخة التدريب بدّل شرط عدد القيم ليختار أول قيمة فقط، أو اقبل الملف الفارغ، أو اجعل الدالة تتجاهل ترويسة Content-Type اليدوية. يجب أن تكشف التأكيدات اختلاف الردود.</p>
+      <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق نوع الطلب وأسماء الحقول وتعددها والملفات المفقودة أو الفارغة، وافحص الحدود قبل التحميل الكامل، وتحقق من الصلاحية والمحتوى والتخزين الآمن على خادم اختبار حقيقي. لم نفحص متصفحًا فعليًا أو CORS أو ملفات مستخدم أو حدود الرفع أو حفظًا. <a href="#api-file-byte-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع فحص بايتات الملف قبل المعاينة</a>.</p>
+      <!-- reader-example-return:api-multipart-proof -->
+    </section>
+
     <section class="callout note" aria-labelledby="api-no-content-example">
       <h4 id="api-no-content-example">مثال: ردّ 204 نجح، بس ما في JSON</h4>
       <p>نفترض مسارًا تدريبيًا لحفظ تفضيل عرض القائمة. العقد يحدد <code dir="ltr">204 No Content</code> إذا تأكد الحفظ دون ردّ ببيانات، أو <code dir="ltr">200</code> مع <code dir="ltr">{ "success": true }</code> في الحالة التي تُرجع تأكيدًا. المثال لا يغيّر مسارات BorrowHub أو عقودها.</p>
