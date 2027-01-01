@@ -949,3 +949,44 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`a new alert episode after measured recovery needs separate delivery evidence (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/19#incident-case-index');
+      const entry=page.getByRole('navigation',{name:'أمثلة قراءة الأعطال',exact:true}).getByRole('link',{name:'إنشاء التنبيه أو وصوله'});
+      await entry.press('Enter');
+      const summary=page.locator('#incident-example-alert-delivery');
+      await expect(summary).toBeFocused();
+      if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'التنبيه الأول وصل، وبعد التعافي صار عطل جديد. هل النظام بينبّه مرة ثانية؟',exact:true});
+      await expect(example.locator('bdi')).toHaveText(['EP-1','10:00','10:01','10:02','10:05','EP-2','10:10','10:16','10:15']);
+      const cases=example.locator('dl > div');
+      await expect(cases).toHaveCount(3);
+      await expect(cases.nth(0)).toContainText('بقيت الحالة نفسها مستمرة بلا تنبيه إضافي');
+      await expect(cases.nth(1)).toContainText('ما بنستنتج من التعافي إن حالة نظام التنبيه نفسه رجعت جاهزة');
+      await expect(cases.nth(2)).toContainText('شرط وصول تنبيه جديد خلال خمس دقائق فشل');
+      await expect(example).toContainText('وصول التنبيه الجديد غير مؤكّد');
+      await expect(example).toContainText('لا نفترض إن الفشل الثاني حالة جديدة');
+      await expect(example).toContainText('ما بنعرف هل السبب عدم إعادة التفعيل');
+      await expect(example).toContainText('ما شغّلنا مراقبًا فعليًا');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      const link=example.getByRole('link',{name:'افتح قالب توثيق إعادة تفعيل التنبيه'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const sheet=page.locator('#incident-runbook-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel=sheet.locator('..');
+      if(await panel.getAttribute('open')===null)await sheet.press('Enter');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا كان التنبيه يتكرر بعد التعافي:.*دليل فاصل التعافي.*سياسة عدم التكرار.*نتائج وصول التنبيه للحالة الأولى والجديدة.*حدود تغطية السجل وما بقي غير مؤكّد/);
+      await expect(field).not.toHaveValue(/EP-[12]|10:16|شرط وصول تنبيه جديد خلال خمس دقائق فشل/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: runbook.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
