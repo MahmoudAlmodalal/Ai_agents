@@ -45,6 +45,16 @@ function run(source:string, failure?:string){
       'empty body  INVALID_JSON "checked"',
       'malformed object {"note":null,} INVALID_JSON "checked"',
       'trailing garbage {"note":"ready"}x INVALID_JSON "checked"',
+      'sender NaN {"note":null} naive=CLEAR guarded=BLOCKED',
+      'sender Infinity {"note":null} naive=CLEAR guarded=BLOCKED',
+      'sender negative Infinity {"note":null} naive=CLEAR guarded=BLOCKED',
+      'sender explicit undefined {} naive=UNCHANGED guarded=BLOCKED',
+      'sender finite numeric {"note":3} naive=REJECT guarded=BLOCKED',
+      'sender blank text {"note":" "} naive=REJECT guarded=BLOCKED',
+      'sender extra field {"status":"approved"} naive=REJECT guarded=BLOCKED',
+      'sender explicit null {"note":null} naive=CLEAR guarded=CLEAR',
+      'sender omitted {} naive=UNCHANGED guarded=UNCHANGED',
+      'sender valid text {"note":"ready"} naive=REPLACE guarded=REPLACE',
     ]);
   }finally{rmSync(root,{recursive:true,force:true});}
 }
@@ -64,6 +74,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab).toContainText('الجسم الفارغ غير الكائن الفارغ');
+      await expect(lab).toContainText('null لم تُكتب صراحةً!');
+      await expect(lab).toContainText('لا تستطيع تمييز null الصريحة من القيمة التي فقدت معناها أثناء التسلسل');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       await expect(lab.locator('details')).toContainText('UNCHANGED');
       await expect(lab.locator('details')).toContainText('REJECT');
@@ -90,6 +102,8 @@ test('the optional patch runtime refuses invalid JSON and contract mutations',as
     ['kind: "INVALID_JSON", note: current','kind: "UNCHANGED", note: current','empty body'],
     [' || Array.isArray(input)',' || false','array body'],
     ['value.trim() !== ""','value !== ""','whitespace note'],
+    ['if (value !== null && (typeof value !== "string" || !value.trim())) return null;', 'if (false) return null;', 'sender NaN'],
+    ['Object.keys(input).some(key => key !== "note")) return null;', 'false) return null;', 'sender extra field'],
   ]){
     const candidate=source.replace(before,after);
     expect(candidate).not.toBe(source);

@@ -367,6 +367,42 @@ for (const [name, raw, expected] of cases) {
   const actual = preview(raw, current);
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(name);
   console.log(name, raw, actual.kind, JSON.stringify(actual.note));
+}
+
+// Independent sender experiment: ordinary synthetic objects, no transport.
+function encodeNotePatch(input: Record&lt;string, unknown&gt;): string | null {
+  if (Object.keys(input).some(key =&gt; key !== "note")) return null;
+  if (!Object.hasOwn(input, "note")) return JSON.stringify({});
+  const value = input.note;
+  if (value !== null &amp;&amp; (typeof value !== "string" || !value.trim())) return null;
+  // Construct the permitted body; only explicit null requests clearing.
+  return JSON.stringify({ note: value });
+}
+
+const senderCases: [string, Record&lt;string, unknown&gt;, string, string | null, Result][] = [
+  ["NaN", { note: NaN }, '{"note":null}', null, { kind: "CLEAR", note: null }],
+  ["Infinity", { note: Infinity }, '{"note":null}', null, { kind: "CLEAR", note: null }],
+  ["negative Infinity", { note: -Infinity }, '{"note":null}', null, { kind: "CLEAR", note: null }],
+  ["explicit undefined", { note: undefined }, "{}", null, { kind: "UNCHANGED", note: current }],
+  ["finite numeric", { note: 3 }, '{"note":3}', null, { kind: "REJECT", note: current }],
+  ["blank text", { note: " " }, '{"note":" "}', null, { kind: "REJECT", note: current }],
+  ["extra field", { status: "approved" }, '{"status":"approved"}', null, { kind: "REJECT", note: current }],
+  ["explicit null", { note: null }, '{"note":null}', '{"note":null}', { kind: "CLEAR", note: null }],
+  ["omitted", {}, "{}", "{}", { kind: "UNCHANGED", note: current }],
+  ["valid text", { note: "ready" }, '{"note":"ready"}', '{"note":"ready"}', { kind: "REPLACE", note: "ready" }],
+];
+for (const [name, input, rawExpected, permitted, expected] of senderCases) {
+  const raw = JSON.stringify(input);
+  const naive = preview(raw, current);
+  const encoded = encodeNotePatch(input);
+  if (raw !== rawExpected || JSON.stringify(naive) !== JSON.stringify(expected) ||
+      encoded !== permitted) throw new Error("sender " + name);
+  const guarded = encoded === null ? null : preview(encoded, current);
+  if (guarded !== null &amp;&amp; JSON.stringify(guarded) !== JSON.stringify(expected)) {
+    throw new Error("guarded preview " + name);
+  }
+  console.log("sender", name, raw, "naive=" + naive.kind,
+    "guarded=" + (guarded === null ? "BLOCKED" : guarded.kind));
 }</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -381,6 +417,8 @@ for (const [name, raw, expected] of cases) {
       </ul>
       <p class="mt-2 leading-7">فحص المترجم وفحص القيمة المستلمة دليلان منفصلان. العقد هنا يسمح بالقيمة null فقط لمسح الملاحظة. لا تحوّل الحقل الغائب إلى null أو الصفر كي تمر الأنواع.</p>
     </details>
+    <p class="mt-3 leading-7"><strong>تجربة مستقلة قبل التسلسل: null لم تُكتب صراحةً!</strong> الكائن المحلي الذي يحتوي note: NaN أو Infinity أو -Infinity يخالف عقد الملاحظة، لكن <bdi dir="ltr"><code>JSON.stringify</code></bdi> يحوّل قيمة العدد غير المحدود أو غير الرقمي إلى null في نص JSON. المعاينة المستلمة وحدها لا تستطيع تمييز null الصريحة من القيمة التي فقدت معناها أثناء التسلسل؛ في العقد التدريبي قد يتحول الرقم غير الصالح إلى مسح. كذلك undefined الصريحة تُحذف وتبدو كحقل غائب. لا تخترع قصد المستخدم من النص الناتج.</p>
+    <p class="mt-2 leading-7">نفحص في الحالة الثانية الكائنات التدريبية العادية قبل التسلسل، ونبني الجسم من الحقل المسموح فقط. القيم غير الصالحة محجوبة (<bdi dir="ltr">BLOCKED</bdi>) دون تشغيل معاينة طلب لها، أما null الصريحة والنص الصحيح والغياب المقصود فتظل معانيها كما هي. هذا لا يلغي حاجة الخادم للتحقق من الجسم المستلم أو الصلاحية؛ لا يختبر كائنات لها سلوك تسلسل مخصص أو أي إرسال فعلي. جرّب حذف فحص نوع قيمة المرسل؛ يفشل اختبار NaN قبل التسلسل.</p>
     <p class="mt-3 leading-7">وثّق معنى الغياب والمسح والاستبدال والرفض في عقد مشروعك قبل تنفيذ التعديل. المقطع يفصل خطأ التحليل عن رفض عقد القيمة في معاينة محلية؛ نجاح JSON.parse لا يثبت صحة العقد أو تفرد مفاتيح النص الخام. لا يثبت HTTP أو مصادقة أو حفظًا أو تحقق التزامن. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص البيانات وقت التشغيل</a>.</p>
     <!-- reader-example-return:ts-optional-patch-proof -->
   </section>
