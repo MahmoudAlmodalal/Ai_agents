@@ -857,10 +857,55 @@ for name, before, (expected_reply, expected_rows) in cases:
     reply, after = submit(before)
     assert reply == expected_reply, (name, "response")
     assert after == expected_rows, (name, "records")
-    print(name, reply, len(before), len(after), "product-test=not-run")</code></pre>
+    print(name, reply, len(before), len(after), "product-test=not-run")
+
+
+# A second training fixture: each row has a request ID, owner and state.
+# The activity definitions below are hypothetical, not BorrowHub policy.
+def submit_by_owner(rows, owner, activity):
+    own = [state for _, who, state in rows if who == owner]
+    if any(type(activity.get(state)) is not bool for state in own):
+        return "RULE_UNCONFIRMED", None, rows
+    count = sum(activity.get(state, False) for state in own)
+    if count &gt;= 2:
+        return "LIMIT_REACHED", count, rows
+    new = ("new-scoped-request", owner, "PENDING_REVIEW")
+    return "SUBMITTED", count, rows + (new,)
+
+
+# Explicit alternative definitions for this exercise only.
+base_rule = {"APPROVED": True, "ISSUED": True, "CLOSED": False}
+count_pending = {**base_rule, "PENDING_REVIEW": True}
+ignore_pending = {**base_rule, "PENDING_REVIEW": False}
+mixed = (("L1", "S1", "APPROVED"), ("L2", "S2", "ISSUED"),
+         ("L3", "S2", "PENDING_REVIEW"), ("L4", "S1", "CLOSED"))
+pending = (("L1", "S1", "APPROVED"), ("L5", "S1", "PENDING_REVIEW"))
+other_unknown = (("L4", "S1", "CLOSED"), ("L6", "S2", "REVIEW_X"))
+own_unknown = (("L1", "S1", "APPROVED"), ("L7", "S1", "REVIEW_X"))
+created = ("new-scoped-request", "S1", "PENDING_REVIEW")
+
+scoped_cases = [
+    ("Separate owners", mixed, count_pending,
+     ("SUBMITTED", 1, mixed + (created,))),
+    ("Pending counts", pending, count_pending,
+     ("LIMIT_REACHED", 2, pending)),
+    ("Pending excluded", pending, ignore_pending,
+     ("SUBMITTED", 1, pending + (created,))),
+    ("Pending undecided", pending, base_rule,
+     ("RULE_UNCONFIRMED", None, pending)),
+    ("Other owner unknown", other_unknown, count_pending,
+     ("SUBMITTED", 0, other_unknown + (created,))),
+    ("Own state unknown", own_unknown, count_pending,
+     ("RULE_UNCONFIRMED", None, own_unknown)),
+]
+for label, rows, activity, expected in scoped_cases:
+    result = submit_by_owner(rows, "S1", activity)
+    assert result == expected, (label, result, expected)
+    print(label, result[0], "active-before=" + str(result[1]),
+          "rows-after=" + str(len(result[2])), "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> صفر → واحد، واحد → اثنين، اثنان → اثنان (رفض)، وثلاثة → ثلاثة (رفض). غيّر في نسختك التدريبية فقط <code dir="ltr">&gt;= 2</code> إلى <code dir="ltr">&gt; 2</code> ثم أعد التشغيل: يفشل اختبار الحد بالضبط. أعد الشرط الصحيح. جرّب بدلًا من ذلك إرجاع رمز رفض صحيح مع استبدال معرّف أول طلب بمعرّف جديد؛ حتى لو بقي العدد نفسه، يجب أن يفشل فحص السجل.</p>
-    <p class="mt-2 leading-7">التحقق من العدد وحده لا يكشف استبدال سجل أو تغيير حالته. والرسالة الصحيحة وحدها لا تثبت أنه لم تُجرَ كتابة خاطئة. في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> اربط قاعدة معتمدة بحالة تحت الحد وحالة عنده، وحدّد الرد والسجل قبل وبعد. إذا كانت القاعدة غير محسومة اتركها سؤالًا مفتوحًا. كل نتائج التدريب تُطبع معها <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت صلاحيات التطبيق أو قاعدة البيانات أو سلامة التزامن.</p>
+    <p class="mt-2 leading-7">التحقق من العدد وحده لا يكشف استبدال سجل أو تغيير حالته. والرسالة الصحيحة وحدها لا تثبت أنه لم تُجرَ كتابة خاطئة. <strong>من هم أصحاب الطلبات؟ وما تعريف نشط؟</strong> في الست حالات الإضافية نستخدم سجلات اصطناعية فيها معرّف طلب وصاحبه وحالته. طالب S1 يملك طلبًا مقبولًا وآخر مغلقًا؛ طلبا S2 لا يدخلان في حده. لنفس صفّي S1 (مقبول ومعلّق)، إذا كان القرار التدريبي يعدّ المعلّق نشطًا فالعدد 2 والرد رفض؛ إذا استبعده فالعدد 1 والرد قبول. كلا التعريفين افتراضيان، لا نحسم قاعدة BorrowHub. إذا لم يُحسم تعريف المعلّق أو حالة أخرى لصاحب الطلب، يُرجع النموذج <bdi dir="ltr">RULE_UNCONFIRMED</bdi> والعدد غير معلوم ويحفظ السجلات دون كتابة؛ هذه علامة تدريب تعني راجع القرار، مش عقد رفض API. حالة مجهولة لدى طالب آخر لا تدخل في هذا العدّ المحدود ولا تعني أن سجله سليم. قارن المعرفات والأصحاب والحالات قبل وبعد، وحدد في PRD تعريف النشاط قبل كتابة SRS. في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> اربط قاعدة معتمدة بحالة تحت الحد وحالة عنده، وحدّد الرد والسجل قبل وبعد. إذا كانت القاعدة غير محسومة اتركها سؤالًا مفتوحًا. كل نتائج التدريب تُطبع معها <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت صلاحيات التطبيق أو قاعدة البيانات أو سلامة التزامن.</p>
     <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى صف تتبّع المتطلب للاختبار</a></p>
     <!-- reader-example-return:srs-active-limit-local-lab -->
   </section>
