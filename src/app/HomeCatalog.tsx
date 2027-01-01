@@ -9,7 +9,7 @@ import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, S
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
 import { projectOutputName } from '@/src/lib/projectOutputFiles';
-import { matchCatalogMetadataShortcut, matchCatalogOutputShortcuts, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
+import { HOME_TOPIC_SEARCH_ID, matchCatalogMetadataShortcut, matchCatalogOutputShortcuts, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
 
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
@@ -187,9 +187,28 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   // State: Recently Viewed Topics (tracks last 5 topics, stored in localStorage via adapter)
   const [recentlyViewed, setRecentlyViewed] = React.useState<string[]>([]);
   const [recentHistoryStatus, setRecentHistoryStatus] = React.useState<TopicStorageStatus>('loading');
+  const recentHistoryFocusBeforeSync = React.useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    const previous = recentHistoryFocusBeforeSync.current;
+    recentHistoryFocusBeforeSync.current = null;
+    // A storage refresh may remove the focused card or the entire section.
+    // Restore focus only if that exact element disappeared and no other
+    // control received focus before this render. Confirm/cancel have their
+    // own explicit focus destinations.
+    if (previous && !previous.isConnected && document.activeElement === document.body) {
+      (document.getElementById('recent-history-heading') ?? document.getElementById(HOME_TOPIC_SEARCH_ID))?.focus();
+    }
+  }, [recentlyViewed]);
+
 
   React.useEffect(() => {
     const readSavedData = () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement
+        && active.closest('[data-recent-history-scope]')
+        && !active.closest('[data-recent-history-confirmation]')) {
+        recentHistoryFocusBeforeSync.current = active;
+      }
       setBookmarks(readSavedBookmarks());
       setRecentlyViewed(readSavedRecentlyViewed());
       setRecentHistoryStatus(getSavedRecentlyViewedStatus());

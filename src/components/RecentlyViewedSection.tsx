@@ -93,6 +93,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   return (
     <section
       aria-label="المواضيع التي شاهدتها مؤخراً"
+      data-recent-history-scope
       className="mb-5 p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xs no-print motion-safe:transition-colors"
     >
       <div className="flex items-center justify-between gap-3 mb-3">
@@ -102,7 +103,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-main)]">
+              <h3 id="recent-history-heading" tabIndex={-1} className="scroll-mt-28 rounded-sm text-xs sm:text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 شوهدت مؤخراً
               </h3>
               <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border border-[var(--border-color)]">
@@ -144,6 +145,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
       {confirming && (
         <div
           role="group"
+          data-recent-history-confirmation
           aria-labelledby={confirmationId}
           aria-describedby={scopeId}
           onKeyDown={(event) => {
