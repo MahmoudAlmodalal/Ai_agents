@@ -41,6 +41,7 @@ const cases=[
   ["python-backend-foundation","python-csv-literal-cells-proof","csv_literal_cells_lab.py","48f6df564f9d4334f52599f929553d92d027c1f33b3641b4dc6397a308179fea"],
   ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","4531ac92b4603d35943b183956be88dcaf40ba0bee93a1b29c2e3e4fa4ccc36a"],
   ["python-backend-foundation","python-iterator-validation-proof","iterator_validation_lab.py","f346bedce30fbdcf3aa151625ea944bedb5c8cb22d13b9875d3360eec11f6ef8"],
+  ["python-backend-foundation","python-async-task-scope-proof","async_task_scope_lab.py","e67790c6fb5d24eab677682bd97e413a9387cae639a789408f9016ac73fff25e"],
   ["python-backend-foundation","python-zip-identity-proof","zip_identity_lab.py","fac176f9afb4baa2186a4815df4cb50ecf6f441bfd52c4fe77d2bed99cf7e62d"],
   ["python-backend-foundation","python-mutable-default-proof","mutable_default_lab.py","4d79114b71cb63f6eb684a4b5a29c6d69b3b117333d5b43baa3ba63e1c71e41b"],
   ["python-backend-foundation","python-runtime-mode-proof","runtime_mode_lab.py","06f85e39dead56d7d20a25141fdecb7454cb5a9139d2efacb311df82b4b54490"],

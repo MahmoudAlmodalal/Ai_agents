@@ -858,8 +858,8 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.ok(readTextFile(partial, PRODUCTION_SUPPLEMENT_READER_PATH).includes(`../local-labs/${LOCAL_LAB_LOG_FILENAME}`));
   const partialLesson=readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html');
   assert.doesNotMatch(partialLesson,/id="archive-lab-evidence"|aria-label="جهّز سجل التدريب قبل التشغيل"/);
-  assert.deepEqual([...partialLesson.matchAll(/data-supplemental-training-log="([^"]+)"/g)].map(m=>m[1]),['python-decimal-policy-proof','python-unicode-search-proof','python-key-identity-proof','python-csv-roundtrip-proof','python-csv-literal-cells-proof','python-csv-null-contract-proof','python-iterator-validation-proof','python-zip-identity-proof','python-mutable-default-proof','python-assert-optimization-proof','python-runtime-mode-proof']);
-  assert.equal(partialLesson.split('href="../../../'+worksheetPath+'"').length-1,11);
+  assert.deepEqual([...partialLesson.matchAll(/data-supplemental-training-log="([^"]+)"/g)].map(m=>m[1]),['python-decimal-policy-proof','python-unicode-search-proof','python-key-identity-proof','python-csv-roundtrip-proof','python-csv-literal-cells-proof','python-csv-null-contract-proof','python-iterator-validation-proof','python-async-task-scope-proof','python-zip-identity-proof','python-mutable-default-proof','python-assert-optimization-proof','python-runtime-mode-proof']);
+  assert.equal(partialLesson.split('href="../../../'+worksheetPath+'"').length-1,12);
   const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
   assert.ok(!personal.some(file => file.path === 'index.html'));
   assert.doesNotMatch(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html'), /index\.html#archive-lab-/);

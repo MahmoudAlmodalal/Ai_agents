@@ -1067,6 +1067,98 @@ print("Memory fixture only; file, API and database NOT RUN")</code></pre>
     <!-- reader-example-return:python-iterator-validation-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-async-task-scope-proof">
+    <h4 id="python-async-task-scope-proof" class="text-lg font-black">مختبر Python: فشل مهمة، هل توقفت باقي المهام؟</h4>
+    <p class="mt-2 leading-7">تخيّل أن خادم BorrowHub يقرأ نتيجتين مستقلتين في نفس الطلب، وفشلت قراءة A بينما B تنتظر. وصول الخطأ من دالة تجمع المهام لا يثبت أن B توقفت. وإذا كان هناك أثر اكتمل قبل الفشل، فإلغاء مهام أخرى لا يتراجع عنه. قارن سياسة انتظار <bdi dir="ltr"><code>asyncio.gather()</code></bdi> الافتراضية مع حيز المهام المرتبطة <bdi dir="ltr"><code>asyncio.TaskGroup()</code></bdi>.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>async_task_scope_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python async_task_scope_lab.py</code></bdi> باستخدام Python 3.11+، دون حزم إضافية أو -O. نستخدم Event للتحكم بالترتيب بدل التخمين بالزمن، وقائمة effects اصطناعية في الذاكرة فقط، وحدًا لفشل العينة إذا بقيت معلقة. لا يوجد اتصال أو ملف أو كتابة قاعدة بيانات. قبل التشغيل تنبأ: عند فشل A هل B معلقة أم ملغاة؟ هل حدث cleanup؟ وما مصير أثر C الذي اكتمل قبل الفشل؟</p>
+    <p class="mt-2 text-sm leading-7">إذا ظهر Checks not run بسبب تعطيل التأكيدات مع -O أو PYTHONOPTIMIZE، سجّل «لم يُنفّذ»، لا نجاحًا. هذا مثال كامل للنسخ، لا ملف تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python 3.11+ · async_task_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود المهام غير المتزامنة">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import asyncio
+
+async def worker(started, release, events, effects):
+    events.append("worker-start")
+    started.set()
+    try:
+        await release.wait()
+        effects.append("B")
+        events.append("worker-complete")
+        return "B"
+    except asyncio.CancelledError:
+        events.append("worker-cancel")
+        raise
+    finally:
+        events.append("worker-cleanup")
+
+async def fail_after_start(started, events):
+    await started.wait()
+    events.append("failure")
+    raise RuntimeError("synthetic failure A")
+
+async def gather_case():
+    started, release = asyncio.Event(), asyncio.Event()
+    events, effects = [], []
+    sibling = asyncio.create_task(worker(started, release, events, effects))
+    failure = None
+    try:
+        await asyncio.gather(sibling, fail_after_start(started, events))
+    except RuntimeError as exc:
+        failure = str(exc)
+    assert failure == "synthetic failure A"
+    assert not sibling.done() and effects == []
+    assert events == ["worker-start", "failure"]
+    print("gather failed: B still pending, no effect yet")
+    release.set()
+    result = await sibling
+    assert result == "B"
+    assert effects == ["B"]
+    assert events == ["worker-start", "failure", "worker-complete", "worker-cleanup"]
+    print("gather sibling: B completed and cleanup observed")
+
+async def group_case():
+    started, release = asyncio.Event(), asyncio.Event()
+    events, effects = [], []
+    failures = []
+    async def already_done():
+        effects.append("C")
+    try:
+        async with asyncio.TaskGroup() as group:
+            completed = group.create_task(already_done())
+            await completed
+            sibling = group.create_task(worker(started, release, events, effects))
+            group.create_task(fail_after_start(started, events))
+    except* RuntimeError as errors:
+        failures = [str(exc) for exc in errors.exceptions]
+    assert failures == ["synthetic failure A"]
+    assert completed.done() and not completed.cancelled()
+    assert sibling.done() and sibling.cancelled()
+    assert effects == ["C"]
+    assert events == ["worker-start", "failure", "worker-cancel", "worker-cleanup"]
+    print("TaskGroup failed: B cancelled, cleanup observed, C still recorded")
+
+async def main():
+    await gather_case()
+    await group_case()
+
+# A guard for broken exercise variants, not a performance measurement.
+asyncio.run(asyncio.wait_for(main(), timeout=3))
+print("In-memory tasks only; HTTP, database and rollback NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الفشل والإلغاء والتنظيف</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>gather:</strong> يصل RuntimeError للمستدعي بعد بدء B. عند تلك اللحظة B ما زالت معلقة، ولم يُنفّذ أثرها أو cleanup. أتحنا لها الإكمال صراحة وانتظرنا مرجع مهمتها؛ تظهر B ويُرصد cleanup. لم تبدأ مهمة جديدة.</li>
+        <li><strong>TaskGroup:</strong> اكتملت C أولًا. عند فشل A تصل ExceptionGroup بعد إنهاء B بإلغاء تعاوني. نقرأ cancelled=True ونجد حدث worker-cancel ثم worker-cleanup مرة واحدة. لم يظهر أثر B، لكن أثر C السابق بقي. الإلغاء ليس تراجعًا عن الآثار المكتملة.</li>
+        <li><strong>حدود الإلغاء:</strong> المثال يتعاون عند await ويعيد رفع CancelledError بدل ابتلاعه. لا نفترض أن عملًا خارجيًا أو دالة تحجب حلقة الأحداث ستتوقف فورًا، ولا أن finally يثبت إغلاق مورد حقيقيًا. حد الانتظار حماية من التعليق وليس قياس أداء.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق أي عمليات مستقلة وأيها يجب أن تنجح معًا، واحتفظ بمعرّفات المهام أو نتائجها، وافحص حالات النجاح والفشل والإلغاء والتنظيف. لا تستخدم TaskGroup كبديل عن transaction لحفظ مترابط أو كدليل على إلغاء طلب HTTP وصل إلى الخادم. <a href="/learn/services-selectors#services-on-commit-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حدود الالتزام بعد الكتابة</a>. سجّل النتائج المرصودة من العينة وإصدار Python، وما بقي Not Run في الخدمة والقاعدة.</p>
+    <!-- reader-example-return:python-async-task-scope-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-zip-identity-proof">
     <h4 id="python-zip-identity-proof" class="text-lg font-black">مختبر Python: القائمتان بنفس الطول، ليش الكمية صارت للمعدّة الخطأ؟</h4>
     <p class="mt-2 leading-7">عندنا قائمة أسماء معدات وقائمة كميات مرصودة لنفس المعدات. كل قائمة مرتبة بطريقة مستقلة. عقد هذا المثال: كل معرّف موجود مرة واحدة في كل قائمة، والمخرجات بترتيب قائمة الأسماء وقيم الكميات المرتبطة بالمعرّف نفسه. نفترض أن القيم والمعرّفات النصية سبق التحقق من شكلها. العدد ليس دليلًا على هوية الصف.</p>
