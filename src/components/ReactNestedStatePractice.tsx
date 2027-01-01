@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 import { REACT_NESTED_STATE_PRACTICE, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 
 type Row = { id: string; details: { note: string; quantity: number } };
@@ -41,7 +41,7 @@ function observe(shallow: boolean) {
 type Observation = ReturnType<typeof observe>;
 type NestedResult={shallow:Observation;isolated:Observation};
 const relatedPath='/learn/typescript-types#ts-readonly-snapshot-proof';
-const nestedReturn=createLocalNavigationReturn<{observations:NestedResult|null}>();
+const nestedReturn=createHistoryScopedNavigationReturn<{observations:NestedResult|null}>();
 
 const action='inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const link='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -68,9 +68,9 @@ export function ReactNestedStatePractice(){
   const [ready,setReady]=useState(false);
   const [observations,setObservations]=useState<NestedResult|null>(null);
   const [offline,setOffline]=useState(false);
+  const [returnFrom,setReturnFrom]=useState<string|null>(null);
   const related=useRef<HTMLAnchorElement>(null);
   const router=useRouter();
-  useEffect(()=>setReady(true),[]);
   useEffect(()=>{
     const sync=()=>setOffline(!navigator.onLine);
     sync();
@@ -78,14 +78,25 @@ export function ReactNestedStatePractice(){
     return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
   },[]);
   useEffect(()=>{
-    const previous=nestedReturn.take(window.location.href);
-    if(!previous)return;
-    setObservations(previous.observations);
+    const from=window.location.href;
+    return nestedReturn.takeAfterTraversal(from,previous=>{
+      if(!related.current?.isConnected)return;
+      if(previous&&window.location.href===from){
+        setObservations(previous.observations);
+        setReturnFrom(from);
+      }
+      setReady(true);
+    });
+  },[]);
+  useEffect(()=>{
+    if(!returnFrom)return;
     const frame=requestAnimationFrame(()=>{
-      if(related.current)restoreResultFocus(related.current,document.getElementById(window.location.hash.slice(1)));
+      if(window.location.href===returnFrom&&related.current?.isConnected)
+        restoreResultFocus(related.current,document.getElementById(window.location.hash.slice(1)));
+      setReturnFrom(null);
     });
     return()=>cancelAnimationFrame(frame);
-  },[]);
+  },[returnFrom]);
   return <section aria-labelledby={REACT_NESTED_STATE_PRACTICE[0]} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5">
     <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · كائنات JavaScript فعلية</p>
     <h2 id={REACT_NESTED_STATE_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_NESTED_STATE_PRACTICE[1]}</h2>
@@ -93,8 +104,8 @@ export function ReactNestedStatePractice(){
     {!ready&&<p className="mt-2 text-sm leading-6">التفاعل يحتاج JavaScript. المتوقع: النسخ السطحي يغيّر الملاحظة القديمة، ونسخ مسار التغيير يحافظ عليها. هذه توقعات، مش تشغيلًا مرصودًا.</p>}
     {ready&&<div className="no-print mt-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={action} onClick={()=>setObservations({shallow:observe(true),isolated:observe(false)})}>شغّل المقارنتين من نفس البداية</button>
-        <button type="button" className={action} onClick={()=>setObservations(null)}>امسح نتيجة التجربة</button>
+        <button type="button" className={action} onClick={()=>{setReturnFrom(null);setObservations({shallow:observe(true),isolated:observe(false)});}}>شغّل المقارنتين من نفس البداية</button>
+        <button type="button" className={action} onClick={()=>{setReturnFrom(null);setObservations(null);}}>امسح نتيجة التجربة</button>
       </div>
       <p role="status" className="mt-2 text-sm leading-6">{observations?'اكتمل تشغيل المقارنتين؛ القيم أدناه من هذه المحاولة المحلية.':'لم تشغّل المقارنة بعد.'}</p>
       {observations&&<div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
@@ -116,7 +127,7 @@ export function ReactNestedStatePractice(){
           router.push(relatedPath);
         }
       }}>شوف الفرق بين readonly واللقطة المستقلة</a>
-    <p id="react-nested-related-scope" className="no-print mt-1 text-xs leading-6 text-[var(--text-muted)]" aria-live="polite">{offline?'المتصفح بلا اتصال؛ المرجع ينتظر الاتصال. المقارنة والمثال المكتوب متاحان هنا.':'يفتح درسًا آخر يحتاج اتصالًا. زر الرجوع يعيد نتيجة هذه المحاولة المحلية إن بقيت في نفس التصفح؛ تحديث الصفحة لا يحفظها.'}</p>
+    <p id="react-nested-related-scope" className="no-print mt-1 text-xs leading-6 text-[var(--text-muted)]" aria-live="polite">{offline?'المتصفح بلا اتصال؛ المرجع ينتظر الاتصال. المقارنة والمثال المكتوب متاحان هنا.':'يفتح درسًا آخر يحتاج اتصالًا. زر الرجوع بالمتصفح يعيد نتيجة هذه المحاولة المحلية إن بقيت في نفس التصفح؛ فتح الدرس من جديد أو تحديث الصفحة يبدأ دون نتيجة.'}</p>
     <a href={'#'+readerExampleIndexEntryId(REACT_NESTED_STATE_PRACTICE[0])} className={'no-print mt-1 '+link}>ارجع لنفس التمرين في فهرس الأمثلة</a>
   </section>;
 }
