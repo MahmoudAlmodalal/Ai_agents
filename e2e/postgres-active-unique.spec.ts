@@ -24,6 +24,11 @@ function verifyRuntime(source:string){
     "multiple archived; one active per team-account pair",
     "duplicate insert/update 23505; unknown 23514; null 23502",
     "active IDs 102,104,105; all six records kept",
+    "missing predicate 42P10; index as constraint 42704",
+    "targeted duplicate: RETURNING []; active id 102 unchanged",
+    "targeted archive: RETURNING [107]; seven records",
+    "untargeted conflict: RETURNING []; C/U3 still absent",
+    "targeted primary key conflict 23505; new id 108 created, eight exact rows",
     "PGlite memory fixture only; server migration and concurrency NOT RUN",
   ]);
   for(const [mutated,error] of [
@@ -32,12 +37,17 @@ function verifyRuntime(source:string){
     [source.replace('status text NOT NULL','status text'), 'missing status'],
     [source.replace("CHECK (status IN ('active','archived')));",");"), 'unrecognized status'],
     [source.replace("status='active' WHERE id=102; COMMIT;","status='active' WHERE id=101; COMMIT;"), 'exact replaced membership'],
+    [source.replace('const partialTarget = " ON CONFLICT(team_id,account_id) WHERE status=\'active\'"','const partialTarget = " ON CONFLICT(team_id,account_id)"'), '42P10'],
+    [source.replace('const partialTarget = " ON CONFLICT(team_id,account_id) WHERE status=\'active\'"','const partialTarget = " ON CONFLICT"'), 'unrelated primary key'],
+    [source.replace("INSERT INTO memberships VALUES (107,'A','U1','archived')","INSERT INTO memberships VALUES (109,'A','U1','archived')"), 'archived history inserted'],
+    [source.replace("INSERT INTO memberships VALUES (104,'C','U3','active')","INSERT INTO memberships VALUES (109,'C','U3','active')"), 'untargeted conflict returns no row'],
+
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
-    expect(bad.stdout).not.toContain('active IDs 102,104,105');
+    expect(bad.stdout).not.toContain('PGlite memory fixture only');
   }
 }
 
@@ -54,9 +64,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab.locator('details')).toContainText('عضويتان مؤرشفتان 101 و102');
       await expect(lab.locator('details')).toContainText('102, 104, 105');
+      await expect(lab.locator('details')).toContainText('العضوية C/U3 غير موجودة');
+      await expect(lab.locator('details')).toContainText('لا تعتبر قائمة فارغة دليلًا');
       await expect(lab).toContainText('لا يحدد مَن يحق له التفعيل أو الإلغاء');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -97,8 +109,10 @@ test('PostgreSQL partial uniqueness is preserved by genuine saved lesson navigat
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(code);
+  if(process.env.AI_PGLITE_TEST_PATH){ const actual=run(code); expect(actual.status,actual.stderr).toBe(0); expect(actual.stdout).toContain('new id 108 created, eight exact rows'); }
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('102, 104, 105');
+  await expect(lab.locator('details')).toContainText('العضوية C/U3 غير موجودة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -126,8 +140,11 @@ test('both extracted archives preserve exact PostgreSQL partial unique source an
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
+      if(process.env.AI_PGLITE_TEST_PATH){ const actual=run(code);expect(actual.status,actual.stderr).toBe(0);expect(actual.stdout).toContain('new id 108 created, eight exact rows'); }
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('102, 104, 105');
+      await expect(lab).toContainText('العضوية C/U3 غير موجودة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('هدف ON CONFLICT يحتاج شرط الفهرس الجزئي');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('تفرد حسب حالة السجل مع الاحتفاظ بالتاريخ');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
