@@ -898,7 +898,7 @@ with ZipFile(archive([(report, b"PACK-A"),
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-independent-digest-proof">
     <h4 id="handoff-independent-digest-proof" class="text-lg font-black">مختبر: الحزمة سليمة داخليًا، بس هل التقرير هو النسخة المتفق عليها؟</h4>
     <p class="mt-2 leading-7">مراجع BorrowHub اتفق مع الفريق على تقرير اختبار لنسخة A، وحفظ بصمته من مصدر مراجَع مستقل عن ZIP القادم. وصله ملف بنفس الاسم والحجم، وفيه بصمة مطابقة للتقرير الموجود داخله، لكن النص أصبح REV-B. فحص CRC لمدخلات ZIP يكتشف بعض أخطاء النقل، ولا يعرف النسخة التي اتفقنا عليها. وحتى بصمة SHA-256 داخل الحزمة ممكن تكون محسوبة من تقرير آخر.</p>
-    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). خمس عشرة عينة ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة. في عقد التدريب، ملف البصمة الداخلي يحتوي 64 خانة hex صغيرة (0–9 وa–f) فقط دون مسافات أو اسم ملف. صيغة مشروعك الفعلية قد تختلف؛ وثّقها قبل المقارنة.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). اثنتان وعشرون عينة ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة. في عقد التدريب، ملف البصمة الداخلي يحتوي 64 خانة hex صغيرة (0–9 وa–f) فقط دون مسافات أو اسم ملف. صيغة مشروعك الفعلية قد تختلف؛ وثّقها قبل المقارنة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · handoff_digest.py · in-memory ZIP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة تقرير التسليم">نسخ الكود</button></div>
@@ -928,12 +928,18 @@ def archive(body, claimed):
             bundle.writestr(manifest, claimed)
     return buffer
 
-def check(bundle):
+def check(bundle, reference_digest):
     # Fixed names in this exercise, no arbitrary ZIP extraction.
     if bundle.namelist().count(report) != 1:
         return ("missing-or-ambiguous", "unknown")
     actual = digest(bundle.read(report))
-    reference = "match" if expected == actual else "different"
+    if reference_digest is None:
+        reference = "reference-unavailable"
+    elif (type(reference_digest) is not str or len(reference_digest) != 64
+          or any(c not in "0123456789abcdef" for c in reference_digest)):
+        reference = "reference-invalid"
+    else:
+        reference = "match" if reference_digest == actual else "different"
     # The reviewed report comparison does not depend on a manifest.
     if bundle.namelist().count(manifest) != 1:
         return ("manifest-missing-or-ambiguous", reference)
@@ -972,7 +978,7 @@ cases = [
 for label, body, claimed, want in cases:
     with ZipFile(archive(body, claimed)) as bundle:
         assert bundle.testzip() is None
-        result = check(bundle)
+        result = check(bundle, expected)
         print(label, "CRC=ok", *result)
         assert result == want, (label, result, want)
 # Deliberate duplicate names, all bytes synthetic and no extraction.
@@ -1011,9 +1017,33 @@ for label, entries, duplicate, want in duplicate_cases:
         assert bundle.testzip() is None
         # In this Python fixture, name-only read selects the final entry.
         assert bundle.read(duplicate) == [body for name, body in entries if name == duplicate][-1]
-        result = check(bundle)
+        result = check(bundle, expected)
         print(label, "CRC=ok", *result)
         assert result == want, (label, result, want)
+# Independent reference may be absent or malformed.
+# Do not fill in a missing reference from this delivered archive.
+reference_cases = [
+    ("reviewed no reference", reviewed, expected, None,
+     ("match", "reference-unavailable")),
+    ("replacement no reference", other, digest(other), None,
+     ("match", "reference-unavailable")),
+    ("wrong manifest no reference", reviewed, digest(other), None,
+     ("different", "reference-unavailable")),
+    ("manifest missing no reference", reviewed, None, None,
+     ("manifest-missing-or-ambiguous", "reference-unavailable")),
+    ("short reference", reviewed, expected, "abc",
+     ("match", "reference-invalid")),
+    ("uppercase reference", reviewed, expected, expected.upper(),
+     ("match", "reference-invalid")),
+    ("report absent no reference", None, expected, None,
+     ("missing-or-ambiguous", "unknown")),
+]
+for label, body, claimed, reference_digest, want in reference_cases:
+    with ZipFile(archive(body, claimed)) as bundle:
+        assert bundle.testzip() is None
+        result = check(bundle, reference_digest)
+        assert result == want, (label, result, want)
+        print(label, "CRC=ok", *result)
 print("Report bytes only; application tests NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1027,6 +1057,7 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس مفقود:</strong> <bdi dir="ltr">manifest-missing-or-ambiguous / match</bdi> للتقرير A؛ نقدر نثبت تطابق بايتات التقرير مع المرجع المستقل رغم أن تحقق الفهرس غير متاح. لو التقرير B، الجزء الثاني <bdi dir="ltr">different</bdi> رغم غياب الفهرس. لا تقبل الحزمة لمجرد تطابق التقرير.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>اسم مكرر:</strong> قرأنا كل مدخل اصطناعي منفصلًا بواسطة ZipInfo، رغم أن قراءة الاسم وحده اختارت آخر مدخل في Python. نسختان للتقرير (متطابقتان أو مختلفتان) تعطيان <bdi dir="ltr">missing-or-ambiguous / unknown</bdi>؛ لا نختَر التقرير الأخير حتى لو طابق المرجع. نسختان من ملف البصمة تعطيان <bdi dir="ltr">manifest-missing-or-ambiguous</bdi>، لكن التقرير الوحيد ما زال قابلًا للمقارنة بمرجعه المستقل، سواء طابق أم اختلف. لا تُسقط التكرار بصمت ولا تقبل الحزمة.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس غير صالح:</strong> <bdi dir="ltr">invalid-manifest</bdi> لعدد خانات خاطئ، بايتات غير ASCII أو أحرف كبيرة تتعارض مع عقد التدريب. ليست بصمة صحيحة مختلفة فقط. تظل نتيجة المرجع المستقل منفصلة؛ لا تعدّل الفهرس أو تحسبه من التقرير المستلم وتعلن نجاح التحقق.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المرجع المستقل غير متاح:</strong> في خمس حالات مختلفة من ناحية التقرير والفهرس والحضور، إذا غاب التقرير فهويته unknown، أما إذا أمكن قراءة تقرير وحيد دون مرجع فنكتب <bdi dir="ltr">reference-unavailable</bdi>. قد يتطابق الفهرس الداخلي مع تقرير A أو B، أو يختلف، أو يكون غائبًا؛ لا يمنح أي منها تطابق النسخة المراجَعة. لو المرجع موجود لكن لا يطابق صيغة 64 خانة hex صغيرة في عقد العينة، مثل abc أو الأحرف الكبيرة، فالحالة <bdi dir="ltr">reference-invalid</bdi> لا different. لا تحسب المرجع البديل من الملف المستلم، ولا تعدّل المرجع الغامض تلقائيًا. صحة الصيغة وحدها لا تثبت مصدر المرجع أو أنه معتمد.</li>
       </ul>
       <p class="mt-3 leading-7">قبول التطابق هنا لتقرير واحد فقط، وليس لكل ملفات التسليم. الحالة <bdi dir="ltr">Not Run</bdi> في التقرير لا تتحول إلى Passed بسبب تطابق البصمة. المرجع المستقل ضروري: لو استخرجت البصمتين من الحزمة نفسها، لا يوجد دليل مستقل على النسخة. البصمة وحدها لا تثبت هوية المرسل أو إذن المشاركة.</p>
     </details>

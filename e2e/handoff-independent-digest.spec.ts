@@ -27,6 +27,13 @@ function verify(source:string){
     'manifest duplicate identical CRC=ok manifest-missing-or-ambiguous match',
     'manifest duplicate conflicting CRC=ok manifest-missing-or-ambiguous match',
     'manifest duplicate wrong report CRC=ok manifest-missing-or-ambiguous different',
+    'reviewed no reference CRC=ok match reference-unavailable',
+    'replacement no reference CRC=ok match reference-unavailable',
+    'wrong manifest no reference CRC=ok different reference-unavailable',
+    'manifest missing no reference CRC=ok manifest-missing-or-ambiguous reference-unavailable',
+    'short reference CRC=ok match reference-invalid',
+    'uppercase reference CRC=ok match reference-invalid',
+    'report absent no reference CRC=ok missing-or-ambiguous unknown',
     'Report bytes only; application tests NOT RUN',
   ]);
   for(const [from,to,label] of [
@@ -39,6 +46,9 @@ function verify(source:string){
     ['return ("invalid-manifest", reference)','return ("invalid-manifest", "unknown")','manifest short'],
     ['bundle.namelist().count(report) != 1','bundle.namelist().count(report) == 0','report duplicate identical'],
     ['bundle.namelist().count(manifest) != 1','bundle.namelist().count(manifest) == 0','manifest duplicate identical'],
+    ['reference = "reference-unavailable"','reference = "match"','reviewed no reference'],
+    ['reference = "reference-invalid"','reference = "different"','short reference'],
+    ['result = check(bundle, reference_digest)','result = check(bundle, expected)','reviewed no reference'],
   ]){
     const mutation=source.replace(from,to);
     expect(mutation).not.toBe(source);
@@ -67,6 +77,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('invalid-manifest');
       await expect(lab.locator('details')).toContainText('لا تقبل الحزمة لمجرد تطابق التقرير');
       await expect(lab.locator('details')).toContainText('لا نختَر التقرير الأخير حتى لو طابق المرجع');
+      await expect(lab.locator('details')).toContainText('reference-unavailable');
+      await expect(lab.locator('details')).toContainText('reference-invalid');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
@@ -102,6 +114,8 @@ test('genuine saved handoff lesson preserves exact manifest failure evidence',as
   expect(cached).toBe(source);verify(cached);
   await lab.locator('summary').press('Enter');
   await expect(lab).toContainText('لا نختَر التقرير الأخير حتى لو طابق المرجع');
+  await expect(lab).toContainText('reference-unavailable');
+  await expect(lab).toContainText('reference-invalid');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });
 test('both extracted archives preserve exact independent-reference exercise',async({page,browser},testInfo)=>{
@@ -130,6 +144,8 @@ test('both extracted archives preserve exact independent-reference exercise',asy
       await expect(lab).toContainText('manifest-missing-or-ambiguous / match');
       await expect(lab).toContainText('invalid-manifest');
       await expect(lab).toContainText('لا نختَر التقرير الأخير حتى لو طابق المرجع');
+      await expect(lab).toContainText('reference-unavailable');
+      await expect(lab).toContainText('reference-invalid');
       expect(readFileSync(root+'/course/topics/'+slug+'/learning-summary.md','utf8')).toContain('التقرير المكرر يعطي هوية غير معلومة');
       expect(readFileSync(root+'/course/topics/'+slug+'/rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
