@@ -369,6 +369,21 @@ test('successful delayed public-link retries preserve the manual selection and k
   await expect(input).toBeFocused();
   expect(await selected()).toBe(expected);
   expect(await page.evaluate(() => Reflect.get(window, 'copiedPublicLink'))).toBe(expected);
+  // A different public-link attempt supersedes the affirmative feedback,
+  // but it must not discard the exact manually selectable section link.
+  const lessonButton=tools.getByRole('button',{name:'نسخ رابط الدرس',exact:true});
+  await lessonButton.press('Enter');
+  await expect(button).toHaveAttribute('aria-disabled','true');
+  await expect(group.getByText('تم نسخ رابط القسم.')).toHaveCount(0);
+  await expect(input).toHaveValue(expected);
+  await page.evaluate(() => Reflect.get(window, 'finishPublicLinkCopy')());
+  await expect(tools.getByText('تم نسخ رابط الدرس.',{exact:true})).toBeVisible();
+  await expect(status).toHaveText('الرابط هنا متاح للنسخ اليدوي؛ بدأت محاولة نسخ أخرى.');
+  await expect(input).toHaveValue(expected);
+  await group.getByRole('button',{name:'تحديد رابط القسم',exact:true}).press('Enter');
+  await expect(input).toBeFocused();
+  expect(await selected()).toBe(expected);
+  expect(await page.evaluate(() => Reflect.get(window, 'copiedPublicLink'))).toBe(new URL(page.url()).origin+route);
   await page.keyboard.press('Escape');
   await expect(input).toHaveCount(0);
   await expect(button).toBeFocused();
