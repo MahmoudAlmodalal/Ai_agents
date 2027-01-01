@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CopyPageLink } from '@/src/components/CopyPageLink';
+import { CopyPageLink, CopyPageLinkScope } from '@/src/components/CopyPageLink';
 import { COURSE_GLOSSARY, SUPPLEMENTAL_API_GLOSSARY, SUPPLEMENTAL_LESSON_TERMS } from '@/src/data/courseGlossary';
 import { GLOSSARY_TOOLTIP_TERMS } from '@/src/data/glossaryTerms';
 import { glossaryExactName, glossaryMatches } from '@/src/utils/glossarySearch';
@@ -193,7 +193,7 @@ export default function GlossarySearch() {
     if (link?.dataset.glossaryResult) glossaryReturn.remember(window.location.href, { anchor: link.dataset.glossaryResult, query, displaced });
   }
 
-  return <section ref={section} onClickCapture={rememberResult} className="mt-6" aria-label="مصطلحات المسار">
+  return <CopyPageLinkScope><section ref={section} onClickCapture={rememberResult} className="mt-6" aria-label="مصطلحات المسار">
     {ready ? <div>
       <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -308,5 +308,5 @@ export default function GlossarySearch() {
         ))}
       </section>
     )}
-  </section>;
+  </section></CopyPageLinkScope>;
 }

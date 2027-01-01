@@ -4,30 +4,34 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { Link2 } from 'lucide-react';
 import { useCopyTextScope } from './CopyTextScope';
 
-// The reader has two public link controls, and changing its section replaces
-// one of them. The scope lives above both so an earlier browser write cannot
-// race with a newer one even if its original control unmounted.
+// Keep one pending browser write per public-link group, even when filtering
+// removes its originating control. A generation also invalidates earlier
+// success feedback when a newer attempt begins and settles in one render.
 const CopyLinkScope = createContext<{
-  busy: boolean; begin: () => boolean; end: () => void;
+  busy: boolean; generation: number; begin: () => number | false; end: () => void;
 } | null>(null);
 
 export function CopyPageLinkScope({ children }: { children: ReactNode }) {
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
+  const nextGeneration = useRef(0);
+  const [generation, setGeneration] = useState(0);
   const begin = useCallback(() => {
     if (inFlight.current) return false;
     inFlight.current = true;
     setBusy(true);
-    return true;
+    const started = ++nextGeneration.current;
+    setGeneration(started);
+    return started;
   }, []);
   const end = useCallback(() => {
     inFlight.current = false;
     setBusy(false);
   }, []);
-  return <CopyLinkScope.Provider value={{ busy, begin, end }}>{children}</CopyLinkScope.Provider>;
+  return <CopyLinkScope.Provider value={{ busy, generation, begin, end }}>{children}</CopyLinkScope.Provider>;
 }
 
-type CopyState = { kind: 'idle' } | { kind: 'copied'; manualUrl?: string } | { kind: 'manual'; url: string };
+type CopyState = { kind: 'idle' } | { kind: 'copied'; manualUrl?: string } | { kind: 'manual'; url: string; availableOnly?: boolean };
 
 export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydration = false, shareTextClipboard = false }: {
   path: string; label: string; buttonClass: string; describedBy?: string; afterHydration?: boolean; shareTextClipboard?: boolean;
@@ -40,6 +44,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const input = useRef<HTMLInputElement>(null);
   const manualPanel = useRef<HTMLDivElement>(null);
   const request = useRef(0);
+  const ownLinkGeneration = useRef(0);
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<CopyState>({ kind: 'idle' });
@@ -49,9 +54,15 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const waitingForOther = !!scope?.busy && !pending;
   useEffect(() => setReady(true), []);
 
-  useEffect(()=>{
-    if(shareTextClipboard&&waitingForOther&&state.kind==='copied')setState({kind:'idle'});
-  },[shareTextClipboard,waitingForOther,state.kind]);
+  useEffect(() => {
+    if (state.kind !== 'copied') return;
+    const supersededLink = linkScope !== null && scope === linkScope && ownLinkGeneration.current !== linkScope.generation;
+    if (supersededLink || (shareTextClipboard && waitingForOther)) {
+      // A prior success no longer describes the latest clipboard attempt.
+      // Retain a manually selectable link if a successful retry kept it open.
+      setState(state.manualUrl ? { kind: 'manual', url: state.manualUrl, availableOnly: true } : { kind: 'idle' });
+    }
+  }, [linkScope, scope, shareTextClipboard, waitingForOther, state]);
 
   function selectLink() {
     const field = input.current;
@@ -74,7 +85,10 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   }
 
   async function copy() {
-    if (inFlight.current || (scope && !scope.begin())) return;
+    if (inFlight.current) return;
+    const started = scope?.begin();
+    if (scope && !started) return;
+    if (typeof started === "number") ownLinkGeneration.current = started;
     inFlight.current = true;
     setPending(true);
     const revision = ++request.current;
@@ -117,6 +131,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
           : `تم نسخ ${label}.`)
           : state.kind === 'manual' ? (selectionFailed
             ? `تعذّر تحديد ${label}. حدّد النص بنفسك داخل الحقل وانسخه.`
+            : state.availableOnly ? 'الرابط هنا متاح للنسخ اليدوي؛ بدأت محاولة نسخ أخرى.'
             : 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.') : ''}
       </div>
       {manualUrl && (

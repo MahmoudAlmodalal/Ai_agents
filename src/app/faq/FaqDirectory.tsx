@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { ArrowDownLeft, ChevronDown, Link2 } from 'lucide-react';
-import { CopyPageLink } from '@/src/components/CopyPageLink';
+import { CopyPageLink, CopyPageLinkScope } from '@/src/components/CopyPageLink';
 import { BidiText } from '@/src/components/BidiText';
 import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { FAQ_GROUPS, FAQ_QUESTION_COUNT as totalQuestions } from './faqContent';
@@ -125,7 +125,7 @@ export function FaqDirectory() {
     visitFragment(false);
   }
 
-  return <>
+  return <CopyPageLinkScope>
       {ready && <div role="search" aria-label="الأسئلة الشائعة" className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
         <label htmlFor="faq-search" className="block text-sm font-black">ابحث في الأسئلة الشائعة</label>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -256,5 +256,5 @@ export function FaqDirectory() {
           </div>
         </section>)}
       </div>
-  </>;
+  </CopyPageLinkScope>;
 }
