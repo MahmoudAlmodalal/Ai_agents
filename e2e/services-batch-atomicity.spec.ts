@@ -21,6 +21,9 @@ function verify(source:string){
     'atomic reviewed valid batch: COMMITTED_BATCH; A B D',
     'partial: B COMMITTED; C REJECTED; D COMMITTED',
     'partial: A B D; not a fully successful original batch',
+    'nested with db: inner committed B D; outer failure cannot undo',
+    'released savepoint: outer failure rolled back B D',
+    'optional rollback to savepoint: B committed, D absent',
     'Sequential SQLite memory only; production import, API and concurrency NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -29,6 +32,9 @@ function verify(source:string){
     ['outcomes.append((item, "REJECTED"))','outcomes.append((item, "REJECTED"))\n            break',"('partial outcomes'"],
     ['outcomes.append((item, "REJECTED"))','outcomes.append((item, "COMMITTED"))',"('partial outcomes'"],
     ['qty INTEGER NOT NULL CHECK(qty > 0)','qty INTEGER NOT NULL','Expected constraint failure'],
+    ['db.execute("RELEASE SAVEPOINT inner_work")','db.execute("COMMIT")','outer still open'],
+    ['db.execute("ROLLBACK TO SAVEPOINT optional_work")','db.execute("SELECT 1")','optional rollback'],
+    ['raise OuterFailure("required outer step failed")','pass','expected outer failure'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -53,6 +59,10 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الالتزام بعد التقاط الخطأ هنا يثبت A وB فقط');
       await expect(lab.locator('details')).toContainText('معنى نتيجة الدفعة الأصلية مختلف');
+      await expect(lab.locator('details')).toContainText('ينهي المعاملة عند خروج الكتلة الداخلية');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='');
       await expect(lab).toContainText('لم نفحص PostgreSQL أو قاعدة فعلية أو حفظًا دائمًا أو API');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -89,9 +99,12 @@ test('genuine saved services lesson keeps batch atomicity sample and authoritati
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);
+  verify(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('معنى نتيجة الدفعة الأصلية مختلف');
+  await expect(lab.locator('details')).toContainText('ينهي المعاملة عند خروج الكتلة الداخلية');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -121,6 +134,7 @@ test('both extracted archives preserve batch atomicity source, example and blank
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('معنى نتيجة الدفعة الأصلية مختلف');
+      await expect(lab).toContainText('ينهي المعاملة عند خروج الكتلة الداخلية');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر حدود الدفعة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

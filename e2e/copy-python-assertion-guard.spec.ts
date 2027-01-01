@@ -22,7 +22,7 @@ const cases=[
   ["services-selectors","services-outbox-retry-proof","outbox_lab.py","37d8a97034aa602dc6d2e0d5c04082ce6b911bc94f78b8104ff3e942c4dd61c9"],
   ["services-selectors","services-seed-conflict-proof","seed_conflict_lab.py","54ba6852738fe97a5d25456aa56f8f9040c97ea1ccf0034e2f84e24a600a3f31"],
   ["services-selectors","services-replace-relation-proof","replace_relation_lab.py","f404ecdcc0849c61832bd858b57bcc42711fbf5ffe9c97179dbedbb773ba04d7"],
-  ["services-selectors","services-batch-atomicity-proof","batch_atomicity_lab.py","93cba9d27bab283aa37713448d1734a90f434a42513c032d0b74b09275233d0b"],
+  ["services-selectors","services-batch-atomicity-proof","batch_atomicity_lab.py","e919c8caf2be88dfe91b04725bd1b2ff555f9397491a240f35b3b5bd56efafac"],
   ["services-selectors","services-replay-atomicity-proof","replay_atomicity_lab.py","77a1420ab87f4553c4faa895311ab581219375297959283d96ed9ff81dacba97"],
   ["services-selectors","services-read-failure-proof","selector_read_failure_lab.py","2b6eeff82a77568be9a21f7829ce660f5decbcacfb64cabd1f251cded0eaaa85"],
   ["database-performance-engineering","db-join-aggregate-proof","join_aggregate_lab.py","e8f2837b8e297bfb42e6d1b493fed913da15b03bd2ba5decdd9819d3dcb4e2d1"],

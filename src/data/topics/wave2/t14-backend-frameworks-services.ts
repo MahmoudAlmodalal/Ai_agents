@@ -5097,6 +5097,59 @@ with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
     assert rows(db) == [("A",2),("B",3),("D",4)], ("partial rows", rows(db))
     print("partial: B COMMITTED; C REJECTED; D COMMITTED")
     print("partial: A B D; not a fully successful original batch")
+# A nested connection context manager is not a nested transaction.
+class OuterFailure(Exception):
+    pass
+
+with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+    setup(db)
+    try:
+        with db:
+            db.execute("BEGIN")
+            db.execute(INSERT, ("B",3))
+            with db:  # Deliberately wrong assumption about nested transactions.
+                db.execute(INSERT, ("D",4))
+            assert not db.in_transaction, "inner context committed"
+            raise OuterFailure("required outer step failed")
+    except OuterFailure:
+        assert rows(db) == [("A",2),("B",3),("D",4)], "unexpected nested persistence"
+        print("nested with db: inner committed B D; outer failure cannot undo")
+    else:
+        raise AssertionError("expected outer failure")
+
+# Explicit savepoint: release the inner boundary, keep the outer one.
+with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+    setup(db)
+    try:
+        with db:
+            db.execute("BEGIN")
+            db.execute(INSERT, ("B",3))
+            db.execute("SAVEPOINT inner_work")
+            db.execute(INSERT, ("D",4))
+            db.execute("RELEASE SAVEPOINT inner_work")
+            assert db.in_transaction, "outer still open"
+            assert rows(db) == [("A",2),("B",3),("D",4)]
+            raise OuterFailure("required outer step failed")
+    except OuterFailure:
+        assert not db.in_transaction and rows(db) == BASE, "outer rollback"
+        print("released savepoint: outer failure rolled back B D")
+    else:
+        raise AssertionError("expected outer failure")
+
+# Separate contract: D is an optional independent step.
+with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+    setup(db)
+    with db:
+        db.execute("BEGIN")
+        db.execute(INSERT, ("B",3))
+        db.execute("SAVEPOINT optional_work")
+        db.execute(INSERT, ("D",4))
+        db.execute("ROLLBACK TO SAVEPOINT optional_work")
+        db.execute("RELEASE SAVEPOINT optional_work")
+        assert db.in_transaction, "optional release kept outer"
+        assert rows(db) == [("A",2),("B",3)], "optional rollback"
+    assert not db.in_transaction and rows(db) == [("A",2),("B",3)]
+    print("optional rollback to savepoint: B committed, D absent")
 print("Sequential SQLite memory only; production import, API and concurrency NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -5105,6 +5158,7 @@ print("Sequential SQLite memory only; production import, API and concurrency NOT
         <li><strong>الخطأ المتعمّد:</strong> قيد C يرفض جملته، لكن B موجودة داخل المعاملة. الالتزام بعد التقاط الخطأ هنا يثبت A وB فقط؛ D غائبة. هذا ليس دليل قبول الدفعة ولا نموذجًا موصى به.</li>
         <li><strong>الدفعة الذرية:</strong> فشل C أعقبه تراجع صريح، وفحصنا العودة إلى A. بعد مراجعة منفصلة، نجحت دفعة أخرى مكوّنة من B وD؛ ليست إعادة إرسال تلقائية للدفعة الفاشلة.</li>
         <li><strong>القبول الجزئي:</strong> معاملات مستقلة تعطي B وD محفوظتين وC مرفوضة. نفس الصفوف النهائية كالدفعة الذرية الجديدة الصالحة، لكن معنى نتيجة الدفعة الأصلية مختلف. لا تستنتج من عدد الصفوف أن كل السطور قُبلت.</li>
+        <li><strong>حد متداخل:</strong> في ثلاث قواعد مستقلة، نبدأ بعينة A ونكتب B ثم D. في الأولى <bdi dir="ltr"><code>with db</code></bdi> المتداخل على نفس اتصال SQLite ينهي المعاملة عند خروج الكتلة الداخلية، ثم فشل الخطوة الخارجية لا يستطيع إعادة B وD. في الثانية نستخدم SAVEPOINT داخل BEGIN صريحة؛ تحرير النقطة يبقي المعاملة الخارجية مفتوحة، ثم الاستثناء يتسبب بتراجع B وD. في الثالثة نختار إلغاء D كجزء اختياري عبر ROLLBACK TO ثم RELEASE؛ يبقى B ويثبت عند الالتزام الخارجي. نتحقق من الصفوف وحالة <bdi dir="ltr"><code>in_transaction</code></bdi> بعد الحدود. هذا سلوك سياق اتصال sqlite3 في العينة، لا تعميم على مدير معاملات Django أو أي ORM. فشل جزء إلزامي يستلزم القرار المناسب للدفعة كلها.</li>
       </ul>
       <p class="mt-2 leading-7">هذه عينة لقيد معروف وسلوك SQLite على اتصال واحد. في مسار فعلي تحتمل أنواعًا أخرى من الفشل (مثل فشل الالتزام أو انقطاع الاتصال)، وعندها لا ترجع نجاحًا إذا لم تتأكد من الالتزام. لا يفترض المختبر أن كل محرك يدعم الاستمرار بعد الخطأ، ولا يعطي سياسة إعادة محاولة عامة.</p>
     </details>
