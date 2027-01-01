@@ -58,3 +58,43 @@ test('a plain start page restores a chosen training directory shortcut after mat
   await page.reload();if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
   await expect(field).toHaveValue('');
 });
+
+for(const entryKeysAvailable of [true,false]){
+  test('fresh global roadmap opens all groups instead of abandoned output query, keys '+entryKeysAvailable,async({page})=>{
+    if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    const origin='/start#project-path';
+    await page.goto(origin);
+    const summary=page.locator('#project-group-index');
+    if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+    const index=page.getByRole('navigation',{name:'فهرس مجموعات خارطة المشروع'});
+    const field=index.getByRole('searchbox');
+    const phrase='quantity_lab.py';
+    const shortcut=index.getByRole('link',{name:'فهرس ملفات التدريب',exact:true});
+    await field.fill(phrase);
+    await field.press('Enter');
+    await expect(shortcut).toBeFocused();
+    await page.evaluate(()=>Reflect.set(window,'syntheticRoadmapReturnFixture',true));
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL('/learn/training-files');
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+    await expect(field).toHaveValue(phrase);
+    await expect(shortcut).toBeFocused();
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL('/learn/training-files');
+    await page.getByRole('button',{name:'فتح قائمة التنقل الرئيسية'}).press('Enter');
+    const drawer=page.getByRole('dialog',{name:'قائمة التنقل الجانبية'});
+    await drawer.getByRole('link',{name:/خارطة تنفيذ المشروع/}).press('Enter');
+    await expect(page).toHaveURL(origin);
+    await page.locator('#project-group-query').waitFor({state:'attached'});
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+    await expect(field).toHaveValue('');
+    await expect(index.locator('a[href^="#project-group-"]')).toHaveCount(19);
+    await expect(shortcut).toHaveCount(0);
+    expect(await page.evaluate(()=>Reflect.get(window,'syntheticRoadmapReturnFixture'))).toBe(true);
+    expect(await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).not.toContain(phrase);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
