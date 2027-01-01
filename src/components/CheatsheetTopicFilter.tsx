@@ -3,11 +3,11 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { buildCheatsheetTopicIndex, findCheatsheetTopics, type CheatsheetTopicSearchEntry } from '@/src/lib/cheatsheetTopicSearch';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 type Entry = CheatsheetTopicSearchEntry & { content: ReactNode };
 type ReturnTarget = { topic: string; reference: string };
-const cheatsheetReturn = createLocalNavigationReturn<ReturnTarget & { query: string; previous: string | null }>();
+const cheatsheetReturn = createHistoryScopedNavigationReturn<ReturnTarget & { query: string; previous: string | null }>();
 const subscribe = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
@@ -19,7 +19,8 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
   const input = useRef<HTMLInputElement>(null);
   const firstSuggestion = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLDivElement>(null);
-  const [returnTarget, setReturnTarget] = useState<ReturnTarget | null>(null);
+  const [returnTarget, setReturnTarget] = useState<(ReturnTarget & { from: string }) | null>(null);
+  const [ready, setReady] = useState(false);
   const interactive = useSyncExternalStore(subscribe, onClient, onServer);
   const [query, setQuery] = useState('');
   const [previousQuery, setPreviousQuery] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
   function replaceQuery(next: string, previous: string | null = null) {
     setQuery(next);
     setPreviousQuery(previous);
+    setReturnTarget(null);
     focusSearch();
   }
 
@@ -43,21 +45,27 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
 
   useEffect(() => {
     if (!interactive) return;
-    const previous = cheatsheetReturn.take(window.location.href);
-    if (!previous) return;
-    setQuery(previous.query);
-    setPreviousQuery(previous.previous);
-    setReturnTarget({ topic: previous.topic, reference: previous.reference });
+    const from = window.location.href;
+    return cheatsheetReturn.takeAfterTraversal(from, previous => {
+      if (!directory.current?.isConnected) return;
+      if (previous && window.location.href === from) {
+        setQuery(previous.query);
+        setPreviousQuery(previous.previous);
+        setReturnTarget({ topic: previous.topic, reference: previous.reference, from });
+      }
+      setReady(true);
+    });
   }, [interactive]);
 
   useEffect(() => {
     if (!returnTarget) return;
     const frame = window.requestAnimationFrame(() => {
+      if (window.location.href !== returnTarget.from || !directory.current?.isConnected) { setReturnTarget(null); return; }
       const card = Array.from(directory.current?.querySelectorAll<HTMLDetailsElement>('details[data-cheatsheet-topic]') ?? [])
         .find(item => item.dataset.cheatsheetTopic === returnTarget.topic);
       const link = Array.from(card?.querySelectorAll<HTMLAnchorElement>('a[data-cheatsheet-reference]') ?? [])
         .find(item => item.dataset.cheatsheetReference === returnTarget.reference);
-      if (card && link && hits.has(returnTarget.topic)) {
+      if (card?.isConnected && link?.isConnected && hits.has(returnTarget.topic)) {
         card.open = true;
         // On fragment history traversal Next can focus the directory heading.
         const restoredHeading = window.location.hash === '#cheatsheet-topics' ? document.getElementById('cheatsheet-topics') : null;
@@ -83,7 +91,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
 
   return (
     <div ref={directory} onClickCapture={handleDirectoryLink} className="mt-5 space-y-3">
-      {interactive && (
+      {interactive && ready && (
         <div role="search" aria-label="البحث في مخرجات الدروس" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <label htmlFor={id} className="flex items-center gap-2 text-sm font-bold text-[var(--text-main)]">
             <Search className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
@@ -98,7 +106,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               value={query}
               placeholder="مثل: ٠٤، SRS، أو docs/SRS.md"
               aria-describedby={`${id}-hint`}
-              onChange={(event) => { setQuery(event.currentTarget.value); setPreviousQuery(null); }}
+              onChange={(event) => { setQuery(event.currentTarget.value); setPreviousQuery(null); setReturnTarget(null); }}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
                 if (event.key === 'Escape') {
@@ -128,7 +136,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>ارجع لعبارة البحث السابقة</button>
             <p id={`${id}-undo-hint`} className="min-w-0 text-xs leading-6 text-[var(--text-muted)]">يرجع البحث الأصلي بدون تغيير البطاقات المفتوحة؛ ما بينحفظ في الرابط أو سجلاتك.</p>
           </div>}
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. بعد اختياره فيك ترجع لعبارة البحث السابقة، أو تعدّل البحث من جديد. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. بعد اختياره فيك ترجع لعبارة البحث السابقة، أو تعدّل البحث من جديد. زرّ الرجوع بالمتصفح بيستعيد البحث عند الرجوع من مرجع، أما فتح الفهرس من قائمة التنقل من جديد فبيبدأ بدون بحث. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
@@ -154,7 +162,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
           </section>}
         </div>
       )}
-      {!interactive && <p className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+      {(!interactive || !ready) && <p className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
         إذا البحث مش متاح، كل الدروس موجودة بالقائمة أدناه. افتح عنوان الدرس لتشوف ملف المخرج والبرومبت المرتبط إذا وُجد.
       </p>}
       {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}

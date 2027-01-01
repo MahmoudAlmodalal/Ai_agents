@@ -1,0 +1,51 @@
+import {expect,test} from '@playwright/test';
+
+for(const entryKeysAvailable of [true,false]){
+  test('fresh cheatsheet visit starts clean after genuine Back; entry keys '+entryKeysAvailable,async({page})=>{
+    if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    await page.goto('/cheatsheet');
+    const section=page.getByRole('region',{name:'برومبت الموضوع ومخرجه'});
+    const field=section.getByRole('searchbox');
+    const original='private-cheatsheet-fixture-987';
+    const query='docs/SRS.md';
+    await field.fill(original);
+    await section.getByRole('button',{name:query,exact:true}).press('Enter');
+    await expect(field).toHaveValue(query);
+    const card=section.locator('details[data-cheatsheet-topic="srs"]');
+    const summary=card.locator('summary');
+    await summary.press('Enter');
+    await expect(card).toHaveAttribute('open','');
+    const link=card.locator('a[data-cheatsheet-reference="lesson"]');
+    await page.evaluate(()=>Object.defineProperty(window,'__cheatsheetNavigationFixture',{value:true}));
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/srs');
+    await page.goBack();
+    await expect(page).toHaveURL('/cheatsheet');
+    await expect(field).toHaveValue(query);
+    await expect(card).toHaveAttribute('open','');
+    await expect(link).toBeFocused();
+    const undo=section.getByRole('button',{name:'ارجع لعبارة البحث السابقة'});
+    await expect(undo).toBeVisible();
+    await undo.press('Enter');
+    await expect(field).toHaveValue(original);
+    await section.getByRole('button',{name:query,exact:true}).press('Enter');
+    await expect(field).toHaveValue(query);
+    await expect(card).toHaveAttribute('open','');
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/srs');
+    await page.getByRole('button',{name:'فتح قائمة التنقل الرئيسية'}).press('Enter');
+    const drawer=page.getByRole('dialog',{name:'قائمة التنقل الجانبية'});
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole('link',{name:/Cheatsheet البرومبتات/}).press('Enter');
+    await expect(page).toHaveURL('/cheatsheet');
+    expect(await page.evaluate(()=>Boolean((window as Window & {__cheatsheetNavigationFixture?:boolean}).__cheatsheetNavigationFixture))).toBe(true);
+    await expect(field).toHaveValue('');
+    await expect(undo).toHaveCount(0);
+    await expect(card).not.toHaveAttribute('open','');
+    const stores=await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]));
+    expect(stores).not.toContain(query);
+    expect(stores).not.toContain(original);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
