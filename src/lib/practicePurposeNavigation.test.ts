@@ -8,17 +8,19 @@ import {frameworkPracticeExamples} from './frameworkPracticeExamples';
 import {nodePracticeExamples} from './nodePracticeExamples';
 import {gitPracticeExamples} from './gitPracticeExamples';
 import {postgresPracticeExamples} from './postgresPracticeExamples';
+import {typescriptPracticeExamples} from './typescriptPracticeExamples';
 import {practicePurposeNavigation} from './practicePurposeNavigation';
 import {buildCourseMaterialsExportFiles} from './learningExport';
 
 const topics=exampleDirectory(getAllTopics());
-test('Python, SQLite, PostgreSQL, framework, Node and Git groups preserve all actual examples and their order',()=>{
+test('Python, SQLite, PostgreSQL, framework, Node, TypeScript and Git groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',3],['csv',3],['runtime',7],['artifacts',3],['api',5]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',8],['report',10]]],
     ['postgres',postgresPracticeExamples(topics),[['constraints',4],['schema',2],['write',5],['report',1]]],
     ['framework',frameworkPracticeExamples(topics),[['django',13],['fastapi',10]]],
     ['node',nodePracticeExamples(topics),[['node-only',18],['playwright',2]]],
+    ['typescript',typescriptPracticeExamples(topics),[['boundary',4],['identity',3],['state',3]]],
     ['git',gitPracticeExamples(topics),[['branches',9],['agent',2],['delivery',3]]],
   ] as const;
   for(const [kind,items,expected] of specs){

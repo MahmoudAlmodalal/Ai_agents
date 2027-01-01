@@ -42,6 +42,13 @@ test('a partial TypeScript bundle includes the exact directory entry, not extra 
   const html=content('resources/examples.html');
   assert.match(html,new RegExp('index\\.html#'+TYPESCRIPT_PRACTICE_ARCHIVE_ENTRY_ID));
   assert.equal((html.match(/data-typescript-practice=/g)||[]).length,10);
+  assert.deepEqual([...html.matchAll(/id="(typescript-practice-purpose-[^"]+)"/g)].map(m=>m[1]),[
+    'typescript-practice-purpose-index','typescript-practice-purpose-boundary','typescript-practice-purpose-identity','typescript-practice-purpose-state',
+  ]);
+  for(const purpose of ['boundary','identity','state']){
+    assert.ok(html.includes('href="#typescript-practice-purpose-'+purpose+'"'));
+  }
+  assert.ok(html.includes('href="#typescript-practice-purpose-index"'));
   for(const item of TYPESCRIPT_PRACTICE_CANDIDATES){
     assert.ok(!archive.some(f=>f.path.endsWith('/'+item.filename)));
     assert.ok(html.includes('lesson.html#'+item.anchor));
