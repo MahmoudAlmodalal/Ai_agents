@@ -10,8 +10,13 @@ test('home recognizes exact public comparison materials while retaining favorite
   let downloads=0;page.on('download',()=>downloads++);
   const indexRequests:string[]=[];page.on('request',r=>{if(r.url().endsWith('/course-code-index.json'))indexRequests.push(r.url());});
   await page.goto('/');
-  await page.getByRole('button',{name:'البحث',exact:true}).press('Enter');
+  const searchToggle=page.getByRole('button',{name:'البحث',exact:true});
+  // Native key presses do not wait for this hydration-disabled control.
+  await expect(searchToggle).toBeEnabled();
+  await searchToggle.press('Enter');
+  await expect(searchToggle).toHaveAttribute('aria-expanded','true');
   const field=page.getByRole('searchbox',{name:'ابحث في المواضيع',exact:true});
+  await expect(field).toBeFocused();
   const result=page.locator('#shared-resource-search-result');
   const region=page.getByRole('region',{name:'مادة مقارنة موديلات أصلية'});
   for(const item of items){
