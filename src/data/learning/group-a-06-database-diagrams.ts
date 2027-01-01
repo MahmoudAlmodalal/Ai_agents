@@ -69,7 +69,7 @@ export const TOPIC_DRAFTS_GROUP_A_06: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: سيناريو سلوكي', body: 'اختر use case ومعيار قبول. حدد المشاركين الضروريين فقط وابدأ من الحدث الأول.' },
         { heading: 'الترتيب والرسالة', body: 'رتب lifelines من اليسار لليمين والرسائل من أعلى لأسفل. سمّ الطلب والرد والتحقق؛ لا تخلط بين ترتيب الرسائل وعلاقات الكيانات. إذا كان فرعان مستقلين، فحدّد الترتيب الجزئي باستخدام par والقيود بين كل طلب ورده والنتيجة المشتركة بدل فرض ترتيب كامل غير موجود في المواصفات.' },
-        { heading: 'بدائل الخطأ', body: 'استخدم مقطع alt أو فرعاً مشابهاً عندما تتغير الرسائل في النجاح والخطأ. المصدر يحدد أي استجابة أو retry موجودة؛ لا تضفها لتجميل الرسم.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.\n\nمختبر الترتيب الجزئي للرسائل يتوقف كذلك إذا كانت تأكيدات Python معطلة؛ لا يتغير مصدر Mermaid المصاحب.' },
+        { heading: 'بدائل الخطأ', body: 'استخدم مقطع alt أو فرعاً مشابهاً عندما تتغير الرسائل في النجاح والخطأ. المصدر يحدد أي استجابة أو retry موجودة؛ لا تضفها لتجميل الرسم.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.\n\nمختبر الترتيب الجزئي للرسائل يتوقف كذلك إذا كانت تأكيدات Python معطلة؛ لا يتغير مصدر Mermaid المصاحب.\n\nفي تجربة مرجع الملف، تطابق ترتيب الرسائل ومعرّف الطلب لا يثبت عرض مرجع النتيجة الصحيح؛ قارن المرجعين ولا تستنتج أن الملف موجود.' },
     ],
     practicalSteps: [
         { instruction: 'اكتب تسلسل سيناريو قبول واحد من actor إلى النظام والمخزن أو الخدمة الضرورية فقط.', expectedOutput: '`docs/diagrams/sequence-diagrams.mmd` يوضح الرسائل الزمنية الأساسية.' },
@@ -128,4 +128,4 @@ export const LEARNING_CONTENT_GROUP_A_06: Record<string, TopicLearningContent> =
 };
 
 // Refresh the saved sequence lesson to include the acceptance versus completion example.
-LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 8;

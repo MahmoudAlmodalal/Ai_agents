@@ -1720,10 +1720,53 @@ cases = [
 for name, events, complete, expected in cases:
     result = review(events, complete)
     assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")
+
+# Independent payload exercise, normalized five-field rows.
+# None means no recorded reference, not a verified artifact.
+def with_refs(messages, refs):
+    return [(REQUEST, *message, refs.get(message)) for message in messages]
+
+def review_reference(entries, complete):
+    status = review([row[:4] for row in entries], complete)
+    if status not in ("ready-shown", "ready-not-shown", "failure-shown"):
+        return status
+    refs = {row[1:4]: row[4] for row in entries}
+    if status == "failure-shown":
+        return "failure-with-reference" if refs[ERROR] is not None else "failure-no-reference"
+    returned = refs[READY]
+    if not isinstance(returned, str) or not returned.strip():
+        return "result-reference-unconfirmed"
+    if status == "ready-not-shown":
+        return status
+    displayed = refs[SHOW]
+    if not isinstance(displayed, str) or not displayed.strip():
+        return "display-reference-unconfirmed"
+    return "reference-matched" if returned == displayed else "reference-mismatch"
+
+success = BASE + [READY, SHOW]
+failure = BASE + [FAILED, ERROR]
+payloads = [
+    ("same-reference", with_refs(success, {READY: "file-B", SHOW: "file-B"}), True, "reference-matched"),
+    ("old-reference", with_refs(success, {READY: "file-B", SHOW: "file-A"}), True, "reference-mismatch"),
+    ("missing-result-ref", with_refs(success, {SHOW: "file-B"}), True, "result-reference-unconfirmed"),
+    ("missing-display-ref", with_refs(success, {READY: "file-B"}), True, "display-reference-unconfirmed"),
+    ("blank-result-ref", with_refs(success, {READY: " ", SHOW: " "}), True, "result-reference-unconfirmed"),
+    ("not-shown", with_refs(BASE + [READY], {READY: "file-B"}), True, "ready-not-shown"),
+    ("failure-no-link", with_refs(failure, {}), True, "failure-no-reference"),
+    ("failure-old-link", with_refs(failure, {ERROR: "file-A"}), True, "failure-with-reference"),
+    ("partial-with-matching-refs", with_refs(success, {READY: "file-B", SHOW: "file-B"}), False, "incomplete-evidence"),
+    ("early-with-matching-refs", with_refs(BASE + [SHOW, READY], {READY: "file-B", SHOW: "file-B"}), True, "unexpected-sequence"),
+]
+for name, entries, complete, expected in payloads:
+    result = review_reference(entries, complete)
+    assert result == expected, (name, result)
     print(name, result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> القبول وحده ليس اكتمالًا، ووصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم. في فرع الفشل نتوقع رسالة خطأ دون رابط، وفي سجل ناقص لا نحكم أن الاستجابة لم تحصل. تغيير المرسل أو المستلِم أو تقديم رسالة العرض قبل الرد يجعل التسلسل خارج مسارات التجربة. سجل صحيح البنية مع اكتمال غير محسوم (None) يعطي <bdi dir="ltr">completeness-unconfirmed</bdi>، بينما النص "false" أو العدد 1 أو صف ناقص يعطي <bdi dir="ltr">invalid-evidence</bdi>، لا نجاحًا ولا حكمًا على ترتيب الرسائل. القائمة الفارغة مع اكتمال مؤكد لا تطابق مسارات المثال التي تبدأ بطلب؛ لا تعادل غياب السجل نفسه.</p>
     <p class="mt-2 leading-7">بدّل في نسختك التدريبية <code dir="ltr">messages == expected</code> إلى <code dir="ltr">set(messages) == set(expected)</code>؛ يفشل اختبار العرض المبكر حتى لو كانت الرسائل نفسها. ثم أعد الشرط وجرب تجاهل معرّف الطلب؛ يفشل اختبار نتيجة طلب آخر.</p>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: ترتيب صحيح، لكن رابط لملف سابق.</strong> نفترض أن سجل الرسائل المطبّع يتضمن مرجعًا نصيًا لملف النتيجة والمرجع الذي ظهر للمستخدم. الرد لطلب report-1 يعيد <bdi dir="ltr">file-B</bdi> والواجهة تعرض file-A؛ حتى مع ترتيب ورسائل ومعرّف طلب مطابقين، النتيجة <bdi dir="ltr">reference-mismatch</bdi>. ظهور file-B نفسه يطابق معيار المرجع فقط. غياب المرجع أو كونه فارغًا يترك النتيجة غير محسومة؛ وصول مرجع نتيجة دون رسالة عرض يبقى ready-not-shown. ولا نتجاوز فحص الترتيب أو اكتمال السجل بسبب تطابق المراجع.</p>
+    <p class="mt-2 leading-7">في فرع الفشل، نفترض أن سجل رسالة الخطأ الكامل يبيّن حقل المرجع None عند عدم إرسال رابط ضمن هذه العينة. إذا احتوى مرجع file-A، تظهر <bdi dir="ltr">failure-with-reference</bdi> رغم صحة أسماء الرسائل. هذا العقد المحدود لا يفحص كل محتوى الواجهة أو يفتح ملفًا أو يثبت صلاحية أو ملكية رابط حقيقي؛ تطابق المرجع ليس ضمانًا أن الملف موجود. في نظامك حدد مصدر المرجع وكيف ترصد الرابط نفسه، ولا تستنتج غياب رابط فعلي من حقل غير مرصود. جرّب قبول أي مرجع معرّف بدل مقارنة المرجعين؛ يفشل اختبار الملف السابق.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/sequence-diagrams.md</code></bdi> اكتب رسائل النجاح والفشل بالترتيب وبين من ومن، وحدّد متى يظهر التأكيد للمستخدم، وكيف تدقق أن النتيجة لنفس الطلب وأن القراءة كافية. لا تفترض أن نفس ترتيب هذه التجربة يناسب أي معمارية؛ اربط توقعات مشروعك الوثائقية بمصدرها. لم نختبر HTTP أو توفر ملف فعلي أو خدمة تقارير أو قاعدة بيانات؛ كل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="#sequence-accepted-vs-finished" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى مثال قبول الطلب واكتماله</a></p>
     <!-- reader-example-return:sequence-message-local-lab -->

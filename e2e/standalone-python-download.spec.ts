@@ -16,7 +16,7 @@ const expected = [
   [32, 'invalid-outcome invalid-outcome product-test=not-run'],
   [23, 'no-change-newer wrong-snapshot-revision product-test=not-run'],
   [6, "required_items ['accepted', 'rejected', 'rejected'] [(1, 1)]"],
-  [26, 'empty-complete unexpected-sequence product-test=not-run'],
+  [36, 'early-with-matching-refs unexpected-sequence product-test=not-run'],
   [29, 'bad-visibility invalid-design implementation-test=not-run'],
   [25, 'invalid-source source-invalid implementation-test=not-run'],
   [12, 'missing-observation evidence-incomplete stitch-run=not-run approval=pending'],
