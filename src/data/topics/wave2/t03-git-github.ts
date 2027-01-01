@@ -853,6 +853,7 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -957,6 +958,45 @@ with TemporaryDirectory(prefix="git-tree-training-") as folder:
     assert unknown.returncode not in (0, 1) and unknown.stderr
     print("missing revision: comparison NOT COMPLETED")
 
+    # Independent fixture: indentation changes the Python behavior.
+    nested = 'if False:\\n    print("hidden")\\n    print("ready")\\n'
+    outside = 'if False:\\n    print("hidden")\\nprint("ready")\\n'
+
+    def script_branch(name, source):
+        git("switch", "main")
+        git("switch", "-c", name)
+        (repo / "example.py").write_text(source, encoding="utf-8")
+        git("add", "--", "example.py")
+        git("commit", "-m", name)
+        assert git("status", "--porcelain") == ""
+        return git("rev-parse", "HEAD")
+
+    d = script_branch("review-d", nested)
+    e = script_branch("review-e", outside)
+    assert git("rev-parse", d + "^") == git("rev-parse", e + "^") == base
+    ignored = run("diff", "--exit-code", "-w", d, e,
+                  "--", "example.py", check=False)
+    assert ignored.returncode == 0 and ignored.stdout == ""
+    print("indentation: -w diff exit 0")
+    exact = run("diff", "--exit-code", d, e, "--", "example.py", check=False)
+    assert exact.returncode == 1 and exact.stdout
+    assert git("rev-parse", d + ":example.py") != git("rev-parse", e + ":example.py")
+    assert git("rev-parse", d + "^{tree}") != git("rev-parse", e + "^{tree}")
+    print("indentation: exact diff exit 1; blobs and trees differ")
+    for rev, expected_source, expected_output in (
+        (d, nested, ""), (e, outside, "ready\\n")
+    ):
+        actual_source = run("show", rev + ":example.py").stdout
+        assert actual_source == expected_source
+        result = subprocess.run(
+            [sys.executable, "-I", "-c", actual_source], cwd=repo, env=env,
+            capture_output=True, text=True, check=True, timeout=15)
+        assert result.stdout == expected_output and result.stderr == ""
+    print("synthetic Python: D prints nothing; E prints ready")
+    assert git("rev-parse", "review-d") == d
+    assert git("rev-parse", "review-e") == e
+    git("switch", "review-c")
+
     assert git("rev-parse", "review-a") == a
     assert git("rev-parse", "review-b") == b
     assert git("rev-parse", "review-c") == c
@@ -973,6 +1013,7 @@ with TemporaryDirectory(prefix="git-tree-training-") as folder:
               <li>merge-base يحدد الأب المشترك، وis-ancestor يرجع 1 في الاتجاهين، أي لا أحد منهما سلف للآخر. عدّ commits الحصرية هو 1 مقابل 1. الفرعان متباعدان تاريخيًا رغم تطابق الشجرتين، وmain ما زال عند الأب.</li>
               <li>حالة A مقابل C: <bdi dir="ltr"><code>git diff --exit-code A C -- SRS.md</code></bdi> يرجع 0 بلا فرق لأن ملف SRS مطابق. لكن بدون محدّد المسار يرجع 1، والملف المختلف هو README.md فقط، ومعرّفا الشجرة مختلفان. سجّل «SRS مطابق» لا «كل الملفات متطابقة». الرمز 1 هنا يعني وجود فرق لا فشل تنفيذ Git؛ أي رمز خطأ آخر يحتاج فحصًا مستقلًا.</li>
               <li>مسار مكتوب بالخطأ SRS-typo.md: المقارنة ترجع 0 أيضًا، لكن <bdi dir="ltr"><code>git ls-tree --name-only REV -- SRS-typo.md</code></bdi> لا يعرض ملفًا في أي من الشجرتين. لا تقل إن الملف موجود ومطابق. الضابط: SRS.md موجود في A وC فعلًا، ولكنه غائب من الأب base، لذلك مقارنة base مع A لهذا المسار ترجع 1. وعند تمرير مرجع فرع غير موجود، المقارنة تفشل برسالة خطأ ورمز غير 0 و1؛ لا تسجّل «متطابق» أو «مختلف» بل إن الفحص لم يكتمل. ثبّت المعرّفات والمسارات قبل الحكم.</li>
+              <li>في حالتين مستقلتين D وE، الملف example.py يختلف فقط في المسافة البادئة للسطر الذي يطبع ready. الأمر <bdi dir="ltr"><code>git diff --exit-code -w D E -- example.py</code></bdi> يتجاهل المسافات ويرجع 0 بلا فرق. نفس المقارنة دون -w ترجع 1، ومعرفا blob وtree مختلفان. نقرأ المصدرين من الـcommit المحدد وننفّذ فقط النصين الاصطناعيين المعروفين: D لا يطبع شيئًا وE يطبع ready. لا تنفّذ شيفرة مجهولة من المستودع لفحص فرق شكلي. تجاهل المسافات خيار عرض للمراجعة؛ ليس دليل تطابق الملفات أو السلوك، وخصوصًا عندما تكون المسافات جزءًا من لغة Python.</li>
             </ol>
           </details>
           <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> غيّر ملف SRS في B، أو اجعل رسالة B مطابقة لرسالة A في هذا التمرين المحدد، أو بدّل وجهة فحص السلف، أو احذف تغيير README من C، أو قيّد الفحص الكلي إلى SRS. راقب التأكيد الذي يفشل. في مشروعك دوّن اسم الفرع ومعرّف commit ومعرّف tree الذي فحصته؛ تطابق الشجرة دليل على لقطة الملفات المتتبّعة فقط، ولا يغطي الملفات غير المتتبّعة أو إعدادات التشغيل أو اعتماديات خارجية أو إثبات الاختبار على الجهاز الآخر. راجع التاريخ والطرف البعيد بشكل منفصل؛ لا تستخدم نتيجة diff فارغة لتبرير دمج أو force push. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد ومعرّف commit</a>. مثال للنسخ، لا تنزيل مستقل، ولا فحص نشر فعلي.</p>

@@ -23,6 +23,9 @@ function verify(source:string,inherited:Record<string,string>={}){
     'missing path on both: diff exit 0; file NOT PRESENT',
     'SRS absent in base, present in A: diff exit 1',
     'missing revision: comparison NOT COMPLETED',
+    'indentation: -w diff exit 0',
+    'indentation: exact diff exit 1; blobs and trees differ',
+    'synthetic Python: D prints nothing; E prints ready',
     'main unchanged; no remote, merge, push or deployment',
   ]);
   for(const [before,after] of [
@@ -36,6 +39,9 @@ function verify(source:string,inherited:Record<string,string>={}){
     ['absent_path = "SRS-typo.md"','absent_path = "SRS.md"'],
     ['added = run("diff", "--exit-code", base, a, "--", "SRS.md", check=False)','added = run("diff", "--exit-code", a, c, "--", "SRS.md", check=False)'],
     ['a, "refs/heads/not-present",','a, c,'],
+    ['e = script_branch("review-e", outside)','e = script_branch("review-e", nested)'],
+    ['ignored = run("diff", "--exit-code", "-w", d, e,','ignored = run("diff", "--exit-code", d, e,'],
+    ['exact = run("diff", "--exit-code", d, e,','exact = run("diff", "--exit-code", "-w", d, e,'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -63,6 +69,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('لا أحد منهما سلف للآخر');
       await expect(lab.locator('details')).toContainText('الملف المختلف هو README.md فقط');
       await expect(lab.locator('details')).toContainText('لا يعرض ملفًا في أي من الشجرتين');
+      await expect(lab.locator('details')).toContainText('تجاهل المسافات خيار عرض للمراجعة');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.fontSize='16px');
@@ -99,10 +106,13 @@ test('genuine saved Git lesson keeps tree identity sample and authoritative vers
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);
+  verify(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا أحد منهما سلف للآخر');
   await expect(lab.locator('details')).toContainText('الملف المختلف هو README.md فقط');
+  await expect(lab.locator('details')).toContainText('تجاهل المسافات خيار عرض للمراجعة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
