@@ -64,6 +64,17 @@ export const NAV_ITEMS: NavItem[] = [
   { title: 'عن Ai_agents', href: '/about', icon: Info, isPrimary: false, description: 'مسار هندسة البرمجيات ووكلاء الذكاء الاصطناعي' },
 ];
 
+// Navigation activation is deliberate once per press. Holding Enter can
+// move focus from the opener to the drawer close button (or a link).
+function guardNavigationRepeat(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.defaultPrevented || event.key !== 'Enter' || !event.repeat ||
+      event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target instanceof Element && event.target.closest('a[href], button')) {
+    event.preventDefault();
+  }
+}
+
 export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCount }) => {
   const pathname = usePathname();
   // Speculative route scripts are not dependencies of the open lesson.
@@ -260,6 +271,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         style={isMoreDropdownOpen ? { zIndex: 70 } : undefined}
         dir="rtl"
         role="banner"
+        onKeyDown={guardNavigationRepeat}
       >
         <div className="max-w-7xl mx-auto px-[12px] sm:px-[24px] lg:px-[32px]">
           <div className="h-16 flex items-center justify-between gap-[8px] sm:gap-[16px]">
@@ -486,6 +498,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           role="dialog"
           aria-modal="true"
           aria-label="قائمة التنقل الجانبية"
+          onKeyDown={guardNavigationRepeat}
           tabIndex={-1}
           dir="rtl"
           className={`absolute top-0 right-0 bottom-0 w-84 max-w-[85vw] bg-[var(--bg-surface)] border-l border-[var(--border-color)] shadow-2xl flex flex-col transition-transform duration-300 ease-out transform ${
