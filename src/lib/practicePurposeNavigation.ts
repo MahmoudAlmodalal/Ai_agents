@@ -26,7 +26,7 @@ const SQLITE_PURPOSES=[
 ] as const;
 
 const FRAMEWORK_PURPOSES=[
-  {key:'django',label:'Django · القراءات والمعاملات'},
+  {key:'django',label:'Django · القراءة والمعاملات والترحيلات'},
   {key:'fastapi',label:'FastAPI · عقود المدخلات والموارد والصلاحيات'},
   {key:'other',label:'تجارب أطر Python أخرى'},
 ] as const;

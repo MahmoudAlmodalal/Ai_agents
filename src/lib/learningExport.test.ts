@@ -2024,7 +2024,7 @@ test('framework practice counts and return links match the included examples eve
   const all=getAllTopics();
   const auth=all.find(item=>item.slug==='auth-permissions')!;
   const django=all.find(item=>item.slug==='django-backend')!;
-  for(const [topics,count,hasCore] of [[[auth],1,false],[[auth,django],9,true]] as const){
+  for(const [topics,count,hasCore] of [[[auth],1,false],[[auth,django],10,true]] as const){
     const files=buildCourseMaterialsExportFiles(snapshot().generatedAt,[...topics],[],[],[]);
     const index=readTextFile(files,'index.html');
     const examples=readTextFile(files,'resources/examples.html');

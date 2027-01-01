@@ -1722,7 +1722,7 @@ finally:
       <div class="p-4 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl">
         <h4 class="font-bold text-[var(--text-main)] mb-1">المرحلة الثانية: تطبيق التهجيرات على PostgreSQL (migrate)</h4>
         <p class="text-sm text-[var(--text-muted)] leading-6">
-          يترجم Django ملفات التهجيرات إلى أوامر SQL قياسية (DDL) وينفذها داخل معاملات ذرية على PostgreSQL، مع تسجيل كل ملف تم تطبيقه في جدول النظام <code>django_migrations</code> لمنع تكرار التنفيذ.
+          يترجم Django ملفات التهجيرات إلى أوامر SQL قياسية (DDL) وينفذها داخل معاملات ذرية على PostgreSQL افتراضيًا عند قابلية العمليات لذلك، إلا إذا غُيّر إعداد atomic؛ لا تفترض ذرية كل ترحيل. يسجل كل ملف تم تطبيقه في جدول النظام <code>django_migrations</code> لمنع تكرار التنفيذ.
         </p>
         <code class="block mt-2 text-xs bg-[var(--bg-main)] p-2 rounded text-[var(--accent)] font-mono" dir="ltr">python manage.py migrate</code>
       </div>
@@ -1738,6 +1738,131 @@ finally:
       </p>
     </div>
   </div>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-historical-model-proof">
+      <h4 id="django-historical-model-proof" class="text-lg font-black">مختبر Django: لماذا يفشل Model الحالي داخل ترحيل قديم؟</h4>
+      <p class="mt-2 leading-7">عند تشغيل ترحيل بيانات قديم من مشروع جديد، قد يكون كود Model الحالي سبق مخطط قاعدة البيانات. في العينة لدينا عمود legacy_code في الحالة 0001؛ الترحيل 0002 يملأ display من القيمة الأصلية ثم يعيد تسمية العمود إلى item_code. لا تستخدم نموذج اليوم على افتراض أن اسمه وحقوله موجودة عند كل خطوة. داخل RunPython نعتمد النموذج التاريخي من <bdi dir="ltr"><code>apps.get_model("training", "Item")</code></bdi> ونختار اتصال محرّر المخطط نفسه.</p>
+      <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_historical_model_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python django_historical_model_lab.py</code></bdi> في مجلد Python 3.11+ وDjango 5.2 منفصل مع SQLite بالذاكرة. لا تستعمل manage.py أو إعدادات مشروع حقيقي؛ العمليات هنا من Django Migration وProjectState الفعليتين، وليست محاكاة نصية. لا ملفات ترحيل أو سجل django_migrations أو خادم خارجي. شغّل دون -O ودون PYTHONOPTIMIZE؛ رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_historical_model_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر النموذج التاريخي">نسخ الكود</button></div>
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
+from pathlib import Path
+from django.apps import AppConfig
+from django.conf import settings
+
+assert django.VERSION[:2] == (5, 2), "Use Django 5.2 for this fixture"
+
+class TrainingConfig(AppConfig):
+    name = __name__
+    label = "training"
+    path = str(Path.cwd())
+
+settings.configure(
+    INSTALLED_APPS=[__name__ + ".TrainingConfig"],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import connection, models, migrations, OperationalError
+from django.db.migrations.state import ProjectState
+from django.db.migrations.exceptions import IrreversibleError
+
+# Today's model: not the historical model during the data migration.
+class Item(models.Model):
+    item_code = models.CharField(max_length=20)
+    display = models.CharField(max_length=20, default="")
+
+    class Meta:
+        app_label = "training"
+
+first = migrations.Migration("0001_fixture", "training")
+first.operations = [migrations.CreateModel(
+    name="Item",
+    fields=[
+        ("id", models.AutoField(primary_key=True)),
+        ("legacy_code", models.CharField(max_length=20)),
+        ("display", models.CharField(max_length=20, default="")),
+    ],
+)]
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+try:
+    with connection.schema_editor() as editor:
+        old_state = first.apply(ProjectState(), editor)
+    OldItem = old_state.apps.get_model("training", "Item")
+    OldItem.objects.bulk_create([
+        OldItem(id=1, legacy_code="cam-1"),
+        OldItem(id=2, legacy_code="mic-2"),
+    ])
+    before = [(1,"cam-1",""),(2,"mic-2","")]
+    assert list(OldItem.objects.order_by("id").values_list(
+        "id","legacy_code","display")) == before
+    # Independent read before migration, not a swallowed migration error.
+    try:
+        list(Item.objects.all())
+    except OperationalError as error:
+        assert "item_code" in str(error)
+    else:
+        raise AssertionError("current model unexpectedly read old schema")
+    print("before: historical rows readable; current model missing item_code")
+
+    seen = []
+    def fill_display(apps, schema_editor):
+        Historical = apps.get_model("training", "Item")
+        alias = schema_editor.connection.alias
+        assert Historical is not Item
+        for row in Historical.objects.using(alias).order_by("id"):
+            seen.append((row.id,row.legacy_code))
+            row.display = row.legacy_code.upper()
+            row.save(using=alias,update_fields=["display"])
+    second = migrations.Migration("0002_fill_rename", "training")
+    second.operations = [
+        migrations.RunPython(fill_display),
+        migrations.RenameField("Item","legacy_code","item_code"),
+    ]
+    # Keep the prior historical state for testing the unapply plan.
+    with connection.schema_editor() as editor:
+        new_state = second.apply(old_state.clone(), editor)
+    assert seen == [(1,"cam-1"),(2,"mic-2")]
+    expected = [(1,"cam-1","CAM-1"),(2,"mic-2","MIC-2")]
+    def rows(model):
+        return list(model.objects.order_by("id").values_list(
+            "id","item_code","display"))
+    assert rows(new_state.apps.get_model("training","Item")) == expected
+    assert rows(Item) == expected
+    print("after: historical backfill then rename; exact rows 1 CAM-1, 2 MIC-2")
+
+    try:
+        with connection.schema_editor() as editor:
+            second.unapply(old_state.clone(), editor)
+    except IrreversibleError:
+        pass
+    else:
+        raise AssertionError("missing irreversible migration error")
+    assert rows(Item) == expected
+    print("unapply refused: RunPython has no reverse; final schema and rows intact")
+    print("Django 5.2 in-memory migration operations; project migrate NOT RUN")
+finally:
+    connection.close()</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف فحص النموذج والترحيل والتراجع</summary>
+        <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+          <li>بعد 0001 نقرأ المعرفين 1 و2 وقيم legacy_code الأصلية وdisplay الفارغ. قراءة نموذج اليوم قبل تنفيذ الترحيل تفشل لأن item_code غير موجود؛ هذه محاولة مستقلة خارج الترحيل وليست ابتلاع خطأ migration.</li>
+          <li>RunPython يتعامل مع الحالة التاريخية عند تلك الخطوة قبل إعادة التسمية، ويملأ CAM-1 وMIC-2. RenameField ينقل اسم العمود إلى item_code. نقرأ الصفين بالهويتين والقيم الدقيقة من الحالة الجديدة ونموذج اليوم؛ لم يتغير المعرّف أو رمز المعدّة.</li>
+          <li>محاولة unapply للترحيل الثاني ترفض IrreversibleError قبل عكس العمليات، لأن RunPython بلا reverse_code، رغم أن RenameField قابل للعكس. نقرأ القيم والمخطط النهائي مجددًا. لا تستخدم reverse_code فارغًا لمجرد إخفاء المشكلة؛ يجب أن يطابق عكس البيانات العقد المعتمد.</li>
+        </ol>
+        <p class="mt-2 leading-7">النماذج التاريخية تمثل الحقول والعلاقات المعروفة عند العملية؛ لا تفترض وجود دوال Model المخصصة الحالية فيها. هذا التمرين لا يقيس زمن الترحيل ولا يثبت أن كل ترحيل ذري أو آمن في مشروعك.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> بدّل استخدام النموذج التاريخي بنموذج اليوم، أو غيّر ترتيب RunPython وRenameField، أو اجعل backfill يكتب أحرفًا صغيرة، أو اضبط reverse_code إلى noop بلا عكس البيانات. يجب أن تختلف النتيجة عن العقد؛ لا تنفذ هذه التجارب على قاعدة مشتركة.</p>
+      <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/POSTGRES_SETUP.md</code></bdi> وثّق حالة المخطط قبل كل عملية، بيانات الاختبار المعلومة، اتصال الترحيل، القراءة بعده وقابلية عكس البيانات أو خطة استعادة معتمدة. اختبر المسار من قاعدة تطوير فارغة ومن نسخة اصطناعية من الحالة السابقة؛ لم نشغّل MigrationExecutor أو migrate أو سجل تاريخ الترحيلات أو PostgreSQL أو استعادة مشروع حقيقية. <a href="/learn/postgresql-database-setup#migration-default-unknown-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال القيم القديمة المجهولة</a>.</p>
+      <!-- reader-example-return:django-historical-model-proof -->
+    </section>
 
   <!-- 5. BorrowHub Boundary Note -->
   <div class="callout info my-6">

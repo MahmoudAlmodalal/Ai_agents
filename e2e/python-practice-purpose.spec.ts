@@ -10,7 +10,7 @@ import {NODE_PRACTICE_CANDIDATES} from '../src/lib/nodePracticeExamples';
 const specs=[
   {kind:'python-data',label:'اختَر هدف تجربة Python لعقود البيانات',back:'ارجع لأهداف تجارب Python لعقود البيانات',items:PYTHON_DATA_PRACTICE_CANDIDATES,groups:[['values','الأعداد والنصوص والتمثيل',3],['csv','ملفات CSV ومعنى الخلايا',3],['runtime','حالة الدالة والدفعة والمهام والإعداد',6],['artifacts','نتائج الأوامر وملفات التسليم',3],['api','هوية الطلب والرد والملفات',5]]},
   {kind:'sqlite',label:'اختَر هدف تجربة SQLite',back:'ارجع لأهداف تجارب SQLite',items:SQLITE_PRACTICE_CANDIDATES,groups:[['relations','قيود العلاقات والتفرّد',3],['write','سلامة الكتابة والمعاملات',7],['report','صحة التقارير والاستعلامات',10]]},
-  {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءات والمعاملات',12],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',9]]},
+  {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءة والمعاملات والترحيلات',13],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',9]]},
   {kind:'git',label:'اختَر هدف تجربة Git',back:'ارجع لأهداف تجارب Git',items:GIT_PRACTICE_CANDIDATES,groups:[['branches','الفروع والتعارض ومراجعة التاريخ',7],['agent','نطاق عمل الوكيل والتحقق من Worktree',2],['delivery','نسخة التسليم ومحتوى الأرشيف',3]]},
   {kind:'node',label:'اختَر بيئة وهدف تجربة Node.js',back:'ارجع لأهداف تجارب Node.js',items:NODE_PRACTICE_CANDIDATES,groups:[['node-only','Node.js دون حزم إضافية · المنطق والعقود والاختبار',18],['playwright','Node.js مع Playwright · دليل الاختبار',2]]},
 ] as const;

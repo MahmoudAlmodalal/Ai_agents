@@ -13,7 +13,7 @@ test('every curated copy-only Python verification fixture guards assertions, exc
   const directory=exampleDirectory(topics);
   const entries=[...pythonDataPracticeExamples(directory),...sqlitePracticeExamples(directory),
     ...frameworkPracticeExamples(directory),...cachePracticeExamples(directory)];
-  assert.equal(entries.length,67);
+  assert.equal(entries.length,68);
   assert.equal(new Set(entries.map(r=>r.slug+'#'+r.anchor)).size,entries.length);
   let guarded=0,observers=0;
   for(const item of entries){
@@ -41,6 +41,6 @@ test('every curated copy-only Python verification fixture guards assertions, exc
     assert.ok(source.indexOf('if not __debug__:')<source.search(/^\s*assert\b/m),item.filename);
     assert.match(section,/«لم يُنفّذ»، لا نجاحًا/,item.filename);
   }
-  assert.equal(guarded,66);
+  assert.equal(guarded,67);
   assert.equal(observers,1);
 });
