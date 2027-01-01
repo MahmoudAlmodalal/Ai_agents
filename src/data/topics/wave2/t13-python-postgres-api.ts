@@ -227,7 +227,7 @@ for literal, expected in cases:
       <pre class="code-content"><code>if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
-from decimal import Decimal, Inexact, ROUND_HALF_UP, localcontext
+from decimal import Decimal, Inexact, Rounded, ROUND_HALF_UP, localcontext
 import re
 
 # Fictional measurement contract: kg, text, 1-3 integer digits,
@@ -314,7 +314,45 @@ with localcontext() as ctx:
             raise AssertionError("unexpected precision loss accepted")
     assert more == [Decimal("999.999"), Decimal("0.006")]
     assert display_kg(complete) == Decimal("1000.01")
-    print("stored inputs unchanged; exact display:", display_kg(complete))</code></pre>
+    print("stored inputs unchanged; exact display:", display_kg(complete))
+
+# Inspect flags separately for each operation; they persist until cleared.
+with localcontext() as inspection:
+    inspection.prec = 3
+    inspection.traps[Inexact] = False
+    inspection.traps[Rounded] = False
+    inspection.clear_flags()
+    lossy = read_kg("1.234") + Decimal("0")
+    assert lossy == Decimal("1.23") and inspection.flags[Inexact]
+    print("first operation:", lossy, "inexact:", inspection.flags[Inexact])
+    exact = read_kg("0.2") + read_kg("0.3")
+    assert exact == Decimal("0.5") and inspection.flags[Inexact]
+    print("next exact value:", exact, "sticky inexact:", inspection.flags[Inexact])
+
+    inspection.clear_flags()
+    exact = read_kg("0.2") + read_kg("0.3")
+    assert exact == Decimal("0.5")
+    assert not inspection.flags[Inexact] and not inspection.flags[Rounded]
+    print("cleared flags; exact:", exact, "inexact:", inspection.flags[Inexact])
+
+    original = read_kg("1.200")
+    inspection.clear_flags()
+    inspection.traps[Inexact] = True
+    trimmed = original + Decimal("0")
+    assert trimmed == original
+    assert str(trimmed) == "1.20" and str(original) == "1.200"
+    assert inspection.flags[Rounded] and not inspection.flags[Inexact]
+    print("trailing zero:", trimmed, "rounded:", inspection.flags[Rounded],
+          "inexact:", inspection.flags[Inexact])
+    inspection.clear_flags()
+    inspection.traps[Rounded] = True
+    try:
+        original + Decimal("0")
+    except Rounded:
+        assert not inspection.flags[Inexact]
+        print("Rounded trap rejected exact value with fewer trailing zeros")
+    else:
+        raise AssertionError("expected Rounded for scale change")</code></pre>
     </div>
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الدقة والتقريب المتوقعة</summary>
@@ -338,9 +376,15 @@ exact aggregate: 1000.005 display: 1000.01
 narrow aggregate: 1000 inexact: True
 later display of rounded aggregate: 1000.00
 guarded narrow aggregate: rejected before display
-stored inputs unchanged; exact display: 1000.01</pre>
+stored inputs unchanged; exact display: 1000.01
+first operation: 1.23 inexact: True
+next exact value: 0.5 sticky inexact: True
+cleared flags; exact: 0.5 inexact: False
+trailing zero: 1.20 rounded: True inexact: False
+Rounded trap rejected exact value with fewer trailing zeros</pre>
       <p class="mt-2 leading-7">تحويل float إلى Decimal لاحقًا لا يستعيد بالضرورة القيمة العشرية المقصودة. هنا اختبرنا التحقق من قيمة النص وحدوده، واحتفظنا بالقياسين الأصليين عند التقريب. النتيجة 2.02 تختلف عن 2.01 لأن توقيت التقريب مختلف؛ لا تختَر السياسة فقط لأن رقمًا بدا مناسبًا في هذه العينة.</p>
       <p class="mt-2 leading-7"><strong>الدقة أثناء الحساب:</strong> في عينة إضافية، 999.999 و0.006 صالحان كمدخلين. دقة السياق 28 تعطي مجموعًا 1000.005 وعرضًا 1000.01، لكن دقة 4 تعطي 1000 وتضبط علامة Inexact. رفع الدقة لاحقًا قبل عرض الناتج لا يستعيد الأجزاء المفقودة، فيظهر 1000.00. نجرّب تفعيل trap لـ Inexact أثناء الجمع فقط، فيوقف الحساب قليل الدقة بدل تمرير مجموع غير دقيق؛ التقريب المقصود عند العرض يبقى منفصلًا. حد كل مدخل ليس حد إجمالي التقرير؛ حدد سعة الحساب حسب حجم الدفعة وعقدك.</p>
+      <p class="mt-2 leading-7"><strong>علامات السياق تخص ما حدث منذ آخر تصفير:</strong> بدقة 3، جمع 1.234 وصفر يفقد جزءًا من القيمة، ثم 0.2 + 0.3 يعطي 0.5 بدقة لكن Inexact تبقى True من الحساب السابق. بعد <bdi dir="ltr"><code>clear_flags()</code></bdi> وإعادة الجمع نجد Inexact=False. أما 1.200 + صفر فتنتج 1.20؛ القيمتان العدديتان متساويتان لكن التمثيل مختلف. في هذه العملية Rounded=True وInexact=False، وtrap لـ Inexact لا يرفضها، بينما trap لـ Rounded يرفضها. حدّد هل العقد يشترط القيمة العددية فقط أم يحافظ على الخانات أيضًا، وافصل القياس لكل عملية عن إشارة مجمّعة لدفعة كاملة. لا تمحُ علامات الدفعة إذا كنت تحتاج ملخصًا عنها.</p>
     </details>
     <p class="mt-3 leading-7">في مشروعك وثّق نوع الحقل ووحدة القياس ودقة الإدخال والتخزين والعرض وحدوده وطريقة وموضع التقريب، واختبر حدود العقد ونتائج السير من الإدخال إلى التقرير. إذا احتجت عقدًا مختلفًا، اختبر محلل الإدخال المناسب بدل تحويله إلى float قبل Decimal. الدقة 28 تكفي لهذه العينات الصغيرة فقط؛ قِس الحد المطلوب للمجموع قبل اختيارها ولا تعتبر Decimal وحده ضمانًا لعدم التقريب. لم نختر مخططًا أو نختبر API أو PostgreSQL أو تقريرًا فعليًا، ولا يعني الحساب وحده دقة جهاز القياس. <a href="#python-type-hints-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص نوع الإدخال وقت التشغيل</a>.</p>
     <!-- reader-example-return:python-decimal-policy-proof -->
