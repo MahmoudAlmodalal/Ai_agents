@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import {
   FileText,
   Layout,
@@ -67,8 +67,8 @@ const steps = [
 ] as const;
 type Step = typeof steps[number]['id'];
 type WorkflowReturn = { step: Step; demo: TaskDemo; readingOpen: boolean; fromReading: boolean; href: string };
-// Only a same-document visit to a lesson reference can retain the sample.
-const workflowReturn = createLocalNavigationReturn<WorkflowReturn>();
+// Only genuine browser history traversal from a lesson reference retains the sample.
+const workflowReturn = createHistoryScopedNavigationReturn<WorkflowReturn>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export interface InteractiveWorkflowExampleProps {
@@ -85,24 +85,27 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
   const [wide, setWide] = useState(false);
   const root = useRef<HTMLElement>(null);
   const reading = useRef<HTMLDetailsElement>(null);
-  const [returnTarget, setReturnTarget] = useState<WorkflowReturn | null>(null);
+  const [returnTarget, setReturnTarget] = useState<(WorkflowReturn & { from: string }) | null>(null);
   const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
-    setReady(true);
-    const saved = workflowReturn.take(window.location.href);
-    if (saved) {
-      setActiveStep(saved.step);
-      setTabStop(saved.step);
-      setTaskDemo(saved.demo);
-      if (reading.current) reading.current.open = saved.readingOpen;
-      setReturnTarget(saved);
-    }
+    const from = window.location.href;
+    const cancelReturn = workflowReturn.takeAfterTraversal(from, saved => {
+      if (!root.current?.isConnected) return;
+      if (saved && window.location.href === from) {
+        setActiveStep(saved.step);
+        setTabStop(saved.step);
+        setTaskDemo(saved.demo);
+        if (reading.current) reading.current.open = saved.readingOpen;
+        setReturnTarget({ ...saved, from });
+      }
+      setReady(true);
+    });
     const query = window.matchMedia('(min-width: 40rem)');
     const sync = () => setWide(query.matches);
     sync();
     query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
+    return () => { cancelReturn(); query.removeEventListener('change', sync); };
   }, []);
 
   useEffect(() => {
@@ -113,6 +116,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
       setReturnTarget(null);
     };
     let frame = requestAnimationFrame(() => {
+      if (window.location.href !== returnTarget.from || !root.current?.isConnected) { finish(); return; }
       // PRD, Stitch and React links each occur in both the reading and
       // interactive examples. Restore the one the learner actually used.
       const scope = returnTarget.fromReading
@@ -120,11 +124,11 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         : root.current?.querySelector('#step-panel-' + returnTarget.step);
       const link = Array.from(scope?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
         .find(item => item.href === returnTarget.href);
-      if (!link) { finish(); return; }
+      if (!link?.isConnected) { finish(); return; }
       restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
       const deadline = performance.now() + 180;
       const keepVisible = (now: number) => {
-        if (!link.isConnected || document.activeElement !== link) { finish(); return; }
+        if (window.location.href !== returnTarget.from || !link.isConnected || document.activeElement !== link) { finish(); return; }
         const {top, bottom} = link.getBoundingClientRect();
         const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
         if (top < header || bottom > window.innerHeight) link.scrollIntoView({behavior: 'instant', block: 'center'});
@@ -209,7 +213,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
             جرّب رحلة مبسطة من فكرة إلى واجهة وكود
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-            مثال لتطبيق مهام: اقرأ مسودة المواصفات، جرّب تغيير حالة مهمة، ثم شوف منطقها في React. هاي المحاكاة ما بتحفظ تغييراتك بعد إعادة التحميل. إذا فتحت درسًا من المثال ورجعت في نفس الصفحة، بتقدر تكمّل تجربتك المؤقتة.
+            مثال لتطبيق مهام: اقرأ مسودة المواصفات، جرّب تغيير حالة مهمة، ثم شوف منطقها في React. هاي المحاكاة ما بتحفظ تغييراتك بعد إعادة التحميل. إذا فتحت درسًا من المثال ورجعت بزر الرجوع في المتصفح، بتقدر تكمّل تجربتك المؤقتة. فتح الصفحة من قائمة التنقل من جديد بيبدأ المثال بحالته الأصلية.
           </p>
         </div>
 
