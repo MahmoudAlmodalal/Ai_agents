@@ -8,7 +8,7 @@ test('all indexed named Python verification sources preserve checks under optimi
   const topics=getAllTopics();
   const entries=exampleDirectory(topics).flatMap(topic=>topic.entries)
     .filter(entry=>entry.codeFilenames.some(name=>name.endsWith('.py')));
-  assert.equal(entries.length,173);
+  assert.equal(entries.length,174);
   const explicit:string[]=[];
   let guarded=0;
   for(const entry of entries){
@@ -39,6 +39,6 @@ test('all indexed named Python verification sources preserve checks under optimi
       guarded++;
     }
   }
-  assert.equal(guarded,171);
+  assert.equal(guarded,172);
   assert.deepEqual(explicit.sort(),['assert_optimization_lab.py','calendar_contract.py']);
 });

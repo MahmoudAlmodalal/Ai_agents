@@ -85,7 +85,7 @@ LEARNING_CONTENT_GROUP_A['prd-specification'].practicalAssessment.criteria.find(
 LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 5;
 
-LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 25;
+LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 26;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 9;
 
 LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 8;

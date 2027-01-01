@@ -10,6 +10,7 @@ const cases=[
   ['multipart_contract_lab.mjs','/learn/backend-architecture-api-contracts#api-multipart-proof'],
   ['task_context_lab.py','/learn/python-backend-foundation#python-task-context-proof'],
   ['wal_snapshot_lab.py','/learn/services-selectors#services-wal-snapshot-proof'],
+  ['cherry_pick_history_lab.py','/learn/github-docs-collaboration#github-cherry-pick-history-proof'],
 ] as const;
 
 for(const [filename,target] of cases){

@@ -1648,6 +1648,108 @@ with TemporaryDirectory(prefix="bisect-training-") as folder:
           <!-- reader-example-return:github-bisect-skip-proof -->
         </section>
 
+        <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-cherry-pick-history-proof">
+          <h4 id="github-cherry-pick-history-proof" class="text-lg font-black">مختبر Git: هل وجود التعديل في التاريخ يعني أن أثره ما زال موجودًا؟</h4>
+          <p class="mt-2 leading-7">في مشروع BorrowHub الاصطناعي، فرع التذكرة يغير حدًا تدريبيًا من 1 إلى 2، وفرع الهدف يضيف ملاحظة مستقلة في README. لا نريد دمج تاريخ الفرع كله؛ نريد نقل هذا التعديل فقط. <bdi dir="ltr"><code>git cherry-pick</code></bdi> يطبق التغيير الذي قدمه commit على الفرع الحالي ويُنشئ commit جديدًا في هذه العينة؛ لا ينقل معرّف commit الأصلي نفسه.</p>
+          <div class="my-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل النقل</strong><p>feature يحتوي الحد 2؛ target يحتوي الحد 1 وملاحظة مستقلة. توقّع إشارة git cherry للـcommit الأصلي.</p></div>
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد النقل والعكس</strong><p>هل ستتغير الإشارة بعد revert؟ وهل الحد الحالي يظل 2؟ افحص التاريخ ثم البايتات الحالية.</p></div>
+          </div>
+          <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>cherry_pick_history_lab.py</code></bdi> وشغّله مع Python 3.11+ وGit 2.32+ على Linux في مجلد مستقل دون -O أو PYTHONOPTIMIZE. إذا عُطّلت التأكيدات يتوقف قبل إنشاء المستودع، أي أن الفحوص لم تُنفّذ. الأوامر تعمل فقط على مستودع اصطناعي جديد مؤقت وقالب فارغ، والـrevert يخص commit أنشأته العينة للتو؛ لا تنفّذ الأوامر منفصلة على مشروعك. مثال نسخ كامل دون تنزيل مستقل.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · cherry_pick_history_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تاريخ cherry-pick">نسخ الكود</button></div>
+            <pre class="code-content"><code># Execute only in the fresh synthetic repository.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="cherry-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / n for n in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def command(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, timeout=15,
+        )
+
+    def git(*args):
+        result = command(*args)
+        assert result.returncode == 0, (args, result.stdout, result.stderr)
+        return result.stdout.strip()
+
+    def commit(filename, value, message):
+        (repo / filename).write_text(value + "\\n", encoding="utf-8")
+        git("add", "--", filename)
+        git("commit", "-m", message)
+        return git("rev-parse", "HEAD")
+
+    git("init", "--template=" + str(template), "--initial-branch=training-base")
+    git("config", "user.name", "Training Author")
+    git("config", "user.email", "training@example.invalid")
+    git("config", "commit.gpgsign", "false")
+    base = commit("limit.txt", "1", "initial rule")
+
+    git("switch", "-c", "training-feature")
+    feature = commit("limit.txt", "2", "reviewed rule")
+    git("switch", "-c", "training-target", base)
+    target = commit("README.md", "independent note", "target note")
+    assert git("cherry", "training-target", "training-feature") == "+ " + feature
+
+    git("cherry-pick", feature)
+    picked = git("rev-parse", "HEAD")
+    assert picked != feature
+    assert git("rev-parse", picked + "^") == target
+    assert command("merge-base", "--is-ancestor", feature, picked).returncode == 1
+    assert git("rev-parse", feature + "^{tree}") != git("rev-parse", picked + "^{tree}")
+    assert git("cherry", "training-target", "training-feature") == "- " + feature
+    assert git("show", "HEAD:limit.txt") == "2"
+    assert git("show", "HEAD:README.md") == "independent note"
+    print("cherry-pick: new commit, equivalent patch, target note retained")
+
+    git("revert", "--no-edit", picked)
+    reverted = git("rev-parse", "HEAD")
+    assert reverted not in (target, picked, feature)
+    assert command("merge-base", "--is-ancestor", picked, reverted).returncode == 0
+    assert git("cherry", "training-target", "training-feature") == "- " + feature
+    assert git("show", "HEAD:limit.txt") == "1"
+    assert git("show", "HEAD:README.md") == "independent note"
+    assert git("rev-parse", target + "^{tree}") == git("rev-parse", reverted + "^{tree}")
+    print("after revert: equivalent patch in history, current rule restored to 1")
+    assert git("rev-parse", "training-base") == base
+    assert git("rev-parse", "training-feature") == feature
+    assert git("show", "training-feature:limit.txt") == "2"
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("base and feature unchanged; clean target; no remote")
+
+print("Synthetic Git history only; project integration and deployment NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة التاريخ ومحتوى الفرع</summary>
+            <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+              <li><strong>قبل النقل:</strong> git cherry target feature يعرض + لمعرّف commit الأصلي: لم يجد تغييرًا مكافئًا في تاريخ الهدف مقارنة بالسلف المشترك.</li>
+              <li><strong>بعد النقل:</strong> يظهر - لمعرّف feature بسبب وجود patch مكافئ بالتاريخ؛ commit الجديد مختلف وأبوه commit الهدف المستقل. الأصل ليس سلفًا للهدف والشجرتان مختلفتان لأن README موجود في الهدف فقط. نقرأ الحد 2 والملاحظة من HEAD.</li>
+              <li><strong>بعد العكس:</strong> revert ينشئ commit آخر، ويظل commit النقل سلفًا. تظل إشارة git cherry سالبة رغم عودة الحد الحالي إلى 1، وتطابق شجرة الهدف قبل النقل وبعد العكس. إشارة التاريخ ليست دليلًا على المحتوى الحالي.</li>
+              <li><strong>حدود المقارنة:</strong> git cherry يعتمد مكافأة patch مع تجاهل بعض الفروق كالمسافات وأرقام الأسطر، لا يختبر لقطة ملفات كاملة أو سلوك التطبيق أو صحة قاعدة العمل. افحص commit والفرع والملفات والاختبار المناسب بدل تكرار النقل تلقائيًا.</li>
+            </ul>
+          </details>
+          <p class="mt-3 leading-7">في مشروعك سجّل معرّف المصدر والهدف الذي وافقت على تغييره، وافحص الملف والاختبارات بعد النقل؛ في حال التعارض اطلب قرارًا واضحًا بدل حسم القاعدة بالتخمين. لا GitHub أو PR أو push أو نشر أو اختبار منتج في هذه العينة. <a href="#github-revert-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حدود عكس التعديل</a>.</p>
+          <!-- reader-example-return:github-cherry-pick-history-proof -->
+        </section>
+
+
         <!-- Supplemental Review Prompt -->
         <section class="supplemental-content">
           <span class="supplemental-label">برومبت مراجعة هندسية — مراجعة Pull Request للوثائق</span>
