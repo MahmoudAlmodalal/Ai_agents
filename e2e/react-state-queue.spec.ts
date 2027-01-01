@@ -1,4 +1,4 @@
-import { expect,test } from '@playwright/test';
+import { expect,test, type Locator } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { getTopicLearningContent } from '../src/lib/learningContent';
@@ -66,6 +66,9 @@ test('native written prediction and fallback are available without JS, with no f
     await practice.getByText('تجربة إضافية: بدّل ترتيب التعويض والدالة',{exact:true}).press('Enter');
     await expect(practice).toContainText('التوقع من الصفر: التعويض ثم الدالة 2، والدالة ثم التعويض 1');
     await expect(practice.locator('[data-testid="react-mixed-queue"]')).toHaveCount(0);
+    await practice.getByText('تجربة إضافية: رد مؤجل يحمل لقطة قديمة',{exact:true}).press('Enter');
+    await expect(practice).toContainText('التعويض من اللقطة القديمة يعطي 1، ودالة التحديث تعطي 3');
+    await expect(practice.getByTestId('react-delayed-queue')).toHaveCount(0);
     await practice.getByRole('link',{name:'ارجع للمثال المكتوب'}).press('Enter');
     await expect(page.locator('#'+writtenId)).toBeFocused();
     const written=page.locator('#'+writtenId).locator('..');
@@ -100,6 +103,7 @@ test('both real ZIPs preserve the written React queue example but not the live w
       await expect(written).toContainText('بعد أول نقرة 2، وبعد الثانية 4');
       await expect(written).toContainText('من الصفر 2؛ التحديث يقرأ القيمة المعلّقة بعد التعويض');
       await expect(written).toContainText('من الصفر 1؛ التعويض يحل محل القيمة المعلقة');
+      await expect(written).toContainText('تعويض savedCount + 1 يعطي 1 من اللقطة الأصلية');
       await expect(written.locator('.archive-online-reference').filter({hasText:route+'#'+practiceId})).toHaveCount(1);
       await expect(reader.locator('#'+practiceId)).toHaveCount(0);
       await written.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
@@ -189,4 +193,65 @@ test('the current saved React lesson runs mixed updates after actual network dis
   await expect(practice.getByTestId('react-direct-count')).toHaveText('0');
   await expect(practice.getByTestId('react-queued-count')).toHaveText('0');
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+async function checkDelayed(practice:Locator){
+  const cue=practice.getByText('تجربة إضافية: رد مؤجل يحمل لقطة قديمة',{exact:true});
+  await cue.press('Enter');
+  const fixture=practice.getByTestId('react-delayed-queue');
+  const direct=fixture.getByTestId('react-delayed-direct'),queued=fixture.getByTestId('react-delayed-queued');
+  const capture=fixture.getByRole('button',{name:'احجز الرد المؤجل',exact:true});
+  const add=fixture.getByRole('button',{name:'زد العدادين الآن بمقدار 2',exact:true});
+  const deliver=fixture.getByRole('button',{name:'وصّل الرد المؤجل',exact:true});
+  const reset=fixture.getByRole('button',{name:'أعد تجربة الرد المؤجل',exact:true});
+  const state=async(a:string,b:string)=>{await expect(direct).toHaveText(a);await expect(queued).toHaveText(b);};
+  for(const control of [capture,add,deliver,reset])expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await state('0','0');
+  await expect(deliver).toHaveAttribute('aria-disabled','true');
+  await capture.press('Enter');await expect(capture).toBeFocused();
+  await expect(capture).toHaveAttribute('aria-disabled','true');
+  await expect(fixture.getByRole('status')).toContainText('0 / 0');
+  await add.press('Space');await state('2','2');
+  await capture.press('Enter'); // guard: original callback must not be overwritten
+  await expect(fixture.getByRole('status')).toContainText('0 / 0');
+  await deliver.press('Enter');await expect(deliver).toBeFocused();await state('1','3');
+  await expect(deliver).toHaveAttribute('aria-disabled','true');
+  await deliver.press('Enter');await state('1','3');
+  await capture.press('Enter');await expect(fixture.getByRole('status')).toContainText('1 / 3');
+  await add.press('Enter');await state('3','5');
+  await deliver.press('Space');await state('2','6');
+  await capture.press('Enter');await reset.press('Enter');await state('0','0');
+  await expect(deliver).toHaveAttribute('aria-disabled','true');
+  await deliver.press('Enter');await state('0','0');
+}
+test('a delayed callback retains an earlier snapshot while a functional updater uses pending state',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+practiceId);
+  const practice=page.getByRole('region',{name:title,exact:true});
+  await expect(practice.getByRole('button',{name:'اطلب زيادتين للعدادين'})).toBeEnabled();
+  await practice.getByRole('button',{name:'اطلب زيادتين للعدادين'}).press('Enter');
+  await checkDelayed(practice);
+  await expect(practice.getByTestId('react-direct-count')).toHaveText('1');
+  await expect(practice.getByTestId('react-queued-count')).toHaveText('2');
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+test('saved offline queue exercise preserves manually delayed callback behavior',async({page,context})=>{
+  await page.goto(route+'#'+practiceId);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+practiceId))?.fromServiceWorker()).toBe(true);
+  const practice=fresh.getByRole('region',{name:title,exact:true});
+  await expect(practice.getByRole('button',{name:'اطلب زيادتين للعدادين'})).toBeEnabled();
+  await checkDelayed(practice);
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('react-components-state')!.contentVersion));
+  await fresh.emulateMedia({media:'print'});
+  await expect(practice.getByTestId('react-delayed-queue')).toBeHidden();
 });
