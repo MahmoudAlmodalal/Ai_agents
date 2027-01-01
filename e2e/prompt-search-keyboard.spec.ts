@@ -145,3 +145,42 @@ test('Escape from a supporting card, document result and query actions preserves
   await expect(source).toHaveValue('cheatsheet-core');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('prompt catalogue composition-signalled shortcuts preserve text, results and suggestion focus',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/prompts');
+  const search=page.getByRole('searchbox',{name:'ابحث في البرومبتات'});
+  const grid=page.getByRole('group',{name:'طريقة العرض'}).getByRole('button',{name:'شبكة'});
+  await grid.press('Enter');
+  await search.fill('٢٦');
+  const result=page.locator('#prompt-catalog a[href^="/prompts/"]');
+  await expect(result).toHaveCount(1);
+  const url=page.url();
+  async function compositionKey(node:typeof search,key:string,repeat=false){
+    const observation=await node.evaluate((element,{key,repeat})=>{
+      const event=new KeyboardEvent('keydown',{key,keyCode:229,isComposing:false,bubbles:true,cancelable:true,repeat});
+      return {keyCode:event.keyCode,isComposing:event.isComposing,accepted:element.dispatchEvent(event)};
+    },{key,repeat});
+    expect(observation).toEqual({keyCode:229,isComposing:false,accepted:true});
+  }
+  await expect(search).toBeFocused();
+  await compositionKey(search,'Enter');await expect(search).toBeFocused();
+  await compositionKey(search,'Escape');await expect(search).toHaveValue('٢٦');
+  await search.press('Enter');await expect(result).toBeFocused();
+  await compositionKey(result,'Enter',true);await expect(result).toBeFocused();
+  await compositionKey(result,'Escape');await expect(result).toBeFocused();
+  await result.press('Escape');await expect(search).toBeFocused();
+  await expect(search).toHaveValue('٢٦');
+  await search.fill('عبارة غير موجودة zzyxx');
+  const suggestion=page.getByRole('group',{name:'أمثلة للبحث في البرومبتات'}).getByRole('button').first();
+  await search.press('Enter');await expect(suggestion).toBeFocused();
+  await compositionKey(suggestion,'Enter',true);await expect(suggestion).toBeFocused();
+  await compositionKey(suggestion,'Escape');await expect(suggestion).toBeFocused();
+  await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
+  await expect(page).toHaveURL(url);
+  await suggestion.press('Escape');await expect(search).toBeFocused();
+  await search.press('Escape');await expect(search).toHaveValue('');
+  await expect(grid).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

@@ -406,7 +406,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
       ) : (
         <div ref={catalogue} id={PROMPT_CATALOG_ID} tabIndex={-1} onClickCapture={rememberResult}
           onKeyDownCapture={event => {
-            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const target = event.target;
             if (!(target instanceof HTMLElement)) return;
             const recovery = target.closest('[data-prompt-search-recovery], [data-prompt-return-search]');
@@ -436,7 +436,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                   value={query}
                   onChange={(event) => replaceQuery(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
                     if (event.key === 'Escape' && query) {
                       event.preventDefault();
                       if (!event.repeat) clearQuery();
