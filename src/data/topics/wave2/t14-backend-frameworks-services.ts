@@ -2637,6 +2637,115 @@ print("20 distinct memory resources closed; failed child did not open tail")</co
     <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-background-proof">
+    <h4 id="fastapi-background-proof" class="text-lg font-black">مختبر FastAPI: هل 202 يعني أن المهمة الخلفية انتهت؟</h4>
+    <p class="mt-2 leading-7">تخيّل طلب تجهيز تقرير تدريبي. يستخدم الخادم <bdi dir="ltr"><code>BackgroundTasks</code></bdi> لتنفيذ عمل بعد إرسال رسائل الاستجابة في تطبيق ASGI. رمز 202 وقيمة accepted يعنيان قبول الطلب في عقد العينة، لا اكتمال العمل أو وصول إشعار. هذا ليس طابورًا دائمًا ولا ضمان تنفيذ عند توقف العملية.</p>
+    <p class="mt-2 leading-7">نجرب ثلاث هويات اصطناعية: J1 ينجح عملها، J2 يفشل، وJ3 يفشل مع TestClient الذي يرفع استثناء التطبيق للمطور. نراقب رسائل بدء الرد ونهاية جسمه، ثم تنفيذ العمل والمحاولة التالية، ونقرأ الحالة من مسار GET مستقل. هل ينفّذ الإشعار التالي إذا رفعت المهمة الأولى استثناءً؟ وهل استثناء عميل الاختبار يعني أن الرد 202 لم يبدأ؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>fastapi_background_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python fastapi_background_lab.py</code></bdi> في بيئة تدريب منفصلة فيها FastAPI وPydantic v2 وTestClient. المثال الفعلي بالنطاق المقاس FastAPI 0.141.1، دون خادم شبكة أو قاعدة بيانات؛ الحالات والإشعار قائمة وقاموس في الذاكرة، وليس إرسال بريد. مثال للنسخ، لا تنزيل مستقل.</p>
+    <p class="mt-2 text-sm leading-7">إذا عُطلت تأكيدات Python بخيار <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف قبل الإعداد. رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_background_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المهمة الخلفية في FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code># Isolated ASGI exercise; no real job queue or network.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from typing import Literal
+from fastapi import FastAPI, BackgroundTasks, HTTPException
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+jobs = {}
+events = []
+notices = []
+
+def generate(job_id, mode):
+    events.append(("work", job_id))
+    if mode == "fail":
+        jobs[job_id] = "failed"
+        raise RuntimeError("synthetic background failure")
+    jobs[job_id] = "finished"
+
+def add_notice(job_id):
+    events.append(("notice", job_id))
+    notices.append(job_id)
+
+@app.post("/jobs/{job_id}", status_code=202)
+def submit(job_id: str, mode: Literal["ok", "fail"], tasks: BackgroundTasks):
+    if job_id in jobs:
+        raise HTTPException(409, "already exists")
+    jobs[job_id] = "accepted"
+    tasks.add_task(generate, job_id, mode)
+    tasks.add_task(add_notice, job_id)
+    return {"id": job_id, "status": "accepted"}
+
+@app.get("/jobs/{job_id}")
+def read(job_id: str):
+    if job_id not in jobs:
+        raise HTTPException(404, "not found")
+    return {"id": job_id, "status": jobs[job_id]}
+
+# Record only synthetic POST response messages at the ASGI boundary.
+async def observed_app(scope, receive, send):
+    job_id = scope["path"].split("/")[-1] if scope["type"] == "http" and scope["method"] == "POST" else None
+    async def observed_send(message):
+        if job_id and message["type"] == "http.response.start":
+            events.append(("response", job_id, message["status"]))
+        if job_id and message["type"] == "http.response.body" and not message.get("more_body", False):
+            events.append(("body-end", job_id))
+        await send(message)
+    await app(scope, receive, observed_send)
+
+with TestClient(observed_app, raise_server_exceptions=False) as client:
+    for job_id, mode, expected in (("J1", "ok", "finished"), ("J2", "fail", "failed")):
+        before = len(events)
+        response = client.post("/jobs/" + job_id, params={"mode": mode})
+        actual = events[before:]
+        assert response.status_code == 202
+        assert response.json() == {"id": job_id, "status": "accepted"}
+        expected_events = [("response", job_id, 202), ("body-end", job_id), ("work", job_id)]
+        if mode == "ok":
+            expected_events.append(("notice", job_id))
+        assert actual == expected_events, actual
+        observed = client.get("/jobs/" + job_id)
+        assert observed.status_code == 200
+        assert observed.json() == {"id": job_id, "status": expected}
+        print(job_id, response.json(), observed.json(), actual)
+
+# A test client that raises application exceptions exposes the failure,
+# even though the ASGI response messages were already emitted.
+with TestClient(observed_app) as developer:
+    before = len(events)
+    raised = False
+    try:
+        developer.post("/jobs/J3", params={"mode": "fail"})
+    except RuntimeError as exc:
+        raised = str(exc) == "synthetic background failure"
+    assert raised
+    actual = events[before:]
+    assert actual == [("response", "J3", 202), ("body-end", "J3"), ("work", "J3")]
+    observed = developer.get("/jobs/J3")
+    assert observed.status_code == 200
+    assert observed.json() == {"id": "J3", "status": "failed"}
+    print("developer exception:", raised, actual, observed.json())
+
+assert jobs == {"J1": "finished", "J2": "failed", "J3": "failed"}
+assert notices == ["J1"]
+print("notices:", notices)
+print("in-memory ASGI fixture; durable queue, process loss and delivery NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف حالة القبول والعمل والإشعار</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li><strong>J1:</strong> نرصد response 202 ثم body-end ثم work ثم notice. جسم الرد accepted، لكن قراءة GET اللاحقة ترجع finished.</li>
+        <li><strong>J2:</strong> نفس رمز 202 وجسم accepted، لكن work يرفع استثناءً بعد نهاية رسائل جسم الرد. لا تُنفّذ notice التالية، وتعيد GET حالة failed. لذلك لا تسجّل نجاح المهمة من رمز 202.</li>
+        <li><strong>J3:</strong> TestClient الافتراضي يرفع الاستثناء للمطور؛ مع ذلك سجلنا رسالة response 202 وbody-end قبل الفشل. GET ترجع failed، وقائمة notice النهائية تضم J1 فقط.</li>
+        <li><strong>حد الدليل:</strong> TestClient ينتظر انتهاء التطبيق داخل العملية في هذا الفحص، ولا يقيس زمن وصول الرد الفعلي إلى متصفح أو تنفيذ طابور موزع. حالة failed كتبها كود العينة صراحة، لا تُستنتج تلقائيًا من BackgroundTasks.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> إذا كان العقد يعتمد على مهمة غير متزامنة، افصل هوية الطلب المقبول عن حالة العمل النهائية ودليل وصول أثره. حدّد هل يلزم تخزين دائم وطابور قابل للاستئناف وحماية من تكرار الأثر، وافحص النجاح والفشل وإعادة القراءة وفقد العملية في بيئة معتمدة؛ لا تعيد تشغيل مهمة مجهولة النتيجة تلقائيًا. راجع <a href="/learn/sequence-diagram-modeling#sequence-accepted-vs-finished" class="underline">الفرق بين القبول واكتمال العمل في Sequence</a>. هذا ليس اختبار قاعدة بيانات أو صلاحيات أو تسليم إشعار أو تعطل عملية أو أداء خارجي.</p>
+    <!-- reader-example-return:fastapi-background-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-query-cardinality-proof">
     <h4 id="fastapi-query-cardinality-proof" class="text-lg font-black">مختبر FastAPI: معامل query تكرر مرتين، هل هذا مسموح؟</h4>
     <p class="mt-2 leading-7">في عقد تصفية كتالوج تدريبي، <code dir="ltr">category</code> قائمة تسمح بمعامل متكرر لكل فئة، لكن <code dir="ltr">limit</code> قيمة واحدة من 1 إلى 5. غياب الفئة يعني عدم تحديدها (None)، وليس نصًا فارغًا أو قائمة اختيرت تلقائيًا. تكرار معامل واحد قد يكون طبيعيًا للقائمة، لكنه يجعل الحد الأحادي ملتبسًا إذا ضاعت قيمة أثناء التحويل.</p>
