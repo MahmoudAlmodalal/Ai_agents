@@ -210,7 +210,7 @@ with TemporaryDirectory(prefix="backup-identity-") as folder:
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="restore-relation-proof">
     <h4 id="restore-relation-proof" class="text-lg font-black">مختبر الاستعادة: سلامة الملف ok، شو وضع العلاقات؟</h4>
     <p class="mt-2 leading-7">لو استعدنا نسخة BorrowHub وفيها طلب إعارة رقمه 10، المفروض يرتبط بالمعدّة 1 (Camera). كل النسخ في هذه التجربة فيها معدّتان وطلب واحد. فحص <code dir="ltr">integrity_check</code> في SQLite يتحقق من سلامة بنية القاعدة، لكنه لا يكتشف مخالفة المفتاح الأجنبي. وفحص <code dir="ltr">foreign_key_check</code> يراجع القيود الموجودة فعلًا؛ لو تعريف القيد نفسه غائب من المخطط، القائمة الفارغة لا تثبت وجوده. ولو العلاقة صحيحة بنيويًا لكنها تربط الطلب بمعدّة أخرى، نحتاج دليل القيم المتوقع. في عقد العينة المرجعي item_id إلزامي (NOT NULL)، وسياسة المفتاح الأجنبي NO ACTION للحذف والتحديث كما في تعريف SQLite الأصلي. وجود نفس أعمدة العلاقة لا يثبت أن سياستها لم تتغير إلى CASCADE، ولا أن الحقل ظل إلزاميًا. هذه سياسة للعينة، مش فرض على كل مشروع.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>restore_relations_lab.py</code></bdi> وشغّل <code dir="ltr">python restore_relations_lab.py</code> بـ Python 3.11+ دون <code dir="ltr">-O</code>. ننشئ ثمانية ملفات تدريبية مستقلة داخل مجلد مؤقت، ونستعيد كل ملف لاسم هدف جديد، ثم نفتح الهدف للقراءة فقط. حالة dangling المعيبة تُنشأ خصيصًا بقيود غير مفعّلة عند تجهيز بيانات النموذج، وليست توصية بإلغاء القيود أثناء ترحيل فعلي. لا يقرأ السكربت قاعدة مشروعك ولا يصلح البيانات ولا ينشئ اتصالًا خارجيًا.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>restore_relations_lab.py</code></bdi> وشغّل <code dir="ltr">python restore_relations_lab.py</code> بـ Python 3.11+ دون <code dir="ltr">-O</code>. ننشئ ثمانية ملفات تدريبية مستقلة داخل مجلد مؤقت، ونستعيد كل ملف لاسم هدف جديد، ثم نفتح الهدف للقراءة فقط. بعد المقارنة، ننشئ ثلاث نسخ إضافية في الذاكرة من هدفين محفوظين ونختبر الحذف عليها وحدها مع تفعيل القيد أو تعطيله عمدًا في حالة سلبية معزولة. حالة dangling المعيبة تُنشأ خصيصًا بقيود غير مفعّلة عند تجهيز بيانات النموذج، وليست توصية بإلغاء القيود أثناء ترحيل فعلي. لا يقرأ السكربت قاعدة مشروعك ولا يصلح البيانات ولا ينشئ اتصالًا خارجيًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · restore_relations_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر علاقات البيانات المستعادة">نسخ</button></div>
@@ -303,7 +303,40 @@ with TemporaryDirectory(prefix="restore-relations-") as folder:
         assert decision == ("sample passes" if name == "complete" else "reject")
         print(name, checks, violations, loans, decision)
 
-print("Eight local restores only; app, PostgreSQL and RPO/RTO NOT RUN")</code></pre>
+    # Separate behavior checks on disposable in-memory copies only.
+    # Source files and restored files stay read-only during these checks.
+    for label, target_index, enforcement, expected in [
+        ("NO ACTION on", 0, 1, ("rejected", ITEMS, EXPECTED, [])),
+        ("NO ACTION off", 0, 0, ("committed", [(2, "Mic")], EXPECTED,
+                                  [("loans", 10, "items", 0)])),
+        ("CASCADE on", 4, 1, ("committed", [(2, "Mic")], [], [])),
+    ]:
+        path = root / ("restored-" + str(target_index) + ".sqlite3")
+        with closing(readonly(path)) as restored:
+            before = inspect(restored)
+            with closing(sqlite3.connect(":memory:")) as probe:
+                restored.backup(probe)
+                # Deliberately OFF only in one disposable negative control.
+                # Never change the restored file or the application setting.
+                probe.execute("PRAGMA foreign_keys = " + str(enforcement))
+                assert probe.execute("PRAGMA foreign_keys").fetchone() == (enforcement,), label
+                try:
+                    probe.execute("DELETE FROM items WHERE id=1")
+                    probe.commit()
+                    outcome = "committed"
+                except sqlite3.IntegrityError:
+                    probe.rollback()
+                    outcome = "rejected"
+                items = probe.execute("SELECT id, title FROM items ORDER BY id").fetchall()
+                loans = probe.execute("SELECT id, item_id FROM loans ORDER BY id").fetchall()
+                violations = probe.execute("PRAGMA foreign_key_check").fetchall()
+                actual = (outcome, items, loans, violations)
+                assert actual == expected, (label, actual, expected)
+                print(label, outcome, "items:", items, "loans:", loans, "violations:", violations)
+            assert inspect(restored) == before, label + " restored file unchanged"
+    print("All three probes affected memory copies only")
+
+print("Eight local restores and three isolated delete probes; app, PostgreSQL and RPO/RTO NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن ستة شروط مستقلة قبل قرار قبول العينة</summary>
@@ -313,12 +346,22 @@ print("Eight local restores only; app, PostgreSQL and RPO/RTO NOT RUN")</code></
         <li><strong>dangling:</strong> البنية سليمة، لكن الطلب 10 يرتبط بمعدّة 99 غير موجودة. يظهر سجل المخالفة <bdi dir="ltr"><code>('loans', 10, 'items', 0)</code></bdi>.</li>
         <li><strong>missing constraint:</strong> القيم الحالية مطابقة ولا تظهر مخالفة FK، لكن المخطط لا يعرّف المرجع المطلوب؛ نرفض اعتماد العينة.</li>
         <li><strong>wrong valid item:</strong> القيد موجود ولا توجد مخالفة، والبنية سليمة؛ مع ذلك الطلب 10 مربوط بالمعدّة 2 بدل 1، فنرفض العينة وفق مرجع البيانات المعتمد.</li>
-        <li><strong>delete cascade / update cascade:</strong> الأعمدة والقيم الحالية صحيحة، لكن <bdi dir="ltr"><code>foreign_key_list</code></bdi> يكشف تغيير سياسة الحذف أو التحديث عن NO ACTION. نرفض العينة قبل اعتمادها؛ لم نجرّب حذف أو تحديث أي معدّة.</li>
+        <li><strong>delete cascade / update cascade:</strong> الأعمدة والقيم الحالية صحيحة، لكن <bdi dir="ltr"><code>foreign_key_list</code></bdi> يكشف تغيير سياسة الحذف أو التحديث عن NO ACTION. نرفض العينة قبل اعتمادها. المقارنة الثمانية الأولى للقراءة فقط، ثم نفحص الحذف على نسخ مستقلة في الذاكرة.</li>
         <li><strong>nullable present / nullable missing:</strong> يكشف <bdi dir="ltr"><code>table_info</code></bdi> غياب NOT NULL، سواء ظلت القيمة الحالية 1 أو صارت NULL. لا يظهر خرق FK لمجرد NULL في هذه العلاقة؛ الحالة الثانية تخالف أيضًا القيمة المرجعية.</li>
       </ul>
       <p class="mt-2">نفس العدد في الحالات الثماني. تشغيل التمرين الصحيح يكشف العيوب السبعة المصطنعة؛ لا يعني أن كل النسخ اجتازت بوابة الاستعادة. تفعيل foreign_keys في اتصال التحقق لا يصلح تلقائيًا مخالفات قديمة.</p>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+        <strong>تجربة سلوك القيد على ثلاث نسخ مؤقتة منفصلة</strong>
+        <p class="mt-2">ننسخ الهدفين الفعليين complete وdelete cascade إلى قواعد جديدة في الذاكرة. في كل مرة نثبت القيمة المرصودة لـ <bdi dir="ltr"><code>PRAGMA foreign_keys</code></bdi> على اتصال التجربة ثم نطلب حذف المعدّة 1 فقط.</p>
+        <ul class="mt-2 list-disc ps-5 space-y-2">
+          <li><strong dir="ltr">NO ACTION on:</strong> يرفض الحذف بقيد FK، وتبقى Camera وMic والطلب 10 كما كانوا.</li>
+          <li><strong dir="ltr">NO ACTION off:</strong> نفس المخطط لكن اتصال الاختبار لا يفعّل القيد، فيتم الحذف وتبقى Mic والطلب 10 معلّقًا على المعدّة المحذوفة. يظهر <code dir="ltr">foreign_key_check</code> المخالفة رغم نجاح الالتزام. هذه حالة اختبار سلبية مقصودة، لا إجراء إصلاح أو توصية لتعطيل القيود.</li>
+          <li><strong dir="ltr">CASCADE on:</strong> يتم الحذف ويختفي الطلب 10 أيضًا؛ Mic باقية بلا مخالفة FK. سلامة المرجع هنا لا تجعل الحذف المتتالي مطابقًا لعقد NO ACTION.</li>
+        </ul>
+        <p class="mt-2">نقرن تعريف القيد بإعداد الاتصال والسلوك المرصود والصفوف المتأثرة. تحققنا أن ملف الهدف نفسه بقي مطابقًا لقراءته قبل التجربة؛ لا تعديل للمصدر أو ملف الاستعادة. لم نختبر تنفيذ ON UPDATE أو القيود المؤجلة.</p>
+      </div>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> سجّل نسخة المخطط المتوقعة ومصدر المرجع الموثوق للبيانات ونتائج سلامة البنية والعلاقات (بما فيها أعمدة القيد وإجراء التحديث والحذف وإلزامية الحقل) والقيم منفصلة، ثم اختبر رحلات التطبيق على هدف معزول. إذا ظهر خلل لا تُصلح النسخة المحفوظة أو بيانات الإنتاج في أثناء الفحص؛ احتفظ بالدليل وراجع مالك الاستعادة. المثال يراجع علاقة واحدة وقيمتين تدريبيتين وبيانات المخطط في ملفات SQLite فقط؛ لم نختبر تنفيذ سياسات الحذف والتحديث أو القيود المؤجلة فعليًا؛ لا يثبت كل المخطط أو PostgreSQL أو جاهزية التطبيق أو الزمن الفعلي لـ RPO/RTO. <a href="https://sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع SQLite لفحص البنية</a> · <a href="https://sqlite.org/pragma.html#pragma_foreign_key_check" class="underline">فحص مخالفات المفتاح الأجنبي</a> · <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center underline">راجع هوية النسخة قبل الاستعادة</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> سجّل نسخة المخطط المتوقعة ومصدر المرجع الموثوق للبيانات ونتائج سلامة البنية والعلاقات (بما فيها أعمدة القيد وإجراء التحديث والحذف وإلزامية الحقل) والقيم منفصلة، ثم اختبر رحلات التطبيق على هدف معزول. إذا ظهر خلل لا تُصلح النسخة المحفوظة أو بيانات الإنتاج في أثناء الفحص؛ احتفظ بالدليل وراجع مالك الاستعادة. المثال يراجع علاقة واحدة وقيمتين تدريبيتين وبيانات المخطط في ملفات SQLite، ثم سلوك حذف محدد على ثلاث نسخ في الذاكرة فقط. لم نختبر تنفيذ سياسة التحديث أو القيود المؤجلة فعليًا؛ لا يثبت كل المخطط أو PostgreSQL أو جاهزية التطبيق أو الزمن الفعلي لـ RPO/RTO. <a href="https://sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع SQLite لفحص البنية</a> · <a href="https://sqlite.org/pragma.html#pragma_foreign_key_check" class="underline">فحص مخالفات المفتاح الأجنبي</a> · <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center underline">راجع هوية النسخة قبل الاستعادة</a>.</p>
     <!-- reader-example-return:restore-relation-proof -->
   </section>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="restore-id-history-proof">

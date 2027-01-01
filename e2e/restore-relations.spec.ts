@@ -23,7 +23,11 @@ function verify(source:string){
     "update cascade (True, True, True, False, True, True) [] [(10, 1)] reject",
     "nullable present (True, True, True, True, False, True) [] [(10, 1)] reject",
     "nullable missing (True, True, True, True, False, False) [] [(10, None)] reject",
-    "Eight local restores only; app, PostgreSQL and RPO/RTO NOT RUN",
+    "NO ACTION on rejected items: [(1, 'Camera'), (2, 'Mic')] loans: [(10, 1)] violations: []",
+    "NO ACTION off committed items: [(2, 'Mic')] loans: [(10, 1)] violations: [('loans', 10, 'items', 0)]",
+    "CASCADE on committed items: [(2, 'Mic')] loans: [] violations: []",
+    "All three probes affected memory copies only",
+    "Eight local restores and three isolated delete probes; app, PostgreSQL and RPO/RTO NOT RUN",
   ]);
   for(const [before,after,diagnosis] of [
     ['violations == [],','True,','dangling'],
@@ -34,6 +38,9 @@ function verify(source:string){
     ['actions == EXPECTED_ACTIONS,','[r[0] for r in actions] == ["NO ACTION"],','delete cascade'],
     ['actions == EXPECTED_ACTIONS,','[r[1] for r in actions] == ["NO ACTION"],','update cascade'],
     ['required_column == [("item_id", 1)],','True,','nullable present'],
+    ['probe.execute("PRAGMA foreign_keys = " + str(enforcement))','probe.execute("PRAGMA foreign_keys = 0")','NO ACTION on'],
+    ['probe.execute("DELETE FROM items WHERE id=1")','probe.execute("DELETE FROM items WHERE id=2")','NO ACTION on'],
+    ['("CASCADE on", 4, 1,','("CASCADE on", 0, 1,','CASCADE on'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -56,7 +63,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('المخطط لا يعرّف المرجع المطلوب');
       await expect(lab).toContainText('الطلب 10 مربوط بالمعدّة 2 بدل 1');
       await expect(lab).toContainText('تفعيل foreign_keys في اتصال التحقق لا يصلح تلقائيًا');
-      await expect(lab).toContainText('لم نجرّب حذف أو تحديث أي معدّة');
+      await expect(lab).toContainText('نفس المخطط لكن اتصال الاختبار لا يفعّل القيد');
+      await expect(lab).toContainText('لا تعديل للمصدر أو ملف الاستعادة');
+      await expect(lab).toContainText('لم نختبر تنفيذ ON UPDATE أو القيود المؤجلة');
       await expect(lab).toContainText('لا يظهر خرق FK لمجرد NULL');
       if(javaScriptEnabled){
         await ctx.grantPermissions(['clipboard-read','clipboard-write']);
@@ -104,6 +113,7 @@ test('both extracted archives preserve restore relation checks, prior native lab
       expect(existsSync(folder+'labs/restore_relations_lab.py')).toBe(false);
       expect(existsSync(folder+'labs/restore_lab.py')).toBe(true);
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('NO ACTION مع تفعيل FK يرفض حذف المعدّة');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
