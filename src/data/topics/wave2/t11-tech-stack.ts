@@ -809,7 +809,7 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-async-callback-proof">
     <h4 id="ts-async-callback-proof" class="text-lg font-black">مختبر TypeScript: استدعينا الدالة، هل انتظرنا اكتمالها؟</h4>
     <p class="mt-2 leading-7">دالة بتقبل callback يرجع <bdi dir="ltr"><code>void</code></bdi> ممكن تقبل دالة ترجع Promise لأن النداء لا يستخدم قيمتها. نجاح الترجمة ما يعني إن المستدعي انتظرها. إذا مرّر وكيل البرمجة دالة async إلى <bdi dir="ltr"><code>forEach</code></bdi>، بدء العمل مش إثبات إنه خلص. في المثال عندنا بطاقتان تدريبيتان ومهمتان محليتان، نتحكم في وقت السماح لهما بالإكمال بدل استخدام مهلة عشوائية.</p>
-    <p class="mt-2 leading-7">في الجزء الثاني نميّز كمان بين انتظار الوعد ونتيجة كل عنصر: ثلاث مهام اصطناعية ومتعمّد أن ترفض الثانية. توقّع مين بدأ ومين أكمل لو مرّرنا الرفض للمستدعي، ولو التقطته الدالة الداخلية، ولو أرجعنا نتيجة صريحة لكل معرّف. ما في كتابة أو تراجع فعلي.</p>
+    <p class="mt-2 leading-7">في الجزء الثاني نميّز كمان بين انتظار الوعد ونتيجة كل عنصر: ثلاث مهام اصطناعية ومتعمّد أن ترفض الثانية. توقّع مين بدأ ومين أكمل لو مرّرنا الرفض للمستدعي، ولو التقطته الدالة الداخلية، ولو أرجعنا نتيجة صريحة لكل معرّف. ما في كتابة أو تراجع فعلي. وفي الجزء الثالث نقارن filter مع callback يرجع Promise&lt;boolean&gt;: هل ينتظر شرط الفلترة فعلًا؟ نستخدم نتائج أهلية اصطناعية مستقلة عن الصلاحيات الفعلية، ثم نميّز النتيجة false من رفض التقييم.</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>async_callback_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js. استخدم مجلد إخراج جديد لكل تجربة، وشغّل الناتج فقط عند نجاح المترجم. لا اتصالات أو ملفات مشروع أو عمليات حفظ.</p>
     <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-callback async_callback_lab.ts
 node out-callback/async_callback_lab.js</pre>
@@ -934,6 +934,43 @@ async function main() {
   check("reported trace", [reported.started, reported.completed],
     [batch, ["BH-01", "BH-03"]]);
 
+  // Third fixture: filter treats the Promise object as truthy, not its result.
+  const eligibility = async (id: string): Promise&lt;boolean&gt; =&gt; id !== "BH-02";
+  const wrongSelection = await batch.filter(eligibility);
+  check("async filter even with await", wrongSelection, batch);
+  const checks = await Promise.all(batch.map(async id =&gt; ({
+    id, allowed: await eligibility(id),
+  })));
+  check("resolved flags", checks, [
+    { id: "BH-01", allowed: true }, { id: "BH-02", allowed: false },
+    { id: "BH-03", allowed: true },
+  ]);
+  const knownEligible = checks.filter(entry =&gt; entry.allowed).map(entry =&gt; entry.id);
+  check("resolved selection", knownEligible, ["BH-01", "BH-03"]);
+
+  // A later independent fixture has one rejected evaluation, not false.
+  type EligibilityResult = { id: string; state: "eligible" | "ineligible" | "unknown" };
+  const evaluate = async (id: string): Promise&lt;boolean&gt; =&gt; {
+    if (id === "BH-03") throw new Error("fixture-unavailable");
+    return eligibility(id);
+  };
+  const classifications = await Promise.all(batch.map(async (id): Promise&lt;EligibilityResult&gt; =&gt; {
+    try {
+      const allowed = await evaluate(id);
+      return { id, state: allowed ? "eligible" : "ineligible" };
+    } catch {
+      return { id, state: "unknown" };
+    }
+  }));
+  check("eligibility observations", classifications, [
+    { id: "BH-01", state: "eligible" }, { id: "BH-02", state: "ineligible" },
+    { id: "BH-03", state: "unknown" },
+  ]);
+  check("eligible display and unresolved",
+    [classifications.filter(entry =&gt; entry.state === "eligible").map(entry =&gt; entry.id),
+     classifications.filter(entry =&gt; entry.state === "unknown").map(entry =&gt; entry.id)],
+    [["BH-01"], ["BH-03"]]);
+
   if (false) {
     // @ts-expect-error Intentional Promise-return contract diagnostic.
     await awaitedRun(ids, (_id: string) =&gt; {});
@@ -955,10 +992,12 @@ main().catch(error =&gt; {
         <li>في العينة الثانية، تمرير رفض البطاقة الثانية يوقف التسلسل: بدأت الأولى والثانية، أكملت الأولى وحدها، والثالثة لم تبدأ. رفض الوعد الكلي لا يمحو ما أكملته الأولى.</li>
         <li>لو التقط callback الرفض وما رجّعه للمستدعي، الوعد الخارجي انتهى بحالة fulfilled وبدأت المهام الثلاث، لكن أكملت الأولى والثالثة فقط. نجاح انتظار Promise من نوع void مش تقرير نجاح لكل عنصر.</li>
         <li>إذا عقد التمرين يسمح بالاستمرار بعد الخطأ، أرجع نتيجة مرتبطة بمعرّف كل عنصر؛ <bdi dir="ltr"><code>BH-02: callback-rejected</code></bdi> لا تختفي من التقرير. هذا يصف حسم الدوال في العينة، لا تثبيتًا أو تراجعًا لسجل حقيقي.</li>
+        <li><strong>فلترة غير متزامنة:</strong> المترجم يقبل <bdi dir="ltr"><code>batch.filter(eligibility)</code></bdi> حتى عندما ترجع eligibility وعدًا بنتيجة true أو false. لكن filter تتعامل مع كائن Promise نفسه كقيمة truthy، فيمر BH-02 خطأ مع بقية العناصر رغم أنه سيرجع false. وضع await أمام المصفوفة الناتجة لا يجعل filter تنتظر الوعود داخل callback. انتظر نتائج التقييم أولًا، واربط كل boolean بمعرّف العنصر، ثم فلتر: BH-01 وBH-03 دون BH-02.</li>
+        <li>في عينة تقييم مستقلة لاحقة ترفض دالة BH-03؛ ليس لدينا false مرصودة له. النتيجة BH-01 مؤهل، BH-02 غير مؤهل، BH-03 غير معلوم. إذا سمح عقد العرض بعرض النتائج الجزئية، نعرض BH-01 وحده مع توضيح أن BH-03 غير محسوم. هذا ليس فحص صلاحيات أو إذن إجراء فعلي، ولا ننقل قرار التفويض من الخادم إلى الفلترة في الواجهة.</li>
       </ul>
       <p class="mt-2 leading-7">اختر التنفيذ المتسلسل لما الشرط يتطلب ترتيبًا محددًا. لو كانت المهام مستقلة قد يكون انتظار كل الوعود معًا مناسبًا؛ لا تستنتج من المثال أن الكتابات المتزامنة آمنة أو أن الحفظ المجمّع ذري. كل الوعود هنا اصطناعية ولا API أو تخزين.</p>
     </details>
-    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> سجّل توقيع callback، مَن ينتظر الوعد، دليل الإكمال لكل مهمة، والمتوقع والمشاهد عند تعليق العمل. افصل ما اكتمل وما رفض وما لم يبدأ حسب المعرّف. إذا رفض طلب حفظ حقيقي بعد أثر محتمل، لا تستنتج أن السجل لم يُكتب ولا تعِد إرساله تلقائيًا؛ افحص معالجة الأخطاء والحفظ وقراءة السجلات بشكل مستقل حسب عقد مشروعك. إذا ما شغّلت الفحص، سجّل «لم يُنفّذ».</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> سجّل توقيع callback، مَن ينتظر الوعد، دليل الإكمال لكل مهمة، والمتوقع والمشاهد عند تعليق العمل. افصل ما اكتمل وما رفض وما لم يبدأ حسب المعرّف. في الفلترة غير المتزامنة اختبر هوية المقبول وغير المؤهل وغير المحسوم، لا عدد البطاقات فقط. إذا رفض طلب حفظ حقيقي بعد أثر محتمل، لا تستنتج أن السجل لم يُكتب ولا تعِد إرساله تلقائيًا؛ افحص معالجة الأخطاء والحفظ وقراءة السجلات بشكل مستقل حسب عقد مشروعك. إذا ما شغّلت الفحص، سجّل «لم يُنفّذ».</p>
     <!-- reader-example-return:ts-async-callback-proof -->
   </section>
 

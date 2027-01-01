@@ -17,6 +17,11 @@ const expected=[
   'caught inside ["fulfilled",["BH-01","BH-02","BH-03"],["BH-01","BH-03"],["BH-02"]]',
   'reported [{"id":"BH-01","status":"callback-fulfilled"},{"id":"BH-02","status":"callback-rejected"},{"id":"BH-03","status":"callback-fulfilled"}]',
   'reported trace [["BH-01","BH-02","BH-03"],["BH-01","BH-03"]]',
+  'async filter even with await ["BH-01","BH-02","BH-03"]',
+  'resolved flags [{"id":"BH-01","allowed":true},{"id":"BH-02","allowed":false},{"id":"BH-03","allowed":true}]',
+  'resolved selection ["BH-01","BH-03"]',
+  'eligibility observations [{"id":"BH-01","state":"eligible"},{"id":"BH-02","state":"ineligible"},{"id":"BH-03","state":"unknown"}]',
+  'eligible display and unresolved [["BH-01"],["BH-03"]]',
   'Local promises only; storage and API NOT RUN',
 ];
 function compile(source:string,root:string){
@@ -58,6 +63,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('الثالثة لم تبدأ');
       await expect(lab.locator('details')).toContainText('نجاح انتظار Promise من نوع void مش تقرير نجاح لكل عنصر');
       await expect(lab.locator('details')).toContainText('BH-02: callback-rejected');
+      await expect(lab.locator('details')).toContainText('كائن Promise نفسه كقيمة truthy');
+      await expect(lab.locator('details')).toContainText('BH-03 غير معلوم');
       await expect(lab).toContainText('لا تستنتج أن السجل لم يُكتب');
       await expect(lab).toContainText('لا API أو تخزين');
       if(javaScriptEnabled){
@@ -95,6 +102,10 @@ test('the exact callback source compiles and detects an unawaited completion',as
     ['hide-caught','caught.push(id);','void id;','caught inside'],
     ['wrong-status','outcomes.push({ id, status: "callback-rejected" });','outcomes.push({ id, status: "callback-fulfilled" });','reported'],
     ['stop-reported-loop','outcomes.push({ id, status: "callback-rejected" });','outcomes.push({ id, status: "callback-rejected" }); break;','reported'],
+    ['filter-object','checks.filter(entry => entry.allowed)','checks.filter(entry => Boolean(entry))','resolved selection'],
+    ['unknown-as-false','return { id, state: "unknown" };','return { id, state: "ineligible" };','eligibility observations'],
+    ['unknown-as-eligible','classifications.filter(entry => entry.state === "eligible")','classifications.filter(entry => entry.state !== "ineligible")','eligible display and unresolved'],
+    ['wrong-identity','id, allowed: await eligibility(id),','id: "BH-01", allowed: await eligibility(id),','resolved flags'],
   ]){
     const altered=source.replace(before,after);
     expect(altered).not.toBe(source);
@@ -105,7 +116,7 @@ test('the exact callback source compiles and detects an unawaited completion',as
     expect(mutated.runtime?.stderr).toContain('Error: '+diagnostic);
   }
 });
-test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context})=>{
+test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context},testInfo)=>{
   await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
@@ -121,11 +132,14 @@ test('saved TypeScript lesson exposes the actual new source and revision offline
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  checkRun(source,testInfo.outputPath('saved-training'));
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('المستدعي لم ينتظرها');
   await expect(lab).toContainText('BH-02: callback-rejected');
   await expect(lab).toContainText('الثالثة لم تبدأ');
+  await expect(lab).toContainText('كائن Promise نفسه كقيمة truthy');
+  await expect(lab).toContainText('BH-03 غير معلوم');
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 test('copy-only async callback source works from both extracted archives without network or scripts',async({page,browser},testInfo)=>{
@@ -154,6 +168,7 @@ test('copy-only async callback source works from both extracted archives without
       checkRun(recovered,root+'/training');
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('المستدعي لم ينتظرها');
+      await expect(lab).toContainText('BH-03 غير معلوم');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
