@@ -28,6 +28,10 @@ function verify(source:string){
     "not exists: ['A', 'C', 'D']",
     "exclude two conditions: ['C', 'D']",
     "exclude matching rows: ['A', 'C', 'D']",
+    "filter before count: [('A', 1), ('B', 2), ('E', 1)]",
+    "count before filter: [('A', 2), ('B', 4), ('E', 1)]",
+    "distinct count before filter: [('A', 2), ('B', 2), ('E', 1)]",
+    "conditional count, all equipment: [('A', 1), ('B', 2), ('C', 0), ('D', 0), ('E', 1)]",
     'six request rows unchanged',
     'Django 5.2 SQLite fixture; API, authorization and PostgreSQL NOT RUN',
   ]);
@@ -37,6 +41,10 @@ function verify(source:string){
     source.replace('~Exists(matching_request)', 'Exists(matching_request)'),
     source.replace('requests__in=matching_rows','requests__status="pending", requests__qty__gte=2'),
     source.replace('actual_rows = list(Request.objects.order_by','Request.objects.filter(equipment_id="A", status="pending").update(qty=0)\n    actual_rows = list(Request.objects.order_by'),
+    source.replace('total=Count("requests", distinct=True)','total=Count("requests")'),
+    source.replace('filter=Q(requests__status="pending")','filter=Q(requests__status="approved")'),
+    source.replace('Equipment.objects.annotate(total=Count(\n            "requests", filter=Q(requests__status="pending")))','Equipment.objects.filter(requests__status="pending").annotate(total=Count("requests", filter=Q(requests__status="pending")))'),
+
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -59,10 +67,12 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('B لها أربع تركيبات من المطابقات');
       await expect(lab.locator('details')).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
       await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
+      await expect(lab.locator('details')).toContainText('يضاعف B إلى 4');
+      await expect(lab.locator('details')).toContainText('C=0 وD=0');
       await expect(lab).toContainText('ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -107,7 +117,9 @@ test('Django relation filter is preserved by genuine saved lesson navigation',as
   const actual=(await lab.locator('pre code').textContent())!;expect(actual).toBe(code);verify(actual);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
-      await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
+  await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
+  await expect(lab.locator('details')).toContainText('يضاعف B إلى 4');
+  await expect(lab.locator('details')).toContainText('C=0 وD=0');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -138,8 +150,11 @@ test('both extracted archives preserve exact Django relation filter source and b
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
       await expect(lab).toContainText('exclude(requests__in=matching_rows)');
+      await expect(lab).toContainText('يضاعف B إلى 4');
+      await expect(lab).toContainText('C=0 وD=0');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('شرطان على نفس صف العلاقة أم صفين مختلفين؟');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('exclude بالشرطين يعيد C,D فقط');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('annotate ثم filter يعطي A=2,B=4,E=1');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

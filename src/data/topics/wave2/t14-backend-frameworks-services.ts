@@ -1419,7 +1419,7 @@ finally:
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>C وD</strong><p>C لديها طلب معتمد بكمية 4، وD بلا طلبات.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>E</strong><p>طلب معلّق واحد بكمية 2. يحقق الشرط عند الحد تمامًا.</p></div>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل <bdi dir="ltr"><code>distinct()</code></bdi> يكفي إذا كانت المعدّة A ضمن النتيجة الخطأ؟ ماذا يرجع استعلام وجود طلب مطابق أو عدم وجوده؟ وهل استدعاء exclude بالشرطين هو فعلًا متمم فلتر واحد بهما؟</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل <bdi dir="ltr"><code>distinct()</code></bdi> يكفي إذا كانت المعدّة A ضمن النتيجة الخطأ؟ ماذا يرجع استعلام وجود طلب مطابق أو عدم وجوده؟ وهل استدعاء exclude بالشرطين هو فعلًا متمم فلتر واحد بهما؟ بعدها نغيّر سؤال التقرير: بدنا عدد الطلبات المعلّقة فقط لكل معدّة، حتى لو العدد صفر، بغضّ النظر عن الكمية. هل العد قبل تطبيق الفلتر أو بعده يعطي نفس العدد؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_related_filter_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python django_related_filter_lab.py</code></bdi> داخل مجلد وبيئة Python منفصلين فيها Django 5.2. لا تستخدم shell مشروعك؛ يعرّف AppConfig تدريبيًا صغيرًا وينشئ جدولين في SQLite بالذاكرة فقط، مع قياس معرّفات النتائج المرتبة. مثال للنسخ، لا تنزيل مستقل.</p>
     <p class="mt-2 text-sm leading-7">إذا عُطلت تأكيدات Python بخيار <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف قبل الإعداد. رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1449,7 +1449,7 @@ settings.configure(
 )
 django.setup()
 from django.db import models, connection
-from django.db.models import Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 
 class Equipment(models.Model):
     code = models.CharField(max_length=8, primary_key=True)
@@ -1514,6 +1514,30 @@ try:
     check("exclude matching rows", Equipment.objects.exclude(
         requests__in=matching_rows
     ), ["A", "C", "D"])
+    # New report question: count all pending requests per equipment,
+    # with zero for equipment that has no pending request.
+    def check_counts(label, query, expected):
+        counts = list(query.order_by("code").values_list("code", "total"))
+        assert counts == expected, (label, counts)
+        print(label + ":", counts)
+
+    check_counts("filter before count",
+        Equipment.objects.filter(requests__status="pending").annotate(
+            total=Count("requests")),
+        [("A", 1), ("B", 2), ("E", 1)])
+    check_counts("count before filter",
+        Equipment.objects.annotate(total=Count("requests")).filter(
+            requests__status="pending"),
+        [("A", 2), ("B", 4), ("E", 1)])
+    check_counts("distinct count before filter",
+        Equipment.objects.annotate(total=Count("requests", distinct=True)).filter(
+            requests__status="pending"),
+        [("A", 2), ("B", 2), ("E", 1)])
+    check_counts("conditional count, all equipment",
+        Equipment.objects.annotate(total=Count(
+            "requests", filter=Q(requests__status="pending"))),
+        [("A", 1), ("B", 2), ("C", 0), ("D", 0), ("E", 1)])
+
     actual_rows = list(Request.objects.order_by("equipment_id", "id")
                        .values_list("equipment_id", "status", "qty"))
     assert actual_rows == [
@@ -1534,9 +1558,11 @@ finally:
         <li><strong>distinct:</strong> يرجع <bdi dir="ltr">B, E</bdi> للأول و<bdi dir="ltr">A, B, E</bdi> للثاني. distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة.</li>
         <li><strong>Exists مرتبط بالمعدّة:</strong> طلب واحد يحقق الشرطين ويرتبط بمعرّف المعدّة الحالية، فيرجع <bdi dir="ltr">B, E</bdi>. نفي Exists يرجع <bdi dir="ltr">A, C, D</bdi>، أي لا يوجد طلب مطابق في هذه العينة. لا نفترض أن نفي فلترين آخرين له نفس المعنى.</li>
         <li><strong>exclude بالشرطين في استدعاء واحد:</strong> <bdi dir="ltr">C, D</bdi>. اختفت A لأن لديها طلبًا معلّقًا وطلبًا آخر كميته 3؛ الاستبعاد هنا ليس متمم الفلتر الذي يشترط طلبًا واحدًا. إذا كان المطلوب «لا يوجد طلب واحد مطابق»، فإن <bdi dir="ltr"><code>exclude(requests__in=matching_rows)</code></bdi> يرجع <bdi dir="ltr">A, C, D</bdi> مثل نفي Exists في هذه العينة. كل الاستعلامات قراءة، والطلبات الستة بقيت كما هي.</li>
+        <li><strong>العدّ قبل الفلترة وبعدها:</strong> للسؤال الجديد، filter على pending ثم annotate بالعد يعطي A=1 وB=2 وE=1، لكنه يستبعد C وD. annotate بالعد ثم filter على pending هنا ينشئ ربطًا إضافيًا بالعلاقة؛ يعدّ A=2 بدل 1 ويضاعف B إلى 4 بسبب تركيبات الصفوف. Count مع distinct=True في الترتيب الثاني يزيل التكرار في B لكنه يبقي A=2 لأنه يعدّ طلباتها كلها، وليس طلبها المعلّق فقط.</li>
+        <li><strong>عدّ مشروط يحافظ على كل المعدات:</strong> <bdi dir="ltr"><code>Count("requests", filter=Q(requests__status="pending"))</code></bdi> داخل annotate دون filter خارجي على العلاقة يرجع A=1 وB=2 وC=0 وD=0 وE=1. C عندها طلب معتمد فقط، وD بلا طلبات أصلًا. صفر هنا عدد الطلبات المعلقة، لا حكم على توافر المعدّة أو طلباتها الأخرى. اقرأ كل المعرّفات والأعداد ثم تأكد من بقاء نفس الطلبات الستة.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حدّد في العقد هل الشروط لازم تكون على الصف المرتبط نفسه أم قد تكون على صفوف مختلفة. افحص معرّفات النتيجة بلا تكرار، لا عدد الصفوف فقط. جرّب استخدام distinct على الفلتر الخطأ أو إزالة شرط ربط OuterRef أو عكس Exists، أو استبدال استبعاد الصف المطابق باستبعاد الشرطين؛ يجب أن تفشل التأكيدات. ميّز عقد «لا طلب يجمع الشرطين» عن «غياب الشرطين على مستوى مجموعة الطلبات»، ولا تستنتج المتمم من تشابه تركيب filter وexclude. اكتُب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> البيانات الاصطناعية، النتيجة المتوقعة والمرصودة أو «لم يُنفّذ». هذا ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL. <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#spanning-multi-valued-relationships" class="underline">مرجع Django 5.2 لعلاقات متعددة القيم</a>.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حدّد في العقد هل الشروط لازم تكون على الصف المرتبط نفسه أم قد تكون على صفوف مختلفة. افحص معرّفات النتيجة بلا تكرار، لا عدد الصفوف فقط. في تقرير العدّ افصل العضوية المطلوبة عن شرط العدّ: هل تظهر المعدات بلا طلبات مطابقة؟ وهل العدد يخص الطلبات المطابقة أم كلها؟ جرّب استخدام distinct على الفلتر الخطأ أو إزالة شرط ربط OuterRef أو عكس Exists، أو استبدال استبعاد الصف المطابق باستبعاد الشرطين؛ يجب أن تفشل التأكيدات. ميّز عقد «لا طلب يجمع الشرطين» عن «غياب الشرطين على مستوى مجموعة الطلبات»، ولا تستنتج المتمم من تشابه تركيب filter وexclude. اكتُب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> البيانات الاصطناعية، النتيجة المتوقعة والمرصودة أو «لم يُنفّذ». هذا ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL. <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#spanning-multi-valued-relationships" class="underline">مرجع Django 5.2 لعلاقات متعددة القيم</a>.</p>
     <!-- reader-example-return:django-related-filter-proof -->
   </section>
 
