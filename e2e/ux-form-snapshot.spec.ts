@@ -19,6 +19,9 @@ async function runFixture(browser:Browser,source:string){
     const owner=page.getByLabel('Owner ID (disabled)',{exact:true});
     const compare=page.getByRole('button',{name:'Compare snapshots'});
     await expect(page.locator('#measurement-help')).toBeHidden();
+    for(const name of ['Before lock','While locked','Allowed preview']){
+      await expect(page.getByLabel(name,{exact:true})).toHaveText('Not measured');
+    }
     await expect(field).toHaveValue('Draft');
     await expect(record).toHaveValue('R-1');
     await expect(record).toHaveAttribute('readonly','');
@@ -41,6 +44,10 @@ async function runFixture(browser:Browser,source:string){
     await expect(field).toBeEnabled();
     await expect(owner).toBeDisabled();
     await field.fill('Edited');
+    await expect(allowed).toHaveText('Not measured');
+    await expect(before).toHaveText('Not measured');
+    await expect(whileLocked).toHaveText('Not measured');
+    await expect(page.locator('#status')).toHaveText('Title changed. Compare again. No submission.');
     await compare.press('Enter');
     await expect(before).toHaveText('{"title":"Edited","recordId":"R-1"}');
     await expect(whileLocked).toHaveText('{}');
@@ -49,12 +56,23 @@ async function runFixture(browser:Browser,source:string){
     await expect(record).toHaveValue('R-1');
     await expect(owner).toHaveValue('O-1');
     await field.fill('');
+    await expect(allowed).toHaveText('Not measured');
+    await expect(before).toHaveText('Not measured');
+    await expect(whileLocked).toHaveText('Not measured');
     await compare.press('Enter');
     await expect(before).toHaveText('{"title":"","recordId":"R-1"}');
     await expect(whileLocked).toBeEmpty();
     await expect(allowed).toBeEmpty();
     await expect(page.locator('#status')).toHaveText('Title required. No submission.');
     await expect(field).toBeEnabled();
+    await field.fill('Recovered');
+    await expect(allowed).toHaveText('Not measured');
+    await expect(page.locator('#status')).toHaveText('Title changed. Compare again. No submission.');
+    await compare.press('Enter');
+    await expect(before).toHaveText('{"title":"Recovered","recordId":"R-1"}');
+    await expect(whileLocked).toHaveText('{}');
+    await expect(allowed).toHaveText('{"title":"Recovered"}');
+    await expect(page.locator('#status')).toHaveText('Previewed, not submitted.');
 
     const keep=page.getByRole('checkbox',{name:'Keep view',exact:true});
     const note=page.getByLabel('Note (locked)',{exact:true});
@@ -87,6 +105,15 @@ async function runFixture(browser:Browser,source:string){
     await expect(note).toHaveValue('Draft');
     await expect(page.locator('#exceptions-status')).toHaveText('Measured, not submitted.');
     expect(requests).toEqual([]);
+    const stale=source.replace('byId("title").addEventListener("input", invalidateSnapshot);','');
+    expect(stale).not.toBe(source);
+    const stalePage=await context.newPage();
+    await stalePage.setContent(stale);
+    await stalePage.getByRole('button',{name:'Compare snapshots'}).press('Enter');
+    await stalePage.getByLabel('Title',{exact:true}).fill('Edited');
+    await expect(stalePage.getByLabel('Allowed preview',{exact:true})).toHaveText('{"title":"Draft"}');
+    await expect(stalePage.locator('#status')).toHaveText('Previewed, not submitted.');
+    await stalePage.close();
     for(const [before,after,wrong] of [
       ['<legend><label><input type="checkbox" name="keep" value="yes" checked> Keep view</label></legend>','<legend>Locked group</legend><label><input type="checkbox" name="keep" value="yes" checked> Keep view</label>',[['view','compact']]],
       ['name="view" form="exceptions"','name="view"',[['keep','yes']]],
@@ -129,6 +156,8 @@ for(const javaScriptEnabled of [true,false]){
       expect(await expected.evaluate(el=>[getComputedStyle(el).direction,el.scrollWidth<=el.clientWidth])).toEqual(['ltr',true]);
       await lab.locator('details').screenshot({path:testInfo.outputPath('form-snapshot-320.png')});
       await expect(lab).toContainText('لا تستخدم readonly أو disabled كحماية صلاحيات');
+      await expect(lab).toContainText('حدث input يزيل مخرجات اللقطة الثلاث');
+      await expect(lab).toContainText('حتى تقارن مجددًا');
       expect(JSON.parse((await lab.getByLabel('بيانات المجموعة مع الاختيار').textContent())!)).toEqual([['keep','yes'],['view','compact']]);
       expect(JSON.parse((await lab.getByLabel('بيانات المجموعة بعد التعديل').textContent())!)).toEqual([['view','wide']]);
       await expect(lab).toContainText('عنصر checkbox داخل');
@@ -199,6 +228,9 @@ test('copied form snapshot honestly disables both measurement actions without Ja
     await expect(reader.getByRole('button',{name:'Compare snapshots'})).toBeDisabled();
     await expect(reader.getByRole('button',{name:'Compare locked group'})).toBeDisabled();
     await expect(reader.getByLabel('Locked group entries')).toHaveText('Not measured');
+    for(const name of ['Before lock','While locked','Allowed preview']){
+      await expect(reader.getByLabel(name,{exact:true})).toHaveText('Not measured');
+    }
     await expect(reader.getByText('JavaScript needed to measure snapshots. No submission.')).toBeVisible();
     await expect(reader.getByRole('checkbox',{name:'Keep view'})).toBeEnabled();
     await reader.getByLabel('Title',{exact:true}).press('Enter');

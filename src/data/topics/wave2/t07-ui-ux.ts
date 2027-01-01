@@ -866,7 +866,7 @@ export const topic19UxBlueprintHtml = `
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">readonly</strong><p class="mt-1 text-sm leading-7">حقل نصي غير قابل للتحرير مباشرة، لكنه يبقى ضمن FormData إذا له اسم وغير معطّل. يمكن الوصول إليه بالكيبورد في المثال.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">disabled</strong><p class="mt-1 text-sm leading-7">الحقل المعطّل هنا لا يظهر ضمن FormData ولا يدخل ترتيب Tab المعتاد؛ عدم وجوده لا يعني أن القيمة فارغة أو حُذفت من السجل.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">form_snapshot.html</code> وافتحه بمتصفح يدعم JavaScript. اضغط المقارنة ثم غيّر العنوان وأعدها. النموذج يلتقط القيم الفعلية قبل القفل، يقصر حمولة المعاينة على حقل العنوان، يجمّد مجموعة الحقول لحظيًا ثم يعيد تمكينها. لا توجد خدمة أو كتابة. ثم جرّب نموذجًا ثانيًا مقفولًا لتمييز الحقول التابعة للمجموعة من الحقول التي تبقى فعّالة.</p>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">form_snapshot.html</code> وافتحه بمتصفح يدعم JavaScript. اضغط المقارنة ثم غيّر العنوان؛ تختفي اللقطة السابقة وتظهر Not measured حتى تعيد المقارنة. النموذج يلتقط القيم الفعلية قبل القفل، يقصر حمولة المعاينة على حقل العنوان، يجمّد مجموعة الحقول لحظيًا ثم يعيد تمكينها. لا توجد خدمة أو كتابة. ثم جرّب نموذجًا ثانيًا مقفولًا لتمييز الحقول التابعة للمجموعة من الحقول التي تبقى فعّالة.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">HTML · form_snapshot.html</span><button class="copy-btn" type="button" aria-label="نسخ مثال لقطة الحقول">نسخ الكود</button></div>
       <pre class="code-content"><code>&lt;!doctype html&gt;
@@ -896,9 +896,9 @@ export const topic19UxBlueprintHtml = `
   &lt;/fieldset&gt;
   &lt;button type="button" id="compare" disabled&gt;Compare snapshots&lt;/button&gt;
 &lt;/form&gt;
-&lt;p&gt;Before lock:&lt;/p&gt;&lt;output id="before" aria-label="Before lock"&gt;&lt;/output&gt;
-&lt;p&gt;While locked:&lt;/p&gt;&lt;output id="locked" aria-label="While locked"&gt;&lt;/output&gt;
-&lt;p&gt;Allowed local preview:&lt;/p&gt;&lt;output id="allowed" aria-label="Allowed preview"&gt;&lt;/output&gt;
+&lt;p&gt;Before lock:&lt;/p&gt;&lt;output id="before" aria-label="Before lock" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p&gt;While locked:&lt;/p&gt;&lt;output id="locked" aria-label="While locked" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p&gt;Allowed local preview:&lt;/p&gt;&lt;output id="allowed" aria-label="Allowed preview" aria-live="off"&gt;Not measured&lt;/output&gt;
 &lt;p role="status" id="status"&gt;No submission.&lt;/p&gt;
 &lt;h2&gt;Locked fieldset exceptions&lt;/h2&gt;
 &lt;form id="exceptions"&gt;
@@ -924,6 +924,11 @@ export const topic19UxBlueprintHtml = `
   function snapshot() {
     return Object.fromEntries(new FormData(form));
   }
+  function invalidateSnapshot() {
+    for (const id of ["before", "locked", "allowed"]) byId(id).textContent = "Not measured";
+    byId("status").textContent = "Title changed. Compare again. No submission.";
+  }
+  byId("title").addEventListener("input", invalidateSnapshot);
   byId("compare").disabled = false;
   byId("compare").addEventListener("click", () =&gt; {
     const before = snapshot();
@@ -971,7 +976,7 @@ export const topic19UxBlueprintHtml = `
         <div><strong>أثناء تعطيل المجموعة: القيم غائبة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left text-sm leading-6" aria-label="بيانات النموذج أثناء القفل">{}</pre></div>
         <div><strong>معاينة العقد: الحقل المسموح فقط</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="معاينة الحقل المسموح">{"title":"Draft"}</pre></div>
       </div>
-      <p class="mt-2 leading-7">بعد إعادة تمكين المجموعة، يبقى العنوان المكتوب كما هو ويظل المالك معطّلًا. إذا مسحت العنوان المطلوب لا تتكوّن معاينة مسموحة. هذا قرار تدريبي لثلاثة حقول نصية بأسماء فريدة؛ لا يعمّم تحويل FormData إلى كائن على كل النماذج.</p>
+      <p class="mt-2 leading-7">بعد إعادة تمكين المجموعة، يبقى العنوان المكتوب كما هو ويظل المالك معطّلًا. إذا غيّرت العنوان بعد المقارنة، لا تترك معاينة Draft وكأنها تخص النص الجديد. حدث input يزيل مخرجات اللقطة الثلاث ويطلب إعادة القياس برسالة واحدة. إذا مسحت العنوان المطلوب لا تتكوّن معاينة مسموحة عند المقارنة، ويُسجّل سبب الرفض. عند إصلاحه يبقى القياس غير منفّذ حتى تقارن مجددًا. لا يعني المسح أن طلبًا أُرسل أو سجلًا حُذف. هذا قرار تدريبي لثلاثة حقول نصية بأسماء فريدة؛ لا يعمّم تحويل FormData إلى كائن على كل النماذج.</p>
       <p class="mt-2 leading-7"><strong>استثناءان من قفل المجموعة:</strong> في النموذج الثاني، عنصر checkbox داخل <bdi dir="ltr"><code>legend</code></bdi> الأول لا يتعطّل بتعطيل fieldset؛ يبقى قابلًا للتغيير. وحقل view خارج النموذج مرتبط به صراحةً بواسطة <bdi dir="ltr"><code>form="exceptions"</code></bdi>؛ يبقى فعّالًا لأنه ليس داخل المجموعة المعطلة. الملاحظة داخل fieldset مقفولة. بيانات المجموعة لا تساوي بالضرورة {} حتى لو بقي fieldset معطّلًا.</p>
       <div class="mt-2 grid gap-2 sm:grid-cols-2">
         <div><strong>قبل تغيير الاختيار</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="بيانات المجموعة مع الاختيار">[["keep","yes"],["view","compact"]]</pre></div>
