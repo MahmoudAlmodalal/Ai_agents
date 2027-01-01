@@ -1159,6 +1159,109 @@ print("In-memory tasks only; HTTP, database and rollback NOT RUN")</code></pre>
     <!-- reader-example-return:python-async-task-scope-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-task-context-proof">
+    <h4 id="python-task-context-proof" class="text-lg font-black">مختبر Python: هل سياق المهمة يعزل معرّف التتبع والقيم المتغيرة؟</h4>
+    <p class="mt-2 leading-7">في BorrowHub التدريبي نريد إرفاق معرّف تتبع اصطناعي بكل نشاط. إذا بدأ الأب مهمتين ثم غيّر معرّفه قبل أن تكملا، ما القيمة التي تقرؤها كل مهمة؟ <bdi dir="ltr"><code>ContextVar</code></bdi> يربط القيمة بسياق التنفيذ، لكن نسخ السياق لا يعني نسخ الكائنات المتغيرة داخله. معرّف التتبع ليس هوية مستخدم أو تصريح وصول.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>task_context_lab.py</code></bdi> وشغّله باستخدام Python 3.11+ دون حزم إضافية أو -O. توقّع القيم في A وB والأب بعد التغيير والتصفير، ثم توقّع أثر تعديل قائمة مشتركة مقابل استبدال tuple ثابتة. نستخدم Event لضبط الترتيب لا لتقدير الأداء.</p>
+    <p class="mt-2 text-sm leading-7">إذا ظهرت Checks not run بسبب -O أو PYTHONOPTIMIZE سجّل «لم يُنفّذ»، لا نجاحًا. المثال كامل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python 3.11+ · task_context_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياق المهام">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import asyncio
+from contextvars import ContextVar
+
+trace = ContextVar("trace", default="outside")
+notes = ContextVar("notes")
+
+async def worker(gate):
+    await gate.wait()
+    before = trace.get()
+    token = trace.set(before + "-child")
+    try:
+        assert trace.get() == before + "-child"
+        raise ValueError("synthetic")
+    except ValueError as exc:
+        assert str(exc) == "synthetic"
+    finally:
+        trace.reset(token)
+    return before, trace.get()
+
+async def mutate(gate):
+    await gate.wait()
+    notes.get().append("child")
+
+async def replace(gate):
+    await gate.wait()
+    notes.set(notes.get() + ("child",))
+    return notes.get()
+
+async def main():
+    assert trace.get() == "outside"
+    gate = asyncio.Event()
+    outer = trace.set("REQ-A")
+    try:
+        a = asyncio.create_task(worker(gate))
+        inner = trace.set("REQ-B")
+        try:
+            b = asyncio.create_task(worker(gate))
+            trace.set("parent-later")
+            gate.set()
+            observed = await asyncio.gather(a, b)
+            assert observed == [("REQ-A", "REQ-A"), ("REQ-B", "REQ-B")]
+            assert trace.get() == "parent-later"
+            print("task creation: A=REQ-A, B=REQ-B; child reset restores each")
+        finally:
+            trace.reset(inner)
+        assert trace.get() == "REQ-A"
+    finally:
+        trace.reset(outer)
+    assert trace.get() == "outside"
+    print("parent resets: REQ-A then outside")
+
+    gate = asyncio.Event()
+    shared = []
+    token = notes.set(shared)
+    try:
+        child = asyncio.create_task(mutate(gate))
+        gate.set()
+        await child
+        assert notes.get() is shared
+        assert shared == ["child"]
+        print("copied context: mutable list still shared")
+    finally:
+        notes.reset(token)
+
+    gate = asyncio.Event()
+    token = notes.set(("root",))
+    try:
+        child = asyncio.create_task(replace(gate))
+        gate.set()
+        child_value = await child
+        assert child_value == ("root", "child")
+        assert notes.get() == ("root",)
+        print("immutable replacement: child changed, parent unchanged")
+    finally:
+        notes.reset(token)
+    assert notes.get(None) is None
+
+asyncio.run(asyncio.wait_for(main(), timeout=3))
+print("Synthetic task context only; HTTP, authentication and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة السياق والقيم المشتركة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>وقت إنشاء المهمة:</strong> create_task يلتقط السياق الحالي افتراضيًا؛ A تقرأ REQ-A وB تقرأ REQ-B بعد فتح الحدث، رغم تغيير الأب إلى parent-later. كل مهمة تستبدل قيمتها مؤقتًا وتستعيدها بـ reset داخل finally بعد الخطأ المصطنع. تغيير الابن لا يغير قيمة الأب.</li>
+        <li><strong>استعادة القيمة السابقة:</strong> reset بالرمز الداخلي يعيد REQ-A ثم الرمز الخارجي يعيد outside، لا قيمة ثابتة نفترضها. reset يحتاج الرمز الخاص بالمتغير والسياق نفسه؛ لا تمرره بين المهام.</li>
+        <li><strong>حد النسخ:</strong> نسخ السياق لا ينسخ القائمة؛ الابن يضيف child للقائمة ذاتها التي يرى الأب. مقابل ذلك استبدال tuple ذات النصوص الثابتة بقيمة جديدة في الابن يبقي قيمة الأب كما هي. لا تجعل كائنًا متغيرًا مشتركًا افتراضًا للعزل.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك افصل معرّف التتبع عن المصادقة والصلاحيات، ووثّق أين يُضبط السياق وأين يُستعاد، وكيف تمرّر البيانات غير القابلة للتغيير. مهمة طويلة العمر قد تحتفظ بالسياق الذي التقطته عند إنشائها؛ هذا المثال لا يختبر خادم HTTP أو middleware أو انتقال السياق إلى process أو thread أو صلاحيات أو قاعدة بيانات. راجع <a href="/learn/python-backend-foundation#python-async-task-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">حدود إلغاء المهام</a> أيضًا؛ سياق المهمة ليس حدًا للمعاملات.</p>
+    <!-- reader-example-return:python-task-context-proof -->
+  </section>
+
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-zip-identity-proof">
     <h4 id="python-zip-identity-proof" class="text-lg font-black">مختبر Python: القائمتان بنفس الطول، ليش الكمية صارت للمعدّة الخطأ؟</h4>
     <p class="mt-2 leading-7">عندنا قائمة أسماء معدات وقائمة كميات مرصودة لنفس المعدات. كل قائمة مرتبة بطريقة مستقلة. عقد هذا المثال: كل معرّف موجود مرة واحدة في كل قائمة، والمخرجات بترتيب قائمة الأسماء وقيم الكميات المرتبطة بالمعرّف نفسه. نفترض أن القيم والمعرّفات النصية سبق التحقق من شكلها. العدد ليس دليلًا على هوية الصف.</p>
