@@ -668,7 +668,7 @@ test('a report for a different record does not prove the save shown in the demo'
   try {
     const page = await context.newPage();
     await page.goto('/learn/production/20');
-    const jump = page.getByRole('link', { name: 'مطابقة الدليل مع محاولة العرض', exact: true });
+    const jump = page.getByRole('link', { name: 'مطابقة دليل الحفظ: إنشاء جديد أم إعادة نتيجة سابقة؟', exact: true });
     expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await jump.press('Enter');
     const summary = page.locator('#demo-match-run');
@@ -1911,11 +1911,26 @@ for(const javaScriptEnabled of [true,false]){
     const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
     try{
       const page=await context.newPage();
-      await page.goto('/learn/production/20#demo-match-run');
+      await page.goto('/learn/production/20#demo-case-index');
+      const index=page.getByRole('navigation',{name:'أمثلة قرارات العرض',exact:true});
+      const entry=index.getByRole('link',{name:'مطابقة دليل الحفظ: إنشاء جديد أم إعادة نتيجة سابقة؟',exact:true});
+      await expect(index.getByRole('link')).toHaveCount(15);
+      await expect(entry).toHaveAttribute('href','#demo-match-run');
+      expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await entry.press('Enter');
       const summary=page.locator('#demo-match-run');
       await expect(summary).toBeFocused();
-      if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary).toContainText('أنشأنا سجلًا جديدًا أم أعدنا نتيجة سابقة');
+      const drawer=summary.locator('..');
+      if(await drawer.getAttribute('open')===null)await summary.press('Enter');
+      const direct=drawer.getByRole('link',{name:'انتقل لمثال إنشاء جديد مقابل إعادة نتيجة سابقة',exact:true});
+      await expect(direct).toHaveAttribute('href','#demo-existing-operation-replay');
+      expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await direct.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-existing-operation-replay');
       const example=page.getByRole('region',{name:'ردّ الحفظ نجح والمعرّف صحيح. هل أنشأنا واجبًا جديدًا في العرض؟',exact:true});
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading')).toBeInViewport();
       await expect(example.locator('bdi code')).toHaveText(['OP-DEMO-4','HW-DEMO-4']);
       await expect(example).toContainText('قبل العرض أثبتت قراءة مستقلة وجوده مرة واحدة');
       await expect(example).toContainText('بقاء السجل الواحد بنفس القيم');
@@ -1926,6 +1941,17 @@ for(const javaScriptEnabled of [true,false]){
       await expect(example.getByRole('link',{name:'راجع مختبر التزام الطلب ومفتاحه'})).toHaveAttribute('href','/learn/services-selectors#services-replay-atomicity-proof');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      const back=drawer.getByRole('link',{name:'ارجع لنفس المثال في فهرس العرض'});
+      await expect(back).toHaveAccessibleDescription(await entry.innerText());
+      await back.press('Enter');
+      await expect(entry).toBeFocused();
+      await expect(entry).toBeInViewport();
+      await expect(page).toHaveURL('/learn/production/20#demo-index-link-demo-match-run');
+      await expect(drawer).toHaveAttribute('open','');
+      await entry.press('Enter');
+      await expect(summary).toBeFocused();
+      await direct.press('Enter');
+      await expect(example.getByRole('heading')).toBeFocused();
       const link=example.getByRole('link',{name:'افتح قالب توثيق حالة السجل قبل العرض'});
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await link.press('Enter');

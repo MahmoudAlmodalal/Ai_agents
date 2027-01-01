@@ -40,7 +40,7 @@ const demoCaseGroups: ReadonlyArray<{ id: string; title: string; cases: Readonly
     ['demo-edited-evidence', 'فيديو مقصوص'],
     ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
     ['demo-same-browser-reload', 'بقاء السجل بعد تحديث نفس المتصفح'],
-    ['demo-match-run', 'مطابقة الدليل مع محاولة العرض'],
+    ['demo-match-run', 'مطابقة دليل الحفظ: إنشاء جديد أم إعادة نتيجة سابقة؟'],
     ['demo-pin-evidence', 'وين بالملف دليل الجملة؟'],
     ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
     ['demo-attempts-not-users', 'عدد المحاولات مش عدد المستخدمين'],
@@ -206,7 +206,8 @@ export function ThreeMinuteDemo() {
         <DemoExampleReturn caseId="demo-same-browser-reload" />
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="demo-match-run" className={styles.jumpTarget}>اسم الواجب نفسه في الفيديو والتقرير. هل التقرير دليل على نفس الحفظ؟</summary>
+        <summary id="demo-match-run" className={styles.jumpTarget}>هل الدليل يخصّ نفس الحفظ؟ وهل أنشأنا سجلًا جديدًا أم أعدنا نتيجة سابقة؟</summary>
+        <a href="#demo-existing-operation-replay" className={styles.secondary}>انتقل لمثال إنشاء جديد مقابل إعادة نتيجة سابقة</a>
         <p><strong>مثال افتراضي:</strong> عرضت واجبًا بعنوان «تمرين الشبكات» وظهر في القائمة. معرّف السجل التجريبي في العرض <bdi dir="ltr"><code>DEMO-17</code></bdi>، لكن تقرير القراءة المفتوح بجانبه يخصّ واجبًا بالعنوان نفسه ومعرّفه <bdi dir="ltr"><code>DEMO-11</code></bdi>. التقرير والعرض من نفس الإصدار، بس مش من نفس المحاولة.</p>
         <dl className={styles.concepts}>
           <div><dt>احكِ شو شفت</dt><dd>«ظهر الواجب في القائمة في العرض. الدليل المرفق يخصّ سجلًا ثانيًا، فحفظ هذا الواجب في قاعدة الاختبار لسه غير مؤكّد».</dd></div>
