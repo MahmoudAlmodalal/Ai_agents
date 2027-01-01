@@ -350,7 +350,7 @@ export default function LearnOverviewPage() {
             })}
             </ul>
             {group.id==='python'&&pythonDataPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
-              <p>{pythonDataPracticeCount} تجارب إضافية عن التقريب والنصوص وCSV والتحقق قبل الربط ونتائج الأوامر ومحتوى الحزم، بمكتبات Python القياسية فقط. أمثلة اصطناعية للنسخ من الشرح وليست ضمن عدّاد المختبرات الأساسية.</p>
+              <p>{pythonDataPracticeCount} تجارب إضافية عن التقريب والنصوص وCSV والتحقق قبل الربط وحدود المهام ونتائج الأوامر ومحتوى الحزم، بمكتبات Python القياسية فقط. أمثلة اصطناعية للنسخ من الشرح وليست ضمن عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+PYTHON_DATA_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{PYTHON_DATA_PRACTICE_LINK}</a>
             </div>}
             {group.id==='python'&&sqlitePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">

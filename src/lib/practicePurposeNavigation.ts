@@ -13,7 +13,7 @@ export type PracticePurposeNavigation={
 const PYTHON_PURPOSES=[
   {key:'values',label:'الأعداد والنصوص والتمثيل'},
   {key:'csv',label:'ملفات CSV ومعنى الخلايا'},
-  {key:'runtime',label:'حالة الدالة والدفعة والإعداد'},
+  {key:'runtime',label:'حالة الدالة والدفعة والمهام والإعداد'},
   {key:'artifacts',label:'نتائج الأوامر وملفات التسليم'},
   {key:'api',label:'هوية الطلب والرد والملفات'},
   {key:'other',label:'تجارب Python أخرى'},
