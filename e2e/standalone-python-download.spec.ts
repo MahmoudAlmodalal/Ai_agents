@@ -10,7 +10,7 @@ const expected = [
   [8, 'Conflicting approvals needs-review display=draft duration=hold product-test=not-run'],
   [21, 'Missing conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run'],
   [10, 'Own state unknown RULE_UNCONFIRMED active-before=None rows-after=2 product-test=not-run'],
-  [20, 'early-stop stop-account account→stop-account product-test=not-run'],
+  [26, 'valid names wrong destination edge-inventory=matches paths-match=False product-test=not-run'],
   [29, 'required empty lower-conflict (0, 0) product-test=not-run'],
   [17, 'B-sound-return trace-consistent product-test=not-run'],
   [32, 'invalid-outcome invalid-outcome product-test=not-run'],
