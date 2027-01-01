@@ -83,3 +83,31 @@ test('retry starts a new request only after the current guarded search fails', (
   assert.equal(finished.requests[3].appliedWhenDelivered, true);
   assert.strictEqual(searchPracticeReducer(finished, retry), finished);
 });
+
+test('delivery snapshots keep both observed states and the current request identity after later actions', () => {
+  const afterOld = run(first, second, {type:'deliver',id:1,outcome:'error'});
+  const old = afterOld.requests[0].deliverySnapshot;
+  assert.deepEqual(old,{
+    currentRequestId:2,currentQuery:'كاميرا',
+    unguarded:{phase:'error',query:'كام'},guarded:{phase:'loading',query:'كاميرا'},
+  });
+  assert.equal(afterOld.requests[1].deliverySnapshot,null);
+  const afterCurrent = searchPracticeReducer(afterOld,{type:'deliver',id:2,outcome:'empty'});
+  assert.strictEqual(afterCurrent.requests[0].deliverySnapshot,old);
+  const newer = afterCurrent.requests[1].deliverySnapshot;
+  assert.deepEqual(newer,{
+    currentRequestId:2,currentQuery:'كاميرا',
+    unguarded:{phase:'empty',query:'كاميرا'},guarded:{phase:'empty',query:'كاميرا'},
+  });
+  const started = searchPracticeReducer(afterCurrent,first);
+  const cleared = searchPracticeReducer(started,{type:'clear'});
+  const late = searchPracticeReducer(cleared,{type:'deliver',id:3,outcome:'success'});
+  assert.strictEqual(late.requests[0].deliverySnapshot,old);
+  assert.strictEqual(late.requests[1].deliverySnapshot,newer);
+  assert.deepEqual(late.requests[2].deliverySnapshot,{
+    currentRequestId:null,currentQuery:'',
+    unguarded:{phase:'success',query:'كام'},guarded:{phase:'idle'},
+  });
+  assert.strictEqual(searchPracticeReducer(late,{type:'deliver',id:3,outcome:'error'}),late);
+  assert.deepEqual(searchPracticeReducer(late,{type:'reset'}).requests,[]);
+});

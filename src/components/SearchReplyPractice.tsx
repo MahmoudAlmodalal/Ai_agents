@@ -113,8 +113,9 @@ export function SearchReplyPractice() {
     </div>
     {state.requests.length > 0 && <div className="mt-4 print:hidden">
       <h3 id="search-practice-replies" className="text-sm font-bold">ردود الطلبات</h3>
+      <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">بعد توصيل كل ردّ، افتح لقطته لتراجع حالة الواجهتين وقت وصوله حتى لو تغيّر البحث بعدها. اللقطات من المحاكاة الحالية فقط؛ لا تُحفظ ولا تظهر في الطباعة.</p>
       <ul aria-labelledby="search-practice-replies" className="mt-2 space-y-2">
-        {state.requests.map(({ id, query, outcome, arrivalOrder, appliedWhenDelivered }) => <li key={id}
+        {state.requests.map(({ id, query, outcome, arrivalOrder, appliedWhenDelivered, deliverySnapshot }) => <li key={id}
           ref={state.query && id === state.latestId ? currentRequest : undefined}
           tabIndex={-1} aria-labelledby={`search-practice-request-${id}`}
           className={`${resultCard} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]`}>
@@ -122,6 +123,14 @@ export function SearchReplyPractice() {
           <p className="text-sm leading-6">{state.query && id === state.latestId ? 'الطلب الحالي' : 'هذا الطلب لم يعد نشطًا'}</p>
           <p id={`search-practice-reply-${id}`} className="text-sm leading-6">{outcome === 'success' ? 'وصل ردّ نجاح' : outcome === 'empty' ? 'وصل ردّ نجاح بلا نتائج' : outcome === 'error' ? 'وصل ردّ خطأ' : 'بانتظار ردّ'}{arrivalOrder !== null && <> · ترتيب الوصول: <bdi>{arrivalOrder}</bdi></>}</p>
           {appliedWhenDelivered !== null && <p className="text-sm leading-6">{appliedWhenDelivered ? 'عند وصوله: حدّث النتائج لأنه كان الطلب الحالي.' : 'عند وصوله: تجاهلته الواجهة اللي بتفحص رقم الطلب، لأنه لم يعد الطلب الحالي.'}</p>}
+          {deliverySnapshot && <details data-testid={'search-practice-snapshot-'+id} className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] px-2">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع لقطة الواجهتين عند وصول الطلب {id}</summary>
+            <p className="pb-2 text-sm leading-6"><strong>الطلب الحالي وقتها:</strong> {deliverySnapshot.currentRequestId === null ? 'لم يكن في طلب نشط.' : <><bdi dir="ltr">{deliverySnapshot.currentRequestId}</bdi> · «{deliverySnapshot.currentQuery}»</>}</p>
+            <div className="grid min-w-0 gap-2 pb-2 sm:grid-cols-2">
+              <SearchView id={'delivery-unguarded-'+id} title={'لقطة دون فحص · رد '+id} view={deliverySnapshot.unguarded}/>
+              <SearchView id={'delivery-guarded-'+id} title={'لقطة مع فحص · رد '+id} view={deliverySnapshot.guarded}/>
+            </div>
+          </details>}
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل النجاح للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'success' })}>وصّل النجاح</button>
             <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل نجاح بلا نتائج للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'empty' })}>وصّل نجاح بلا نتائج</button>

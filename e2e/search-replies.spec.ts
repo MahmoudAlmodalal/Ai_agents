@@ -461,6 +461,12 @@ async function checkExplicitRetry(practice:Locator){
   await expect(guarded).toContainText('لا توجد نتائج في هذه الاستجابة');
   await expect(retry).toHaveAttribute('aria-disabled','true');
   await expect(practice.locator('#search-practice-reply-3')).toContainText('وصل ردّ خطأ');
+  const oldSnapshot=practice.getByTestId('search-practice-snapshot-1');
+  await oldSnapshot.locator('summary').press('Enter');
+  await expect(oldSnapshot).toContainText('الطلب الحالي وقتها: 4 · «كام»');
+  await expect(oldSnapshot.getByRole('group',{name:'لقطة مع فحص · رد 1'})).toContainText('بانتظار رد «كام»');
+  await expect(oldSnapshot.getByRole('group',{name:'لقطة دون فحص · رد 1'})).toContainText('نتائج «كام»');
+  await expect(guarded).toContainText('لا توجد نتائج في هذه الاستجابة');
 }
 test('explicit search retry gets a new identity and ignores an earlier same-text response',async({page})=>{
   await page.setViewportSize({width:320,height:800});
@@ -489,4 +495,61 @@ test('saved offline search practice allows explicit retry with current-request i
   await fresh.emulateMedia({media:'print'});
   await expect(practice.locator('[data-search-practice-print-scenario]')).toContainText('إعادة إرسال النص نفسه تُنشئ رقم طلب جديدًا');
   await expect(practice.getByRole('button',{name:'أعد البحث الحالي بعد الخطأ',exact:true})).toBeHidden();
+});
+
+test('delivered reply snapshots preserve actual simulated views after later searches and clear',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#react-search-practice');
+  const practice=page.getByRole('region',{name:title});
+  const a=practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true});
+  const b=practice.getByRole('button',{name:'ابدأ بحث «كاميرا»',exact:true});
+  await expect(a).toBeEnabled();
+  const before=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  const snapshot=(id:number)=>practice.getByTestId('search-practice-snapshot-'+id);
+  const open=async(id:number)=>{
+    const trace=snapshot(id),summary=trace.locator('summary');
+    await expect(trace).not.toHaveAttribute('open','');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');await expect(summary).toBeFocused();
+    return trace;
+  };
+  await a.press('Enter');await b.press('Enter');
+  await expect(snapshot(1)).toHaveCount(0);
+  await practice.getByRole('button',{name:'وصّل الخطأ للطلب 1',exact:true}).press('Enter');
+  const old=await open(1);
+  await expect(old).toContainText('الطلب الحالي وقتها: 2 · «كاميرا»');
+  await expect(old.getByRole('group',{name:'لقطة دون فحص · رد 1'})).toContainText('تعذّر تحميل نتائج «كام»');
+  await expect(old.getByRole('group',{name:'لقطة مع فحص · رد 1'})).toContainText('بانتظار رد «كاميرا»');
+  await practice.getByRole('button',{name:'وصّل نجاح بلا نتائج للطلب 2',exact:true}).press('Enter');
+  const current=await open(2);
+  for(const variant of ['لقطة دون فحص · رد 2','لقطة مع فحص · رد 2']){
+    await expect(current.getByRole('group',{name:variant})).toContainText('اكتمل بحث «كاميرا»، لا توجد نتائج في هذه الاستجابة');
+  }
+  await a.press('Enter');
+  await practice.getByRole('button',{name:'امسح البحث',exact:true}).press('Enter');
+  await practice.getByRole('button',{name:'وصّل النجاح للطلب 3',exact:true}).press('Enter');
+  const late=await open(3);
+  await expect(late).toContainText('الطلب الحالي وقتها: لم يكن في طلب نشط');
+  const unguarded=late.getByRole('group',{name:'لقطة دون فحص · رد 3'});
+  await expect(unguarded.getByRole('listitem')).toHaveText(['كاميرا رقمية','كامكودر للتصوير']);
+  await expect(late.getByRole('group',{name:'لقطة مع فحص · رد 3'})).toContainText('لا يوجد بحث نشط');
+  await expect(old.getByRole('group',{name:'لقطة مع فحص · رد 1'})).toContainText('بانتظار رد «كاميرا»');
+  await expect(current.getByRole('group',{name:'لقطة مع فحص · رد 2'})).toContainText('لا توجد نتائج في هذه الاستجابة');
+  await expect(old).toHaveAttribute('open','');
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(before);
+  await page.emulateMedia({media:'print'});
+  await expect(old).toBeHidden();await expect(current).toBeHidden();await expect(late).toBeHidden();
+  await expect(practice.locator('[data-search-practice-print-scenario]')).toBeVisible();
+  await page.emulateMedia({media:'screen'});
+  await expect(old).toBeVisible();
+  const reset=practice.getByRole('button',{name:'ابدأ التجربة من جديد',exact:true});
+  await reset.press('Enter');await expect(reset).toBeFocused();
+  await expect(snapshot(1)).toHaveCount(0);await expect(snapshot(3)).toHaveCount(0);
+  await a.press('Enter');await practice.getByRole('button',{name:'وصّل النجاح للطلب 1',exact:true}).press('Enter');
+  await expect(snapshot(1)).toBeVisible();
+  await page.reload();
+  await expect(practice.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
+  await expect(snapshot(1)).toHaveCount(0);
 });

@@ -4,7 +4,13 @@ export type SearchPracticeView =
   | { phase: 'loading' | 'success' | 'empty' | 'error'; query: SearchPracticeQuery };
 
 export type SearchPracticeOutcome = 'success' | 'empty' | 'error';
-type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; outcome: SearchPracticeOutcome | null; arrivalOrder: number | null; appliedWhenDelivered: boolean | null };
+type DeliverySnapshot = {
+  currentRequestId: number | null;
+  currentQuery: SearchPracticeQuery | '';
+  guarded: SearchPracticeView;
+  unguarded: SearchPracticeView;
+};
+type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; outcome: SearchPracticeOutcome | null; arrivalOrder: number | null; appliedWhenDelivered: boolean | null; deliverySnapshot: DeliverySnapshot | null };
 type SearchPracticeState = {
   latestId: number;
   query: SearchPracticeQuery | '';
@@ -43,7 +49,7 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
         ...state,
         latestId,
         query,
-        requests: [...state.requests, { id: latestId, query, outcome: null, arrivalOrder: null, appliedWhenDelivered: null }],
+        requests: [...state.requests, { id: latestId, query, outcome: null, arrivalOrder: null, appliedWhenDelivered: null, deliverySnapshot: null }],
         guarded: loading,
         unguarded: loading,
         notice: action.type === 'retry'
@@ -67,12 +73,21 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
       const accepted = request.id === state.latestId;
       const arrivalOrder = state.requests.filter(row => row.outcome !== null).length + 1;
       const next = { phase: action.outcome, query: request.query };
+      const guarded = accepted ? next : state.guarded;
+      // Capture the actual immutable reducer views at this delivery. Later
+      // searches, clears and deliveries must not reinterpret an old outcome.
+      const deliverySnapshot: DeliverySnapshot = {
+        currentRequestId: state.query ? state.latestId : null,
+        currentQuery: state.query,
+        guarded,
+        unguarded: next,
+      };
       const reply = action.outcome === 'success' ? 'نجاح' : action.outcome === 'empty' ? 'نجاح بلا نتائج' : 'خطأ';
       return {
         ...state,
-        requests: state.requests.map((row) => row.id === request.id ? { ...row, outcome: action.outcome, arrivalOrder, appliedWhenDelivered: accepted } : row),
+        requests: state.requests.map((row) => row.id === request.id ? { ...row, outcome: action.outcome, arrivalOrder, appliedWhenDelivered: accepted, deliverySnapshot } : row),
         unguarded: next,
-        guarded: accepted ? next : state.guarded,
+        guarded,
         notice: accepted
           ? `وصل ردّ ${reply} للطلب ${request.id}، وهو الأحدث، فحدّث الحالتين.`
           : `وصل ردّ ${reply} للطلب ${request.id}. النسخة اللي بتفحص رقم الطلب تجاهلته لأنه لم يعد الأحدث.`,
