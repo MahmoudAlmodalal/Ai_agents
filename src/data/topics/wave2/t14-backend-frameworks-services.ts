@@ -5448,6 +5448,131 @@ try {
     <!-- reader-example-return:postgres-revision-upsert-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-update-join-proof">
+    <h4 id="postgres-update-join-proof" class="text-lg font-black">مختبر PostgreSQL: هل UPDATE FROM يثبت أن لكل معدّة صف مصدر واحدًا؟</h4>
+    <p class="mt-2 leading-7">في BorrowHub التدريبي نريد استبدال كميات قائمة معدات بلقطة كاملة من مصدر واحد. العقد هنا: صف واحد لكل معدّة موجودة، لا معرّف زائد أو ناقص، والكمية الصفرية قيمة مقصودة. ماذا لو وصل A مرتين؟ جملة <bdi dir="ltr"><code>UPDATE ... FROM</code></bdi> قد تنجح باستخدام صف مطابق واحد لكل صف هدف رغم تعدد المطابقات. لا تعِد المتعلم باختيار صف معين عند غموض الربط.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>الهدف الحالي</strong><pre dir="ltr" class="mt-2 whitespace-pre-wrap text-sm">A=5
+B=9
+C=3</pre></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>اللقطة المخالفة</strong><pre dir="ltr" class="mt-2 whitespace-pre-wrap text-sm">A=2
+A=7
+B=4
+X=8</pre></div>
+    </div>
+    <p class="mt-2 leading-7">في مجلد تدريب مستقل مع Node.js 24 وnpm، نفّذ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (إنترنت للتثبيت الأول). انسخ إلى <bdi dir="ltr"><code>postgres_update_join_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_update_join_lab.mjs</code>. المثال ينشئ الجدولين من الصفر بمحرك PostgreSQL مضمّن في الذاكرة واتصال واحد، لا قاعدة مشروعك. التحقق من القيود العددية هنا على جدول التدريب؛ لا يستورد ملفًا خارجيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_update_join_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية دفعة UPDATE FROM">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const original = [
+  { id: "A", qty: 5 }, { id: "B", qty: 9 }, { id: "C", qty: 3 },
+];
+const read = async () =&gt; (await db.query(
+  "SELECT id, qty FROM inventory ORDER BY id"
+)).rows;
+const ordered = rows =&gt; [...rows].sort((a,b) =&gt; a.id.localeCompare(b.id));
+const update = async () =&gt; ordered((await db.query(
+  "UPDATE inventory i SET qty=s.qty FROM stage s " +
+  "WHERE i.id=s.id RETURNING i.id,i.qty"
+)).rows);
+
+async function loadStage(rows) {
+  await db.exec("DELETE FROM stage");
+  for (const [id, qty] of rows) {
+    await db.query("INSERT INTO stage VALUES ($1,$2)", [id,qty]);
+  }
+}
+
+// Fixed full-snapshot contract: exactly one source row per target.
+async function problems() {
+  const duplicates = (await db.query(
+    "SELECT id FROM stage GROUP BY id HAVING count(*) &gt; 1 ORDER BY id"
+  )).rows.map(row =&gt; row.id);
+  const missing = (await db.query(
+    "SELECT i.id FROM inventory i WHERE NOT EXISTS " +
+    "(SELECT 1 FROM stage s WHERE s.id=i.id) ORDER BY i.id"
+  )).rows.map(row =&gt; row.id);
+  const extra = (await db.query(
+    "SELECT DISTINCT s.id FROM stage s WHERE NOT EXISTS " +
+    "(SELECT 1 FROM inventory i WHERE i.id=s.id) ORDER BY s.id"
+  )).rows.map(row =&gt; row.id);
+  return { duplicates, missing, extra };
+}
+
+async function applyFullSnapshot() {
+  const issues = await problems();
+  if (Object.values(issues).some(ids =&gt; ids.length)) {
+    return { status: "REJECTED", issues, rows: [] };
+  }
+  return { status: "APPLIED", issues, rows: await update() };
+}
+
+try {
+  await db.exec(
+    "CREATE TABLE inventory(id text PRIMARY KEY, qty int NOT NULL CHECK(qty&gt;=0));" +
+    "CREATE TEMP TABLE stage(id text NOT NULL, qty int NOT NULL CHECK(qty&gt;=0));" +
+    "INSERT INTO inventory VALUES ('A',5),('B',9),('C',3)"
+  );
+  await loadStage([["A",2],["A",7],["B",4],["X",8]]);
+  await db.exec("BEGIN");
+  const naive = await update();
+  assert.deepEqual(naive.map(row =&gt; row.id), ["A","B"]);
+  assert.ok([2,7].includes(naive[0].qty));
+  assert.deepEqual(naive[1], { id:"B", qty:4 });
+  assert.deepEqual(await read(), [...naive, { id:"C", qty:3 }]);
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await read(), original);
+  console.log("UPDATE FROM: A matched twice, B once, C unchanged, X ignored; rollback");
+
+  await assert.rejects(() =&gt; db.query(
+    "UPDATE inventory i SET qty=(SELECT s.qty FROM stage s WHERE s.id=i.id) " +
+    "WHERE EXISTS (SELECT 1 FROM stage s WHERE s.id=i.id)"
+  ), { code: "21000" });
+  assert.deepEqual(await read(), original);
+  console.log("scalar subquery: 21000; all original rows intact");
+
+  const invalid = await applyFullSnapshot();
+  assert.deepEqual(invalid, {
+    status:"REJECTED", issues:{duplicates:["A"],missing:["C"],extra:["X"]}, rows:[],
+  });
+  assert.deepEqual(await read(), original);
+  await loadStage([["A",2],["A",2],["B",4],["C",1]]);
+  const equalDuplicate = await applyFullSnapshot();
+  assert.deepEqual(equalDuplicate, {
+    status:"REJECTED", issues:{duplicates:["A"],missing:[],extra:[]}, rows:[],
+  });
+  assert.deepEqual(await read(), original);
+  console.log("preflight: duplicate A, missing C, extra X; equal duplicate also rejected");
+
+  await loadStage([["C",1],["A",0],["B",7]]);
+  const expected = [{id:"A",qty:0},{id:"B",qty:7},{id:"C",qty:1}];
+  const valid = await applyFullSnapshot();
+  assert.deepEqual(valid, {
+    status:"APPLIED", issues:{duplicates:[],missing:[],extra:[]}, rows:expected,
+  });
+  assert.deepEqual(await read(), expected);
+  console.log("valid full snapshot: A=0 B=7 C=1; exact RETURNING and readback");
+} finally {
+  await db.close();
+}
+console.log("PGlite memory fixture only; concurrent writers and project database NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الربط والتحقق قبل الكتابة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>نجاح SQL ليس قبولًا:</strong> UPDATE FROM يعيد A وB، وA تأخذ 2 أو 7 دون عقد يحدد الفائز؛ B=4 وC تبقى 3 وX لا تُحدّث شيئًا. نقرأ الحالة ثم نتراجع عن كتابة التشخيص التدريبية. لا نعتبر اختيار A ثابتًا بين الخطط والإصدارات.</li>
+        <li><strong>استعلام يرجع قيمة واحدة:</strong> المحاولة باستخدام scalar subquery تفشل بالرمز 21000 عند مطابقتين لـ A؛ نقرأ الصفوف الأصلية كلها بعد فشل الجملة. هذا لا يكشف غياب C أو زيادة X بحد ذاته.</li>
+        <li><strong>عقد اللقطة الكاملة:</strong> قبل UPDATE نكشف تكرار A وغياب C وزيادة X، ونرفض كل الدفعة بلا تحديث. وحتى إن تساوت كميتا A نرفض التكرار. لقطة سليمة بترتيب مختلف C ثم A ثم B تعطي A=0 وB=7 وC=1، ونطابق RETURNING وقراءة كل الصفوف مع المرجع المستقل.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك حدّد هل المصدر لقطة كاملة أو دفعة جزئية أو أحداث مستقلة؛ لا تطبّق رفض الغياب آليًا على كل تحديث جزئي. تحقق من المعرّفات والنطاق والقيم، ونفّذ حدًا مناسبًا يمنع تغيّر مجموعة الهدف أو المصدر بين التحقق والكتابة. العينة متسلسلة على اتصال واحد: لا إثبات قفل أو معالجة التنافس أو أداء أو ترحيل أو قاعدة إنتاج. راجع <a href="#postgres-revision-upsert-proof" class="inline-flex min-h-[44px] items-center font-bold underline">عقد ترتيب إصدارات اللقطات</a>؛ تحقق الهوية لا يثبت الحداثة.</p>
+    <!-- reader-example-return:postgres-update-join-proof -->
+  </section>
+
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-conflict-mapping-proof">
     <h4 id="postgres-conflict-mapping-proof" class="text-lg font-black">مختبر PostgreSQL: أي تعارض يتحوّل إلى رد الخدمة؟</h4>
     <p class="mt-2 leading-7">نكمل <a href="/learn/relational-erd-design#erd-postgres-overlap-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قيدي تعارض المشرف والمحطة</a> بعينة مصغّرة تركز على حد المعاملة وتصنيف الخطأ. هنا موعد A1 واحد مؤكد، وبيانات ملغاة خارج العينة. حسب عقد المثال فقط، تعارض مورد من القيود المحددة يرجع كائن رد <bdi dir="ltr"><code>409 / resource_unavailable</code></bdi> من دون كشف موعد آخر. نبدأ بعد التفويض المفترض؛ لا يوجد حساب أو فحص صلاحية في المختبر.</p>

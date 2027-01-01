@@ -22,9 +22,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (11)'});
+      const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (12)'});
       const links=catalog.locator('a[data-postgres-practice]');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       await expect(catalog.getByRole('heading')).toBeFocused();
       await expect(catalog.getByRole('heading')).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
@@ -53,7 +53,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('eleven PostgreSQL practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('twelve PostgreSQL practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/learn/services-selectors#postgres-conflict-mapping-proof');
   const mappingSource=(await page.locator('#postgres-conflict-mapping-proof').locator('..').locator('pre code').textContent())!;
   await page.goto('/dashboard');
@@ -82,9 +82,9 @@ test('eleven PostgreSQL practice shortcuts remain local and copy-only in both ex
         await reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (11)'});
+      const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (12)'});
       const links=catalog.locator('a[data-postgres-practice]');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       await expect(reader.locator('#'+POSTGRES_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
