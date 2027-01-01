@@ -758,6 +758,139 @@ with TemporaryDirectory(prefix="handoff-clone-") as folder:
     <!-- reader-example-return:handoff-clean-clone-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-npm-lock-proof">
+    <h4 id="handoff-npm-lock-proof" class="text-lg font-black">مختبر التسليم: هل نجاح npm ci يثبت تطابق كل مصادر المشروع؟</h4>
+    <p class="mt-2 leading-7">في تسليم مشروع Node، يُحدد package.json التبعيات المطلوبة ويُسجل package-lock.json شجرة التبعيات المحلولة. نريد تجربة تثبيت من حزمة مستقلة، لا إعادة استعمال node_modules لدى المطور. إذا أضاف المنتج تبعية إلى manifest ولم يسلّم القفل المطابق، فالأصح إظهار فشل التثبيت، لا إصلاح القفل في نسخة المراجع ثم نسب الفحص للنسخة الأصلية.</p>
+    <p class="mt-2 leading-7">هذا مختبر مستقل يستخدم حزمتين محليتين اصطناعيتين A وB فقط بمسارات file: داخل مجلد مؤقت؛ لا Registry ولا أي ملفات من مشروعك. يستخدم <bdi dir="ltr"><code>npm ci --offline --ignore-scripts --no-audit --no-fund</code></bdi> وأمر npm install --package-lock-only في نسخة المنتج الاصطناعية. نمنع lifecycle scripts عمدًا. توقع: إذا كانت نسخة التبعيات متطابقة في القفل، لكن تغيّر كود ملف إحدى الحزم المحلية دون تغيير نسختها، ماذا سنقرأ عند require؟</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>handoff_npm_lock_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python handoff_npm_lock_lab.py</code></bdi> في بيئة Linux تدريبية منفصلة فيها Python 3.11+ وNode.js/npm (تم التحقق باستخدام Node 24.24.0 وnpm 11.21.3). ينشئ مجلدًا مؤقتًا جديدًا بأربعة مستلمين وتهيئة npm وcache وHOME محلية ويمسح المجلد المؤقت عند الإغلاق. لا تمرّر مسار مشروعك. إذا عُطلت فحوص assert بخيار -O أو PYTHONOPTIMIZE يتوقف قبل الإعداد؛ Checks not run تعني «لم يُنفّذ»، لا نجاحًا. مثال كامل للنسخ، لا تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / npm · handoff_npm_lock_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر قفل تبعيات التسليم">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+def json_file(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\\n", encoding="utf-8")
+
+with tempfile.TemporaryDirectory(prefix="npm-handoff-") as folder:
+    root = Path(folder)
+    home = root / "home"
+    home.mkdir()
+    config = root / "user.npmrc"
+    config.write_text("", encoding="utf-8")
+    global_config = root / "global.npmrc"
+    global_config.write_text("", encoding="utf-8")
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "NPM_CONFIG_USERCONFIG": str(config),
+        "NPM_CONFIG_GLOBALCONFIG": str(global_config),
+        "NPM_CONFIG_CACHE": str(root / "cache"),
+    }
+    def npm(cwd, *args):
+        return subprocess.run(
+            ["npm", *args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+            cwd=cwd, env=env, text=True, capture_output=True, timeout=30,
+        )
+    def node(cwd, code):
+        return subprocess.run(["node", "-e", code], cwd=cwd, env=env,
+                              text=True, capture_output=True, timeout=10)
+    source = root / "source"
+    source.mkdir()
+    for name in ["a", "b"]:
+        package = source / "packages" / name
+        package.mkdir(parents=True)
+        json_file(package / "package.json", {
+            "name": "fixture-" + name, "version": "1.0.0", "main": "index.js",
+        })
+        (package / "index.js").write_text("module.exports = " + json.dumps(name.upper()),
+                                          encoding="utf-8")
+    manifest = {"name": "handoff-fixture", "version": "1.0.0", "private": True,
+                "dependencies": {"fixture-a": "file:packages/a"}}
+    json_file(source / "package.json", manifest)
+    lock_result = npm(source, "install", "--package-lock-only")
+    assert lock_result.returncode == 0, lock_result.stderr
+    locked = (source / "package-lock.json").read_bytes()
+    assert not (source / "node_modules").exists()
+    def package_set(lock):
+        return set(json.loads(lock)["packages"][""]["dependencies"])
+    assert package_set(locked) == {"fixture-a"}
+
+    first = root / "first"
+    shutil.copytree(source, first)
+    first_manifest = (first / "package.json").read_bytes()
+    installed = npm(first, "ci")
+    assert installed.returncode == 0, installed.stderr
+    assert (first / "package-lock.json").read_bytes() == locked
+    assert (first / "package.json").read_bytes() == first_manifest
+    probe = node(first, 'console.log(require("fixture-a"))')
+    assert probe.returncode == 0 and probe.stdout.strip() == "A"
+    assert not (first / "node_modules" / "fixture-b").exists()
+    print("matching handoff: npm ci succeeded, A loaded, lock unchanged")
+
+    manifest["dependencies"]["fixture-b"] = "file:packages/b"
+    json_file(source / "package.json", manifest)
+    second = root / "second"
+    shutil.copytree(source, second)
+    second_manifest = (second / "package.json").read_bytes()
+    assert not (second / "node_modules").exists()
+    stale = npm(second, "ci")
+    assert stale.returncode != 0
+    assert "EUSAGE" in stale.stderr, stale.stderr
+    assert "Missing:" in stale.stderr and "fixture-b" in stale.stderr
+    assert (second / "package-lock.json").read_bytes() == locked
+    assert (second / "package.json").read_bytes() == second_manifest
+    print("stale lock: npm ci refused missing B; manifest and lock unchanged")
+
+    # A separate training producer intentionally reviews and updates the lock.
+    repair = npm(source, "install", "--package-lock-only")
+    assert repair.returncode == 0, repair.stderr
+    updated = (source / "package-lock.json").read_bytes()
+    assert updated != locked and package_set(updated) == {"fixture-a", "fixture-b"}
+    assert not (source / "node_modules").exists()
+    third = root / "third"
+    shutil.copytree(source, third)
+    installed = npm(third, "ci")
+    assert installed.returncode == 0, installed.stderr
+    assert (third / "package-lock.json").read_bytes() == updated
+    assert (third / "package.json").read_bytes() == second_manifest
+    probe = node(third, 'console.log(require("fixture-a") + require("fixture-b"))')
+    assert probe.returncode == 0 and probe.stdout.strip() == "AB"
+    print("reviewed lock: fresh npm ci succeeded; A and B loaded; lock unchanged")
+
+    # Local file dependencies are linked in the measured npm configuration.
+    (source / "packages" / "a" / "index.js").write_text('module.exports = "Z"',
+                                                          encoding="utf-8")
+    fourth = root / "fourth"
+    shutil.copytree(source, fourth)
+    drifted = npm(fourth, "ci")
+    assert drifted.returncode == 0, drifted.stderr
+    assert (fourth / "package-lock.json").read_bytes() == updated
+    assert (fourth / "package.json").read_bytes() == second_manifest
+    probe = node(fourth, 'console.log(require("fixture-a") + require("fixture-b"))')
+    assert probe.returncode == 0 and probe.stdout.strip() == "ZB"
+    print("same lock, changed local source: npm ci succeeded; ZB loaded")
+
+print("Local file dependencies only; lifecycle scripts, registry, project build and deploy NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل مستلم والقفل المقروء</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>المستلم الأول يبدأ دون node_modules بقفل متوافق مع A: ci يرجع نجاحًا، require يقرأ A، وبايتات package.json والقفل لم تتغير.</li>
+        <li>أضفنا B إلى manifest فقط. المستلم الثاني يستخدم القفل السابق ويبدأ دون node_modules؛ ci يرفض مع EUSAGE ورسالة Missing تخص B، ولا يغير manifest ولا القفل. هذا فشل حقيقي للنسخة المُسلّمة، وليس دليلًا أن أي فشل npm سببه القفل.</li>
+        <li>في نسخة المنتج الاصطناعية نولّد قفلًا مطابقًا عمدًا، ونقارن مجموعة أسماء التبعيات. المستلم الثالث يبدأ من مصدر جديد ويستخدم ci فينجح ويقرأ AB مع بقاء بايتات manifest والقفل المحدث ثابتة. هذا فحص نسخة جديدة، وليس تحويل نتيجة المستلم الثاني إلى نجاح.</li>
+        <li>غيّرنا ملف index.js المحلي لـ A فقط إلى Z دون تغيير manifest أو lock. المستلم الرابع ينجح بـ ci وبنفس القفل، لكن يقرأ ZB. في إعداد npm المقاس لحزمة file: المرتبطة محليًا، القفل لا يضمن بايتات مصدرها. وثّق نسخة الملفات نفسها بالإضافة إلى القفل. لا تعمّم هذا السلوك على تنزيل حزمة Registry أو آليات integrity الأخرى.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في README وdocs/HANDOFF.md اذكر إصدار Node/npm والأمر والاعتماديات المطلوبة وإعدادات تثبيتها؛ وفي TEST_RESULTS سجّل النسخة الفعلية ومخرج التثبيت والتحقق من التطبيق بشكل منفصل. لا تستبدل npm ci بـ npm install بصمت في اختبار المستلم؛ أي إصلاح للملفات ينتج نسخة مراجعة جديدة. لم نختبر lifecycle scripts أو Registry أو بناء المشروع أو توافق نظام تشغيل آخر أو نشرًا فعليًا. <a href="#handoff-clean-clone-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص النسخة المستقلة من Git</a>.</p>
+    <!-- reader-example-return:handoff-npm-lock-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-archive-attribute-proof">
     <h4 id="handoff-archive-attribute-proof" class="text-lg font-black">التقرير في Git، بس غايب من ZIP التسليم</h4>
     <p class="mt-2 leading-7">في المختبر السابق الملف مفقود من الـ commit. هون نجرّب حالة مختلفة: التقرير التدريبي موجود في نفس الـ commit ورابطه في README صحيح، لكن أمر <code dir="ltr">git archive --format=zip</code> يستثنيه بسبب خاصية <code dir="ltr">export-ignore</code> في <code dir="ltr">.gitattributes</code>. المراجع استلم ZIP، مش نسخة Git كاملة.</p>
