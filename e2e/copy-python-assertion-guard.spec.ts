@@ -28,7 +28,7 @@ const cases=[
   ["database-performance-engineering","db-join-aggregate-proof","join_aggregate_lab.py","e8f2837b8e297bfb42e6d1b493fed913da15b03bd2ba5decdd9819d3dcb4e2d1"],
   ["database-performance-engineering","db-weighted-mean-proof","weighted_mean_lab.py","6f16452f34fa985c98291d3985d6a014475aa2a0db733e70e1ca28b1ba9ac27c"],
   ["database-performance-engineering","db-null-exclusion-proof","null_exclusion_lab.py","ff5e0023e511ccb13a54c8627581ee3f2a92d2b1401b362f9da81a8e5c652edd"],
-  ["database-performance-engineering","db-left-join-filter-proof","outer_join_lab.py","82b8e777e5ebab2a77c51ae8e6a17f10417774644da8cc09978e51d0a7ecc117"],
+  ["database-performance-engineering","db-left-join-filter-proof","outer_join_lab.py","dc5b297a1ebb9814bce2d054d64846d830251f1cc618e2ab5fd417eaa5a91b50"],
   ["database-performance-engineering","db-literal-like-proof","literal_search_lab.py","493813baf57aec55510be336a13923457fb8422b7c3f07ea3572e60b6b1646ef"],
   ["database-performance-engineering","db-latest-reading-proof","latest_reading_lab.py","a49e89a80ca8b5db121336c40fa0cb77b32c311e7885ce84aef42da1cfe514e3"],
   ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","52f928efd33be5371eb31a5738ed5b292de530c7d4590b1dc5e6d24f08fd3f11"],

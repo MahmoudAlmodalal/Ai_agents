@@ -929,7 +929,7 @@ print("SQLite fixture only; live availability and latency NOT RUN")</code></pre>
       <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 3:</strong> لا طلبات مرتبطة.</li>
       <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 4:</strong> طلب معلّق واحد.</li>
     </ul>
-    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما معرّفات الصفوف والأعداد إذا وضعنا شرط الحالة في <bdi dir="ltr"><code>WHERE</code></bdi>؟ وهل إضافة <bdi dir="ltr"><code>OR r.id IS NULL</code></bdi> تكفي؟ في الربط الذي يحفظ الصفوف اليسرى، ما الفرق بين عدّ الصفوف الناتجة وعدّ معرّف الطلب غير الفارغ؟</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما معرّفات الصفوف والأعداد إذا وضعنا شرط الحالة في <bdi dir="ltr"><code>WHERE</code></bdi>؟ وهل إضافة <bdi dir="ltr"><code>OR r.id IS NULL</code></bdi> تكفي؟ في الربط الذي يحفظ الصفوف اليسرى، ما الفرق بين عدّ الصفوف الناتجة وعدّ معرّف الطلب غير الفارغ؟ لو طلبنا عمودين لعدد المعلّقات والمغلقة معًا، هل يصلح COUNT على CASE يرجع 1 أو 0؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>outer_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python outer_join_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). لا يستعمل خادمًا أو بيانات مشروعك.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -975,11 +975,34 @@ with closing(sqlite3.connect(":memory:")) as db:
     check("ON COUNT(id)", on_filter, [(1, 2), (2, 0), (3, 0), (4, 1)])
     check("ON COUNT(*)", count_star, [(1, 2), (2, 1), (3, 1), (4, 1)])
 
+    # New report: one row per item, two separately counted states.
+    sum_case = ("SELECT e.id, "
+                "SUM(CASE WHEN r.state='pending' THEN 1 ELSE 0 END), "
+                "SUM(CASE WHEN r.state='closed' THEN 1 ELSE 0 END) "
+                "FROM equipment e " + join + group)
+    count_case = ("SELECT e.id, "
+                  "COUNT(CASE WHEN r.state='pending' THEN r.id END), "
+                  "COUNT(CASE WHEN r.state='closed' THEN r.id END) "
+                  "FROM equipment e " + join + group)
+    bad_case = sum_case.replace("SUM(", "COUNT(")
+    expected = [(1, 2, 0), (2, 0, 1), (3, 0, 0), (4, 1, 0)]
+    check("COUNT CASE ELSE 0", bad_case,
+          [(1, 3, 3), (2, 1, 1), (3, 1, 1), (4, 1, 1)])
+    check("SUM CASE", sum_case, expected)
+    check("COUNT CASE NULL", count_case, expected)
+
     # Only the synthetic input changes; the intended output shape stays.
     db.execute("UPDATE requests SET state='closed' WHERE state='pending'")
     check("all closed", on_filter, [(1, 0), (2, 0), (3, 0), (4, 0)])
+    after_close = [(1, 0, 2), (2, 0, 1), (3, 0, 0), (4, 0, 1)]
+    check("closed SUM CASE", sum_case, after_close)
+    check("closed COUNT CASE", count_case, after_close)
     db.execute("UPDATE requests SET state='pending' WHERE id=201")
     check("one pending for item 2", on_filter, [(1, 0), (2, 1), (3, 0), (4, 0)])
+    after_reopen = [(1, 0, 2), (2, 1, 0), (3, 0, 0), (4, 0, 1)]
+    check("reopened SUM CASE", sum_case, after_reopen)
+    check("reopened COUNT CASE", count_case, after_reopen)
+    assert db.execute("SELECT COUNT(*) FROM requests").fetchone() == (5,)
 
 print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
     </div>
@@ -991,6 +1014,16 @@ print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>شرط الحالة داخل ON:</strong> يحصر الطلبات المطابقة بالمعلّقة قبل أن يولّد LEFT JOIN الصفوف الفارغة. النتيجة المطلوبة المرتبة: <bdi dir="ltr">[(1, 2), (2, 0), (3, 0), (4, 1)]</bdi>.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>COUNT(*) ليس الحل:</strong> يعدّ صف الربط الفارغ نفسه، فيعطي 1 للمعدّتين 2 و3. عدّ <bdi dir="ltr"><code>COUNT(r.id)</code></bdi> يتجاهل NULL؛ معرّف الطلب الحقيقي لا يقبل NULL.</li>
       </ol>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7">
+        <strong>تقرير بعمودين: معلّق ومغلق</strong>
+        <p class="mt-2">نحتاج نفس المعدات الأربع، ونتيجة كل صف هي (المعرّف، عدد المعلّقات، عدد المغلقة). الطلب approved لا يدخل أي عمود. لا نضع شرط pending في ON بهذه التجربة لأنه يخفي طلبات closed قبل حسابها. التعبير <bdi dir="ltr"><code>COUNT(CASE WHEN ... THEN 1 ELSE 0 END)</code></bdi> خطأ هنا: COUNT يعد القيم غير NULL، والصفر قيمة غير فارغة. حتى المعدّة 3 بلا طلبات تُحسب (1،1) بسبب صف الربط الفارغ.</p>
+        <p class="mt-2">في <bdi dir="ltr"><code>SUM(CASE WHEN ... THEN 1 ELSE 0 END)</code></bdi> نجمع الأعلام العددية. وفي <bdi dir="ltr"><code>COUNT(CASE WHEN ... THEN r.id END)</code></bdi> الحالات غير المطابقة ترجع NULL ضمنيًا. النتيجتان تتفقان على عقد العينة ويظل صف المعدّة بلا طلبات (0،0).</p>
+        <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">COUNT CASE ELSE 0: [(1, 3, 3), (2, 1, 1), (3, 1, 1), (4, 1, 1)]
+SUM CASE / COUNT CASE NULL: [(1, 2, 0), (2, 0, 1), (3, 0, 0), (4, 1, 0)]
+After closing pending: [(1, 0, 2), (2, 0, 1), (3, 0, 0), (4, 0, 1)]
+After reopening 201: [(1, 0, 2), (2, 1, 0), (3, 0, 0), (4, 0, 1)]</pre>
+        <p class="mt-2">افحص العمودين بعد كل تغيير؛ إذا اختفى صف أو احتسب approved ضمنهما فالاستعلام لا يطابق العقد. هذا الربط بطلبات جدول واحد؛ إذا ربطت جدول تفاصيل إضافيًا فقد تتضاعف الطلبات، فراجع المثال التالي قبل تعميم التجميع.</p>
+      </div>
       <p class="mt-3 leading-7">عند إغلاق جميع المعلّقات، يجب أن تظهر الأربع معدات بأصفار. وبعد إعادة طلب المعدّة 2 إلى pending في البيانات التدريبية، يجب أن يظهر عددها 1 فقط. لا تكفي مقارنة المجموع: تحقّق من المعرّفات والأعداد بالترتيب. ليست كل شروط WHERE خطأ؛ اختيار مكان الشرط يعتمد على ما يجب أن يحتويه التقرير.</p>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل قاعدة الصفوف المطلوبة، عينة تتضمن معدّة بلا طلب وأخرى لها طلب غير مطابق، والنتيجة المتوقعة والمرصودة لكل معرّف. جرّب تغيير عبارة العدّ إلى COUNT(*) وتحقق أن التأكيد يرفضها. النتائج أعلاه توقع لهذه العينة؛ سجّل «لم يُنفّذ» إذا لم تختبر فعليًا. لا قياس أداء أو PostgreSQL أو توفر حقيقي؛ صحة الأعداد أولًا ثم قياس الأداء منفصلًا.</p>
