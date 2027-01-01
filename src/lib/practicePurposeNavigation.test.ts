@@ -14,7 +14,7 @@ const topics=exampleDirectory(getAllTopics());
 test('Python, SQLite, framework, Node and Git groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',3],['csv',3],['runtime',6],['artifacts',3],['api',5]]],
-    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',7],['report',10]]],
+    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',8],['report',10]]],
     ['framework',frameworkPracticeExamples(topics),[['django',13],['fastapi',9]]],
     ['node',nodePracticeExamples(topics),[['node-only',18],['playwright',2]]],
     ['git',gitPracticeExamples(topics),[['branches',8],['agent',2],['delivery',3]]],
@@ -66,12 +66,12 @@ test('a full-stack testing-only materials pack has built-in and Playwright group
   assert.match(html,/data-node-practice="full-stack-journey-testing#test-async-boundary-proof"/);
 });
 
-test('services-only materials distinguish six writing labs from the selector read-error lab',()=>{
+test('services-only materials distinguish seven writing labs from the selector read-error lab',()=>{
   const topic=getAllTopics().find(item=>item.slug==='services-selectors')!;
   const partial=exampleDirectory([topic]);
   const navigation=practicePurposeNavigation('sqlite',sqlitePracticeExamples(partial))!;
   assert.deepEqual(navigation.groups.map(group=>[group.id,group.items.length]),[
-    ['sqlite-practice-purpose-write',6],['sqlite-practice-purpose-report',1],
+    ['sqlite-practice-purpose-write',7],['sqlite-practice-purpose-report',1],
   ]);
   const archive=buildCourseMaterialsExportFiles('2026-12-27T22:40:00Z',[topic],[],[],[]);
   const file=archive.find(f=>f.path==='resources/examples.html')!;
@@ -79,7 +79,7 @@ test('services-only materials distinguish six writing labs from the selector rea
   assert.match(html,/id="sqlite-practice-purpose-write"/);
   assert.match(html,/id="sqlite-practice-purpose-report"/);
   assert.doesNotMatch(html,/id="sqlite-practice-purpose-relations"/);
-  assert.equal((html.match(/data-sqlite-practice=/g)||[]).length,7);
+  assert.equal((html.match(/data-sqlite-practice=/g)||[]).length,8);
   assert.match(html,/data-sqlite-practice="services-selectors#services-read-failure-proof"/);
   for(const group of navigation.groups){
     assert.ok(html.includes('href="#'+group.id+'"'));

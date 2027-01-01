@@ -22,6 +22,7 @@ const cases=[
   ["redis-optional-infrastructure","cache-filter-key-proof","cache_filter_key_lab.py","4f1ca02463d2690eff7f29e081cb1cbf589616785faee8005ec20f4b4fbb8ed8"],
   ["redis-optional-infrastructure","cache-schema-version-proof","cache_schema_version_lab.py","b0ac4189f3377e2d3312cf7ff926408a0c4ac57bbb5c8f209802f93a46d2c282"],
   ["auth-permissions","auth-cache-scope-proof","protected_cache_demo.py","be9dce3e30e11d6d1dc52bbc17b2c8d300184de675a2b6a5c46728669bdab912"],
+  ["services-selectors","services-wal-snapshot-proof","wal_snapshot_lab.py","3d64efc0d9f6922d7281576876bf04f5cf2822fd3f6d0b934c0aaf9df5df5ce1"],
   ["services-selectors","services-conditional-stock-proof","conditional_stock.py","fa0029890d95c6753a187eaa8b651d53f2e8483e31063f74962f45af2123532c"],
   ["services-selectors","services-outbox-retry-proof","outbox_lab.py","37d8a97034aa602dc6d2e0d5c04082ce6b911bc94f78b8104ff3e942c4dd61c9"],
   ["services-selectors","services-seed-conflict-proof","seed_conflict_lab.py","54ba6852738fe97a5d25456aa56f8f9040c97ea1ccf0034e2f84e24a600a3f31"],

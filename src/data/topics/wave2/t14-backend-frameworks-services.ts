@@ -4639,6 +4639,92 @@ print("PostgreSQL / HTTP / production service: NOT RUN")</code></pre>
     <!-- reader-example-return:services-atomic-catch-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-wal-snapshot-proof">
+    <h4 id="services-wal-snapshot-proof" class="text-lg font-black">مختبر SQLite: القراءة متسقة، بس هل لسه صالحة للكتابة؟</h4>
+    <p class="mt-2 leading-7">في معاينة تقرير تدريبي نقرأ كمية R1 ثم حالتها من جدول واحد. في الوقت بين الاستعلامين، يلتزم اتصال آخر بتغيير الزوج من 5/available إلى 0/empty في معاملة واحدة. لو كل قراءة مستقلة، قد نعرض 5/empty رغم أن هذا الزوج لم يكن صفًا ملتزمًا أصلًا. مع معاملة قراءة واحدة يمكن أن يبقى الزوج متسقًا لكنه قديم؛ لا يعني ذلك أنه ما زال أساسًا صالحًا لتعديل الكمية.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>wal_snapshot_lab.py</code></bdi> وشغّل بـ <bdi dir="ltr"><code>python wal_snapshot_lab.py</code></bdi> مع Python 3.11+ وsqlite3 وتوفر WAL في مجلد تدريب مستقل، دون -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا. ينشئ ملفًا جديدًا في مجلد مؤقت واتصالين بحدود معاملات SQL صريحة وtimeout=0؛ يتحقق من WAL أولًا. لا مسار لقاعدة مشروعك، ولا خيوط متنافسة أو انتظار مصطنع. بعد الإغلاق يحذف مجلد العينة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite WAL · wal_snapshot_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر لقطة القراءة والكتابة القديمة">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
+from pathlib import Path
+from contextlib import closing
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="wal-snapshot-training-") as folder:
+    file = Path(folder) / "training.sqlite3"
+    with closing(sqlite3.connect(file, isolation_level=None, timeout=0)) as writer:
+        journal = writer.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+        assert journal.lower() == "wal", "WAL unavailable; fixture not run"
+        writer.execute("CREATE TABLE items (id TEXT PRIMARY KEY, "
+                       "qty INTEGER NOT NULL, status TEXT NOT NULL)")
+        writer.execute("INSERT INTO items VALUES ('R1',5,'available')")
+
+        with closing(sqlite3.connect(file, isolation_level=None, timeout=0)) as reader:
+            def qty(db):
+                return db.execute("SELECT qty FROM items WHERE id='R1'").fetchone()[0]
+
+            def status(db):
+                return db.execute("SELECT status FROM items WHERE id='R1'").fetchone()[0]
+
+            def rows(db):
+                return db.execute("SELECT id,qty,status FROM items ORDER BY id").fetchall()
+
+            def empty():
+                writer.execute("BEGIN IMMEDIATE")
+                writer.execute("UPDATE items SET qty=0,status='empty' WHERE id='R1'")
+                writer.execute("COMMIT")
+
+            # Two autocommit SELECTs can see different committed snapshots.
+            first_qty = qty(reader)
+            empty()
+            later_status = status(reader)
+            assert (first_qty, later_status) == (5, "empty")
+            assert rows(reader) == rows(writer) == [("R1",0,"empty")]
+            print("separate reads: 5/empty; committed row R1=0/empty")
+
+            # Explicitly restore only this synthetic fixture, not a retry.
+            writer.execute("UPDATE items SET qty=5,status='available' WHERE id='R1'")
+            reader.execute("BEGIN")
+            before = qty(reader)  # establishes read snapshot
+            empty()
+            after = status(reader)
+            assert (before, after) == (5,"available")
+            assert rows(reader) == [("R1",5,"available")]
+            assert rows(writer) == [("R1",0,"empty")]
+            print("read transaction: R1=5/available; writer R1=0/empty")
+
+            # A reader's snapshot is not automatically a valid write base.
+            try:
+                reader.execute("UPDATE items SET qty=4 WHERE id='R1'")
+            except sqlite3.OperationalError as error:
+                assert error.sqlite_errorcode == sqlite3.SQLITE_BUSY_SNAPSHOT, error
+                assert error.sqlite_errorname == "SQLITE_BUSY_SNAPSHOT"
+            else:
+                raise AssertionError("stale snapshot update unexpectedly accepted")
+            assert rows(writer) == [("R1",0,"empty")]
+            reader.execute("ROLLBACK")
+            assert rows(reader) == rows(writer) == [("R1",0,"empty")]
+            assert not reader.in_transaction and not writer.in_transaction
+            print("stale write: SQLITE_BUSY_SNAPSHOT; rollback then read R1=0/empty")
+            print("two local WAL connections; no automatic retry or project DB")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القيم من الاتصالين</summary>
+      <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+        <li>استعلامان منفصلان في autocommit: الكمية المقروءة 5 قديمة والحالة الأخيرة empty، بينما الصف الحالي الكامل R1=0/empty. القراءة الأولى والثانية صحيحتان منفردتين لكن جمعهما في تقرير واحد لا يثبت لقطة متسقة.</li>
+        <li>نعيد فقط بيانات العينة إلى 5/available ثم نبدأ معاملة قراءة. الاستعلام الأول يثبت اللقطة، والكاتب يلتزم بـ0/empty. القارئ يظل يرى 5/available بينما الكاتب يقرأ 0/empty. اللقطة القديمة متسقة، ليست دليلًا على أحدث توفر.</li>
+        <li>محاولة تحديث الكمية من لقطة القارئ القديمة ترفض بالرمز المحدد SQLITE_BUSY_SNAPSHOT. هذا ليس رفض تحقق مدخل ولا إثبات أن الانتظار سيحل المشكلة. نقرأ اتصال الكاتب للتأكد من بقاء R1=0/empty، ثم نتراجع عن معاملة القارئ ونقرأ أحدث صف من الاتصالين. لا نعيد إرسال التحديث القديم.</li>
+      </ol>
+      <p class="mt-2 leading-7">هذه عمليتان متداخلتان بترتيب مضبوط في SQLite WAL على ملف مؤقت، لا اختبار أداء أو حمل متزامن أو ضمان أن سلوك PostgreSQL نفسه. قد تختلف أكواد التعارض وسياسة العزل بين المحركات والإصدارات.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> بدّل وضع WAL، أو احذف BEGIN للقارئ، أو غيّر الحالة التي يلتزم بها الكاتب. يجب أن تكشف التأكيدات تغيير اللقطة أو رمز الرفض أو الصف النهائي.</p>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> وثّق حدود لقطة التقرير، وكيف يراجع العامل أو المستخدم الحالة الحالية والصلاحية والقيد قبل قرار كتابة جديد. عند تعارض اللقطة لا تنفّذ عملية أخرى آليًا لمجرد أن القراءة الجديدة نجحت؛ حدد عقد إعادة المحاولة ونتيجة العملية السابقة. سجّل المحرك ورمز الخطأ والصفوف الفعلية. لا HTTP أو PostgreSQL أو قياس زمن أو قفل صفوف مشروع حقيقي. <a href="#services-conditional-stock-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع تحديث المخزون الشرطي وفحص الأثر بعد كل طلب</a>.</p>
+    <!-- reader-example-return:services-wal-snapshot-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-rollback-instance-proof">
     <h4 id="services-rollback-instance-proof" class="text-lg font-black">مختبر Django: تراجعت المعاملة، لكن الكائن لسه approved!</h4>
     <p class="mt-2 leading-7">في مثال تدريبي، اعتماد طلب يحتاج تغيير حالته وإضافة سجل تدقيق ضمن معاملة واحدة. لو حدث فشل داخلي بعد الكتابتين، تراجع قاعدة البيانات عنهما لا يعيد بالضرورة قيم كائنات Python التي حملناها أثناء المعاملة. حتى كائن السجل الجديد قد يحتفظ بمعرّف حصل عليه قبل التراجع رغم أن صفه لم يعد موجودًا.</p>
