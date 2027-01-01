@@ -8,6 +8,8 @@ The existing reader content remains available for every canonical Topic. Learnin
 
 ---
 
+> **2027-01-01 clarification:** The review below records its historical curriculum contract. Current Topic 03 PRD review no longer requires a minimum number of issues; it requires supported findings and documented review coverage, including inaccessible sources. The earlier review is not retroactively rescored.
+
 ## Member-by-Member Walkthrough & Educational Review
 
 ### Topic 02: `discovery-grill-me` (استجواب الفكرة واستكشاف المتطلبات)

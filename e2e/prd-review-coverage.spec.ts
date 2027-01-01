@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { getPromptLibraryRecord } from '../src/lib/promptLibrary';
+import { getTopicLearningContent } from '../src/lib/learningContent';
+import type { PracticalAssessmentRecord } from '../src/types/learning';
 
 const slug = 'prompt-03-prd-review';
 const lesson = '/learn/prd-specification';
@@ -30,6 +32,18 @@ for (const javaScriptEnabled of [true, false]) {
       const code = page.locator('.code-container').filter({has: page.getByText(header, {exact:true})}).locator('pre code');
       verifyPrompt((await code.textContent())!, true);
       await expect(page.getByText(/لا يختلق أربع مشكلات ليكمل العدد/)).toBeVisible();
+      const steps=page.getByRole('region',{name:'خطوات التطبيق على مشروعك',exact:true});
+      await expect(steps.getByRole('listitem')).toHaveCount(7);
+      await expect(steps.getByRole('listitem').nth(5)).toContainText('الملاحظات المدعومة دون حد أدنى');
+      await expect(steps.getByRole('listitem').nth(5)).toContainText('ما لم يُفحص وسببه');
+      await expect(steps.getByRole('listitem').nth(6)).toContainText('طبّق المعتمد فقط');
+      await expect(steps).not.toContainText('خمس مشكلات معمارية وتناقضات على الأقل');
+      const exercise=page.getByRole('region',{name:'خطوات التطبيق ومخرجاتها',exact:true});
+      await expect(exercise).toContainText('لا تختلق ملاحظة');
+      await expect(exercise).toContainText('الملاحظات المدعومة إن وجدت');
+      const rubric=page.getByRole('group',{name:'قابلية مراجعة التناقض',exact:true});
+      await expect(rubric).toContainText('إن لم تظهر ملاحظة ضمن ذلك النطاق، وثّق ذلك دون اختلاقها');
+      await expect(rubric).toContainText('ما لم يُفحص وسببه');
       await page.goto('/prompts/' + slug);
       const downloaded = page.getByRole('link', { name: 'نزّل البرومبت الأصلي', exact:true });
       expect((await downloaded.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -65,6 +79,15 @@ test('both extracted archives keep the revised PRD review prompt and lesson in a
       const unzip = spawnSync('python3', ['-m','zipfile','-e',(await file.path())!,root], {encoding:'utf8'});
       expect(unzip.status,unzip.stderr).toBe(0);
       verifyPrompt(readFileSync(root+'/prompts/original/'+slug+'.txt','utf8'));
+      const summary=readFileSync(root+'/course/topics/prd-specification/learning-summary.md','utf8');
+      expect(summary).toContain('الملاحظات المدعومة دون حد أدنى');
+      expect(summary).toContain('طبّق المعتمد فقط');
+      expect(summary).not.toContain('خمس مشكلات معمارية وتناقضات على الأقل');
+      const worksheet=readFileSync(root+'/course/topics/prd-specification/rubric-evidence-prd-specification.md','utf8');
+      expect(worksheet).toContain('prd-r-review · 2');
+      expect(worksheet).toContain('إن لم تظهر ملاحظة ضمن ذلك النطاق، وثّق ذلك دون اختلاقها');
+      expect(worksheet).toContain('ما لم يُفحص وسببه');
+      expect(worksheet).toContain('[لم أحدد تقييمًا]');
       await reader.goto(pathToFileURL(root + '/course/topics/prd-specification/lesson.html').href);
       const code = reader.locator('.code-container').filter({has: reader.getByText(header,{exact:true})}).locator('pre code');
       verifyPrompt((await code.textContent())!, true);
@@ -72,4 +95,52 @@ test('both extracted archives keep the revised PRD review prompt and lesson in a
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   } finally { await context.close(); }
+});
+
+
+test('the lecture outline does not retain a minimum PRD issue quota', () => {
+  const source=readFileSync('Weapon_of_the_Era_Website_Content_AR.md','utf8');
+  const outline=source.split('### A. مراجعة PRD مع AI')[1].split('### B. الفرق بين PRD وSRS')[0];
+  expect(outline).toContain('الملاحظات المدعومة فعلًا مهما كان عددها');
+  expect(outline).toContain('المراجع غير المقروءة وسببها');
+  expect(outline).toContain('بعد موافقة صاحب القرار');
+  expect(outline).not.toContain('حدد خمس مشكلات');
+});
+
+test('revised review rubric retires only the changed criterion and preserves the prior rating', async ({page})=>{
+  const topicSlug='prd-specification', key='ai-agents-practical-assessments-v1';
+  const assessment=getTopicLearningContent(topicSlug)!.practicalAssessment;
+  const [unchanged,changed]=assessment.criteria;
+  expect(assessment.version).toBe(2);
+  expect(unchanged.version).toBe(1);
+  expect(changed.version).toBe(2);
+  const ratedAt='2026-12-24T10:00:00Z';
+  const oldRating={criterionId:changed.id,criterionVersion:1,scaleId:assessment.scale.id,scaleVersion:assessment.scale.version,ratingId:'ready-for-review',ratedAt};
+  const matching={...oldRating,criterionId:unchanged.id,ratingId:'in-progress'};
+  const record:PracticalAssessmentRecord={
+    topicSlug,assessmentId:assessment.id,assessmentVersion:1,scaleId:assessment.scale.id,scaleVersion:assessment.scale.version,
+    criteria:assessment.criteria.map(c=>({criterionId:c.id,criterionVersion:1})),ratings:[matching,oldRating],history:[],updatedAt:ratedAt,selfAssessment:true,previewOnly:true,
+  };
+  const raw=JSON.stringify({schemaVersion:1,byTopic:{[topicSlug]:record}});
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/about');
+  await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key,raw});
+  await page.goto('/dashboard#section-assessments');
+  const row=page.getByTestId('practical-assessment-row');
+  await expect(row.locator('[data-rubric-match-summary]')).toContainText('أحكام مطابقة للمعايير والسلم المعروضَين: 1 · غير مطابقة: 1');
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+  await row.getByRole('link',{name:/افتح التقييم الذاتي الحالي/}).press('Enter');
+  const rubric=page.getByRole('region',{name:assessment.title,exact:true});
+  const same=rubric.getByRole('group',{name:unchanged.name,exact:true}).getByRole('combobox');
+  const revised=rubric.getByRole('group',{name:changed.name,exact:true}).getByRole('combobox');
+  await expect(same).toHaveValue('in-progress');
+  await expect(revised).toHaveValue('');
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+  await revised.selectOption('not-yet');
+  const saved=await page.evaluate(({key,topicSlug})=>JSON.parse(localStorage.getItem(key)!).byTopic[topicSlug],{key,topicSlug});
+  expect(saved.assessmentVersion).toBe(2);
+  expect(saved.history).toContainEqual({...oldRating,assessmentId:assessment.id,assessmentVersion:1});
+  expect(saved.ratings).toContainEqual(matching);
+  expect(saved.ratings).toContainEqual({...oldRating,criterionVersion:2,ratingId:'not-yet',ratedAt:expect.any(String)});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

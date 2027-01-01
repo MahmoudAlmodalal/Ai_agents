@@ -31,9 +31,18 @@ function assertDraftIsCoherent(slug: string) {
   assert.ok(outputIds.every((id) => !/-output-[12]$/.test(id)), `${slug} preserves semantic output IDs`);
   assert.ok(content.practicalAssessment.criteria.length >= 2);
   assert.ok(content.practicalAssessment.criteria.every((criterion) => outputIds.includes(criterion.outputId)));
-  assert.ok(content.practicalAssessment.criteria.every((criterion) => criterion.reviewEvidence.some((evidence) =>
-    evidence.area === 'rubric' && evidence.outcome === 'passed' && evidence.reviewer === 'root' &&
-    evidence.reviewedAt === '2026-10-20')));
+  for (const criterion of content.practicalAssessment.criteria) {
+    if (slug === 'prd-specification' && criterion.id === 'prd-r-review') {
+      assert.equal(content.practicalAssessment.version, 2);
+      assert.equal(criterion.version, 2);
+      assert.ok(criterion.reviewEvidence.some(evidence => evidence.area === 'rubric' && evidence.outcome === 'not-run'));
+      assert.ok(!criterion.reviewEvidence.some(evidence => evidence.outcome === 'passed'), 'Do not carry the v1 review evidence to v2');
+    } else {
+      assert.ok(criterion.reviewEvidence.some(evidence =>
+        evidence.area === 'rubric' && evidence.outcome === 'passed' && evidence.reviewer === 'root' &&
+        evidence.reviewedAt === '2026-10-20'));
+    }
+  }
 
   const objectiveIds = new Set(content.objectives.map((objective) => objective.id));
   const questions = content.quiz.questions;

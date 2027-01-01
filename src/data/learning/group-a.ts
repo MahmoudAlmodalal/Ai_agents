@@ -75,7 +75,13 @@ LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_A['mermaid-syntax'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 14;
-LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 9;
+// The review criterion changed meaning; preserve the unchanged source
+// criterion and the scale so their existing ratings remain comparable.
+LEARNING_CONTENT_GROUP_A['prd-specification'].practicalAssessment.version = 2;
+LEARNING_CONTENT_GROUP_A['prd-specification'].practicalAssessment.criteria.find(
+  criterion => criterion.id === 'prd-r-review'
+)!.version = 2;
 LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 4;
 

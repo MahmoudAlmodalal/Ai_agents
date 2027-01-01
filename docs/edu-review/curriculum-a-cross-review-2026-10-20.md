@@ -6,6 +6,8 @@
 
 **Limits:** No browser journey, renderer, Git/GitHub action, Stitch, AI Studio, MCP server, external video playback/captions/accessibility check, or owner acceptance was run. Examples are fictional. `Not Run` means an external or generated result was not produced; it is not a claim of failure. For Topic 15, root’s recorded SQLite probe covers only manually translated DDL semantics, not DBML parsing or generated SQL. The separate narrow root review of 56 question keys/rationales and 56 artifact-bound criteria is not repeated or broadened here.
 
+> **2027-01-01 clarification:** The Topic 03 judgment below is for the recorded 2026 revision. The current PRD review no longer requires at least five issues; supported findings and review scope are required. No historical judgment or other deliverable has been re-evaluated by this note.
+
 | Topic | Status | Walkthrough result and exact limitation |
 |---|---|---|
 | 01 `project-idea-mvp` | **Passed** | The fictional `docs/PROJECT_CONTEXT.md` separates exercise choices, assumptions, and open questions; gives an observable MVP journey; and hands the file to Topic 02. No user interview or product-owner validation occurred. |
