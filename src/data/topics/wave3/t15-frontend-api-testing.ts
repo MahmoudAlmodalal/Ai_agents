@@ -352,6 +352,73 @@ assert.deepEqual(await invalidNotice.settled, {
   notices: { state: "INVALID_DATA", rows: null },
 }, "independent invalid notice");
 console.log("fulfilled invalid notice: catalog=READY; notices=INVALID_DATA");
+// Independent progressive projection from the same two started promises.
+function progressiveRead() {
+  const events = [];
+  const reads = [read("catalog", events), read("notices", events)];
+  const states = { catalog: { state: "PENDING", rows: null },
+                   notices: { state: "PENDING", rows: null } };
+  const updates = reads.map(item => item.promise.then(
+    value => { states[item.name] = panel({ status: "fulfilled", value }); },
+    reason => { states[item.name] = panel({ status: "rejected", reason }); }
+  ));
+  let groupDone = false;
+  const finished = Promise.all(updates).then(() => { groupDone = true; });
+  return { reads, states, updates, finished, done: () => groupDone, events };
+}
+
+const earlyReady = progressiveRead();
+earlyReady.reads[0].resolve(["Camera"]);
+await earlyReady.updates[0];
+assert.deepEqual(earlyReady.states, {
+  catalog: { state: "READY", rows: ["Camera"] },
+  notices: { state: "PENDING", rows: null },
+}, "progressive early ready");
+assert.equal(earlyReady.done(), false, "progressive group not done");
+assert.deepEqual(earlyReady.events, ["catalog:start", "notices:start", "catalog:ok"]);
+console.log("progressive: catalog=READY; notices=PENDING; group=pending");
+earlyReady.reads[1].reject(new Error("fixture notices failure"));
+await earlyReady.finished;
+assert.equal(earlyReady.done(), true);
+assert.deepEqual(earlyReady.states, {
+  catalog: { state: "READY", rows: ["Camera"] },
+  notices: { state: "ERROR", rows: null },
+}, "progressive ready preserved");
+console.log("progressive: catalog=READY; notices=ERROR; group=done");
+
+const earlyFailure = progressiveRead();
+earlyFailure.reads[1].reject(new Error("fixture notices failure"));
+await earlyFailure.updates[1];
+assert.deepEqual(earlyFailure.states, {
+  catalog: { state: "PENDING", rows: null },
+  notices: { state: "ERROR", rows: null },
+}, "progressive early error");
+assert.equal(earlyFailure.done(), false);
+console.log("progressive: catalog=PENDING; notices=ERROR; group=pending");
+earlyFailure.reads[0].resolve([]);
+await earlyFailure.finished;
+assert.deepEqual(earlyFailure.states, {
+  catalog: { state: "EMPTY", rows: [] },
+  notices: { state: "ERROR", rows: null },
+}, "progressive empty independent");
+console.log("progressive: catalog=EMPTY; notices=ERROR; group=done");
+
+const earlyInvalid = progressiveRead();
+earlyInvalid.reads[0].resolve({ rows: [] });
+await earlyInvalid.updates[0];
+assert.deepEqual(earlyInvalid.states, {
+  catalog: { state: "INVALID_DATA", rows: null },
+  notices: { state: "PENDING", rows: null },
+}, "progressive early invalid");
+assert.equal(earlyInvalid.done(), false);
+console.log("progressive: catalog=INVALID_DATA; notices=PENDING; group=pending");
+earlyInvalid.reads[1].resolve(["Notice"]);
+await earlyInvalid.finished;
+assert.deepEqual(earlyInvalid.states, {
+  catalog: { state: "INVALID_DATA", rows: null },
+  notices: { state: "READY", rows: ["Notice"] },
+}, "progressive invalid preserved");
+console.log("progressive: catalog=INVALID_DATA; notices=READY; group=done");
 console.log("Local promises only; HTTP, UI, writes and cancellation NOT RUN");`;
 
 const sessionSwitchLab = `import assert from "node:assert/strict";
@@ -1604,6 +1671,7 @@ Date required</pre>
       </ol>
       <p class="mt-2 leading-7">ينتظر <bdi dir="ltr">allSettled</bdi> حسم كل الوعود، ويعطي لكل نتيجة حالة fulfilled أو rejected. لا يعني نجاح وعد القراءة أن عقد HTTP والبيانات صحيحان؛ الدالة التي تستخدمها في مشروعك تحتاج فحصًا قبل اعتبار الرد صالحًا. إذا كان العرض يشترط نجاح كل القراءات معًا، لا تعرض جزءًا كأنه نتيجة كاملة. للعرض التدريجي المستقل تتبع حالة كل قراءة عند حسمها؛ لا تنتظر المجموعة فقط. ضع مهلة واضحة للقراءة ولا تفترض أن رفض المجموعة ألغى الشبكة.</p>
     </details>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: عرض تدريجي قبل حسم المجموعة.</strong> في الدالة الثانية نبدأ وعدَين جديدين، ونربط معالج نجاح وفشل منفصلًا بكل لوحة. عندما نحرّر نتيجة المعدات الصالحة وحدها، نتحقق أن المعدات READY والتنبيهات PENDING وأن مراقبة المجموعة لم تنتهِ. لاحقًا تفشل التنبيهات وتبقى المعدات جاهزة. نقارن أيضًا فشل التنبيهات قبل حسم المعدات، وبيانات معدات غير صالحة قبل تنبيهات ناجحة. لا ننتظر المجموعة لتسجيل حالة اللوحة التي حُسمت؛ انتهاء المجموعة يعني اكتمال معالجة النتيجتين لا نجاحهما. هذه حالة بيانات في الذاكرة، ليست قياسًا لما عرضه متصفح أو وقت انتظار فعلي.</p>
     <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> حوّل نتيجة الرفض إلى EMPTY، أو اعكس ترتيب ربط نتائج الوعود باللوحات، أو استبدل allSettled بـ all. قارن التأكيدات والنتائج الفعلية، مش عدد الطلبات فقط.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> حدّد في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> هل القراءتان مستقلتان؟ افصل pending وready وempty وerror وinvalid-data لكل مصدر وسجّل وقت حسمه في الاختبار. اختبر سياق الجلسة وأحدث طلب قبل تحديث العرض. المثال لا يجري HTTP أو واجهة متصفح أو كتابة أو إلغاء طلب أو rollback فعليًا، ولا يثبت صلاحية أي رد من مشروعك.</p>
     <a href="#integration-session-switch-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع وصول قراءة من جلسة انتهت</a>

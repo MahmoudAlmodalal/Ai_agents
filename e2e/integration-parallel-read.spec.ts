@@ -29,6 +29,12 @@ function verify(source:string){
     'fulfilled blank: catalog=INVALID_DATA; notices=READY',
     'fulfilled sparse: catalog=INVALID_DATA; notices=READY',
     'fulfilled invalid notice: catalog=READY; notices=INVALID_DATA',
+    'progressive: catalog=READY; notices=PENDING; group=pending',
+    'progressive: catalog=READY; notices=ERROR; group=done',
+    'progressive: catalog=PENDING; notices=ERROR; group=pending',
+    'progressive: catalog=EMPTY; notices=ERROR; group=done',
+    'progressive: catalog=INVALID_DATA; notices=PENDING; group=pending',
+    'progressive: catalog=INVALID_DATA; notices=READY; group=done',
     'Local promises only; HTTP, UI, writes and cancellation NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -40,6 +46,9 @@ function verify(source:string){
     ['![...rows].every','!rows.every','fulfilled invalid: sparse'],
     ['typeof row === "string" && row.trim()','typeof row === "string"','fulfilled invalid: blank'],
     ['return { state: "INVALID_DATA", rows: null };','return { state: "EMPTY", rows: [] };','fulfilled invalid: string'],
+    ['states[item.name] = panel({ status: "fulfilled", value });','states.notices = panel({ status: "fulfilled", value });','progressive early ready'],
+    ['states[item.name] = panel({ status: "rejected", reason });','states.catalog = panel({ status: "rejected", reason });','progressive ready preserved'],
+    ['let groupDone = false;', 'let groupDone = true;', 'progressive group not done'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -66,6 +75,11 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('ALL_FULFILLED');
       await expect(lab.locator('details')).toContainText('المصفوفة الفارغة الصحيحة فقط هي EMPTY');
       await expect(lab).toContainText('المثال لا يجري HTTP أو واجهة متصفح أو كتابة أو إلغاء طلب');
+      await expect(lab).toContainText('عرض تدريجي قبل حسم المجموعة');
+      await expect(lab).toContainText('ليست قياسًا لما عرضه متصفح');
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر القراءتين المستقلتين'}).press('Enter');
