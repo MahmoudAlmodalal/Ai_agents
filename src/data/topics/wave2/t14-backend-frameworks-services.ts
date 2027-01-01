@@ -2418,7 +2418,7 @@ print("ASGI TestClient only; no external server, database or project API")</code
       <pre class="code-content"><code>if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Path
 from fastapi.testclient import TestClient
 
 DYNAMIC = "/equipment/{item_id}"
@@ -2495,6 +2495,46 @@ for order in (("current_choice", "archived_choice"),
         print("registered " + str(count) + ": runtime " + order[0]
               + "; documented " + documented)
 
+# Independent pair: constrain matching, then validate a positive ID.
+def positive(item_id: int = Path(ge=1)):
+    return {"handler": "positive", "id": item_id}
+
+for constrained in (False, True):
+    app = FastAPI()
+    path = "/equipment/{item_id:int}" if constrained else DYNAMIC
+    app.add_api_route(path, positive, methods=["GET"])
+    app.add_api_route(STATIC, current, methods=["GET"])
+    label = "int matcher" if constrained else "text matcher"
+    cases = [
+        ("current", 200 if constrained else 422,
+         {"handler": "current", "id": 41}, "int_parsing"),
+        ("7", 200, {"handler": "positive", "id": 7}, None),
+        ("0", 422, None, "greater_than_equal"),
+        ("-1", 404 if constrained else 422, None, "greater_than_equal"),
+        ("not-a-number", 404 if constrained else 422, None, "int_parsing"),
+    ]
+    with TestClient(app) as client:
+        spec = client.get("/openapi.json").json()
+        assert STATIC in spec["paths"] and DYNAMIC in spec["paths"]
+        parameter = spec["paths"][DYNAMIC]["get"]["parameters"][0]
+        assert parameter["name"] == "item_id" and parameter["in"] == "path"
+        assert parameter["required"] is True
+        assert parameter["schema"].get("type") == "integer"
+        assert parameter["schema"].get("minimum") == 1
+        print(label + ": same documented path and integer minimum 1")
+        for item, expected, body, error_type in cases:
+            reply = client.get("/equipment/" + item)
+            assert reply.status_code == expected, (label, item, reply.status_code)
+            if expected == 200:
+                assert reply.json() == body
+            elif expected == 404:
+                assert reply.json() == {"detail": "Not Found"}
+            else:
+                error = reply.json()["detail"][0]
+                assert error["loc"] == ["path", "item_id"]
+                assert error["type"] == error_type
+            print(label + ": " + item + " " + str(reply.status_code))
+
 print("Local ASGI route matching only; no database, auth or network server")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -2504,9 +2544,10 @@ print("Local ASGI route matching only; no database, auth or network server")</co
         <li>المسار الثابت أولًا: current يرجع 200 من معالج current ومعرّف 41. رقم 7 يرجع 200 من معالج by_id ومعرّف 7 في التطبيقين؛ قيمة not-a-number ترجع 422 في التطبيقين. نختبر جسم الرد، لا الرمز فقط.</li>
         <li>المساران موجودان في OpenAPI في التطبيقين. وجود التوثيق ليس دليل الوصول للمعالج، ولا يكفي أن ينجح اختبار المسار الرقمي وحده.</li>
         <li>حالة مستقلة بعد دمج وحدتين: نسجّل نفس GET ونفس المسار current مرتين بمعالجين مختلفين. في النسخة المقاسة يرجع الطلب 200 ومعرّف 41 من المعالج الأول، بينما العملية الموثّقة هي archived_choice الأخيرة. عند عكس التسجيل يرجع 42 وتتبدل العملية الموثّقة أيضًا. تعداد التسجيلات اثنان لكن في المواصفة مفتاح GET واحد. بعد الإبقاء على تسجيل current_choice وحده نطابق المعالج والتوثيق والمعرّف 41. لا يكفي رمز 200 أو فحص وجود المفتاح.</li>
+        <li>تطبيقان مستقلان بمعالج positive وشرط <bdi dir="ltr"><code>Path(ge=1)</code></bdi> نفسه، يسجلان الديناميكي أولًا. في matcher النصي current وnot-a-number يفشلان 422 بسبب التحويل و-1 يفشل 422 بسبب القيد. في <bdi dir="ltr"><code>/equipment/{item_id:int}</code></bdi> لا تطابق هذه النصوص المسار الرقمي، فيصل current إلى معالجه 200، و-1 وnot-a-number يعطيان 404 لعدم وجود مسار آخر مطابق. رقم 7 ينجح في التطبيقين، والصفر يطابق حتى matcher الرقمي لكنه يفشل قيد الحد الأدنى 422. كلاهما يوثّق المسار نفسه والنوع integer والحد الأدنى 1؛ هذه نتائج النسخة المقاسة، لا تفترض أن كل matcher أو إصدار يعامل المدخلات بالطريقة نفسها.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">في مشروعك افحص المسارات المتداخلة قبل تسجيل router وأعد اختبار الثابت والرقمي وغير الصالح بعد دمج المسارات. الحل هنا تسجيل الأكثر تحديدًا قبل المتداخل معه؛ قد تختار مسارات غير متداخلة أو matcher مقيّدًا بحسب العقد، لكن ذلك قد يغيّر 422 إلى 404 للمدخل غير الصالح ويحتاج قرارًا واختبارًا مستقلين. افحص أيضًا تكرار الزوج (الطريقة، المسار) بعد دمج الوحدات؛ قد يكون هناك GET وPOST مشروعان لنفس المسار، فلا تخلط بينهما. حدد المعالج المصرح به في عقد المشروع ثم أزل التسجيل المكرر واختبر الاستجابة والمواصفة من جديد. هذا المختبر تسعة طلبات اصطناعية وخمس قراءات للمواصفة داخل العملية عبر TestClient، لا قراءة كتالوج حقيقي أو مصادقة أو قاعدة بيانات أو proxy أو خادم شبكة. سجّل «لم يُنفّذ» لما لم تختبره على مشروعك. راجع أيضًا <a href="/learn/fastapi-backend#fastapi-query-cardinality-proof" class="underline">عقد تكرار معامل query</a>.</p>
+    <p class="mt-3 leading-7">في مشروعك افحص المسارات المتداخلة قبل تسجيل router وأعد اختبار الثابت والرقمي وغير الصالح بعد دمج المسارات. الحل هنا تسجيل الأكثر تحديدًا قبل المتداخل معه؛ قد تختار مسارات غير متداخلة أو matcher مقيّدًا بحسب العقد، لكن كما ظهر في التجربة المستقلة قد يغيّر 422 إلى 404 للمدخل غير الصالح؛ اختَر ذلك وفق عقد واجهتك لا لمجرد إخفاء الخطأ. افحص أيضًا تكرار الزوج (الطريقة، المسار) بعد دمج الوحدات؛ قد يكون هناك GET وPOST مشروعان لنفس المسار، فلا تخلط بينهما. حدد المعالج المصرح به في عقد المشروع ثم أزل التسجيل المكرر واختبر الاستجابة والمواصفة من جديد. هذا المختبر تسعة عشر طلبًا اصطناعيًا وسبع قراءات للمواصفة داخل العملية عبر TestClient، لا قراءة كتالوج حقيقي أو مصادقة أو قاعدة بيانات أو proxy أو خادم شبكة. سجّل «لم يُنفّذ» لما لم تختبره على مشروعك. راجع أيضًا <a href="/learn/fastapi-backend#fastapi-query-cardinality-proof" class="underline">عقد تكرار معامل query</a>.</p>
     <!-- reader-example-return:fastapi-route-order-proof -->
   </section>
 

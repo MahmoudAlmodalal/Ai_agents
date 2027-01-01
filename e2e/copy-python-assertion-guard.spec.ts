@@ -65,7 +65,7 @@ const cases=[
   ["fastapi-backend","fastapi-merged-invariant-proof","fastapi_merged_invariant_lab.py","b7f1ff0bce9f8adecb00670a930a18318311cb8117b6c24a86404bc01db1bd00"],
   ["fastapi-backend","fastapi-dependency-cleanup-proof","fastapi_dependency_lab.py","9e6b4c82457eec6534bd25f5814f8d9b64ce9b5b558a6a65876052d9159466c2"],
   ["fastapi-backend","fastapi-query-cardinality-proof","fastapi_query_cardinality_lab.py","fbd73e4ab4eb144ad0efef2cac88205780c3ca7722665cc42d2b67add16c5c33"],
-  ["fastapi-backend","fastapi-route-order-proof","fastapi_route_order_lab.py","240c8bcbdbeb3360297b41281f12a409a85139e9fb2fe2a203eeb11184e5fe77"],
+  ["fastapi-backend","fastapi-route-order-proof","fastapi_route_order_lab.py","d69c432c85801f1f390736068e86352e53404f5f7ff564126abc8f89e6fdf20a"],
   ["auth-permissions","auth-action-scope-proof","auth_action_scope_lab.py","384b672c71114e30141ad2ad4d36ac40d2188a27297524d30eee37d000b12943"],
 ] as const;
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';

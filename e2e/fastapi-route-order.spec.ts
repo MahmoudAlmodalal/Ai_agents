@@ -28,6 +28,18 @@ function verify(source:string){
     "registered 2: runtime current_choice; documented archived_choice",
     "registered 2: runtime archived_choice; documented current_choice",
     "registered 1: runtime current_choice; documented current_choice",
+    "text matcher: same documented path and integer minimum 1",
+    "text matcher: current 422",
+    "text matcher: 7 200",
+    "text matcher: 0 422",
+    "text matcher: -1 422",
+    "text matcher: not-a-number 422",
+    "int matcher: same documented path and integer minimum 1",
+    "int matcher: current 200",
+    "int matcher: 7 200",
+    "int matcher: 0 422",
+    "int matcher: -1 404",
+    "int matcher: not-a-number 404",
     "Local ASGI route matching only; no database, auth or network server",
   ]);
   for(const mutated of [
@@ -37,6 +49,10 @@ function verify(source:string){
     source.replace('for operation in order:', 'for operation in reversed(order):'),
     source.replace('documented == order[-1]', 'documented == order[0]'),
     source.replace('return {"handler": "archived", "id": 42}', 'return {"handler": "archived", "id": 41}'),
+    source.replace('path = "/equipment/{item_id:int}" if constrained else DYNAMIC', 'path = DYNAMIC'),
+    source.replace('Path(ge=1)', 'Path(ge=0)'),
+    source.replace('return {"handler": "positive", "id": item_id}', 'return {"handler": "positive", "id": 0}'),
+
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -59,15 +75,14 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('تعداد التسجيلات اثنان');
-      if(javaScriptEnabled){
-        await page.evaluate(()=>document.documentElement.style.fontSize='32px');
-        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-        await page.evaluate(()=>document.documentElement.style.fontSize='');
-      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='');
       await expect(lab.locator('details')).toContainText('لا ينتقل الموجّه تلقائيًا');
       await expect(lab.locator('details')).toContainText('وجود التوثيق ليس دليل الوصول للمعالج');
+      await expect(lab.locator('details')).toContainText('الصفر يطابق حتى matcher الرقمي');
       await expect(lab).toContainText('لا قراءة كتالوج حقيقي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -112,6 +127,7 @@ test('FastAPI route order is preserved by genuine saved lesson navigation',async
   verify(offlineSource);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('وجود التوثيق ليس دليل الوصول للمعالج');
+  await expect(lab.locator('details')).toContainText('الصفر يطابق حتى matcher الرقمي');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -141,6 +157,7 @@ test('both extracted archives preserve exact FastAPI route order source and blan
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('وجود التوثيق ليس دليل الوصول للمعالج');
+      await expect(lab).toContainText('الصفر يطابق حتى matcher الرقمي');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر ترتيب مسارات FastAPI');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
