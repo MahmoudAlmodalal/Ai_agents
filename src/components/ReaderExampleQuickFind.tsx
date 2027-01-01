@@ -115,7 +115,7 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
     {!ready?<p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي يحتاج JavaScript. القائمة الكاملة موجودة تحت هذا الجزء؛ استخدم بحث المتصفح بالعنوان أو اسم الكود.</p>:<>
       <div role="search" aria-label="بحث محلي في أمثلة الدرس" className="min-w-0 border-t border-[var(--border-color)] py-2"
         onKeyDown={event=>{
-          if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
           if(event.key==='Enter'&&event.repeat&&event.target instanceof Element&&event.target.closest('a,button'))event.preventDefault();
           if(event.key==='Escape'&&event.target!==input.current&&!event.repeat){event.preventDefault();focusInput();}
         }}>
@@ -124,7 +124,7 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
           <input id="reader-example-quick-query" ref={input} type="search" dir="auto" value={query} maxLength={180} aria-describedby="reader-example-quick-help" aria-keyshortcuts="Enter Escape"
             onChange={event=>setQuery(event.target.value)}
             onKeyDown={event=>{
-              if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+              if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
               if(event.key==='Enter'){
                 event.preventDefault();
                 if(!event.repeat){const first=results.current?.querySelector('a')??directoryLink.current;first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});}

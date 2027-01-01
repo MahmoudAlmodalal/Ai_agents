@@ -495,3 +495,42 @@ test('return selects the second exact action, not the first, and unrelated nativ
   await expect(example).not.toBeFocused();
   await expect(query).toHaveValue('quantity_lab.py');
 });
+
+test('local reader shortcuts leave composition-signalled Enter and Escape to the input method',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#reader-example-index-open');
+  const outer=page.locator('#reader-example-index').locator('..');
+  await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+  const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+  const input=finder.getByRole('searchbox');
+  const phrase='listener_cleanup_lab.mjs';
+  await input.fill(phrase);
+  const result=finder.getByRole('link',{name:'افتح المثال: '+label,exact:true});
+  await expect(result).toBeVisible();
+  const url=page.url();
+  async function compositionKey(node:typeof input,key:string,repeat=false){
+    const observed=await node.evaluate((element,{key,repeat})=>{
+      const event=new KeyboardEvent('keydown',{key,keyCode:229,isComposing:false,bubbles:true,cancelable:true,repeat});
+      return {keyCode:event.keyCode,isComposing:event.isComposing,accepted:element.dispatchEvent(event)};
+    },{key,repeat});
+    expect(observed).toEqual({keyCode:229,isComposing:false,accepted:true});
+  }
+  await expect(input).toBeFocused();
+  await compositionKey(input,'Enter');await expect(input).toBeFocused();
+  await compositionKey(input,'Escape');await expect(input).toHaveValue(phrase);
+  await input.press('Enter');await expect(result).toBeFocused();
+  await compositionKey(result,'Enter',true);await expect(result).toBeFocused();
+  await compositionKey(result,'Escape');await expect(result).toBeFocused();
+  await expect(input).toHaveValue(phrase);await expect(page).toHaveURL(url);
+  await result.press('Escape');await expect(input).toBeFocused();
+  await expect(input).toHaveValue(phrase);
+  await input.press('Escape');await expect(input).toHaveValue('');
+  await input.fill('mutable_cursor_lab.py');
+  const directory=outer.getByRole('link',{name:'ابحث في جميع أمثلة المسار عند الاتصال'});
+  await input.press('Enter');await expect(directory).toBeFocused();
+  await compositionKey(directory,'Escape');await expect(directory).toBeFocused();
+  await compositionKey(directory,'Enter',true);await expect(directory).toBeFocused();
+  await directory.press('Escape');await expect(input).toBeFocused();
+  await expect(input).toHaveValue('mutable_cursor_lab.py');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
