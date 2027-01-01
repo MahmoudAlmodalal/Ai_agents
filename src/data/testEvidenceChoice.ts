@@ -5,6 +5,7 @@ export const testEvidenceChoiceLinkId=(anchor:string)=>'test-evidence-choice-lin
 export const TEST_EVIDENCE_CHOICES=[
   {title:'مصدر النتيجة وهوية الأثر',items:[
     {anchor:'test-mock-evidence-proof',question:'ظهرت رسالة Saved؛ هل بلغ الطلب الخادم وحُفظ؟',runtime:'Node.js 24 · Playwright · Chromium',scope:'خادم تدريبي محلي وذاكرة؛ قارن سجل POST وقراءة GET.'},
+    {anchor:'test-mock-lookup-contract-proof',question:'هل الـMock استبدل التبعية التي يستدعيها التطبيق، وهل المعاملات صحيحة؟',runtime:'Python 3.11+ · unittest.mock',scope:'موصل ذاكرة وهمي، افحص اسم البحث والاستدعاء والتوقيع والأثر؛ لا إرسال أو صلاحيات.'},
     {anchor:'test-row-identity-proof',question:'ظهرت رسالة نجاح الأرشفة؛ هل تغيّر الصف المقصود؟',runtime:'Node.js 22+ · Playwright · Chromium',scope:'صفحة HTML محلية، قارن معرّفَي الصفين بترتيبين؛ لا حفظ خلفي.'},
     {anchor:'test-rejection-snapshot-proof',question:'رُفض الطلب وبقي العدد نفسه؛ هل تغيّرت قيم السجلات؟',runtime:'Python 3.11+ · SQLite :memory:',scope:'رد تمثيلي وقراءة صفوف قبل وبعد في قاعدة تدريبية جديدة.'},
   ]},

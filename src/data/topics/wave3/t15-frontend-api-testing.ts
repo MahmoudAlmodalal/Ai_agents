@@ -3067,6 +3067,97 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-fixture-isolation-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-mock-lookup-contract-proof">
+    <h4 id="test-mock-lookup-contract-proof" class="text-lg font-black">مختبر Python: هل الـ Mock استبدل التبعية المقصودة، وهل وصلها الطلب الصحيح؟</h4>
+    <p class="mt-2 leading-7">نفترض في تدريب BorrowHub أن notify تستدعي موصل تنبيه لمعرّف طلب ومستلم معتمدين مسبقًا في بيانات العينة. الموصل هنا دالة وهمية تُضيف زوجًا إلى قائمة Python، لا ترسل رسالة. ربطنا send عند تعريف الوحدة مسبقًا كما قد يحصل مع from module import name. إذا استبدلنا موصل gateway.send لاحقًا ولم نستبدل الاسم الذي تقرؤه notify، قد يستمر تنفيذ الموصل الأصلي.</p>
+    <p class="mt-2 leading-7">توقّع أولًا أي دالة تُستدعى، ثم سجّل عدد الاستدعاءات ومعاملاتها. حتى لو استُدعي الـMock مرة واحدة، هذا لا يثبت أن المعرّف أو المستلم صحيح. <bdi dir="ltr"><code>autospec=True</code></bdi> يضبط توقيع الدالة لكن لا يثبت قاعدة العمل أو إذن الإرسال.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>mock_lookup_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mock_lookup_contract_lab.py</code></bdi> باستخدام Python 3.11+ ومكتبة unittest.mock القياسية فقط في ملف تدريب مستقل. كل الهويات وهمية ولا يوجد شبكة أو ملف أو قاعدة بيانات أو إرسال حقيقي. لا تستخدم موصل إنتاج للتأكد من الاستبدال. إذا عطّلت التأكيدات بـ -O أو PYTHONOPTIMIZE يتوقف المثال قبل التجربة، وChecks not run تعني «لم يُنفّذ»، لا نجاحًا. مثال كامل للنسخ، لا تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · unittest.mock · mock_lookup_contract_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر نطاق Mock والاستدعاء">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from unittest.mock import call, patch
+
+effects = []
+
+class TrainingGateway:
+    def send(self, *, request_id, recipient):
+        effects.append((request_id, recipient))
+        return "local receipt"
+
+gateway = TrainingGateway()
+# Like a module that has already imported or bound the dependency.
+send = gateway.send
+
+def notify(row):
+    return send(request_id=row["id"], recipient=row["recipient"])
+
+row = {"id": "R-1", "recipient": "fixture-owner"}
+with patch.object(gateway, "send", return_value="mocked") as wrong:
+    result = notify(row)
+    assert result == "local receipt"
+    assert wrong.call_count == 0
+    assert effects == [("R-1", "fixture-owner")]
+print("wrong target: mock calls=0, local adapter called once")
+
+effects.clear()
+with patch(__name__ + ".send", autospec=True, return_value="mocked") as correct:
+    result = notify(row)
+    assert result == "mocked"
+    correct.assert_called_once_with(request_id="R-1", recipient="fixture-owner")
+    assert correct.call_args_list == [call(request_id="R-1", recipient="fixture-owner")]
+    assert effects == []
+print("lookup target: exact call recorded, local adapter not called")
+
+with patch(__name__ + ".send", autospec=True, return_value="mocked") as wrong_payload:
+    # A wrong recipient still satisfies the Python function signature.
+    result = notify({"id": "R-1", "recipient": "fixture-other"})
+    assert result == "mocked"
+    wrong_payload.assert_called_once()
+    assert wrong_payload.call_args_list == [call(request_id="R-1", recipient="fixture-other")]
+    weak_detected = False
+    try:
+        wrong_payload.assert_called_once_with(request_id="R-1", recipient="fixture-owner")
+    except AssertionError:
+        weak_detected = True
+    assert weak_detected and effects == []
+print("wrong recipient: one call passes; exact expected call fails")
+
+# A plain mock accepts a call that the real signature cannot accept.
+with patch(__name__ + ".send", return_value="mocked") as loose:
+    result = send("R-1")
+    assert result == "mocked" and loose.call_args_list == [call("R-1")]
+with patch(__name__ + ".send", autospec=True) as strict:
+    rejected = False
+    try:
+        send("R-1")
+    except TypeError:
+        rejected = True
+    assert rejected and strict.call_count == 0
+assert effects == []
+print("loose mock accepts invalid signature; autospec rejects before recording")
+
+# The patch is scoped to its context, not a permanent adapter replacement.
+restored = notify(row)
+assert restored == "local receipt" and effects == [("R-1", "fixture-owner")]
+print("patch exited: original synthetic adapter restored")
+print("Mock fixture only; no real messages, network, database or authorization tested")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف موضع الاستبدال والمعاملات المرصودة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>الاستبدال على gateway.send لا يغيّر المرجع send المرتبط مسبقًا؛ عدد استدعاءات Mock صفر، لكن القائمة الاصطناعية تحتوي أثر الموصل الأصلي R-1 مع fixture-owner. patch يجب أن يطابق اسم البحث عند الاستدعاء.</li>
+        <li>الاستبدال على الاسم send في الوحدة التي تستعمله يجعل notify تستقبل mocked؛ نسجّل الاستدعاء نفسه ومعاملاته الدقيقة مرة واحدة، وقائمة الأثر الأصلي فارغة.</li>
+        <li>في حالة المستلم الخاطئ fixture-other، assert_called_once يمر رغم خطأ المعنى، بينما assert_called_once_with يفشل عن قصد. صرامة التوقيع لم تكتشف قاعدة المستلم.</li>
+        <li>Mock عادي يقبل معاملًا موضعيًا غير مسموح في التوقيع الأصلي، أما autospec فيرفضه بـTypeError قبل تسجيل الاستدعاء. خروج سياق patch يعيد الموصل التدريبي الأصلي؛ نثبت ذلك بأثر محلي واحد بعد الخروج.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في docs/TEST_RESULTS.md اذكر التبعية التي عُزلت، مكان البحث عن اسمها، الدليل على عدم استدعاء الموصل الأصلي في بيئة تدريبية آمنة، والمعاملات المحددة من العقد. لا تستخدم patch لتجاوز مسار تفويض أو ادعاء وصول تنبيه، ولا تعدّل توقيع المنتج ليوافق mock مريحًا. هذه عينة وحدة في الذاكرة، لا تثبت أدوارًا أو إرسالًا أو تكامل HTTP أو قاعدة فعلية. <a href="#test-mock-evidence-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع دليل Mock في المتصفح وأثر الطلب</a>.</p>
+    ${testEvidenceChoiceReturn('test-mock-lookup-contract-proof')}
+    <!-- reader-example-return:test-mock-lookup-contract-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-assertion-strength-proof">
     <h4 id="test-assertion-strength-proof" class="text-lg font-black">مختبر: كل السطر اشتغل، بس هل الاختبار بيكشف العطل؟</h4>
     <p class="mt-2 leading-7">نفترض دالّة تدريبية تختار شارة واجب: <bdi dir="ltr">False</bdi> يرجع active و<bdi dir="ltr">True</bdi> يرجع archived. النسخة المعطوبة ترجع active دائمًا. تشغيل سطر الدالة شيء، وتجربة المدخلين شيء ثاني، والتأكد من الناتج الصحيح لكل مدخل شيء ثالث.</p>

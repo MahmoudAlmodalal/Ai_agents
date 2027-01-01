@@ -4,13 +4,13 @@ import {getAllTopics} from '../lib/topicRegistry';
 import {exampleDirectory} from '../lib/exampleDirectory';
 import {TEST_EVIDENCE_CHOICES,TEST_EVIDENCE_CHOICE_ID,testEvidenceChoiceLinkId} from './testEvidenceChoice';
 
-test('the testing question guide targets ten real, distinct authored examples with an exact reciprocal link',()=>{
+test('the testing question guide targets eleven real, distinct authored examples with an exact reciprocal link',()=>{
   const topic=getAllTopics().find(topic=>topic.slug==='full-stack-journey-testing')!;
   const entries=exampleDirectory([topic])[0].entries;
   const choices=TEST_EVIDENCE_CHOICES.map(group=>group.items).flat();
-  assert.equal(choices.length,10);
-  assert.equal(new Set(choices.map(item=>item.anchor)).size,10);
-  assert.deepEqual(TEST_EVIDENCE_CHOICES.map(group=>group.items.length),[3,4,3]);
+  assert.equal(choices.length,11);
+  assert.equal(new Set(choices.map(item=>item.anchor)).size,11);
+  assert.deepEqual(TEST_EVIDENCE_CHOICES.map(group=>group.items.length),[4,4,3]);
   const guideEntry=entries.find(entry=>entry.anchor===TEST_EVIDENCE_CHOICE_ID);
   assert.ok(guideEntry);
   assert.deepEqual(guideEntry.codeFilenames,[]);

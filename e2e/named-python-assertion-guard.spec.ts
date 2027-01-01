@@ -31,6 +31,7 @@ const cases=[
   ["backend-architecture-api-contracts","api-pagination-mutable-proof","mutable_cursor_lab.py","b48ababf3dcf2c036900193023231eb271f072bfef9bb5f253b3fc8d7d724be9"],
   ["auth-permissions","auth-scoped-pages-proof","scoped_requests_lab.py","8cc4608a15c89d8e3967f52e0494bb0963da062de8809a3e91af5b0c1d2ab5d0"],
   ["full-stack-journey-testing","test-fixture-isolation-proof","test_isolation_lab.py","eb718650d8fb8c15bdeb6f081efe2ce1dfae54a660c5baff3227090e5e5c8b59"],
+  ["full-stack-journey-testing","test-mock-lookup-contract-proof","mock_lookup_contract_lab.py","f6bbf690d8db567869b6db6a2c3c2c9524ed30af4669206ac9cdcb5873a7787b"],
   ["full-stack-journey-testing","test-assertion-strength-proof","test_strength_lab.py","8bdf16714c5fb3be8c64f69e1774455bac74a05198c2f1270c88f5a7e1b99dd0"],
   ["full-stack-journey-testing","test-pairwise-coverage-proof","pairwise_coverage_lab.py","cb3e6c1def225fd5f3d6dbf842d2ee75868b8592117f13a8da2c7fe061240578"],
   ["full-stack-journey-testing","test-expected-failure-proof","expected_failure_lab.py","6dbe6842171ac1694fc54b69214081fce5c133cbb134e4af134140592f9c2415"],
