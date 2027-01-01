@@ -4,6 +4,7 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles, onlineProductionDataFiles, onlineCaseStudyTrainingFiles, onlineModelComparisonFiles } from '@/src/lib/onlineTrainingFiles';
 import { TRAINING_FILE_GROUPS, trainingFileEntryId, trainingFileContextId, trainingGroupContextId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID, CASE_STUDY_TRAINING_SECTION_ID, MODEL_COMPARISON_TRAINING_SECTION_ID, TRAINING_EXTRA_NAV_LABEL, TRAINING_EXTRA_RETURN_LABEL, trainingExtraGroupLinkId } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
+import { CopyTextDirectoryScope } from '@/src/components/CopyTextScope';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
 import { exampleDirectory } from '@/src/lib/exampleDirectory';
@@ -53,7 +54,7 @@ export default function TrainingFileDirectory(){
         <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ملف التدريب في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
-      <TrainingFileFinder entries={searchable} codeReferences={codeReferences} exactSources={exactSources}/>
+      <CopyTextDirectoryScope><TrainingFileFinder entries={searchable} codeReferences={codeReferences} exactSources={exactSources}/></CopyTextDirectoryScope>
       <p className="mt-3 text-sm font-bold">الأقسام التالية منفصلة عن عدد الفهرس الأساسي ولا تضيف مختبرات جديدة.</p>
       <nav aria-label={TRAINING_EXTRA_NAV_LABEL} className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {extra.length>0&&<a id={trainingExtraGroupLinkId(SUPPLEMENTAL_TRAINING_SECTION_ID)} href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}

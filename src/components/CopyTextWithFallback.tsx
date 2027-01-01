@@ -5,7 +5,7 @@ import {useCopyTextScope} from './CopyTextScope';
 
 const buttonClass = 'min-h-[44px] rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300';
 
-const itemLabels = { prompt: 'البرومبت', draft: 'المسودة', fields: 'الحقول المرجعية', command: 'الأمر', code: 'الكود' };
+const itemLabels = { prompt: 'البرومبت', draft: 'المسودة', fields: 'الحقول المرجعية', command: 'الأمر', code: 'الكود', path: 'المسار' };
 
 export { CopyTextDirectoryScope } from './CopyTextScope';
 
@@ -18,6 +18,8 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const item = itemLabels[kind];
   const copyLabel = copyOriginalPrompt && kind === 'prompt' ? 'نسخ الأصل' : `نسخ ${item}`;
   const isCommand = kind === 'command';
+  const isPath = kind === 'path';
+  const leftToRight = isCommand || isPath;
   const id = useId();
   const scope = useCopyTextScope();
   const [ready, setReady] = useState(false);
@@ -108,7 +110,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
       }} disabled={!ready} aria-disabled={status === 'pending' || waitingForOther || undefined} aria-describedby={waitingForOther ? id+'-status' : undefined} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait`}>
         {copyLabel}
       </button>
-      <p id={id+'-status'} role={waitingForOther ? undefined : "status"} className={status !== 'idle' || waitingForOther ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+      <p id={id+'-status'} role={waitingForOther || isPath ? undefined : "status"} aria-live={isPath && !waitingForOther ? "polite" : undefined} aria-atomic={isPath ? true : undefined} className={status !== 'idle' || waitingForOther ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
         {status === 'pending' ? 'بانتظار استجابة الحافظة…' : waitingForOther ? 'في عملية نسخ أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.' : status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? (selectionFailed ? 'تعذّر تحديد النص تلقائيًا. حدّده بنفسك داخل الحقل وانسخه.' : 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.') : ''}
       </p>
       {manualOpen && (
@@ -135,9 +137,9 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
             id={id}
             value={text}
             readOnly
-            dir={isCommand ? 'ltr' : 'auto'}
-            rows={isCommand ? 2 : 5}
-            className={`block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${isCommand ? 'font-mono text-left' : ''}`}
+            dir={leftToRight ? 'ltr' : 'auto'}
+            rows={leftToRight ? 2 : 5}
+            className={`block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${leftToRight ? 'font-mono text-left' : ''}`}
           />
         </div>
       )}
