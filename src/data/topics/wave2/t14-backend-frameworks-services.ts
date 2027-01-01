@@ -1804,7 +1804,7 @@ print("accepted responses: exact public fields")</code></pre>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>خطأ تدريبي متعمّد</strong><p class="mt-1 text-sm leading-7">JSONResponse من السجل مباشرة: قد يعيد الحقول الداخلية وقيمًا مخالفة رغم تعريف النموذج.</p></div>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>رد مخصص عند الحاجة</strong><p class="mt-1 text-sm leading-7">تحقق صراحة من نموذج عام ثم حوّله إلى جسم JSON. إذا لم تحتج ردًا مخصصًا فالمسار المعتاد أبسط.</p></div>
     </div>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_response_boundary_lab.py</code></bdi> في مجلد تدريب جديد مع FastAPI وPydantic v2 وTestClient متوافقة، وشغّل <code dir="ltr">python fastapi_response_boundary_lab.py</code> دون <code dir="ltr">-O</code>. يقارن أربع لقطات اصطناعية في ثلاثة مسارات ASGI داخل العملية. آخر مسار اختبار محلي يعرض موقع خلل التحقق فقط، لا بيانات خطأ خامًا. ونضيف عينة كتابة منفصلة في الذاكرة: نميّز رفض المدخل من رفض الخرج بعد تغير الحالة. لا تضع المسار الخاطئ في مشروع أو تستعمل بيانات حقيقية، ولا تشغّل خادم شبكة.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_response_boundary_lab.py</code></bdi> في مجلد تدريب جديد مع FastAPI وPydantic v2 وTestClient متوافقة، وشغّل <code dir="ltr">python fastapi_response_boundary_lab.py</code> دون <code dir="ltr">-O</code>. يقارن أربع لقطات اصطناعية في ثلاثة مسارات ASGI داخل العملية. آخر مسار اختبار محلي يعرض موقع خلل التحقق فقط، لا بيانات خطأ خامًا. ونضيف عينة كتابة منفصلة في الذاكرة: نميّز رفض المدخل من رفض الخرج بعد تغير الحالة. لا تضع المسار الخاطئ في مشروع أو تستعمل بيانات حقيقية، ولا تشغّل خادم شبكة. وفي تجربة عرض مستقلة نقارن أربعة خيارات لإخراج الحقول الاختيارية، مع أربع لقطات لها نفس العقد المعلن؛ قد تتغيّر مفاتيح JSON الفعلية رغم نجاح كل الردود.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_response_boundary_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر حدود نموذج استجابة FastAPI">نسخ الكود</button></div>
@@ -1947,6 +1947,74 @@ with TestClient(app, raise_server_exceptions=False) as client:
     assert saved == {"SAVE-1": first, "SAVE-2": second}
     assert write_calls == ["SAVE-1", "SAVE-2"]
     print("valid response: 201, two exact memory records")
+# Independent response-projection fixture.
+class PublicHint(BaseModel):
+    code: str
+    hint: str | None = None
+    show_hint: bool = False
+
+
+def response_row(case: Literal["absent", "explicit", "changed", "materialized"]):
+    row = {"code": "CAM-1"}
+    if case == "explicit":
+        row.update(hint=None, show_hint=False)
+    elif case == "changed":
+        row.update(hint="", show_hint=True)
+    elif case == "materialized":
+        # A full dump has already inserted the defaults.
+        return PublicHint.model_validate(row).model_dump()
+    return row
+
+
+@app.get("/projection/full/{case}", response_model=PublicHint)
+def projection_full(case: Literal["absent", "explicit", "changed", "materialized"]):
+    return response_row(case)
+
+
+@app.get("/projection/unset/{case}", response_model=PublicHint,
+         response_model_exclude_unset=True)
+def projection_unset(case: Literal["absent", "explicit", "changed", "materialized"]):
+    return response_row(case)
+
+
+@app.get("/projection/none/{case}", response_model=PublicHint,
+         response_model_exclude_none=True)
+def projection_none(case: Literal["absent", "explicit", "changed", "materialized"]):
+    return response_row(case)
+
+
+@app.get("/projection/defaults/{case}", response_model=PublicHint,
+         response_model_exclude_defaults=True)
+def projection_defaults(case: Literal["absent", "explicit", "changed", "materialized"]):
+    return response_row(case)
+
+
+only_code = {"code": "CAM-1"}
+full_default = {**only_code, "hint": None, "show_hint": False}
+without_null = {**only_code, "show_hint": False}
+changed = {**only_code, "hint": "", "show_hint": True}
+expected = {
+    "absent": (full_default, only_code, without_null, only_code),
+    "explicit": (full_default, full_default, without_null, only_code),
+    "changed": (changed, changed, changed, changed),
+    "materialized": (full_default, full_default, without_null, only_code),
+}
+modes = ("full", "unset", "none", "defaults")
+
+with TestClient(app) as client:
+    for case, bodies in expected.items():
+        for mode, body in zip(modes, bodies):
+            result = client.get("/projection/" + mode + "/" + case)
+            assert result.status_code == 200 and result.json() == body, (case, mode)
+            if "show_hint" in body:
+                assert type(result.json()["show_hint"]) is bool
+        print("projection", case, [len(body) for body in bodies])
+
+    schema = client.get("/openapi.json").json()
+    for mode in modes:
+        declared = schema["paths"]["/projection/" + mode + "/{case}"]["get"]["responses"]["200"]
+        assert declared["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/PublicHint"
+    print("same declared PublicHint schema; four projection policies")
 print("ASGI fixtures only: no database, authentication or external server")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1957,10 +2025,11 @@ print("ASGI fixtures only: no database, authentication or external server")</cod
         <li>قيمة مسار غير مسموحة: 422 قبل دخول المعالج. وفي اختبار المطور بالإعداد المعتاد الذي يرفع استثناء الخادم بدل تمثيل رده، فشل نموذج الخرج يعطي ResponseValidationError عند response.available. لا ترجع تفاصيل الاستثناء أو السجل الداخلي للعميل.</li>
         <li>الثلاث لها نفس مرجع PublicItem في OpenAPI، لكن JSONResponse المباشر لا يلتزم به تلقائيًا. لذلك اختبار الوثيقة وحدها لا يثبت الرد الحقيقي. قارننا 12 ردًا أساسيًا، وطلب مسار غير صالح، ووثيقة OpenAPI، وطلب اختبار استثناء منفصل.</li>
         <li>عينة كتابة مستقلة: POST بجسم available كنص يرجع 422 قبل الكتابة. جسم صحيح يحفظ SAVE-1 في الذاكرة، لكن الخرج المخالف يرجع 500؛ القراءة التالية من مسار مستقل ترجع 200 وSAVE-1 بقيمة صفر فعلية، وسجل الكتابة يبقى واحدًا. طلب صالح آخر يحفظ SAVE-2 ويرجع 201. الحالة 500 لا تثبت عدم الكتابة، فلا تعد الطلب تلقائيًا دون معرفة نتيجته وسياسة الإعادة. هذه أربع طلبات محلية ولا تثبت التزام transaction أو تراجعه في قاعدة بيانات.</li>
+        <li>عينة عرض مستقلة: <bdi dir="ltr"><code>hint</code></bdi> افتراضيًا null و<bdi dir="ltr"><code>show_hint</code></bdi> افتراضيًا false. الرد الكامل يضيفهما حتى إذا غابا، و<bdi dir="ltr"><code>response_model_exclude_unset</code></bdi> يحذف الحقول التي لم تُحدّد عند بناء نموذج الرد، لكنه يحتفظ بـ null وfalse الصريحين. استبعاد null وحده يحذف hint ويُبقي false، واستبعاد القيم الافتراضية يحذف القيمتين حتى إذا حُدّدتا صراحة. النص الفارغ والخيار true يبقيان في الحالات الأربع لأنهما محدّدان ومختلفان عن الافتراضيات. إذا حوّلت النموذج إلى قاموس كامل أولًا، صارت الافتراضيات مفاتيح صريحة في القاموس، فلا يستطيع استبعاد غير المحدّد استعادة الغياب الأصلي. في التجربة كل الردود الستة عشر 200، ونختبر الجسم الكامل لكل رد ونقارن نفس مرجع PublicHint في OpenAPI؛ لا يعدّ عدد المفاتيح وحده دليلًا على معناها. اختر سياسة الغياب وnull والقيمة الافتراضية بما يتفق مع العميل، لا بهدف تقليل حجم الرد فقط.</li>
       </ol>
       <p class="mt-2 leading-7">في نسخة تدريبية استبدل public.model_dump باللقطة الخام، أو أزل صرامة available أو شرط مجالها. يفشل فحص الجسم أو الرموز. أعد الكود الأصلي بعد المقارنة. إن كانت سياسة مشروعك تسمح بتحويل محدد للنوع، وثّقه واختبره بدل نسخ سياسة الأعداد التدريبية حرفيًا.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FASTAPI_BACKEND_SETUP.md</code></bdi> و<bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> راجع المسارات التي تعيد dict أو ردًا مخصصًا، واختبر حالة صالحة مع حقل داخلي اصطناعي، وخطأ مدخل وخطأ خرج، ثم راجع رد العميل الفعلي دون كشف أسرار. في مسار كتابة اختبر أيضًا حالة السجل من مصدر قراءة مستقل ومأذون بعد خطأ الخرج، ولا تخلط أثر الذاكرة في العينة مع التزام قاعدة بيانات حقيقية. لا يثبت النموذج إذن الوصول للسجل أو الحقول المسموحة لكل دور. لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا أو خادم HTTP خارجيًا أو معالج أخطاء مخصصًا. إذا تعذر تشغيل البيئة سجّل «لم يُنفّذ». <a href="#fastapi-strict-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع فحص عقد الطلب الصارم</a>.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FASTAPI_BACKEND_SETUP.md</code></bdi> و<bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> راجع المسارات التي تعيد dict أو ردًا مخصصًا، واختبر حالة صالحة مع حقل داخلي اصطناعي، وخطأ مدخل وخطأ خرج، ثم راجع رد العميل الفعلي دون كشف أسرار. في مسار كتابة اختبر أيضًا حالة السجل من مصدر قراءة مستقل ومأذون بعد خطأ الخرج، ولا تخلط أثر الذاكرة في العينة مع التزام قاعدة بيانات حقيقية. في مسار القراءة الذي يحذف حقولًا اختبر جسم الرد للمفتاح الغائب وnull والقيمة الافتراضية الصريحة وبعد تحويل النموذج إلى قاموس، ولا تستنتج أن الخادم حذف بيانات من مخزنها لأن مفتاحًا غاب عن JSON. لا يثبت النموذج إذن الوصول للسجل أو الحقول المسموحة لكل دور. لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا أو خادم HTTP خارجيًا أو معالج أخطاء مخصصًا. إذا تعذر تشغيل البيئة سجّل «لم يُنفّذ». <a href="#fastapi-strict-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع فحص عقد الطلب الصارم</a>.</p>
     <!-- reader-example-return:fastapi-response-boundary-proof -->
   </section>
 

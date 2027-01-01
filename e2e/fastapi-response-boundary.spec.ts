@@ -34,6 +34,11 @@ function verifyRuntime(source:string){
     "invalid response: 500, writes=1",
     "read after response failure: SAVE-1 / 0, writes=1",
     "valid response: 201, two exact memory records",
+    "projection absent [3, 1, 2, 1]",
+    "projection explicit [3, 3, 2, 1]",
+    "projection changed [3, 3, 3, 3]",
+    "projection materialized [3, 3, 2, 1]",
+    "same declared PublicHint schema; four projection policies",
     "ASGI fixtures only: no database, authentication or external server",
   ]);
   for(const [mutated,error] of [
@@ -45,6 +50,10 @@ function verifyRuntime(source:string){
     [source.replace('saved[body.code] = row.copy()','saved[body.code] = row'), 'AssertionError'],
     [source.replace('saved[body.code] = row.copy()','pass'), 'AssertionError'],
     [source.replace('row["available"] = str(row["available"])','pass'), 'AssertionError'],
+    [source.replace('response_model_exclude_unset=True','response_model_exclude_unset=False'), 'AssertionError'],
+    [source.replace('response_model_exclude_none=True','response_model_exclude_none=False'), 'AssertionError'],
+    [source.replace('response_model_exclude_defaults=True','response_model_exclude_defaults=False'), 'AssertionError'],
+    [source.replace('PublicHint.model_validate(row).model_dump()','PublicHint.model_validate(row).model_dump(exclude_unset=True)'), 'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -67,10 +76,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab.locator('details')).toContainText('خطأ خادم 500 في هذا الإعداد الافتراضي');
       await expect(lab.locator('details')).toContainText('JSONResponse المباشر لا يلتزم به تلقائيًا');
       await expect(lab.locator('details')).toContainText('الحالة 500 لا تثبت عدم الكتابة');
+      await expect(lab.locator('details')).toContainText('فلا يستطيع استبعاد غير المحدّد استعادة الغياب الأصلي');
       await expect(lab).toContainText('لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -116,9 +126,15 @@ test('FastAPI response boundary is preserved by genuine saved lesson navigation'
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(code);
+  if(process.env.AI_FASTAPI_TEST==='1'){
+    const observed=run(code);
+    expect(observed.status,observed.stderr).toBe(0);
+    expect(observed.stdout).toContain('projection materialized [3, 3, 2, 1]');
+  }
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('JSONResponse المباشر لا يلتزم به تلقائيًا');
-      await expect(lab.locator('details')).toContainText('الحالة 500 لا تثبت عدم الكتابة');
+  await expect(lab.locator('details')).toContainText('الحالة 500 لا تثبت عدم الكتابة');
+  await expect(lab.locator('details')).toContainText('فلا يستطيع استبعاد غير المحدّد استعادة الغياب الأصلي');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -146,9 +162,15 @@ test('both extracted archives preserve exact FastAPI response boundary source an
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
+      if(process.env.AI_FASTAPI_TEST==='1'){
+        const observed=run(code);
+        expect(observed.status,observed.stderr).toBe(0);
+        expect(observed.stdout).toContain('projection explicit [3, 3, 2, 1]');
+      }
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('JSONResponse المباشر لا يلتزم به تلقائيًا');
       await expect(lab).toContainText('الحالة 500 لا تثبت عدم الكتابة');
+      await expect(lab).toContainText('فلا يستطيع استبعاد غير المحدّد استعادة الغياب الأصلي');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('اختبر الرد الفعلي حتى لو وُثّق نموذج الخرج');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
