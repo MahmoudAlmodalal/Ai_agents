@@ -131,8 +131,8 @@ with closing(sqlite3.connect(":memory:")) as db:
         <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>B</strong><p class="mt-1 text-sm leading-7">MIC-1 غير متاحة. الفئة نفسها تظهر وقائمتها فارغة.</p></div>
         <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>C</strong><p class="mt-1 text-sm leading-7">لا معدات مرتبطة أصلًا. الفئة نفسها تظهر وقائمتها فارغة.</p></div>
       </div>
-      <p class="mt-2 leading-7">نقارن ثلاث طرق: filter لكل فئة، تحميل كامل ثم filter لكل فئة (العمل الزائد)، و<bdi dir="ltr"><code>Prefetch</code></bdi> باستعلام مفلتر واسم واضح <bdi dir="ltr"><code>to_attr="available_items"</code></bdi> حتى نقرأ القائمة المحددة دون تغيير معنى العلاقة الكاملة. توقّع عدد استعلامات القراءة لفئة واحدة ثم ثلاث فئات. هل الطريقتان السريعتان تعيدان نفس الصفوف؟</p>
-      <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_prefetch_filter_lab.py</code></bdi> في مجلد تدريب مستقل وجهّز Django 5.2 داخل بيئة افتراضية منفصلة؛ شغّل <code dir="ltr">python django_prefetch_filter_lab.py</code> دون <code dir="ltr">-O</code>. الإعداد يشغّل SQLite بالذاكرة فقط، لا تستخدم manage.py shell أو إعدادات مشروعك. نعدّ استعلامات SELECT داخل القياس باستخدام CaptureQueriesContext؛ إنشاء الجداول والبيانات خارج القياس.</p>
+      <p class="mt-2 leading-7">نقارن ثلاث طرق: filter لكل فئة، تحميل كامل ثم filter لكل فئة (العمل الزائد)، و<bdi dir="ltr"><code>Prefetch</code></bdi> باستعلام مفلتر واسم واضح <bdi dir="ltr"><code>to_attr="available_items"</code></bdi> حتى نقرأ القائمة المحددة دون تغيير معنى العلاقة الكاملة. توقّع عدد استعلامات القراءة لفئة واحدة ثم ثلاث فئات. هل الطريقتان السريعتان تعيدان نفس الصفوف؟ ثم توقّع: إذا غيّرنا حالة CAM-1 باستعلام مستقل بعد التحميل، هل تظهر النتيجة الجديدة في كائن الفئة القديم؟ وهل تحديث الفئة يعيد بناء كلتا القائمتين؟</p>
+      <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_prefetch_filter_lab.py</code></bdi> في مجلد تدريب مستقل وجهّز Django 5.2 داخل بيئة افتراضية منفصلة؛ شغّل <code dir="ltr">python django_prefetch_filter_lab.py</code> دون <code dir="ltr">-O</code>. الإعداد يشغّل SQLite بالذاكرة فقط، لا تستخدم manage.py shell أو إعدادات مشروعك. نعدّ استعلامات SELECT داخل القياس باستخدام CaptureQueriesContext؛ إنشاء الجداول والبيانات والتعديل التدريبي خارج قياسات SELECT.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_prefetch_filter_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحميل العلاقات المفلترة">نسخ الكود</button></div>
@@ -237,7 +237,39 @@ try:
     assert filtered == expected and filtered_count == 0
     assert full == all_rows and full_count == 3
     print("to_attr: filtered list 0 new queries; full relation still complete, 3 new queries")
-    print("isolated Django SQLite reads; latency, PostgreSQL and API NOT RUN")
+    # One explicit write through a different queryset in this in-memory fixture.
+    ordinary_a, ordinary_load = measure(lambda: Category.objects.prefetch_related("items").get(pk=a.pk))
+    assert ordinary_load == 2
+
+    affected = Equipment.objects.filter(code="CAM-1").update(available=False)
+    assert affected == 1
+
+    def available_from_relation(category):
+        return [item.code for item in category.items.all() if item.available]
+
+    old_filtered, old_count = measure(lambda: rows(loaded, lambda category: category.available_items))
+    old_ordinary, ordinary_count = measure(lambda: available_from_relation(ordinary_a))
+    assert old_filtered == expected and old_count == 0
+    assert old_ordinary == ["CAM-1", "CAM-2"] and ordinary_count == 0
+    print("after write: both cached views still CAM-1/CAM-2, 0 reads")
+
+    # Refresh the parent objects, then compare their two different caches.
+    _, custom_refresh = measure(loaded[0].refresh_from_db)
+    _, ordinary_refresh = measure(ordinary_a.refresh_from_db)
+    assert custom_refresh == ordinary_refresh == 1
+    custom_after, custom_count = measure(lambda: rows(loaded, lambda category: category.available_items))
+    ordinary_after, relation_count = measure(lambda: available_from_relation(ordinary_a))
+    assert custom_after == expected and custom_count == 0
+    assert ordinary_after == ["CAM-2"] and relation_count == 1
+    print("parent refresh: to_attr still old; ordinary relation reads CAM-2")
+
+    fresh, fresh_count = measure(lambda: filtered_prefetch(3))
+    assert fresh == [("A", ["CAM-2"]), ("B", []), ("C", [])]
+    assert fresh_count == 2
+    flags = list(Equipment.objects.order_by("code").values_list("code", "available"))
+    assert flags == [("CAM-1", False), ("CAM-2", True), ("CAM-9", False), ("MIC-1", False)]
+    print("fresh filtered load: CAM-2; B/C empty, 2 reads; four rows intact")
+    print("isolated Django SQLite reads and one write; latency, PostgreSQL and API NOT RUN")
 finally:
     connection.close()</code></pre>
       </div>
@@ -248,10 +280,12 @@ finally:
           <li>ثلاث فئات: قبل 4، التحميل الكامل ثم filter يرفعها إلى 5، والتحميل المفلتر 2. الثلاث ترجع A مع CAM-1 ثم CAM-2، وB وC بقائمتين فارغتين.</li>
           <li>قراءة all بعد التحميل الكامل: 2 استعلام، لكنها ترجع أيضًا CAM-9 وMIC-1 غير المتاحتين. انخفاض العدد لا يكفي إذا تغيّرت النتيجة.</li>
           <li>بعد تحميل النسخة المفلترة، قراءة available_items لا تضيف استعلامًا، أما قراءة العلاقة الكاملة عبر items.all فتضيف 3 وتعيد جميع المعدات بالترتيب. الاسم المنفصل يوضح الفرق؛ القائمة المحمّلة ليست اشتراكًا يتحدث تلقائيًا عند أي كتابة لاحقة.</li>
+          <li>بعد جعل CAM-1 غير متاحة باستعلام تحديث مستقل (صف واحد)، القراءة من أي من النسختين المحمّلتين سابقًا ترجع CAM-1 وCAM-2 دون SELECT جديد. صفر استعلام لا يعني بيانات حديثة.</li>
+          <li>في هذه البيئة، refresh_from_db لكل فئة يقرأ الفئة باستعلام واحد. القراءة التالية للعلاقة العادية بعده تضيف SELECT واحدًا وترجع CAM-2 فقط بعد فلترة Python. أما available_items المخصصة عبر to_attr فتظل القائمة القديمة حتى بعد تحديث الفئة. أعد الاستعلام المفلتر نفسه: 2 SELECT تعيدان CAM-2 فقط في A وB وC فارغتين، والصفوف الأربعة محفوظة مع تغيير علم CAM-1 فقط.</li>
         </ul>
         <p class="mt-2 leading-7">في نسخة تدريبية احذف filter من الاستعلام المسبق أو اقرأ items.all بدل available_items، ولاحظ كيف يفشل فحص القيم أو عدد الاستعلامات. أعد النسخة الأصلية قبل المقارنة. لا تستبدل علاقة كاملة بقائمة مفلترة دون توثيق المعنى.</p>
       </details>
-      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حضّر عدة فئات منها فئة لا تملك نتائج مطابقة أو معدات أصلًا، وقارن نفس حدود القائمة ومعرّفات النتائج وترتيبها وعدد الاستعلامات في <bdi dir="ltr"><code>docs/DB_PERFORMANCE_BASELINE.md</code></bdi>. هذا المثال ينفّذ ORM Django فعليًا على SQLite، لا يقيس زمنًا أو ذاكرة أو حملًا أو SQL PostgreSQL أو API أو صلاحيات أو تنافسًا. قد يحمل prefetch بيانات كثيرة في الذاكرة؛ قيّم ذلك في بيئة ممثلة. سجّل «لم يُنفّذ» للطبقة التي لم تفحصها. <a href="/learn/django-backend#django-queryset-cache-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تكرار قراءة QuerySet وإعادة الاستعلام</a>.</p>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حضّر عدة فئات منها فئة لا تملك نتائج مطابقة أو معدات أصلًا، وقارن نفس حدود القائمة ومعرّفات النتائج وترتيبها وعدد الاستعلامات في <bdi dir="ltr"><code>docs/DB_PERFORMANCE_BASELINE.md</code></bdi>. بعد تعديل واحد على بيانات التدريب، افصل قراءة كائن محمّل عن الاستعلام المفلتر الجديد. هذا المثال ينفّذ ORM Django فعليًا على SQLite بالذاكرة، لا يقيس زمنًا أو ذاكرة أو حملًا أو SQL PostgreSQL أو API أو صلاحيات أو تنافسًا. قد يحمل prefetch بيانات كثيرة في الذاكرة؛ قيّم ذلك في بيئة ممثلة. سجّل «لم يُنفّذ» للطبقة التي لم تفحصها. <a href="/learn/django-backend#django-queryset-cache-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تكرار قراءة QuerySet وإعادة الاستعلام</a>.</p>
       <!-- reader-example-return:db-django-prefetch-filter-proof -->
     </section>
     <div class="callout tip my-4">
