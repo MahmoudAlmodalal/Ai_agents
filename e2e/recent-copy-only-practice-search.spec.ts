@@ -13,6 +13,7 @@ const cases=[
   ['cherry_pick_history_lab.py','/learn/github-docs-collaboration#github-cherry-pick-history-proof'],
   ['postgres_update_join_lab.mjs','/learn/services-selectors#postgres-update-join-proof'],
   ['fastapi_lifespan_lab.py','/learn/fastapi-backend#fastapi-lifespan-proof'],
+  ['agent_read_evidence_lab.py','/learn/ai-coding-agent#agent-read-revision-proof'],
 ] as const;
 
 for(const [filename,target] of cases){

@@ -612,6 +612,129 @@ print("fixed child fixtures only; actual project tests, agent and external effec
     <!-- reader-example-return:agent-process-evidence-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-read-revision-proof">
+    <h4 id="agent-read-revision-proof" class="text-lg font-black">مختبر مراجعة الوكيل: هل الاختبار الأخضر يخص البايتات الحالية؟</h4>
+    <p class="mt-2 leading-7">تخيّل أنك انتظرت تقرير فحص من وكيل بينما تواصل تعديل مشروعك. قد ينجح الفحص على بايتات قرأها قبل آخر تعديل، حتى لو وصل التقرير بعده. وحتى لو تطابقت بصمة قبل الفحص وبعده، ربما تغيّر الملف ثم عاد لنفس البايتات أثناء التنفيذ. واقعة القراءة نفسها مهمة، وليس شكل التقرير أو رقم commit وحده.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>العينة A</strong><p>نص الكمية 1 ينجح وفق شرط التدريب &gt;=1. إذا قرأ الفحص 1 وتغيّر الملف إلى صفر قبل اكتماله، توقّع ما سيقوله.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير ثم عودة</strong><p>قبل البدء 1، وعند القراءة 2، وعند النهاية 1. هل تطابق البصمة قبل وبعد يعني أنه قرأ 1؟</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>agent_read_evidence_lab.py</code></bdi> وشغّله بـ <code dir="ltr">python agent_read_evidence_lab.py</code> على Linux أو WSL مع Python 3.11+ دون حزم إضافية أو -O. ينشئ ملف كمية اصطناعيًا في مجلد مؤقت، ويشغل أمر Python ثابتًا فقط. نستخدم أنبوبين وطلب read ثم finish لضبط ترتيب القراءة والتعديل؛ المهلة حماية من تعليق العينة لا قياس أداء. لا يقرأ أو يشغّل ملفات مشروع أو أوامر من المستخدم ولا يستدعي نموذجًا.</p>
+    <p class="mt-2 text-sm leading-7">إذا عُطّلت التأكيدات بخيار -O أو PYTHONOPTIMIZE يتوقف قبل المثال. Checks not run تعني «لم يُنفّذ»، لا نجاحًا. مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · agent_read_evidence_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة دليل الفحص">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
+import select
+import subprocess
+import sys
+
+# Fixed, trusted training child; it reads a single synthetic file.
+CHILD = '''
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+if sys.stdin.readline().strip() != "read":
+    raise SystemExit(3)
+data = Path(sys.argv[1]).read_bytes()
+print(sha256(data).hexdigest(), flush=True)
+if sys.stdin.readline().strip() != "finish":
+    raise SystemExit(3)
+valid = int(data.decode("ascii")) &gt;= 1
+print("PASS" if valid else "FAIL", flush=True)
+raise SystemExit(0 if valid else 1)
+'''
+
+def fingerprint(data):
+    return sha256(data).hexdigest()
+
+def run_case(path, before, during, after):
+    path.write_bytes(before)
+    pre = fingerprint(path.read_bytes())
+    child = subprocess.Popen(
+        [sys.executable, "-I", "-B", "-u", "-c", CHILD, str(path)],
+        cwd=path.parent, env={"PATH": os.environ["PATH"]},
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, shell=False,
+    )
+    try:
+        path.write_bytes(during)
+        child.stdin.write("read\\n")
+        child.stdin.flush()
+        # Synchronize with the child; this is a timeout guard, not a benchmark.
+        readable, _, _ = select.select([child.stdout], [], [], 5)
+        assert readable, "training child did not acknowledge its read"
+        observed = child.stdout.readline().strip()
+        assert observed == fingerprint(during)
+        path.write_bytes(after)
+        out, err = child.communicate("finish\\n", timeout=5)
+        assert err == ""
+        post = fingerprint(path.read_bytes())
+        return pre, observed, post, child.returncode, out.strip()
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.communicate(timeout=5)
+
+def classify(result):
+    pre, observed, post, code, report = result
+    if code not in (0, 1) or report != ("PASS" if code == 0 else "FAIL"):
+        return "UNCONFIRMED"
+    if not pre == observed == post:
+        return "CHANGED_DURING_RUN"
+    return "MATCHED_PASS" if code == 0 else "MATCHED_FAIL"
+
+with TemporaryDirectory(prefix="evidence-read-training-") as folder:
+    file = Path(folder) / "quantity.txt"
+    a, b, invalid = b"1", b"2", b"0"
+
+    stable = run_case(file, a, a, a)
+    assert stable[:3] == (fingerprint(a),) * 3
+    assert stable[3:] == (0, "PASS")
+    assert classify(stable) == "MATCHED_PASS"
+    print("stable A: observed PASS on matching bytes")
+
+    stale = run_case(file, a, a, invalid)
+    assert stale[:3] == (fingerprint(a), fingerprint(a), fingerprint(invalid))
+    assert stale[3:] == (0, "PASS")
+    assert classify(stale) == "CHANGED_DURING_RUN"
+    current = run_case(file, invalid, invalid, invalid)
+    assert current[:3] == (fingerprint(invalid),) * 3
+    assert current[3:] == (1, "FAIL")
+    assert classify(current) == "MATCHED_FAIL"
+    print("old bytes PASS; current bytes FAIL; do not reuse old evidence")
+
+    aba = run_case(file, a, b, a)
+    assert aba[:3] == (fingerprint(a), fingerprint(b), fingerprint(a))
+    assert aba[3:] == (0, "PASS")
+    assert classify(aba) == "CHANGED_DURING_RUN"
+    print("A to B to A: pre/post match but observed bytes B; not proof for A")
+
+    assert classify((*stable[:3], 0, "FAIL")) == "UNCONFIRMED"
+    print("inconsistent exit and report: UNCONFIRMED")
+
+print("Single synthetic input only; agent and project tests NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة النسخة والبايتات المقروءة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>نسخة A مستقرة:</strong> البصمات الثلاث مطابقة؛ يقرأ الابن 1 ويخرج 0 مع PASS. هذا دليل الشرط التدريبي على المدخل المقروء فقط.</li>
+        <li><strong>تغيّر الملف بعد القراءة:</strong> الابن يحتفظ بالبايتات القديمة ويخرج 0، بينما الملف الآن 0. نرفض إسناد النجاح للنسخة الحالية، ثم تشغيل مستقل على صفر يرجع 1 وFAIL.</li>
+        <li><strong>A ثم B ثم A:</strong> بصمة قبل وبعد متطابقة، لكن الابن قرأ 2 وأبلغ بصمتها. PASS لا يثبت فحص 1 في هذه الجولة. لا يكفي تطابق البدايتين وحده لإثبات القراءة.</li>
+        <li><strong>نتيجة غير متسقة:</strong> رمز 0 مع تقرير FAIL يصنّف UNCONFIRMED. فحص تطابق النسخة مستقل عن تفسير نتيجة التنفيذ.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك اربط التقرير بمصدر الاختبار والبيانات والإعدادات والنسخة أو لقطة العمل التي قرأها المفسر فعلًا. شغّل الفحص على نسخة ثابتة ومعزولة، أو افحص مسارات السياق المتغيرة وأعد الفحص قبل قبول نتائجها. لا تعتمد على بصمة يكتبها وكيل دون شاهد موثوق. المختبر يقيس ملفًا اصطناعيًا واحدًا بترتيب مضبوط، لا يثبت ثبات كل الملفات أو عوامل البيئة أو كشف كل تغيير بين القراءات ولا يحسم كاتبًا متزامنًا في مشروع حقيقي. <a href="#agent-process-evidence-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع رمز الخروج وصحة التقرير</a>.</p>
+    <!-- reader-example-return:agent-read-revision-proof -->
+  </section>
+
+
   <!-- 4. Secrets & Environment Variables (.env Security) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إدارة الأسرار والمتغيرات البيئية وتأمين .gitignore</h3>

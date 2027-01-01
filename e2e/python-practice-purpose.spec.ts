@@ -10,7 +10,7 @@ import {POSTGRES_PRACTICE_CANDIDATES} from '../src/lib/postgresPracticeExamples'
 import {TYPESCRIPT_PRACTICE_CANDIDATES} from '../src/lib/typescriptPracticeExamples';
 
 const specs=[
-  {kind:'python-data',label:'اختَر هدف تجربة Python لعقود البيانات',back:'ارجع لأهداف تجارب Python لعقود البيانات',items:PYTHON_DATA_PRACTICE_CANDIDATES,groups:[['values','الأعداد والنصوص والتمثيل',3],['csv','ملفات CSV ومعنى الخلايا',3],['runtime','حالة الدالة والدفعة والمهام والإعداد',7],['artifacts','نتائج الأوامر وملفات التسليم',3],['api','هوية الطلب والرد والملفات',5]]},
+  {kind:'python-data',label:'اختَر هدف تجربة Python لعقود البيانات',back:'ارجع لأهداف تجارب Python لعقود البيانات',items:PYTHON_DATA_PRACTICE_CANDIDATES,groups:[['values','الأعداد والنصوص والتمثيل',3],['csv','ملفات CSV ومعنى الخلايا',3],['runtime','حالة الدالة والدفعة والمهام والإعداد',7],['artifacts','نتائج الأوامر وملفات التسليم',4],['api','هوية الطلب والرد والملفات',5]]},
   {kind:'sqlite',label:'اختَر هدف تجربة SQLite',back:'ارجع لأهداف تجارب SQLite',items:SQLITE_PRACTICE_CANDIDATES,groups:[['relations','قيود العلاقات والتفرّد',3],['write','سلامة الكتابة والمعاملات',8],['report','صحة التقارير والاستعلامات',10]]},
   {kind:'postgres',label:'اختَر هدف تجربة PostgreSQL المضمّن',back:'ارجع لأهداف تجارب PostgreSQL المضمّنة',items:POSTGRES_PRACTICE_CANDIDATES,groups:[['constraints','قيود العلاقات والتفرّد والتداخل',4],['schema','المخطط والتحقق من الترحيلات',2],['write','هوية الكتابة وسلامة المعاملات',5],['report','صحة التقارير التراكمية',1]]},
   {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءة والمعاملات والترحيلات',13],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',10]]},

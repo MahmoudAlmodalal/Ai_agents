@@ -15,7 +15,7 @@ import {buildCourseMaterialsExportFiles} from './learningExport';
 const topics=exampleDirectory(getAllTopics());
 test('Python, SQLite, PostgreSQL, framework, Node, TypeScript and Git groups preserve all actual examples and their order',()=>{
   const specs=[
-    ['python-data',pythonDataPracticeExamples(topics),[['values',3],['csv',3],['runtime',7],['artifacts',3],['api',5]]],
+    ['python-data',pythonDataPracticeExamples(topics),[['values',3],['csv',3],['runtime',7],['artifacts',4],['api',5]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',8],['report',10]]],
     ['postgres',postgresPracticeExamples(topics),[['constraints',4],['schema',2],['write',5],['report',1]]],
     ['framework',frameworkPracticeExamples(topics),[['django',13],['fastapi',10]]],

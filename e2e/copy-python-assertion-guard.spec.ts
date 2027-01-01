@@ -51,6 +51,7 @@ const cases=[
   ["python-backend-foundation","python-mutable-default-proof","mutable_default_lab.py","4d79114b71cb63f6eb684a4b5a29c6d69b3b117333d5b43baa3ba63e1c71e41b"],
   ["python-backend-foundation","python-runtime-mode-proof","runtime_mode_lab.py","06f85e39dead56d7d20a25141fdecb7454cb5a9139d2efacb311df82b4b54490"],
   ["ai-coding-agent","agent-process-evidence-proof","agent_process_evidence_lab.py","80c94026b47cd1f1648f479b36c495e4b68fec1b17d69beacbeda0df5dffbb24"],
+  ["ai-coding-agent","agent-read-revision-proof","agent_read_evidence_lab.py","0c0cc0a7980b6b0146db041fd92f855a09f4d910ce6e9f583fdcfa86b046450b"],
   ["google-ai-studio","mock-atomic-artifact-proof","atomic_artifact_lab.py","957b08861d0bcfb5a640152b095de076886ff7132c420e4cdd82ebebd161a306"],
   ["project-handoff-package","handoff-archive-preflight-proof","handoff_archive_preflight_lab.py","2a12e2b25621ec92f86079ef15a3e59b721d93fb0f01847da018f94e5b08ab0e"],
   ["backend-architecture-api-contracts","api-request-contract-proof","request_contract_lab.py","762eee2d084860afbcb88bf756e7174a76c7b57d6a0719ba541b1009c478ab05"],
