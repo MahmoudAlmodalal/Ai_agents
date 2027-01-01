@@ -1888,7 +1888,43 @@ for name, rows, expected in cases:
     assert actual == expected, (name, actual)
     urls, screens, missing, unknown = actual
     print(name, f"urls={urls}", f"screens={screens}", f"missing={missing}",
-          f"unknown={unknown}", "implementation-test=not-run")</code></pre>
+          f"unknown={unknown}", "implementation-test=not-run")
+
+# Independent fixture: a recognized route/state is not the record identity.
+# observed=True and shown_id=None mean the record was checked and absent.
+def review_detail(url, state, observed, shown_id):
+    if screen_for(url) != "DETAIL":
+        return "wrong-template"
+    if state not in EXPECTED["DETAIL"]:
+        return "unknown-state"
+    if type(observed) is not bool:
+        return "invalid-observation"
+    if not observed:
+        return "record-unconfirmed"
+    if state == "not-found":
+        return "absent-as-expected" if shown_id is None else "unexpected-record"
+    if shown_id is None:
+        return "required-record-missing"
+    requested_id = urlsplit(url).path.rsplit("/", 1)[-1]
+    return "identity-matched" if shown_id == requested_id else "identity-mismatch"
+
+details = [
+    ("ready-correct", "/catalog/DEMO-01?q=item", "ready", True, "DEMO-01", "identity-matched"),
+    ("ready-old-record", "/catalog/DEMO-02", "ready", True, "DEMO-01", "identity-mismatch"),
+    ("ready-not-read", "/catalog/DEMO-02", "ready", False, None, "record-unconfirmed"),
+    ("ready-empty", "/catalog/DEMO-02", "ready", True, None, "required-record-missing"),
+    ("dialog-old-record", "/catalog/DEMO-02", "dialog-open", True, "DEMO-01", "identity-mismatch"),
+    ("not-found-absent", "/catalog/DEMO-99", "not-found", True, None, "absent-as-expected"),
+    ("not-found-old-record", "/catalog/DEMO-99", "not-found", True, "DEMO-01", "unexpected-record"),
+    ("not-found-not-read", "/catalog/DEMO-99", "not-found", False, None, "record-unconfirmed"),
+    ("state-not-approved", "/catalog/DEMO-01", "payment", True, "DEMO-01", "unknown-state"),
+    ("text-observation", "/catalog/DEMO-01", "ready", "false", "DEMO-01", "invalid-observation"),
+    ("wrong-template", "/catalog", "ready", True, "DEMO-01", "wrong-template"),
+]
+for label, url, state, observed, shown_id, expected in details:
+    result = review_detail(url, state, observed, shown_id)
+    assert result == expected, (label, result)
+    print(label, result, "implementation-test=not-run")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عدد العناوين والشاشات والحالات الناقصة</summary>
@@ -1899,6 +1935,8 @@ for name, rows, expected in cases:
       </ul>
       <p class="mt-2 leading-7">غيّر مؤقتًا مطابقة <bdi dir="ltr"><code>parts.path</code></bdi> إلى العنوان الكامل <bdi dir="ltr"><code>url</code></bdi>؛ يفشل فحص التصفية. وجرّب توسيع مطابقة التفاصيل لتقبل كل ما يبدأ بـ <bdi dir="ltr">/catalog/</bdi>؛ سيختفي تنبيه طريق التاريخ غير المعتمد ويُكشف الخلل. أعد الشفرة الأصلية بعد كل تجربة.</p>
     </details>
+    <p class="mt-3 leading-7"><strong>تجربة مستقلة: نفس الشاشة ونفس الحالة، لكن هل السجل الصحيح ظاهر؟</strong> عنوان <bdi dir="ltr">/catalog/DEMO-02</bdi> يتبع قالب DETAIL وحالة ready معتمدة في العينة. لو بقي محتوى DEMO-01 من تنقل سابق، تغطية زوج الشاشة/الحالة لا تكشف الخطأ. المراجعة الإضافية تقارن معرّف الطريق بمعرّف السجل المعروض، وتكشف التعارض أيضًا عند فتح الحوار لنفس العنوان. إذا لم تُقرأ هوية السجل فالنتيجة مجهولة، وليست غيابًا مؤكدًا.</p>
+    <p class="mt-2 leading-7">في حالة not-found المفترضة، يجب ألا يظهر سجل التفاصيل المرتبط بالطلب السابق؛ نفصل <bdi dir="ltr">observed=True</bdi> مع <bdi dir="ltr">None</bdi> (تأكدنا من غياب السجل) عن عدم الملاحظة. لا تثبت هذه الصفوف الافتراضية أن السجل غير موجود في الخادم، أو أن الواجهة أخفت كل البيانات القديمة أو طبقت الصلاحيات. جرّب حذف مقارنة المعرّف أو فحص الملاحظة؛ يفشل اختبار بحالة مستقلة. اختبر التنقل بين معرّفين اصطناعيين في تطبيقك الحقيقي وسجّل النتيجة لكل منهما.</p>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> وثّق معرّف الشاشة وقالب الطريق، وحالة العرض والحدث والدور المطلوب، ومثال عنوان محدد ببيانات تدريب. افصل الحالات المتوقعة عن التي فُحصت فعلًا؛ هذه المطابقة لا تثبت أن الواجهة تعرض الحالة أو أن الخادم يمنع الوصول أو أن المعرف موجود. كل سطر يصرّح <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="#screen-case-trace-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص حالات المتطلبات</a> · <a href="#screen-inventory-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب جرد الشاشات</a></p>
     <!-- reader-example-return:screen-address-state-proof -->

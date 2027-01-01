@@ -14,6 +14,17 @@ const expected=[
   'one-detail-instance urls=5 screens=2 missing=[] unknown=[] implementation-test=not-run',
   "extra-route urls=7 screens=2 missing=[] unknown=['X1:route'] implementation-test=not-run",
   "extra-state urls=6 screens=2 missing=[] unknown=['X2:state'] implementation-test=not-run",
+  'ready-correct identity-matched implementation-test=not-run',
+  'ready-old-record identity-mismatch implementation-test=not-run',
+  'ready-not-read record-unconfirmed implementation-test=not-run',
+  'ready-empty required-record-missing implementation-test=not-run',
+  'dialog-old-record identity-mismatch implementation-test=not-run',
+  'not-found-absent absent-as-expected implementation-test=not-run',
+  'not-found-old-record unexpected-record implementation-test=not-run',
+  'not-found-not-read record-unconfirmed implementation-test=not-run',
+  'state-not-approved unknown-state implementation-test=not-run',
+  'text-observation invalid-observation implementation-test=not-run',
+  'wrong-template wrong-template implementation-test=not-run',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -46,6 +57,11 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('يحافظ كل منهما على العددين نفسيهما');
       await expect(example).toContainText('لا تثبت أن الواجهة تعرض الحالة');
+      await expect(example).toContainText('نفس الشاشة ونفس الحالة، لكن هل السجل الصحيح ظاهر؟');
+      await expect(example).toContainText('ليست غيابًا مؤكدًا');
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر عناوين الشاشات وحالاتها'}).press('Enter');
@@ -58,7 +74,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact screen address state source distinguishes URL counts from state coverage and detects four changed rules',async({page},testInfo)=>{
+test('exact screen address state source distinguishes URL counts, coverage and record identity',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -68,6 +84,9 @@ test('exact screen address state source distinguishes URL counts from state cove
     ['prefix-too-broad','re.fullmatch(r"/catalog/DEMO-[0-9]+", path)','path.startswith("/catalog/")',"AssertionError: ('extra-route', (7, 2, [], [])"],
     ['state-unchecked','if state not in EXPECTED[screen]:','if False:',"AssertionError: ('extra-state', (6, 2, [], [])"],
     ['error-not-required','{"loading", "ready", "empty", "error"}','{"loading", "ready", "empty"}',"AssertionError: ('complete', (6, 2, [], ['C4:state'])"],
+    ['identity-unchecked','shown_id == requested_id','True',"AssertionError: ('ready-old-record'"],
+    ['observation-unchecked','if not observed:', 'if False:',"AssertionError: ('ready-not-read'"],
+    ['absence-unchecked','if shown_id is None else "unexpected-record"', 'if True else "unexpected-record"',"AssertionError: ('not-found-old-record'"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);
@@ -77,7 +96,7 @@ test('exact screen address state source distinguishes URL counts from state cove
   }
 });
 
-test('screen address state source and correct revision reopen from a genuine offline saved lesson',async({page,context})=>{
+test('screen address state source and correct revision reopen from a genuine offline saved lesson',async({page,context},testInfo)=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
@@ -95,7 +114,9 @@ test('screen address state source and correct revision reopen from a genuine off
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const example=fresh.getByRole('region',{name:title,exact:true});
   await expect(example.getByRole('heading')).toBeFocused();
-  expect(await example.locator('pre code').textContent()).toBe(source);
+  const recovered=(await example.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);
+  checkRun(recovered,testInfo.outputPath('offline-training'));
   await example.locator('summary').press('Enter');
   await expect(example.locator('details')).toContainText('يحافظ كل منهما على العددين نفسيهما');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));

@@ -13,7 +13,7 @@ const cases=[
   ["dbml-dbdiagram-io","dbml-delete-history-proof","delete_history_lab.py","0937fc3d20434ce9b74f2a5d7fe11c431d17f974b6a09c212a5ed66135d52880"],
   ["class-diagram-design","class-instance-history-proof","class_history_lab.py","5d960f0649dda2a132fdd2a69aad64ad024f4fa6e8ac164733e7ce14cc214c4c"],
   ["screen-inventory","screen-case-trace-proof","screen_trace_lab.py","d1e5a5c986c89081e70f1f245c1ae055cd37e1e8d5e570cca6c32e81f3bd77e4"],
-  ["screen-inventory","screen-address-state-proof","screen_inventory_states_lab.py","167df6c91a3deaeafabe3db98a97e7341be8f60307a70c883f42ebd57016985f"],
+  ["screen-inventory","screen-address-state-proof","screen_inventory_states_lab.py","84b4f62af27e4a5b958f22280372affddf47914bb9b678a72adc7c5751d27768"],
   ["ai-coding-agent","agent-test-contract-proof","agent_test_contract.py","aefce5c57ec573739121cc6cfb891d2c5c3c3fb5695d132f257ff9b2e0916ce0"],
   ["ai-coding-agent","agent-context-budget-proof","agent_context_budget_lab.py","7b4a70862407b5ddceb838cdab3c472a9c98a5376173de361d2050463da80580"],
   ["agent-skills","skill-reference-fingerprint-proof","skill_package_lab.py","20507730f595cd179a2889f08fb944ba0ab7c784126c38ff0deb848d0c36d6d3"],
