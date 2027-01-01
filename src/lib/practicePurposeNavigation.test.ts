@@ -7,14 +7,16 @@ import {sqlitePracticeExamples} from './sqlitePracticeExamples';
 import {frameworkPracticeExamples} from './frameworkPracticeExamples';
 import {nodePracticeExamples} from './nodePracticeExamples';
 import {gitPracticeExamples} from './gitPracticeExamples';
+import {postgresPracticeExamples} from './postgresPracticeExamples';
 import {practicePurposeNavigation} from './practicePurposeNavigation';
 import {buildCourseMaterialsExportFiles} from './learningExport';
 
 const topics=exampleDirectory(getAllTopics());
-test('Python, SQLite, framework, Node and Git groups preserve all actual examples and their order',()=>{
+test('Python, SQLite, PostgreSQL, framework, Node and Git groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',3],['csv',3],['runtime',7],['artifacts',3],['api',5]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',8],['report',10]]],
+    ['postgres',postgresPracticeExamples(topics),[['constraints',4],['schema',2],['write',5],['report',1]]],
     ['framework',frameworkPracticeExamples(topics),[['django',13],['fastapi',10]]],
     ['node',nodePracticeExamples(topics),[['node-only',18],['playwright',2]]],
     ['git',gitPracticeExamples(topics),[['branches',9],['agent',2],['delivery',3]]],
@@ -31,7 +33,7 @@ test('Python, SQLite, framework, Node and Git groups preserve all actual example
     const fallback=practicePurposeNavigation(kind,[unusual])!;
     assert.deepEqual(fallback.groups.map(group=>[group.id,group.items]),[[kind+'-practice-purpose-other',[unusual]]]);
   }
-  assert.equal(practicePurposeNavigation('postgres',pythonDataPracticeExamples(topics)),null);
+  assert.equal(practicePurposeNavigation('unclassified',pythonDataPracticeExamples(topics)),null);
 });
 
 test('focused material ZIPs show only purposes with included authentic examples and preserve exact internal returns',()=>{
@@ -39,6 +41,9 @@ test('focused material ZIPs show only purposes with included authentic examples 
     ['backend-architecture-api-contracts','python-data','api',5],
     ['database-performance-engineering','sqlite','report',9],
     ['auth-permissions','framework','fastapi',1],
+    ['relational-erd-design','postgres','constraints',2],
+    ['services-selectors','postgres','write',4],
+    ['database-performance-engineering','postgres','report',1],
     ['django-backend','framework','django',9],
     ['backend-architecture-api-contracts','node','node-only',3],
   ] as const;

@@ -25,8 +25,8 @@ for(const javaScriptEnabled of [true,false]){
       const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (12)'});
       const links=catalog.locator('a[data-postgres-practice]');
       await expect(links).toHaveCount(12);
-      await expect(catalog.getByRole('heading')).toBeFocused();
-      await expect(catalog.getByRole('heading')).toBeInViewport();
+      await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
+      await expect(catalog.getByRole('heading',{level:2})).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
       for(const [index,item] of POSTGRES_PRACTICE_CANDIDATES.entries()){
@@ -154,6 +154,22 @@ test('a database-only materials bundle exposes PostgreSQL practice separately fr
     await reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
     const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (5)'});
     await expect(catalog.locator('a[data-postgres-practice]')).toHaveCount(5);
+    const purposes=catalog.getByRole('navigation',{name:'اختَر هدف تجربة PostgreSQL المضمّن'});
+    await expect(purposes.getByRole('link')).toHaveCount(3);
+    for(const [key,label,count] of [
+      ['constraints','قيود العلاقات والتفرّد والتداخل',2],
+      ['schema','المخطط والتحقق من الترحيلات',2],
+      ['write','هوية الكتابة وسلامة المعاملات',1],
+    ] as const){
+      const jump=purposes.getByRole('link',{name:label+' ('+count+')',exact:true});
+      await jump.press('Enter');
+      await expect(reader.locator('#postgres-practice-purpose-'+key)).toBeFocused();
+      const group=catalog.getByRole('region',{name:label+' ('+count+')',exact:true});
+      await expect(group.locator('a[data-postgres-practice]')).toHaveCount(count);
+      await group.getByRole('link',{name:'ارجع لأهداف تجارب PostgreSQL المضمّنة · '+label,exact:true}).press('Enter');
+      await expect(purposes).toBeFocused();
+    }
+    await expect(reader.locator('#postgres-practice-purpose-report')).toHaveCount(0);
     await reader.goto(indexUrl);
     const entry=reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true});
     await expect(entry).toHaveAttribute('id','archive-postgres-practice-entry');

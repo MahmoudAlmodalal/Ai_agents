@@ -4,6 +4,7 @@ import {SQLITE_PRACTICE_CANDIDATES} from './sqlitePracticeExamples';
 import {FRAMEWORK_PRACTICE_CANDIDATES} from './frameworkPracticeExamples';
 import {NODE_PRACTICE_CANDIDATES} from './nodePracticeExamples';
 import {GIT_PRACTICE_CANDIDATES} from './gitPracticeExamples';
+import {POSTGRES_PRACTICE_CANDIDATES} from './postgresPracticeExamples';
 
 export type PracticePurposeGroup={id:string;label:string;items:readonly PracticeCard[]};
 export type PracticePurposeNavigation={
@@ -23,6 +24,14 @@ const SQLITE_PURPOSES=[
   {key:'write',label:'سلامة الكتابة والمعاملات'},
   {key:'report',label:'صحة التقارير والاستعلامات'},
   {key:'other',label:'تجارب SQLite أخرى'},
+] as const;
+
+const POSTGRES_PURPOSES=[
+  {key:'constraints',label:'قيود العلاقات والتفرّد والتداخل'},
+  {key:'schema',label:'المخطط والتحقق من الترحيلات'},
+  {key:'write',label:'هوية الكتابة وسلامة المعاملات'},
+  {key:'report',label:'صحة التقارير التراكمية'},
+  {key:'other',label:'تجارب PostgreSQL أخرى'},
 ] as const;
 
 const FRAMEWORK_PURPOSES=[
@@ -53,6 +62,8 @@ const CONFIGS:Readonly<Record<string,PurposeConfig>>={
     navLabel:'اختَر هدف تجربة Python لعقود البيانات',returnLabel:'ارجع لأهداف تجارب Python لعقود البيانات'},
   sqlite:{candidates:SQLITE_PRACTICE_CANDIDATES,purposes:SQLITE_PURPOSES,
     navLabel:'اختَر هدف تجربة SQLite',returnLabel:'ارجع لأهداف تجارب SQLite'},
+  postgres:{candidates:POSTGRES_PRACTICE_CANDIDATES,purposes:POSTGRES_PURPOSES,
+    navLabel:'اختَر هدف تجربة PostgreSQL المضمّن',returnLabel:'ارجع لأهداف تجارب PostgreSQL المضمّنة'},
   framework:{candidates:FRAMEWORK_PRACTICE_CANDIDATES,purposes:FRAMEWORK_PURPOSES,
     navLabel:'اختَر إطار Python للتجربة',returnLabel:'ارجع لاختيار إطار Python للتجربة'},
   git:{candidates:GIT_PRACTICE_CANDIDATES,purposes:GIT_PURPOSES,
@@ -66,7 +77,6 @@ export function practicePurposeNavigation(kind:string,items:readonly PracticeCar
     id:BROWSER_PRACTICE_PURPOSE_INDEX,navLabel:'اختَر هدف تجربة المتصفح',
     returnLabel:'ارجع لأهداف تجارب المتصفح',groups:browserPracticePurposeGroups(items),
   };
-  // PostgreSQL's examples use one environment and remain a short list.
   if(!Object.prototype.hasOwnProperty.call(CONFIGS,kind))return null;
   const {candidates,purposes,navLabel,returnLabel}=CONFIGS[kind];
   const prefix=kind+'-practice-purpose-';
