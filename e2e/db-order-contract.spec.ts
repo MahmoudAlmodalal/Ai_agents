@@ -32,6 +32,10 @@ function verify(source:string){
     'deadline explicit: [203, 204, 202, 201]',
     'same count=3; sentinel: [203, 204, 201] explicit: [203, 204, 202]',
     'four deadline rows unchanged; actual 9999-12-31 is not NULL',
+    'NOCASE coherent pages: [301, 302] [303, 304] [305]',
+    'BINARY after 302: actual [301, 303] expected [303, 304]',
+    'BINARY after 301: actual [304, 305] expected [302, 303]',
+    'five label rows unchanged; matching comparison matters even on static rows',
 
     'SQLite fixture only; project database, API and speed NOT RUN',
   ]);
@@ -42,6 +46,9 @@ function verify(source:string){
     ['base + " ORDER BY due ASC NULLS LAST,id ASC"','base + " ORDER BY due ASC,id ASC"','explicit NULL last'],
     ['base + " ORDER BY due ASC NULLS LAST,id ASC LIMIT 3"','base + " ORDER BY due ASC,id ASC LIMIT 3"','explicit top three'],
     ['base + " ORDER BY COALESCE(due,?),id ASC"','base + " ORDER BY COALESCE(due,?),id DESC"','sentinel collision'],
+    ['ORDER BY label COLLATE NOCASE,id ASC','ORDER BY label,id ASC','collation first page'],
+    ['label COLLATE NOCASE > ?','label > ?','collation matched page'],
+    ['label COLLATE NOCASE = ?','label = ?','collation tie continuation'],
 
   ]){
     const mutation=source.replace(before,after);
@@ -69,6 +76,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('اختيار السجل عند تعادل الأولوية غير محدد');
       await expect(lab.locator('details')).toContainText('يخلط 201 مع تاريخ حقيقي');
       await expect(lab.locator('details')).toContainText('203، 204، 202 بدل 203، 204، 201');
+      await expect(lab.locator('details')).toContainText('يتكرر 301 بدل 304');
+      await expect(lab.locator('details')).toContainText('304، 305 بدل 302، 303');
       await expect(lab).toContainText('بلا أداء أو PostgreSQL أو API أو قاعدة مشروع فعلية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -113,6 +122,8 @@ test('genuine saved Python lesson keeps order contract sample and authoritative 
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('اختيار السجل عند تعادل الأولوية غير محدد');
   await expect(lab).toContainText('203، 204، 202 بدل 203، 204، 201');
+  await expect(lab).toContainText('يتكرر 301 بدل 304');
+  await expect(lab).toContainText('304، 305 بدل 302، 303');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -144,6 +155,8 @@ test('both extracted archives preserve order contract source, example and blank 
       await expect(lab).toContainText('اختيار السجل عند تعادل الأولوية غير محدد');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('الترتيب الكامل قبل تحديد أول النتائج');
       await expect(lab).toContainText('203، 204، 202 بدل 203، 204، 201');
+      await expect(lab).toContainText('يتكرر 301 بدل 304');
+      await expect(lab).toContainText('304، 305 بدل 302، 303');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('افصل الغياب عن التاريخ الحقيقي');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

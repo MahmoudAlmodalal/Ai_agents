@@ -1401,7 +1401,7 @@ with closing(sqlite3.connect(":memory:")) as db:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع القراءة بلا ترتيب</strong><p class="mt-1 text-sm leading-7">نغيّر reverse_unordered_selects محليًا. نقارن الصفوف الخمسة بالمعرّفات والقيم، ثم أول صفين. قد يكشف الخيار اعتمادًا على ترتيب غير محدد، لكنه لا يعكس كل استعلام.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع التعادل</strong><p class="mt-1 text-sm leading-7">نجبر مسارين للفهرسة داخل المختبر فقط، مختلفين في اتجاه المعرّف عند نفس الأولوية. الأولوية وحدها لا تحدد من يبقى خارج حد الصفين. أضف المعرّف الفريد إلى ORDER BY وافحص القيم والهوية والترتيب.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>order_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python order_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدة SQLite جديدة بالذاكرة، لا تغيّر فهارس مشروعك أو إعداداته. نضيف أيضًا أربعة صفوف لمواعيد معروفة ومجهولة لاختبار ترتيب NULL عند حد القائمة. يطبع إصدار SQLite والمخرجات المرصودة وهل ظهر الاختلاف بالفعل. إذا لم يظهر الفرق في إصدارك فلا يعني أن الترتيب غير المحدد صار مضمونًا.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>order_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python order_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدة SQLite جديدة بالذاكرة، لا تغيّر فهارس مشروعك أو إعداداته. نضيف أيضًا أربعة صفوف لمواعيد معروفة ومجهولة لاختبار ترتيب NULL عند حد القائمة، وخمسة أسماء لاتينية بسيطة لاختبار توافق قاعدة المقارنة بين ترتيب الصفوف وشرط مؤشر الصفحة التالية. يطبع إصدار SQLite والمخرجات المرصودة وهل ظهر الاختلاف بالفعل. إذا لم يظهر الفرق في إصدارك فلا يعني أن الترتيب غير المحدد صار مضمونًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · order_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد ترتيب SQL">نسخ الكود</button></div>
@@ -1502,6 +1502,49 @@ with closing(sqlite3.connect(":memory:")) as db:
     assert db.execute(base + " ORDER BY id").fetchall() == deadlines, "deadlines unchanged"
     print("same count=3; sentinel:", ids(wrong_three), "explicit:", ids(correct_three))
     print("four deadline rows unchanged; actual 9999-12-31 is not NULL")
+    # A separate static name-sorted catalog. NOCASE here is an ASCII policy.
+    labels = [(301,"alpha"), (302,"ALPHA"), (303,"Beta"),
+              (304,"beta"), (305,"gamma")]
+    db.execute("CREATE TABLE labels(id INTEGER PRIMARY KEY, label TEXT NOT NULL)")
+    db.executemany("INSERT INTO labels VALUES (?,?)", labels)
+    base = "SELECT id,label FROM labels"
+    ordering = " ORDER BY label COLLATE NOCASE,id ASC"
+    # Correct: the cursor uses exactly the same comparison as ORDER BY.
+    matched = (" WHERE (label COLLATE NOCASE &gt; ? OR "
+               "(label COLLATE NOCASE = ? AND id &gt; ?))")
+    # Deliberately wrong: the default BINARY comparison differs from NOCASE.
+    mismatched = " WHERE (label &gt; ? OR (label = ? AND id &gt; ?))"
+
+    def next_page(cursor, clause, limit):
+        item_id, name = cursor
+        return db.execute(base + clause + ordering + " LIMIT ?",
+                          (name, name, item_id, limit)).fetchall()
+
+    first = db.execute(base + ordering + " LIMIT 2").fetchall()
+    assert first == labels[:2], "collation first page"
+    second = next_page(first[-1], matched, 2)
+    assert second == labels[2:4], "collation matched page"
+    third = next_page(second[-1], matched, 2)
+    end = next_page(third[-1], matched, 2)
+    assert third == labels[4:] and end == [], "collation matched tail"
+    assert first + second + third == labels, "collation complete identity"
+    print("NOCASE coherent pages:", ids(first), ids(second), ids(third))
+
+    repeated = next_page(first[-1], mismatched, 2)
+    assert repeated == [labels[0], labels[2]], "collation repeated case"
+    print("BINARY after 302: actual", ids(repeated), "expected", ids(second))
+
+    # Another page boundary inside the same case-insensitive tie.
+    first_one = db.execute(base + ordering + " LIMIT 1").fetchall()
+    assert first_one == labels[:1], "collation one-row first page"
+    expected_next = next_page(first_one[-1], matched, 2)
+    missed = next_page(first_one[-1], mismatched, 2)
+    assert expected_next == labels[1:3], "collation tie continuation"
+    assert missed == labels[3:], "collation missed case"
+    print("BINARY after 301: actual", ids(missed), "expected", ids(expected_next))
+    observed_rows = db.execute(base + " ORDER BY id").fetchall()
+    assert observed_rows == labels, "collation records unchanged"
+    print("five label rows unchanged; matching comparison matters even on static rows")
     print("SQLite fixture only; project database, API and speed NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1512,9 +1555,10 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li><strong>العقد الكامل:</strong> ORDER BY priority DESC, id ASC يعيد 102 ثم 103 مع المسارين، والقراءة كاملةً تعيد 102، 103، 104، 105، 101. افحص المعرّفات والقيم والترتيب، وليس COUNT=2 فقط.</li>
         <li><strong>جدول مستقل للمواعيد:</strong> العقد يطلب التواريخ المعروفة أولًا ثم NULL، وعند التعادل المعرّف الأصغر أولًا. في SQLite هنا الترتيب التصاعدي الافتراضي يضع NULL أولًا (201). استعمال <bdi dir="ltr"><code>COALESCE(due,'9999-12-31')</code></bdi> يخلط 201 مع تاريخ حقيقي مسموح للطلب 202 في العينة. كلاهما عند حد أول 3 صفوف، لكن المعرّف الأصغر 201 يزيح 202 رغم أنه لا يملك موعدًا معلومًا. لا تستبدل قيمة مجهولة بقيمة حقيقية فقط لتسهيل الفرز.</li>
         <li><strong>ترتيب الغياب صراحةً:</strong> <bdi dir="ltr"><code>ORDER BY due ASC NULLS LAST, id ASC LIMIT 3</code></bdi> يعيد 203، 204، 202 بدل 203، 204، 201. العدد 3 في الحالتين؛ نتحقق من القيم والهوية والترتيب ومن بقاء الصفوف الأربعة دون تعديل. التاريخ الأقصى ليس قاعدة لكل مشروع، وسياسة NULL الافتراضية تختلف حسب المحرك. هذه مقارنة نتائج SQLite لا اختبار خطة فهرس أو أداء هذا الجزء.</li>
+        <li><strong>جدول مستقل للأسماء:</strong> نفترض ترتيبًا يصعد حسب الاسم مع <bdi dir="ltr"><code>COLLATE NOCASE</code></bdi> ثم المعرّف. في SQLite هذا المثال يخص تجاهل حالة أحرف ASCII، لا كل اللغات. مع شرط المؤشر بنفس القاعدة في المقارنة الأكبر والمساواة، نحصل على الصفحات 301، 302 ثم 303، 304 ثم 305 ثم لا نتائج. لكن لو استخدم الشرط مقارنة BINARY الافتراضية رغم أن الفرز ما زال NOCASE، فالصفحة التالية بعد 302 تعيد 301، 303: يتكرر 301 بدل 304. وبعد حدّ صفحة من عنصر واحد (301)، الشرط الخاطئ يعيد 304، 305 بدل 302، 303: تغيب نتيجتان كانتا تاليتين. عدد النتائج اثنان في كل حالة والصفوف الأصلية الخمسة ثابتة. راجع قاعدة المقارنة وترتيب المعرّف في شرط المؤشر والفرز معًا، لا رمز المؤشر أو عدد الصفوف وحده.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق ترتيب القائمة ومعنى التعادل قبل تقييم الفهرس. اختبر بيانات تتعادل عند حد القائمة، وقارن القيم والترتيب والهوية قبل التغيير وبعده. لا نوصي بفرض INDEXED BY في المشروع. حتى الترتيب الكلي لا يجمّد حالة الصفوف بين الطلبات؛ <a href="/learn/backend-architecture-api-contracts#api-pagination-mutable-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال تغير ترتيب المؤشر بين صفحتين</a>. هذه تجربة SQLite محلية بلا أداء أو PostgreSQL أو API أو قاعدة مشروع فعلية؛ مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق ترتيب القائمة ومعنى التعادل قبل تقييم الفهرس. اختبر بيانات تتعادل عند حد القائمة، وقارن القيم والترتيب والهوية قبل التغيير وبعده. اختبر حالة اختلاف شكل الحروف عند حد المؤشر، وثّق قاعدة المقارنة (collation) في العقد ولا تفترض أن NOCASE يحقق قواعد اللغة العربية أو كل Unicode أو محرك آخر. لا نوصي بفرض INDEXED BY في المشروع. حتى الترتيب الكلي لا يجمّد حالة الصفوف بين الطلبات؛ <a href="/learn/backend-architecture-api-contracts#api-pagination-mutable-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال تغير ترتيب المؤشر بين صفحتين</a>. هذه تجربة SQLite محلية بلا أداء أو PostgreSQL أو API أو قاعدة مشروع فعلية؛ مثال للنسخ فقط، لا تنزيل مستقل.</p>
     <!-- reader-example-return:db-order-contract-proof -->
   </section>
 

@@ -31,7 +31,7 @@ const cases=[
   ["database-performance-engineering","db-left-join-filter-proof","outer_join_lab.py","82b8e777e5ebab2a77c51ae8e6a17f10417774644da8cc09978e51d0a7ecc117"],
   ["database-performance-engineering","db-literal-like-proof","literal_search_lab.py","493813baf57aec55510be336a13923457fb8422b7c3f07ea3572e60b6b1646ef"],
   ["database-performance-engineering","db-latest-reading-proof","latest_reading_lab.py","a49e89a80ca8b5db121336c40fa0cb77b32c311e7885ce84aef42da1cfe514e3"],
-  ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","50132d47fb40bde48ae1c772020aa1d622a7b46445f57dd3865617bbdd897437"],
+  ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","52f928efd33be5371eb31a5738ed5b292de530c7d4590b1dc5e6d24f08fd3f11"],
   ["python-backend-foundation","python-decimal-policy-proof","decimal_policy_lab.py","67681240eea73af390fcc21b3a537bd354ad2faf3df862ca464331bddfff088e"],
   ["python-backend-foundation","python-unicode-search-proof","unicode_search_lab.py","87d5b351529aaa83c3817f9558fe13151d914643a51b00c3ac16274ce9e777c9"],
   ["python-backend-foundation","python-key-identity-proof","key_identity_lab.py","8c6d1030a4b627c9bd4989125151a05bf2c0d1dd6e6468de2c140364d3a4882c"],
