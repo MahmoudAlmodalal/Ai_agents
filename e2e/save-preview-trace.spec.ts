@@ -111,3 +111,116 @@ test('scriptless save example provides the written cases without a fabricated ob
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   }finally{await context.close();}
 });
+
+test('local save trace stays available when reference links are paused offline',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const start=lab.getByRole('button',{name:'حاكِ ضغط زر الحفظ',exact:true});
+  await expect(start).toBeEnabled();
+  await start.press('Enter');
+  await lab.getByRole('button',{name:'حاكِ انقطاع الرد',exact:true}).press('Enter');
+  const trace=lab.locator('details[data-save-preview-history]');
+  await trace.locator('summary').press('Enter');
+  const refs=[
+    lab.getByRole('link',{name:'مثال الحفظ مع انقطاع الاتصال',exact:true}),
+    lab.getByRole('link',{name:'افتح تعريف معرّف الطلب',exact:true}),
+  ];
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  for(const reference of refs){
+    await reference.focus();
+    await expect(reference).toHaveAttribute('aria-disabled','true',{timeout:1500});
+    expect(await reference.getAttribute('href')).toBeNull();
+    await reference.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(reference).toBeFocused();
+    await expect(trace).toHaveAttribute('open','');
+    await expect(trace.getByRole('listitem')).toHaveCount(2);
+  }
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(refs[0]).toHaveAttribute('href','/learn/frontend-backend-integration#uncertain-write-title');
+  await expect(refs[1]).toHaveAttribute('href','/glossary#term-request-id');
+  await expect(refs[1]).toBeFocused();
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('Back from a related reference restores the bounded save trace and exact opener; reload clears it',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const start=lab.getByRole('button',{name:'حاكِ ضغط زر الحفظ',exact:true});
+  await expect(start).toBeEnabled();
+  await start.press('Enter');
+  await lab.getByRole('button',{name:'حاكِ انقطاع الرد',exact:true}).press('Enter');
+  await lab.getByRole('button',{name:'حاكِ قراءة لقت واجب بنفس العنوان',exact:true}).press('Enter');
+  const trace=lab.locator('details[data-save-preview-history]');
+  await trace.locator('summary').press('Enter');
+  const expected=await trace.getByRole('listitem').allTextContents();
+  const nested=lab.locator('#save-value-without-request');
+  await nested.press('Enter');
+  await expect(nested.locator('..')).toHaveAttribute('open','');
+  const refs=[
+    [lab.getByRole('link',{name:'مثال الحفظ مع انقطاع الاتصال',exact:true}),'/learn/frontend-backend-integration#uncertain-write-title'],
+    [lab.getByRole('link',{name:'افتح تعريف معرّف الطلب',exact:true}),'/glossary#term-request-id'],
+    [lab.getByRole('link',{name:'افتح تعريف معرّف السجل',exact:true}),'/glossary#term-record-id'],
+  ] as const;
+  for(const [reference,destination] of refs){
+    await reference.press('Enter');
+    await expect(page).toHaveURL(destination);
+    await expect(page.locator('#'+destination.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(reference).toBeFocused();
+    await expect(trace).toHaveAttribute('open','');
+    await expect(trace.getByRole('listitem')).toHaveText(expected);
+    await expect(nested.locator('..')).toHaveAttribute('open','');
+    await expect(lab.getByRole('status')).toContainText('معرّف طلبه مختلف');
+    await expect(lab.getByRole('group',{name:'معرّفات المحاكاة'})).toContainText('REQ-B24');
+  }
+  await page.reload();
+  await expect(start).toBeEnabled();
+  await expect(trace).toHaveCount(0);
+});
+
+test('same production track references restore trace only on browser Back, not a fresh lesson link',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const start=lab.getByRole('button',{name:'حاكِ ضغط زر الحفظ',exact:true});
+  await expect(start).toBeEnabled();
+  await start.press('Enter');
+  await lab.getByRole('button',{name:'حاكِ انقطاع الرد',exact:true}).press('Enter');
+  const trace=lab.locator('details[data-save-preview-history]');
+  await trace.locator('summary').press('Enter');
+  const expected=await trace.getByRole('listitem').allTextContents();
+  const cases=[
+    ['/learn/production/17#clean-start-browser-storage','قارن حفظ المتصفح والخادم في المحاضرة ١٧'],
+    ['/learn/production/15#qa-evidence-worksheet','وثّق فحوصات التعارض في ورقة الاختبار'],
+  ] as const;
+  for(const [destination,label] of cases){
+    const reference=lab.locator('a[data-save-preview-related="'+destination+'"]');
+    const enclosing=reference.locator('xpath=ancestor::details[1]');
+    if(await enclosing.getAttribute('open')===null)await enclosing.locator(':scope > summary').press('Enter');
+    await expect(reference).toHaveAccessibleName(label);
+    await reference.press('Enter');
+    await expect(page).toHaveURL(destination);
+    await expect(page.locator('#'+destination.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(reference).toBeFocused();
+    await expect(enclosing).toHaveAttribute('open','');
+    await expect(trace.getByRole('listitem')).toHaveText(expected);
+  }
+  const qa=lab.locator('a[data-save-preview-related="/learn/production/15#qa-evidence-worksheet"]');
+  await qa.press('Enter');
+  await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+  const stub=page.locator('#qa-proof-stubbed-response');
+  if(await stub.locator('..').getAttribute('open')===null)await stub.press('Enter');
+  await page.getByRole('link',{name:'ارجع لمحاكاة الصف المؤقت والتأكيد',exact:true}).press('Enter');
+  await expect(page).toHaveURL(route);
+  await expect(start).toBeEnabled();
+  await expect(trace).toHaveCount(0);
+});

@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 import { INTEGRATION_FIELD_PATCH_ID, INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_OTHER_CACHED_RECORD_INDEX_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
 
@@ -10,6 +11,7 @@ type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'read
 type TracePhase = Exclude<Phase,'idle'>;
 type SaveRun = {phase:Phase; events:TracePhase[]; total:number};
 const traceLimit=8;
+const saveReturn=createHistoryScopedNavigationReturn<{run:SaveRun;opened:number[];opener:string}>();
 const traceLabels:Record<TracePhase,string>={
   pending:'إرسال الحفظ',
   confirmed:'قبول صريح',
@@ -57,14 +59,51 @@ function WrittenSaveScenarios() {
 }
 
 export function SavePreviewPractice() {
-  const [{phase,events,total},setRun]=useState<SaveRun>({phase:'idle',events:[],total:0});
+  const [run,setRun]=useState<SaveRun>({phase:'idle',events:[],total:0});
+  const {phase,events,total}=run;
   const [ready, setReady] = useState(false);
+  const [offline,setOffline]=useState(false);
+  const [restored,setRestored]=useState<{from:string;opened:number[];opener:string}|null>(null);
   const result = useRef<HTMLParagraphElement>(null);
+  const section=useRef<HTMLElement>(null);
   const moveFocus = useRef(false);
+  const router=useRouter();
   const step = steps[phase];
   const readRequest = phase === 'found' ? simulatedRequest : phase === 'different-request' ? otherRequest : null;
 
-  useEffect(() => setReady(true), []);
+  useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online',sync);window.addEventListener('offline',sync);
+    return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
+  },[]);
+  useEffect(()=>{
+    const from=window.location.href;
+    return saveReturn.takeAfterTraversal(from,previous=>{
+      if(!section.current?.isConnected)return;
+      if(previous&&window.location.href===from){
+        setRun(previous.run);
+        setRestored({from,opened:previous.opened,opener:previous.opener});
+      }
+      setReady(true);
+    });
+  },[]);
+  useEffect(()=>{
+    if(!restored)return;
+    const frame=requestAnimationFrame(()=>{
+      if(window.location.href===restored.from&&section.current){
+        const opened=new Set(restored.opened);
+        section.current.querySelectorAll('details').forEach((element,index)=>{
+          if(opened.has(index))element.open=true;
+        });
+        const opener=Array.from(section.current.querySelectorAll<HTMLAnchorElement>('a[data-save-preview-related]'))
+          .find(link=>link.dataset.savePreviewRelated===restored.opener);
+        if(opener?.isConnected)restoreResultFocus(opener,document.getElementById(window.location.hash.slice(1)));
+      }
+      setRestored(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[restored]);
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
@@ -81,7 +120,30 @@ export function SavePreviewPractice() {
     });
   }
 
-  return <section className={styles.workedTrace} aria-labelledby={SAVE_PREVIEW_ID}>
+  function guardReference(event:MouseEvent<HTMLAnchorElement>){
+    if(offline||!navigator.onLine){
+      event.preventDefault();
+      if(!navigator.onLine)setOffline(true);
+      return false;
+    }
+    return true;
+  }
+  function related(destination:string,children:ReactNode,className?:string){
+    return <a className={(className||'')+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}
+      data-save-preview-related={destination} href={offline?undefined:destination}
+      role={offline?'link':undefined} tabIndex={offline?0:undefined} aria-disabled={offline||undefined}
+      aria-describedby="save-preview-reference-status" onAuxClick={guardReference}
+      onClick={event=>{
+        if(!guardReference(event)||!ready||!internalSameTabLink(event))return;
+        event.preventDefault();
+        const opened=Array.from(section.current?.querySelectorAll('details')||[])
+          .flatMap((details,index)=>details.open?[index]:[]);
+        saveReturn.remember(window.location.href,{run,opened,opener:destination});
+        router.push(destination);
+      }}>{children}</a>;
+  }
+
+  return <section ref={section} className={styles.workedTrace} aria-labelledby={SAVE_PREVIEW_ID}>
     <p className={styles.eyebrow}>تمرين تفاعلي · محاكاة محلية فقط</p>
     <h2 id={SAVE_PREVIEW_ID} tabIndex={-1} className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
     <p>بعض الواجهات بتعرض الواجب فور الضغط عشان تكون أسرع، قبل وصول ردّ الخادم. جرّب الفرق بين الصف المؤقت والسجل المؤكّد. المحاكاة لا ترسل طلبًا ولا تحفظ بيانات.</p>
@@ -130,7 +192,7 @@ export function SavePreviewPractice() {
     {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين وتسلسلها المحلي بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
     {total>0 && <details data-save-preview-history className={`${styles.releaseAnswer} min-w-0 mt-3`}>
       <summary>راجع تسلسل المحاولة الحالية (<bdi dir="ltr">{total}</bdi>)</summary>
-      <p className="text-sm">هاي أحداث المحاكاة للطلب <RequestId value={simulatedRequest} /> فقط. النتيجة الأخيرة ما بتمسح حالات عدم التأكيد السابقة. ما بنسجّل طلبًا جديدًا عند كل قراءة، وما بنحفظ التسلسل خارج الصفحة.</p>
+      <p className="text-sm">هاي أحداث المحاكاة للطلب <RequestId value={simulatedRequest} /> فقط. النتيجة الأخيرة ما بتمسح حالات عدم التأكيد السابقة. ما بنسجّل طلبًا جديدًا عند كل قراءة، وما بنحفظ التسلسل في سجل دائم.</p>
       {total>events.length && <p className="text-sm"><bdi dir="ltr">{total-events.length}</bdi> أحداث أقدم لا تظهر؛ معروض آخر <bdi dir="ltr">{events.length}</bdi> أحداث فقط، مش التقرير الكامل.</p>}
       <ol aria-label="تسلسل أحداث المحاولة الحالية" start={total-events.length+1} className="list-decimal min-w-0 space-y-2 ps-4 sm:ps-6 mt-2 text-sm leading-7 [overflow-wrap:anywhere]">
         {events.map((event,index)=><li key={total-events.length+index+1} className="min-w-0 border-t border-[var(--line)] pt-2">
@@ -149,8 +211,9 @@ export function SavePreviewPractice() {
       <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} mt-2`}>تخطّ الأمثلة واقرأ نص قالب الحفظ الفارغ</a>
     </div>
     <div className={styles.traceTakeaways}>
-      <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
-      <a href="/glossary#term-request-id" className={styles.secondary}>افتح تعريف معرّف الطلب</a>
+      <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع {related('/learn/frontend-backend-integration#uncertain-write-title','مثال الحفظ مع انقطاع الاتصال')} قبل ما تعيد الإرسال.</p>
+      {related('/glossary#term-request-id','افتح تعريف معرّف الطلب',styles.secondary)}
+      <p id="save-preview-reference-status" className="no-print mt-2 text-xs leading-6" aria-live="polite">{offline?'المتصفح بلا اتصال؛ روابط المراجع تنتظر الاتصال. المحاكاة والتسلسل المحلي والقالب داخل الصفحة متاحون.':'روابط المراجع تحتاج اتصالًا. الرجوع بالمتصفح يعيد المحاولة المحلية في نفس التصفح؛ فتح الصفحة من جديد أو تحديثها يبدأ دون تسلسل.'}</p>
     </div>
     <details className={styles.releaseAnswer}>
       <summary id="save-first-read-missing" className={styles.jumpTarget}>أول قراءة ما لقت السجل. إمتى بنقدر نأكد الحفظ؟</summary>
@@ -177,7 +240,7 @@ export function SavePreviewPractice() {
         <p>بعد رجوع الاتصال، تحقّق بقراءة مأذون بها من نفس سجل الاختبار وسجّل مصدر الرد ووقت الفحص. إذا جاءت الأربعاء من القراءة المطلوبة، طابقت القيمة وقت الفحص. إذا ظلّ المصدر غير مؤكّد، اكتب السبب بدل افتراض إنه الخادم. القراءة الجديدة لم تُنفّذ في المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مصدر قراءة المتابعة</a>
-          <a href="/learn/production/17#clean-start-browser-storage" className={styles.secondary}>قارن حفظ المتصفح والخادم في المحاضرة ١٧</a>
+          {related('/learn/production/17#clean-start-browser-storage','قارن حفظ المتصفح والخادم في المحاضرة ١٧',styles.secondary)}
         </div>
       </section>
       <section className={styles.traceTakeaways} aria-labelledby={SAVE_OTHER_CACHED_RECORD_ID}>
@@ -205,7 +268,7 @@ export function SavePreviewPractice() {
         <p>سجّل «السجل مرتبط بنفس المحاولة؛ العنوان طابق؛ الموعد خالف الشرط». إنشاء السجل لا يعني إن كل الحقول انحفظت صح. افصل نتيجة كل حقل، وخلي فحص الحفظ غير مجتاز. لا تعِد إنشاء سجل لأن الموعد اختلف، ولا تستنتج سبب الاختلاف من القراءة وحدها.</p>
         <p>هذا تصميم لتجربة في بيئة معزولة، مش تشغيل لخدمة حقيقية.</p>
       </section>
-      <a href="/glossary#term-record-id" className={styles.secondary}>افتح تعريف معرّف السجل</a>
+      {related('/glossary#term-record-id','افتح تعريف معرّف السجل',styles.secondary)}
       <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فصل القيمة عن نتيجة الطلب</a>
     </details>
     <details className={styles.releaseAnswer}>
@@ -239,7 +302,7 @@ export function SavePreviewPractice() {
         <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تعديل حقلين مختلفين</a>
         <a href={`#${INTEGRATION_FIELD_PATCH_ID}`} className={styles.secondary}>قارن بعقد الاستبدال الكامل والتعديل الجزئي</a>
       </section>
-      <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق فحوصات التعارض في ورقة الاختبار</a>
+      {related(`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`,'وثّق فحوصات التعارض في ورقة الاختبار',styles.secondary)}
     </details>
     <details className={styles.releaseAnswer}>
       <summary id="save-crossed-confirmations" className={styles.jumpTarget}>وصل تأكيدان بعكس ترتيب الإرسال. هل تأكّد كل صف لطلبه؟</summary>
@@ -281,7 +344,7 @@ export function SavePreviewPractice() {
         <p>خلّي عنوان النسخة ٨ ظاهرًا. ردّ النسخة ٧ يؤكّد طلبًا سابقًا، لكنه ما بيستبدل أحدث قيمة مؤكّدة. اربط كل ردّ بطلبه ومعرّف السجل، واستعمل ترتيب النسخ حسب العقد، مش ترتيب وصول الردود. لو ما عندك نسخ موثوقة للمقارنة، لا تخمّن؛ افحص السجل بقراءة متابعة قبل اعتماد القيمة.</p>
         <p>صمّم التجربة بتأخير ردّ الأولى فقط في بيئة اختبار معزولة. قارِن آخر عنوان ظهر في القائمة مع قراءة مستقلة لنفس السجل، وتحقّق إن الرد المتأخّر ما كتب شيئًا جديدًا. الفحص المقترح لم يُنفّذ في المثال.</p>
         <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الردود المتأخّرة</a>
-        <Link href={`/glossary#${RECORD_VERSION_GLOSSARY_ID}`} className={styles.secondary}>اقرأ تعريف إصدار السجل</Link>
+        {related(`/glossary#${RECORD_VERSION_GLOSSARY_ID}`,'اقرأ تعريف إصدار السجل',styles.secondary)}
       </section>
     </details>
   </section>;
