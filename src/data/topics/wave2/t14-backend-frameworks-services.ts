@@ -765,6 +765,40 @@ assert Equipment.objects.filter(pk=other.pk).values_list(
 ).get() == ("Stand", "stand", True, other_time)
 print("empty fields: override ran, signal delta=0, SQL=0")
 print("empty fields: object Draft/draft, stored Book/book, time T3")
+# Deferred fields are not an explicit list of intended changes.
+save_fields = []
+
+def observe_fields(sender, update_fields, **kwargs):
+    save_fields.append(update_fields)
+
+post_save.connect(observe_fields, sender=Equipment)
+
+for attempt, mode in enumerate(("unread", "read", "explicit"), 1):
+    target.update(title="Book", lookup_key="book", listed=True, updated_at=fixed(3))
+    delayed = Equipment.objects.only("title").get(pk=item.pk)
+    assert delayed.get_deferred_fields() == {"lookup_key", "listed", "updated_at"}
+    if mode != "unread":
+        old_listed = delayed.listed
+        assert old_listed is True
+        assert delayed.get_deferred_fields() == {"lookup_key", "updated_at"}
+    matched = target.update(listed=False)
+    assert matched == 1 and stored() == ("Book", "book", False)
+    delayed.title = "Case"
+    with patch("django.utils.timezone.now", return_value=fixed(5)):
+        if mode == "explicit":
+            delayed.save(update_fields=["title", "lookup_key"])
+        else:
+            delayed.save()
+    expected_fields = {"title", "lookup_key", "listed"} if mode == "read" else {"title", "lookup_key"}
+    assert len(save_fields) == attempt
+    assert save_fields[-1] == expected_fields, (mode, save_fields)
+    assert stored() == ("Case", "case", mode == "read")
+    assert timestamp() == fixed(3)
+    assert Equipment.objects.filter(pk=other.pk).values_list(
+        "title", "lookup_key", "listed", "updated_at"
+    ).get() == ("Stand", "stand", True, other_time)
+    print(mode, sorted(save_fields[-1]), stored())
+
 connection.close()</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -776,6 +810,7 @@ connection.close()</code></pre>
         <li>مع <code dir="ltr">QuerySet.update(title="Light")</code> صف مطابق واحد، لكن المفتاح يبقى <bdi dir="ltr">tripod</bdi> ولم تحصل استدعاءات حفظ أو إشارة <code dir="ltr">post_save</code> إضافية. تحديد الحقلين في التحديث يصحح المفتاح دون تغيير الصف الثاني.</li>
         <li>في تتمة العينة ثبّتنا الوقت <bdi dir="ltr">T0</bdi> (00:00 UTC). حفظ Shelf عند T1 مع العنوان والمفتاح فقط يغيرهما، لكن <bdi dir="ltr">updated_at</bdi> يبقى T0. حفظ Lamp عند T2 مع تحديد updated_at يغيّر الوقت إلى T2. عند T3 يكتب QuerySet.update عنوان Book ومفتاحه، لكن الوقت يبقى T2؛ تعيين updated_at صراحة في التحديث يغيّره إلى T3. نقرأ من الجدول بعد كل كتابة ونتحقق من غياب إشارات save في التحديثين، وبقاء الصف الثاني كما هو.</li>
         <li>بعد قراءة Book من الجدول، نغيّر العنوان في الذاكرة إلى Draft عند T4 ونستدعي <bdi dir="ltr"><code>save(update_fields=[])</code></bdi>. دالة الحفظ المخصصة تُستدعى وتحسب draft وتعود None، لكن لا يصدر SQL داخل الاستدعاء، ولا تُرسل إشارة post_save جديدة. القراءة المستقلة تؤكد Book/book وT3 والصف الثاني دون تغيير. استدعاء save أو تغير الكائن لا يثبت كتابة؛ لا تمسح مسودة المستخدم بناءً على هذين وحدهما.</li>
+        <li>ثلاث محاولات مستقلة تبدأ من Book وlisted=True: نقرأ الكائن باستخدام <code dir="ltr">only("title")</code> ثم يغيّر تحديث آخر خيار العرض المخزّن إلى false قبل الحفظ. في الأولى لا نقرأ listed المؤجل؛ الحفظ العادي لنفس قاعدة البيانات يحدد title وlookup_key (الذي عيّنه override) تلقائيًا، فتبقى false. في الثانية نقرأ listed= true قبل التحديث الآخر، فيصبح الحقل محمّلًا؛ الحفظ العادي يضمّه ويعيد القيمة القديمة true. في الثالثة نقرأه أيضًا لكن نحدد <code dir="ltr">update_fields=["title","lookup_key"]</code> صراحة، فتبقى false. نفحص الحقول المعلنة في post_save والصف المقروء بعد الحفظ، ووقت التعديل T3 والصف الآخر لا يتغيران في المحاولات الثلاث. مجرد القراءة قد توسّع حقول الحفظ؛ <code dir="ltr">only()</code> ليست تصريحًا دائمًا بحقول الكتابة ولا حماية من فقد التحديثات المتزامنة. هذه تجربة متسلسلة في Django 5.2 دون كاتبين متنافسين.</li>
       </ol>
     </details>
     <p class="mt-3 text-sm leading-7">في مشروعك حدّد ما إذا كنت تحتاج حقلًا مشتقًا مخزّنًا أصلًا، ثم راجع كلّ مسارات الكتابة، بما فيها التحديث الجماعي والترحيل. حدد أيضًا هل updated_at يعني آخر تعديل لحقل معيّن أم كل كتابة، وكيف تتعامل مع update_fields والتحديثات الجماعية؛ وقت العينة ثابت لا يثبت وقتًا حقيقيًا أو ترتيب كتّاب متنافسين أو سجل تدقيق. عدّ SQL محصور في استدعاء الحفظ ذي القائمة الفارغة، وليس قياسًا لجميع الاستعلامات أو الأداء. هذا الإصلاح الصريح لا يفرض قيدًا دائمًا على كل كتابة؛ إذا كان الحقل قاعدة تخزين واجبة فصمّم آلية مناسبة لها واختبرها. لم نختبر PostgreSQL أو التنافس أو Unicode أو الترحيلات. سجّل ما قرأته فعليًا وما بقي Not Run. مراجع: <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#specifying-which-fields-to-save" class="underline">Django: تحديد الحقول المحفوظة</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update" class="underline">Django: تحديث الصفوف</a>.</p>
