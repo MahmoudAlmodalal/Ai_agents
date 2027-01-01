@@ -806,6 +806,105 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
     <!-- reader-example-return:ts-readonly-snapshot-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-key-value-pair-proof">
+    <h4 id="ts-key-value-pair-proof" class="text-lg font-black">مختبر TypeScript: نوع المفتاح صحيح، هل نوع القيمة يطابقه؟</h4>
+    <p class="mt-2 leading-7">في معاينة تعديل معدّة، title نص وquantity عدد وlisted قيمة منطقية. لو كتبنا <bdi dir="ltr"><code>genericPair&lt;K extends keyof Fields&gt;(key: K, value: Fields[K])</code></bdi> قد يرفض المترجم تمرير quantity بنص عندما يكون K مفتاحًا واحدًا. لكن ماذا لو استنتج K اتحادًا من مفتاحين؟ نوع القيمة يصبح اتحادًا أيضًا، ولا تضمن العبارة أن القيمة توافق المفتاح الفعلي.</p>
+    <p class="mt-2 leading-7">نقارن المفتاح والقيمة المستقلين مع اتحاد كائنات مترابطة (Mapped Discriminated Union): لكل مفتاح عضو له نوع قيمته الخاص، وعند switch يضيق النوع حسب key. نتحقق أيضًا من JSON عند دخوله المعاينة، لأن الاتحاد المترجم لا يفحص البيانات الخارجية تلقائيًا. العينة تفحص النوع والعدد المنتهي فقط؛ قواعد الكمية أو النص الأخرى يتفق عليها المشروع.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>key_value_pair_lab.ts</code></bdi> في مجلد مستقل فيه TypeScript 5.9 وNode.js 24 مثبتان محليًا. شغّل الناتج فقط بعد نجاح المترجم في مجلد إخراج جديد؛ تعليقات ts-expect-error اختبارات سلبية في فرع لا يُنفذ وليست إعفاءً من الفحص.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-pairs key_value_pair_lab.ts
+node out-pairs/key_value_pair_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · key_value_pair_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المفتاح والقيمة">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Fields = { title: string; quantity: number; listed: boolean };
+
+function genericPair&lt;K extends keyof Fields&gt;(key: K, value: Fields[K]) {
+  return { key, value };
+}
+function independent(key: "title" | "quantity", value: string | number) {
+  return genericPair(key, value); // K is a union; correlation is lost.
+}
+
+type Change = {
+  [K in keyof Fields]: { key: K; value: Fields[K] }
+}[keyof Fields];
+
+const base: Fields = { title: "Camera", quantity: 2, listed: true };
+function preview(change: Change): Fields {
+  switch (change.key) {
+    case "title": return { ...base, title: change.value };
+    case "quantity": return { ...base, quantity: change.value };
+    case "listed": return { ...base, listed: change.value };
+  }
+}
+
+function decode(raw: string): Change | null {
+  let input: unknown;
+  try { input = JSON.parse(raw); } catch { return null; }
+  if (typeof input !== "object" || input === null || Array.isArray(input) ||
+      !("key" in input) || !("value" in input) || Object.keys(input).length !== 2)
+    return null;
+  const { key, value } = input;
+  if (key === "title" &amp;&amp; typeof value === "string") return { key, value };
+  if (key === "quantity" &amp;&amp; typeof value === "number" &amp;&amp; Number.isFinite(value))
+    return { key, value };
+  if (key === "listed" &amp;&amp; typeof value === "boolean") return { key, value };
+  return null;
+}
+
+function check(label: string, actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected))
+    throw new Error(label + ": " + JSON.stringify(actual));
+  console.log(label, JSON.stringify(actual));
+}
+
+const wrong = independent("quantity", "Camera");
+check("generic union compiles", wrong, { key: "quantity", value: "Camera" });
+check("explicit union compiles", genericPair&lt;"title" | "quantity"&gt;("title", 3),
+  { key: "title", value: 3 });
+check("wrong wire pair rejected", decode(JSON.stringify(wrong)), null);
+
+// Compiler-only counterexamples; do not execute them.
+if (false) {
+  // @ts-expect-error literal quantity key requires a number.
+  genericPair("quantity", "Camera");
+  // @ts-expect-error mapped union rejects a mismatched key and value.
+  preview({ key: "quantity", value: "Camera" });
+  // @ts-expect-error independent union is not a correlated Change.
+  preview(wrong);
+}
+
+const cases: [string, string, Fields | null][] = [
+  ["quantity zero", '{"key":"quantity","value":0}', { ...base, quantity: 0 }],
+  ["title text", '{"key":"title","value":"Tripod"}', { ...base, title: "Tripod" }],
+  ["listed false", '{"key":"listed","value":false}', { ...base, listed: false }],
+  ["quantity text", '{"key":"quantity","value":"2"}', null],
+  ["title number", '{"key":"title","value":3}', null],
+  ["unknown key", '{"key":"owner","value":"A"}', null],
+  ["extra key", '{"key":"title","value":"Tripod","id":"R1"}', null],
+  ["missing value", '{"key":"listed"}', null],
+  ["nonfinite", '{"key":"quantity","value":1e400}', null],
+];
+for (const [label, raw, expected] of cases) {
+  const change = decode(raw);
+  const shown = change === null ? null : preview(change);
+  check(label, shown, expected);
+}
+check("base unchanged", base, { title: "Camera", quantity: 2, listed: true });
+console.log("Local previews only; HTTP, persistence and permissions NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة المترجم والمعاينة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>استدعاء independent يقبل quantity مع النص Camera، والتصريح باتحاد title وquantity صراحةً يقبل title مع العدد 3، رغم strict. كلا الزوجين لا يطابق عقد التعديل. نعرضهما كدليل ضعف النوع ولا نطبّقهما على السجل.</li>
+        <li>عند إزالة تعليقات ts-expect-error من نسخة مستقلة، يرفض المترجم ثلاثة استدعاءات: مفتاح quantity الحرفي مع نص، وكائن Change غير متطابق، والزوج المستقل غير المترابط. لا تنتج ملفات JavaScript في المجلد الجديد بسبب noEmitOnError.</li>
+        <li>المحلّل يتحقق من المفتاح والقيمة معًا: كمية صفر وعنوان Tripod وlisted=false معروفة وتنتج معاينات مستقلة. الكمية النصية والعنوان العددي والمفتاح المجهول والحقل الزائد والقيمة الغائبة والعدد غير المنتهي ترفض (null في عقد المعاينة). يبقى السجل الأساسي Camera/2/true دون تغيير.</li>
+      </ol>
+      <p class="mt-2 leading-7">نفس نوع المفتاح ونوع القيمة منفردين لا يثبت العلاقة بينهما. فحص مفاتيح الكائن بعد JSON.parse لا يختبر تكرار المفاتيح في النص الخام؛ راجع عقد API إذا كان ذلك مطلوبًا.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق الحالات الصحيحة وغير المتطابقة في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi>، وشغّل المترجم والاختبار التشغيلي منفصلين. لا تستخدم cast أو any لتجاوز الخطأ. لم يُفحص HTTP أو حفظ أو تفويض. <a href="#ts-optional-patch-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين غياب حقل التعديل وقيمته</a>.</p>
+    <!-- reader-example-return:ts-key-value-pair-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-callback-parameter-proof">
     <h4 id="ts-callback-parameter-proof" class="text-lg font-black">مختبر TypeScript: هل callback الكاميرا يصلح لكل المعدّات؟</h4>
     <p class="mt-2 leading-7">بطاقة Camera عندها lens، وبطاقة Tripod عندها height. دالة عرض الكاميرا تفترض وجود lens؛ لكن قائمة المعدات قد ترسل أي نوع من الاتحاد <bdi dir="ltr"><code>Camera | Tripod</code></bdi>. إذا كان عقد المكوّن يطلب callback لكل المعدات، فهل يمكن تمرير معالج أضيق يقبل Camera فقط؟</p>
