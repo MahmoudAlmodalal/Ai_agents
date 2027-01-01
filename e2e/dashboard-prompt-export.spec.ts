@@ -3488,6 +3488,13 @@ test('extracted lessons have their own authored example index with native return
           'Unknown fields blocked contract-fields-unknown card-tests=not-run',
           'Unknown revision blocked contract-revision-unknown card-tests=not-run',
           'Current accepted inputs ready-to-start - card-tests=not-run',
+          'No declarations blocked contract-declarations-unknown card-tests=not-run',
+          'Unknown quantity declaration blocked declaration-unknown:availableQuantity card-tests=not-run',
+          'Quantity text blocked declaration-mismatch:availableQuantity card-tests=not-run',
+          'Quantity boxes blocked declaration-mismatch:availableQuantity card-tests=not-run',
+          'Different status vocabulary blocked declaration-mismatch:status card-tests=not-run',
+          'Matching but old review blocked contract-review-stale card-tests=not-run',
+          'Matching declarations ready-to-start - card-tests=not-run',
         ]);
       }
       if (slug === 'nextjs-app-router') {

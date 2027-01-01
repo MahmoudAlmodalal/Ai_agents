@@ -380,10 +380,55 @@ for name, change, expected_reasons in cases:
     state, reasons = assess(record)
     assert reasons == expected_reasons
     assert state == ("blocked" if expected_reasons else "ready-to-start")
-    print(name, state, ",".join(reasons) or "-", "card-tests=not-run")</code></pre>
+    print(name, state, ",".join(reasons) or "-", "card-tests=not-run")
+
+
+# Extend the training contract: declare both type and meaning.
+# These are normalized metadata labels, not a TypeScript parser.
+EXPECTED = {
+    "availableQuantity": ("integer", "items"),
+    "status": ("enum", ("available", "borrowed")),
+}
+
+def assess_contract(record):
+    state, reasons = assess(record)
+    if reasons:
+        return state, reasons
+    declared = record.get("declarations")
+    if declared is None:
+        return "blocked", ["contract-declarations-unknown"]
+    for field, expected in sorted(EXPECTED.items()):
+        actual = declared.get(field)
+        if actual is None:
+            reasons.append("declaration-unknown:" + field)
+        elif actual != expected:
+            reasons.append("declaration-mismatch:" + field)
+    return ("blocked", reasons) if reasons else ("ready-to-start", [])
+
+
+contract_cases = [
+    ("No declarations", None, {}, ["contract-declarations-unknown"]),
+    ("Unknown quantity declaration", {"status": EXPECTED["status"]}, {},
+     ["declaration-unknown:availableQuantity"]),
+    ("Quantity text", {**EXPECTED, "availableQuantity": ("text", "items")}, {},
+     ["declaration-mismatch:availableQuantity"]),
+    ("Quantity boxes", {**EXPECTED, "availableQuantity": ("integer", "boxes")}, {},
+     ["declaration-mismatch:availableQuantity"]),
+    ("Different status vocabulary", {**EXPECTED, "status": ("enum", ("available", "busy"))}, {},
+     ["declaration-mismatch:status"]),
+    ("Matching but old review", EXPECTED, {"accepted_revision": "draft-A"},
+     ["contract-review-stale"]),
+    ("Matching declarations", {**EXPECTED, "description": ("text", "label")}, {}, []),
+]
+for label, declarations, change, expected_reasons in contract_cases:
+    record = {**base, **change, "declarations": declarations}
+    result = assess_contract(record)
+    expected = ("blocked" if expected_reasons else "ready-to-start", expected_reasons)
+    assert result == expected, (label, result, expected)
+    print(label, result[0], ",".join(result[1]) or "-", "card-tests=not-run")</code></pre>
       </div>
       <p class="mt-2 leading-7"><strong>قارن المتوقع بالمشاهد:</strong> ست حالات تعطي <bdi dir="ltr">blocked</bdi> مع سبب محدد، واعتماد المدخلات الحالية فقط يعطي <bdi dir="ltr">ready-to-start</bdi> رغم أن علامة البناء نفسها في الحالات كلها. كل حالة تبقى <bdi dir="ltr">card-tests=not-run</bdi>؛ الجاهزية تسمح بالبدء، لا تعتبر تنفيذ البطاقة ناجحًا.</p>
-      <p class="mt-2 text-sm leading-7">القيم هنا لا تدقق أنواع الحقول أو قواعد التوفر أو موافقة المراجع الحقيقية. في مشروعك سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> مصدر المدخل، نسخة العقد، نتيجة مراجعته وهوية المهمة التي تنتظره، ثم نفّذ اختبارات البطاقة مستقلة. إذا قرأت الكود فقط أو لم تتوفر الأدلة، اكتب «لم يُنفّذ» أو «غير مؤكّد» حسب الحالة، ولا تخترع اعتمادًا.</p>
+      <p class="mt-2 text-sm leading-7"><strong>خطوة ثانية بعد فحص الأسماء:</strong> حتى لو كانت الحقول موجودة والنسخة تحمل علامة اعتماد، افترض أن عقد البطاقة التدريبي يتوقع عدد القطع الصحيح، بينما عقد البيانات يعلن عدد الصناديق الصحيح. النوع نفسه والاسم نفسه، لكن الوحدة مختلفة. في الحالات السبع الجديدة يراجع <bdi dir="ltr"><code>assess_contract</code></bdi> التصريحات الاصطناعية المطبّعة: عدد القطع لا الصناديق، ومفردات الحالة المحددة لهذه العينة. الغائب مجهول، والمختلف تعارض؛ الحقل الإضافي الوصفي ليس مانعًا في هذا العقد الذي يشترط مطابقة الحقول المطلوبة فقط. لا تغيّر الوحدة أو القيم بافتراض من عندك. حتى التطابق لا يعوّض اعتماد نسخة قديمة. هذا فحص نصوص تعريفية محددة مسبقًا، لا محلّل TypeScript أو فحص قيم وقت التشغيل، ولا يتحقق من قواعد التوفر أو موافقة المراجع الحقيقية. في مشروعك سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> مصدر المدخل، نسخة العقد، نتيجة مراجعته وهوية المهمة التي تنتظره، ثم نفّذ اختبارات البطاقة مستقلة. إذا قرأت الكود فقط أو لم تتوفر الأدلة، اكتب «لم يُنفّذ» أو «غير مؤكّد» حسب الحالة، ولا تخترع اعتمادًا.</p>
       <!-- reader-example-return:frontend-task-readiness-example -->
     </section>
 

@@ -23,7 +23,7 @@ const expected = [
   [8, 'Current no observation match not-run'],
   [10, 'Matching read matches-fixture'],
   [13, 'value-conflict token-conflict provider-run=not-run'],
-  [7, 'Current accepted inputs ready-to-start - card-tests=not-run'],
+  [14, 'Matching declarations ready-to-start - card-tests=not-run'],
   [9, 'Match trace-present recorded-match product-test=not-run'],
   [8, 'null: reject'],
   [7, "Final: [(101, 'DEMO-A'), (102, 'DEMO-B'), (103, 'DEMO-C')]"],
