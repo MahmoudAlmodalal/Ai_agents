@@ -8,6 +8,8 @@ const cases=[
   ['mock_lookup_contract_lab.py','/learn/full-stack-journey-testing#test-mock-lookup-contract-proof'],
   ['postgres_identity_gap_lab.mjs','/learn/postgresql-database-setup#postgres-identity-gap-proof'],
   ['multipart_contract_lab.mjs','/learn/backend-architecture-api-contracts#api-multipart-proof'],
+  ['task_context_lab.py','/learn/python-backend-foundation#python-task-context-proof'],
+  ['wal_snapshot_lab.py','/learn/services-selectors#services-wal-snapshot-proof'],
 ] as const;
 
 for(const [filename,target] of cases){

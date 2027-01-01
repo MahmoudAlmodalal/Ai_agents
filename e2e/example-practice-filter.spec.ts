@@ -28,7 +28,7 @@ test('practice-only filter narrows current results by real runtime metadata, not
   const keys=()=>results.evaluateAll(links=>links.map(link=>link.getAttribute('data-example-result')));
   await expect(practiceFilter).toHaveAccessibleDescription(/لا يشمل كل المختبرات القابلة للتشغيل أو الملفات الجاهزة للتنزيل/);
   await expect(practiceFilter).toHaveAccessibleDescription(/بالأسفل/);
-  expect(practices.length).toBe(8);
+  expect(practices.length).toBe(10);
   expect(named.length).toBeGreaterThan(practices.length);
   expect(all.length).toBeGreaterThan(named.length);
 
