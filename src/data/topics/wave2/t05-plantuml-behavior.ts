@@ -653,11 +653,54 @@ cases = [
 for name, mode, selected, events, snapshot_complete, expected in cases:
     result = review(mode, selected, events, snapshot_complete)
     assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")
+
+# Independent contract: a terminal outcome, no retry within this run.
+def review_success(outcomes, complete):
+    if any(outcome not in ("success", "failure", None)
+           for _, _, outcome in outcomes):
+        return "invalid-outcome"
+    arrivals = [(run, branch) for run, branch, _ in outcomes]
+    observed = review("join", None, arrivals, complete)
+    if observed not in ("ready", "waiting"):
+        return observed
+    by_branch = {}
+    for _, branch, outcome in outcomes:
+        if branch in by_branch and by_branch[branch] != outcome:
+            return "conflicting-outcome"
+        by_branch[branch] = outcome
+    if "failure" in by_branch.values():
+        return "failed-branch"
+    if None in by_branch.values():
+        return "unknown-outcome"
+    return "success-ready" if observed == "ready" else "waiting"
+
+GOOD_I = (RUN, "inspect", "success")
+GOOD_C = (RUN, "card", "success")
+BAD_I = (RUN, "inspect", "failure")
+UNKNOWN_I = (RUN, "inspect", None)
+terminal = [
+    ("both-success", [GOOD_I, GOOD_C], True, "success-ready"),
+    ("one-success", [GOOD_I], True, "waiting"),
+    ("both-finished-one-failed", [BAD_I, GOOD_C], True, "failed-branch"),
+    ("failed-before-card", [BAD_I], True, "failed-branch"),
+    ("both-finished-unknown", [UNKNOWN_I, GOOD_C], True, "unknown-outcome"),
+    ("same-success-repeated", [GOOD_I, GOOD_I, GOOD_C], True, "success-ready"),
+    ("conflicting-inspection", [GOOD_I, BAD_I, GOOD_C], True, "conflicting-outcome"),
+    ("other-run-outcome", [GOOD_I, ("run-2", "card", "success")], True, "mixed-runs"),
+    ("success-but-partial", [GOOD_I, GOOD_C], False, "incomplete-evidence"),
+    ("invalid-outcome", [GOOD_I, (RUN, "card", "done")], True, "invalid-outcome"),
+]
+for name, outcomes, complete, expected in terminal:
+    result = review_success(outcomes, complete)
+    assert result == expected, (name, result)
     print(name, result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> الدمج يسمح بالاستمرار بعد المسار المختار فقط؛ لا ينتظر الفرع البديل غير المنفّذ. المزامنة تنتظر الفرعين المختلفين. وصول حدثين مكررين لا يكملها، ومجيء البطاقة قبل الفحص لا يمنعها إذا اكتمل الاثنان لنفس المحاولة. عند غياب القرار أو نقص قراءة السجل لا تحوّل المجهول إلى نجاح أو فشل. حتى رؤية الحدثين في قراءة ناقصة ليست تصريحًا بالاستمرار وفق هذا النموذج.</p>
     <p class="mt-2 leading-7"><strong>راجع الدليل نفسه:</strong> لا يكفي أن تكون قيمة <bdi dir="ltr"><code>snapshot_complete</code></bdi> موجودة؛ يجب أن تكون قيمة منطقية فعلية. النص <bdi dir="ltr"><code>"false"</code></bdi> والرقم 1 وقيمة مفقودة ليست دليل اكتمال. الحدث الذي ينقصه معرّف المحاولة أو اسم الفرع يعطينا <bdi dir="ltr">invalid-evidence</bdi>، لا نجاحًا ولا فشلًا للعمل. في هذا النموذج الحدث زوج نصوص غير فارغة داخل قائمة، واختيار بديل عند نقطة مزامنة تناقض في وصف القرار (<bdi dir="ltr">invalid-decision</bdi>). هذا عقد بيانات العينة المطبّع مسبقًا، ولا يعني أن كل أنظمة الأحداث تستخدم صيغة Python نفسها.</p>
     <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required.issubset(reached)</code> إلى <code dir="ltr">bool(reached)</code>؛ يفشل اختبار فحص واحد فقط. ثم أعد الشرط وجرّب اعتبار عدد مرات الوصول مساويًا لعدد الفروع المطلوبة؛ يفشل اختبار الفحص المكرر. هذه محاكاة اعتماد خطوات لا اختبار تزامن فعلي أو إثبات تسجيل تسليم.</p>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: انتهاء الفرعين لا يعني نجاحهما.</strong> في العقد التدريبي الثاني نضيف نتيجة نهائية لكل فرع قبل السماح بمسار النجاح. لو انتهى فحص الجهاز بفشل واكتمل تجهيز البطاقة بنجاح، وصل الفرعان لكن النتيجة <bdi dir="ltr">failed-branch</bdi>، لا <bdi dir="ltr">success-ready</bdi>. ولو نتيجة الفحص مجهولة تظهر <bdi dir="ltr">unknown-outcome</bdi>. حتى مع نتيجتين ناجحتين، قراءة ناقصة لا تكفي في هذا النموذج.</p>
+    <p class="mt-2 leading-7">نفترض أن الفرع لا يعاد تشغيله داخل نفس المحاولة وأن الأحداث النهائية مطبّعة مسبقًا. تكرار نفس النجاح لا يصنع فرعًا جديدًا، ونتيجتا نجاح وفشل لنفس الفرع تتطلبان مراجعة الدليل (<bdi dir="ltr">conflicting-outcome</bdi>)، لا اختيار آخر رسالة. فشل فرع واحد في قراءة كاملة يكفي لمنع مسار النجاح حتى لو الفرع الآخر لم ينتهِ. لا تحدد العينة هل نلغي الفرع الآخر أو ننتظر تنظيفه أو نعيد المحاولة؛ تلك قرارات منفصلة تحتاج مصدرًا. جرّب إزالة فحص الفشل أو المجهول أو التعارض؛ يجب أن تفشل اختبارات مستقلة. لا توجد مزامنة فعلية أو تنفيذ لإجراءات التعافي.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/activity-diagram.md</code></bdi> حدّد عند كل نقطة هل تنتظر مسارًا واحدًا مسمّى أم كل الفروع المطلوبة، وما مصدر القاعدة، وكيف تميّز محاولتين مختلفتين. مثال الإرجاع في BorrowHub يدمج فرعي السليم والتالف عند إغلاق الإرجاع، لكن أثر كل فرع على توفر المعدة مختلف؛ لا تعمم زيادة المخزون. سجّل نتائج التنفيذ الفعلي لاحقًا، وكل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
     <p class="mt-2"><a href="#activity-alternative-or-parallel" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح القرار والدمج والمزامنة</a></p>
     <!-- reader-example-return:activity-join-local-lab -->

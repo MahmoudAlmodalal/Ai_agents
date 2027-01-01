@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/activity-diagram';
 const anchor = 'activity-join-local-lab';
@@ -27,6 +28,11 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('لا ينتظر الفرع البديل غير المنفّذ');
       await expect(example).toContainText('ليست دليل اكتمال');
       await expect(example).toContainText('invalid-evidence');
+      await expect(example).toContainText('انتهاء الفرعين لا يعني نجاحهما');
+      await expect(example).toContainText('لا تحدد العينة هل نلغي الفرع الآخر');
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await example.getByRole('button', { name: 'نسخ مختبر الدمج والمزامنة' }).press('Enter');
@@ -89,12 +95,25 @@ test('the actual extracted Activity lab distinguishes merging alternatives from 
       'list-selection decision-unresolved product-test=not-run',
       'selection-at-join invalid-decision product-test=not-run',
       'unknown-branch unexpected-branch product-test=not-run',
+      'both-success success-ready product-test=not-run',
+      'one-success waiting product-test=not-run',
+      'both-finished-one-failed failed-branch product-test=not-run',
+      'failed-before-card failed-branch product-test=not-run',
+      'both-finished-unknown unknown-outcome product-test=not-run',
+      'same-success-repeated success-ready product-test=not-run',
+      'conflicting-inspection conflicting-outcome product-test=not-run',
+      'other-run-outcome mixed-runs product-test=not-run',
+      'success-but-partial incomplete-evidence product-test=not-run',
+      'invalid-outcome invalid-outcome product-test=not-run',
     ]);
     for (const [from, to, failure] of [
       ['if type(snapshot_complete) is not bool:', 'if False:', "AssertionError: ('text-completeness'"],
       ['if not snapshot_complete:', 'if not snapshot_complete and len(reached) < 2:', "AssertionError: ('both-but-partial'"],
       ['or any(not isinstance(value, str) or not value.strip()', 'or any(not isinstance(value, str)', "AssertionError: ('blank-branch'"],
       ['if selected is not None:', 'if False:', "AssertionError: ('selection-at-join'"],
+      ['if "failure" in by_branch.values():', 'if False:', "AssertionError: ('both-finished-one-failed'"],
+      ['if None in by_branch.values():', 'if False:', "AssertionError: ('both-finished-unknown'"],
+      ['if branch in by_branch and by_branch[branch] != outcome:', 'if False:', "AssertionError: ('conflicting-inspection'"],
       ['required.issubset(reached)', 'bool(reached)', "AssertionError: ('inspect-only'"],
       ['required.issubset(reached)', 'len(events) >= len(required)', "AssertionError: ('duplicate-inspection'"],
       ['if any(run != RUN for run, _ in events):', 'if False:', "AssertionError: ('different-runs'"],
@@ -112,4 +131,34 @@ test('the actual extracted Activity lab distinguishes merging alternatives from 
   } finally {
     await context.close();
   }
+});
+
+test('genuine saved Activity lesson preserves terminal branch outcomes',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+anchor);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+anchor))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  expect(await lab.locator('pre code').textContent()).toBe(source);
+  await expect(lab).toContainText('انتهاء الفرعين لا يعني نجاحهما');
+  const run=spawnSync('python3',['-I','-c',source],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:15000});
+  expect(run.status,run.stderr).toBe(0);
+  expect(run.stdout).toContain('both-finished-one-failed failed-branch product-test=not-run');
+  expect(run.stdout).toContain('conflicting-inspection conflicting-outcome product-test=not-run');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('activity-diagram')!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

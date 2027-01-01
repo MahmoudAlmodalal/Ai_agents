@@ -13,7 +13,7 @@ const expected = [
   [20, 'early-stop stop-account account→stop-account product-test=not-run'],
   [29, 'required empty lower-conflict (0, 0) product-test=not-run'],
   [17, 'B-sound-return trace-consistent product-test=not-run'],
-  [22, 'unknown-branch unexpected-branch product-test=not-run'],
+  [32, 'invalid-outcome invalid-outcome product-test=not-run'],
   [23, 'no-change-newer wrong-snapshot-revision product-test=not-run'],
   [6, "required_items ['accepted', 'rejected', 'rejected'] [(1, 1)]"],
   [26, 'empty-complete unexpected-sequence product-test=not-run'],
