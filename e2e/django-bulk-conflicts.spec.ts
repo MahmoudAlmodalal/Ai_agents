@@ -28,6 +28,10 @@ function verify(source:string){
     'duplicate two batches: count=2; A=8 B=5',
     'missing PK: count=1; A=7 B=5; missing row absent',
     'distinct existing PKs: count=2; A=7 B=8',
+    'same values: count=2; stored quantities unchanged',
+    'one call: statements=ok,rejected; A=2 B=5; inputs=7,-1',
+    'separate calls: first count=1; second rejected; A=7 B=5',
+    'outer atomic: first count=1; second rejected; A=2 B=5',
     'Django 5.2 SQLite fixture; PostgreSQL, API and concurrency NOT RUN',
   ]);
   for(const [mutated,error] of [
@@ -39,6 +43,10 @@ function verify(source:string){
     [source.replace('updates(a.pk), ["quantity"], batch_size=1','updates(a.pk), ["quantity"], batch_size=2'),'AssertionError'],
     [source.replace('missing_pk = 9999','missing_pk = b.pk'),'AssertionError'],
     [source.replace('updates(b.pk), ["quantity"], batch_size=2','updates(a.pk), ["quantity"], batch_size=2'),'AssertionError'],
+    [source.replace('Entry.objects.bulk_update(items, ["quantity"], batch_size=1)','Entry.objects.bulk_update(items, ["quantity"], batch_size=2)'),'statement outcomes'],
+    [source.replace('Entry.objects.bulk_update(items, ["quantity"], batch_size=1)','Entry.objects.bulk_update(items[:1], ["quantity"]); Entry.objects.bulk_update(items[1:], ["quantity"])'),'one call rolled back'],
+    [source.replace('with transaction.atomic():','if True:'),'outer rollback'],
+    [source.replace('Entry(pk=a.pk, quantity=2), Entry(pk=b.pk, quantity=5)','Entry(pk=a.pk, quantity=3), Entry(pk=b.pk, quantity=5)'),'same values'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -61,11 +69,13 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(7);
+      await expect(lab.getByRole('listitem')).toHaveCount(9);
       await expect(lab.locator('details')).toContainText('لا تعتبر طول القائمة عدد الصفوف الجديدة');
       await expect(lab.locator('details')).toContainText('القراءة الفعلية تعيد A=2 وB=5 فقط');
       await expect(lab).toContainText('لا ترحيل PostgreSQL');
       await expect(lab.locator('details')).toContainText('نفس العدد 2 لا يثبت تحديث هويتين مختلفتين');
+      await expect(lab.locator('details')).toContainText('القراءة تؤكد القيم لم تتغير');
+      await expect(lab.locator('details')).toContainText('حجم الدفعة لا يحدد وحده حد المعاملة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر تجاهل تعارض الدفعة'}).press('Enter');
@@ -73,6 +83,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -107,6 +119,8 @@ test('Django bulk conflict is preserved by genuine saved lesson navigation',asyn
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('القراءة الفعلية تعيد A=2 وB=5 فقط');
+  await expect(lab.locator('details')).toContainText('حجم الدفعة لا يحدد وحده حد المعاملة');
+  verify(code);
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

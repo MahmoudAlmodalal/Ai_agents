@@ -968,7 +968,7 @@ finally:
     <h4 id="django-bulk-conflicts-proof" class="text-lg font-black">مختبر Django: رجعت ثلاثة كائنات من الدفعة، هل انحفظت كلها؟</h4>
     <p class="mt-2 leading-7">في دفعة تدريبية لاستيراد الكميات، المرجع فريد والكمية لا تقل عن صفر. يبدأ الجدول بسجل A كميته 2. الدفعة تحاول إضافة B بكمية 5، ثم A بكمية 9، ثم C بكمية سالبة. تكرار المرجع مع قيمة مختلفة ليس موافقة على استبدال السجل ولا نجاح استيراد القيمة الجديدة.</p>
     <p class="mt-2 leading-7">قارن <bdi dir="ltr"><code>bulk_create()</code></bdi> العادي و<bdi dir="ltr"><code>bulk_create(ignore_conflicts=True)</code></bdi> بالمحرك نفسه. نحدد batch_size=1 لتجربة أكثر من عبارة إدخال في استدعاء واحد. في Django 5.2 على SQLite، خيار تجاهل التعارض قد يتجاوز صفًا مخالفًا لقيد كمية أيضًا؛ لا تعتمد على هذا السلوك في PostgreSQL أو محرك آخر. ارجع إلى القراءة الفعلية لكل مرجع.</p>
-    <p class="mt-2 leading-7">بعد تجربة الإنشاء نستخدم السجلين A وB نفسيهما في أربع تجارب تحديث مستقلة. المطلوب التدريبي هو تعديل هويتين مختلفتين موجودتين، وليس مجرد رجوع عدد 2 من <bdi dir="ltr"><code>bulk_update()</code></bdi>. ماذا يحصل إذا كررنا PK نفسه داخل دفعة واحدة، أو قسمنا الكائنين إلى دفعتين، أو مررنا PK غير موجود؟ نعيد نقطة البداية قبل كل مقارنة.</p>
+    <p class="mt-2 leading-7">بعد تجربة الإنشاء نستخدم السجلين A وB نفسيهما في أربع تجارب تحديث مستقلة للهوية، ثم أربع تجارب للقيمة وحدود المعاملة. المطلوب التدريبي هو تعديل هويتين مختلفتين موجودتين، وليس مجرد رجوع عدد 2 من <bdi dir="ltr"><code>bulk_update()</code></bdi>. ماذا يحصل إذا كررنا PK نفسه داخل دفعة واحدة، أو قسمنا الكائنين إلى دفعتين، أو مررنا PK غير موجود؟ نعيد نقطة البداية قبل كل مقارنة.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_bulk_conflicts_lab.py</code></bdi> إلى مجلد تدريب مستقل مع Python 3.11+ وDjango 5.2، ثم شغّل <bdi dir="ltr"><code>python django_bulk_conflicts_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi>. يجهّز SQLite بالذاكرة ولا يقرأ إعدادات مشروعك أو يتصل بقاعدة خارجية. لا تشغّله داخل manage.py shell.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا عطلت تأكيدات Python بواسطة <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل تهيئة المحرك. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -987,7 +987,7 @@ settings.configure(
     INSTALLED_APPS=[], SECRET_KEY="isolated-training-only",
 )
 django.setup()
-from django.db import models, connection, IntegrityError
+from django.db import models, connection, IntegrityError, transaction
 
 class Entry(models.Model):
     ref = models.CharField(max_length=20, unique=True)
@@ -1089,6 +1089,69 @@ try:
     rows = read_rows()
     assert count == 2 and rows == [("A", 7), ("B", 8)]
     print("distinct existing PKs: count=2; A=7 B=8")
+
+    reset()
+    count = Entry.objects.bulk_update([
+        Entry(pk=a.pk, quantity=2), Entry(pk=b.pk, quantity=5),
+    ], ["quantity"], batch_size=2)
+    assert count == 2 and read_rows() == [("A", 2), ("B", 5)], "same values"
+    print("same values: count=2; stored quantities unchanged")
+
+    def invalid_updates():
+        return [Entry(pk=a.pk, quantity=7), Entry(pk=b.pk, quantity=-1)]
+
+    # Observe statement outcomes without claiming the first write committed.
+    statements = []
+    def observe(execute, sql, params, many, context):
+        if not sql.lstrip().upper().startswith("UPDATE"):
+            return execute(sql, params, many, context)
+        try:
+            result = execute(sql, params, many, context)
+        except IntegrityError:
+            statements.append("rejected")
+            raise
+        statements.append("ok")
+        return result
+
+    reset()
+    items = invalid_updates()
+    try:
+        with connection.execute_wrapper(observe):
+            Entry.objects.bulk_update(items, ["quantity"], batch_size=1)
+    except IntegrityError:
+        pass
+    else:
+        raise AssertionError("invalid bulk update accepted")
+    assert statements == ["ok", "rejected"], ("statement outcomes", statements)
+    assert read_rows() == [("A", 2), ("B", 5)], "one call rolled back"
+    assert [item.quantity for item in items] == [7, -1], "Python values"
+    print("one call: statements=ok,rejected; A=2 B=5; inputs=7,-1")
+
+    reset()
+    items = invalid_updates()
+    assert connection.get_autocommit()
+    first_count = Entry.objects.bulk_update(items[:1], ["quantity"])
+    try:
+        Entry.objects.bulk_update(items[1:], ["quantity"])
+    except IntegrityError:
+        pass
+    else:
+        raise AssertionError("invalid second call accepted")
+    assert first_count == 1 and read_rows() == [("A", 7), ("B", 5)], "separate calls"
+    print("separate calls: first count=1; second rejected; A=7 B=5")
+
+    reset()
+    items = invalid_updates()
+    try:
+        with transaction.atomic():
+            first_count = Entry.objects.bulk_update(items[:1], ["quantity"])
+            Entry.objects.bulk_update(items[1:], ["quantity"])
+    except IntegrityError:
+        pass
+    else:
+        raise AssertionError("invalid outer transaction accepted")
+    assert first_count == 1 and read_rows() == [("A", 2), ("B", 5)], "outer rollback"
+    print("outer atomic: first count=1; second rejected; A=2 B=5")
     print("Django 5.2 SQLite fixture; PostgreSQL, API and concurrency NOT RUN")
 finally:
     connection.close()</code></pre>
@@ -1103,6 +1166,8 @@ finally:
         <li>في تجربة التحديث الأولى، نرسل A مرتين بقيمتي 7 و8 في دفعة واحدة: العدد 1، وA=7 وB=5. في دفعتين بحجم 1: العدد 2 لكن A=8 وB=5؛ صف واحد مختلف عن الأصل رغم عدّ تحديثين.</li>
         <li>إذا كان المرجع الثاني PK غير موجود، لا ينشئه bulk_update؛ العدد 1، وA=7 وB=5، والهوية الغائبة ما زالت غائبة. في حالة المقارنة الصحيحة بهويتين موجودتين مختلفتين: العدد 2، وA=7 وB=8.</li>
         <li>نفس العدد 2 لا يثبت تحديث هويتين مختلفتين. إذا كان عقد مشروعك يطلب هويات فريدة، افحصها قبل التنفيذ وحدد سياسة الغائب والتعارض. قارِن الهوية والقيم بقراءة مستقلة، لا طول القائمة أو عدّ التحديث وحده. هذه تجربة متسلسلة لا تثبت معالجة تعديل متزامن.</li>
+        <li><strong>أربع تجارب إضافية:</strong> تحديث A=2 وB=5 بنفس القيم يرجع 2، لكن القراءة تؤكد القيم لم تتغير. هذا لا يعني عدم تنفيذ UPDATE أو عدم وجود آثار أخرى. وفي استدعاء bulk_update واحد بحجم دفعة 1، يرصد الحارس أول عبارة UPDATE نجحت والثانية رُفضت بقيد الكمية؛ بعد الخروج يعود A=2 وB=5، رغم بقاء القيم المقترحة في كائنات Python.</li>
+        <li>استدعاءان منفصلان في autocommit: الأول يرجع 1 ويحفظ A=7، والثاني يرفض B=-1؛ القراءة A=7 B=5. أما استدعاءان داخل atomic واحدة: الأول يرجع 1 ثم يفشل الثاني، ونلتقط الخطأ خارج atomic؛ القراءة A=2 B=5. حجم الدفعة لا يحدد وحده حد المعاملة. عدد راجع من تحديث داخلي ليس إيصال التزام بالمعاملة.</li>
       </ol>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> أزل unique أو قيد الكمية في نسخة تدريبية ثانية. يجب أن تكشف التأكيدات غياب الضمان. في مشروعك اختر عقد الدفعة من المتطلبات، واختبر المحرك والقيود الفعليين في بيئة مأذونة، اقرأ الهوية والقيمة بعد كل حالة، وسجّل دليلك في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>. هذه تجربة SQLite متسلسلة، لا ترحيل PostgreSQL أو API أو صلاحيات أو تزامن. <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#bulk-create" class="inline-flex min-h-[44px] items-center underline">مرجع Django 5.2: bulk_create</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#bulk-update" class="inline-flex min-h-[44px] items-center underline">bulk_update</a>. مثال للنسخ، لا تنزيل مستقل.</p>
