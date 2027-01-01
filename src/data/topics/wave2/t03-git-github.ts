@@ -880,6 +880,114 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
           <!-- reader-example-return:github-detached-commit-proof -->
         </section>
 
+        <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-squash-snapshot-proof">
+          <h4 id="github-squash-snapshot-proof" class="text-lg font-black">مختبر Git: هل Squash يجمع التعديلات دون نفس معرّفات commit؟</h4>
+          <p class="mt-2 leading-7">عند مراجعة Pull Request، رقم commit المعروض وسجل الموافقات يرجعان لنسخة معينة. إذا جُمعت تغييرات الفرع في commit واحد بطريقة Squash، قد تتطابق لقطة الملفات المتتبّعة مع النسخة التي راجعتها، دون أن تصبح معرّفات commits الأصلية أسلافًا في التاريخ الجديد. افصل محتوى اللقطة عن معرّفها وتاريخها.</p>
+          <p class="mt-2 leading-7">نتدرّب على فرع feature يحفظ قرار A في SRS ثم ملاحظة B في TEST_RESULTS. فرع squash-target من الأب نفسه يجهز التغييرات بتجربة Git محلية فقط ثم يحفظها في commit جديد. من بعدها يضيف feature تعديل C مستقلًا. توقّع: هل تحرك HEAD بمجرد التجهيز؟ وهل اختفاء فرق الملفات يثبت وجود معرّف commit الأصلي في التاريخ؟ وهل وصل C للهدف؟</p>
+          <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>squash_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 squash_snapshot_lab.py</code></bdi> داخل بيئة تدريب منفصلة (Python 3.11+ وGit 2.32+، Linux أو WSL). ينشئ مستودعًا اصطناعيًا مؤقتًا ببيئة Git معزولة وقالب فارغ، ويجمع التغييرات في squash-target فقط. لا تنفّذ الأوامر مفصولة في مشروعك؛ لا طرف بعيد أو اتصال GitHub أو دمج فرع main الحقيقي. مثال للنسخ، لا تنزيل مستقل.</p>
+          <p class="mt-2 text-sm leading-7">إذا عُطلت تأكيدات Python بخيار <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف قبل إنشاء المستودع. رسالة Checks not run تعني أن الفحوص لم تُنفّذ، لا نجاحًا.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · squash_snapshot_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر لقطة Squash في Git">نسخ الكود</button></div>
+            <pre class="code-content"><code># Isolated synthetic Git repository; no remote or project checkout.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="git-squash-training-") as folder:
+    root = Path(folder)
+    repo, home, empty = (root / name for name in ("repo", "home", "empty"))
+    for directory in (repo, home, empty):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+        "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
+        "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z",
+    }
+
+    def run(*args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, check=check,
+            capture_output=True, text=True, timeout=15
+        )
+
+    def git(*args):
+        return run(*args).stdout.strip()
+
+    def commit(filename, contents, message):
+        (repo / filename).write_text(contents + "\\n", encoding="utf-8")
+        git("add", "--", filename)
+        git("commit", "-m", message)
+        return git("rev-parse", "HEAD")
+
+    git("init", "--initial-branch=main", "--template=" + str(empty))
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    base = commit("README.md", "Training only", "Base")
+    git("switch", "-c", "feature")
+    first = commit("SRS.md", "Decision A", "First reviewed change")
+    reviewed = commit("TEST_RESULTS.md", "Synthetic observation B", "Second reviewed change")
+    assert git("rev-parse", reviewed + "^") == first
+
+    # The target is an independent training branch, not main.
+    git("switch", "-c", "squash-target", base)
+    git("merge", "--squash", reviewed)
+    assert git("rev-parse", "HEAD") == base
+    assert git("diff", "--cached", "--name-only").splitlines() == ["SRS.md", "TEST_RESULTS.md"]
+    staged_tree = git("write-tree")
+    assert staged_tree == git("rev-parse", reviewed + "^{tree}")
+    merge_head = run("rev-parse", "--verify", "MERGE_HEAD", check=False)
+    assert merge_head.returncode != 0
+    print("squash staged both files; target HEAD still base; no MERGE_HEAD")
+
+    git("commit", "-m", "Reviewed changes combined")
+    squashed = git("rev-parse", "HEAD")
+    assert squashed != reviewed
+    assert git("rev-parse", squashed + "^") == base
+    assert git("rev-parse", squashed + "^{tree}") == git("rev-parse", reviewed + "^{tree}")
+    diff = run("diff", "--exit-code", reviewed, squashed, check=False)
+    assert diff.returncode == 0 and diff.stdout == ""
+    for commit_id in (first, reviewed):
+        ancestry = run("merge-base", "--is-ancestor", commit_id, squashed, check=False)
+        assert ancestry.returncode == 1
+    assert git("show", squashed + ":SRS.md") == "Decision A"
+    assert git("show", squashed + ":TEST_RESULTS.md") == "Synthetic observation B"
+    print("squash commit differs; reviewed tree equal; original commits not ancestors")
+
+    # A later feature change is not part of the earlier squash.
+    git("switch", "feature")
+    later = commit("SRS.md", "Decision C", "Later unreviewed change")
+    assert git("rev-parse", "squash-target") == squashed
+    assert git("rev-parse", "feature") == later
+    assert run("diff", "--exit-code", reviewed, squashed, check=False).returncode == 0
+    changed = run("diff", "--exit-code", squashed, later, check=False)
+    assert changed.returncode == 1
+    assert git("diff", "--name-only", squashed, later) == "SRS.md"
+    assert git("show", squashed + ":SRS.md") == "Decision A"
+    assert git("show", later + ":SRS.md") == "Decision C"
+    print("later feature: SRS differs; prior target still Decision A")
+    assert git("rev-parse", "main") == base
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("synthetic main unchanged; no remote, push or deployment")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف ما جُهّز وما حُفظ وما لم يصل</summary>
+            <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+              <li>بعد merge --squash، HEAD للهدف ما زال عند الأب. الملفان موجودان في المرحلة، وشجرة المرحلة تطابق النسخة المراجَعة في هذه العينة. لا MERGE_HEAD؛ لم نحفظ commit الهدف بعد.</li>
+              <li>بعد commit، معرّف الهدف الجديد غير معرّف feature المراجَع، والأب ما زال الأب الأصلي. الشجرتان متطابقتان وdiff الكامل يرجع 0، بينما merge-base --is-ancestor يرجع 1 لكل من معرّفي commit الأصليين. نقرأ القرار A والملاحظة B من شجرة الهدف نفسها، لا من الاسم أو التاريخ فقط.</li>
+              <li>بعد إضافة C على feature، مرجع squash-target لم يتحرك. المقارنة بين الهدف والنسخة المراجَعة تبقى 0، لكن مقارنته مع رأس feature الجديد ترجع 1 ويختلف SRS فقط؛ في الهدف A وفي الرأس الجديد C. النجاح السابق لا يشمل التعديل اللاحق.</li>
+            </ol>
+          </details>
+          <p class="mt-3 leading-7"><strong>سجّل دليل مشروعك:</strong> حدّد معرّف النسخة المراجَعة ومعرّف الهدف بعد الدمج، وافحص الشجرة أو الملفات المحددة حسب العقد. لا تعمم تطابق الشجرة على دمج هدف كان يحتوي تغييرات مستقلة، ولا تستنتج غياب المحتوى من غياب معرّف commit في الأسلاف فقط. راجع <a href="#github-tree-identity-proof" class="underline">مختبر هوية الشجرة</a> و<a href="#github-after-merge-snapshot" class="underline">حالة التعديل اللاحق للدمج</a>. هذه تجربة محلية لا PR حقيقي أو صلاحيات أو عملية نشر أو رفع خارجي؛ main الاصطناعي بقي كما هو.</p>
+          <!-- reader-example-return:github-squash-snapshot-proof -->
+        </section>
+
         <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-tree-identity-proof">
           <h4 id="github-tree-identity-proof" class="text-lg font-black">مختبر Git: نفس الملفات، هل هذا نفس commit؟</h4>
           <p class="mt-2 leading-7">الشجرة <bdi dir="ltr"><code>tree</code></bdi> تمثل لقطة الملفات المتتبّعة وأسمائها وخصائص Git. الـcommit يشير إلى الشجرة ويتضمن أيضًا معلومات مثل الأب والرسالة. عشان هيك فرعان قد يشيران إلى commit مختلفين لكن يحملان نفس الشجرة. لا تعتبر تطابق الملفات إثباتًا أن أحد الفرعين يحتوي تاريخ الآخر أو أن العمل رُفع أو اندمج.</p>

@@ -17,7 +17,7 @@ test('Python, SQLite, framework, Node and Git groups preserve all actual example
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',7],['report',9]]],
     ['framework',frameworkPracticeExamples(topics),[['django',12],['fastapi',8]]],
     ['node',nodePracticeExamples(topics),[['node-only',17],['playwright',2]]],
-    ['git',gitPracticeExamples(topics),[['branches',6],['agent',2],['delivery',3]]],
+    ['git',gitPracticeExamples(topics),[['branches',7],['agent',2],['delivery',3]]],
   ] as const;
   for(const [kind,items,expected] of specs){
     const navigation=practicePurposeNavigation(kind,items)!;
