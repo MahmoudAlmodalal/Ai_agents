@@ -806,6 +806,90 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
     <!-- reader-example-return:ts-readonly-snapshot-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-callback-parameter-proof">
+    <h4 id="ts-callback-parameter-proof" class="text-lg font-black">مختبر TypeScript: هل callback الكاميرا يصلح لكل المعدّات؟</h4>
+    <p class="mt-2 leading-7">بطاقة Camera عندها lens، وبطاقة Tripod عندها height. دالة عرض الكاميرا تفترض وجود lens؛ لكن قائمة المعدات قد ترسل أي نوع من الاتحاد <bdi dir="ltr"><code>Camera | Tripod</code></bdi>. إذا كان عقد المكوّن يطلب callback لكل المعدات، فهل يمكن تمرير معالج أضيق يقبل Camera فقط؟</p>
+    <p class="mt-2 leading-7">مع TypeScript 5.9 وstrict، خيار strictFunctionTypes يفحص معاملات الدوال في المواضع المشمولة، لكن صياغة method لها استثناء (bivariance). نقارن تصريح <bdi dir="ltr"><code>label(item: Equipment): string</code></bdi> مع خاصية تحمل دالة <bdi dir="ltr"><code>label: (item: Equipment) =&gt; string</code></bdi>. توقّع الترجمة، ثم جرّب الكاميرا A والحامل B بالفعل. نجاح الترجمة ليس فحصًا لكل مدخل وقت التشغيل.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>callback_parameter_lab.ts</code></bdi> في مجلد مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد وشغّل الناتج فقط عند نجاح الترجمة. الكائنان اصطناعيان؛ لا JSON وارد أو شبكة أو تخزين.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-parameter callback_parameter_lab.ts
+node out-parameter/callback_parameter_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · callback_parameter_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مدخلات callback">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Camera = { id: string; kind: "camera"; lens: string };
+type Tripod = { id: string; kind: "tripod"; height: number };
+type Equipment = Camera | Tripod;
+
+type MethodHandler = { label(item: Equipment): string };
+type PropertyHandler = { label: (item: Equipment) =&gt; string };
+
+const camera: Camera = { id: "A", kind: "camera", lens: "wide" };
+const tripod: Tripod = { id: "B", kind: "tripod", height: 120 };
+const cameraOnly = {
+  label(item: Camera): string {
+    return item.id + ":" + item.lens.toUpperCase();
+  },
+};
+
+function check(label: string, actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(label + ": " + JSON.stringify(actual));
+  }
+  console.log(label, JSON.stringify(actual));
+}
+
+// Method parameter compatibility can accept a narrower handler under strict.
+const methodHandler: MethodHandler = cameraOnly;
+check("method camera", methodHandler.label(camera), "A:WIDE");
+let runtimeFailure = false;
+try {
+  methodHandler.label(tripod);
+} catch (error) {
+  runtimeFailure = error instanceof TypeError;
+}
+check("method tripod TypeError", runtimeFailure, true);
+
+// This property signature rejects the same narrowed handler at compile time.
+if (false) {
+  // @ts-expect-error Intentional narrow callback parameter diagnostic.
+  const rejected: PropertyHandler = cameraOnly;
+  void rejected;
+}
+
+// A callback for the whole list must handle both declared variants.
+const fullHandler: PropertyHandler = {
+  label: (item) =&gt; item.kind === "camera"
+    ? cameraOnly.label(item)
+    : item.id + ":" + String(item.height),
+};
+check("full list", [camera, tripod].map(item =&gt; fullHandler.label(item)),
+  ["A:WIDE", "B:120"]);
+
+// If the handler is deliberately camera-only, narrow the caller's input.
+function cameraLabel(item: Equipment): string | null {
+  if (item.kind !== "camera") return null;
+  return cameraOnly.label(item);
+}
+check("camera-specific selection", [camera, tripod].map(cameraLabel),
+  ["A:WIDE", null]);
+check("inputs unchanged", [camera, tripod], [
+  { id: "A", kind: "camera", lens: "wide" },
+  { id: "B", kind: "tripod", height: 120 },
+]);
+console.log("Local typed objects only; JSON, API and authorization NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف نتيجة المترجم والتشغيل لكل نوع</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>التعيين لصياغة MethodHandler يمر مع strict في هذه العينة. الكاميرا ترجع A:WIDE، أما الحامل B فيرفع TypeError لأن lens غير موجود أصلًا.</li>
+        <li>التعيين لصياغة PropertyHandler في فرع لا يعمل عليه تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> لتوقع تشخيص المترجم. احذف التعليق فقط من نسخة مستقلة، وتوقّع رفض الترجمة. لا تشغّل ملفًا قديمًا لتفسير الخطأ.</li>
+        <li>معالج القائمة الكاملة يتعامل مع حالتي الاتحاد ويعيد A:WIDE وB:120. وإذا كان العقد فعلًا خاصًا بالكاميرات، ضيّق النوع حسب kind قبل النداء؛ A ترجع النص وB ترجع null في عقد العينة. null هنا ليست استثناء أو إذنًا.</li>
+        <li>افحص الأثر أيضًا: بقي الكائنان الاصطناعيان كما هما. اختيار صياغة دالة أدق يوفر تشخيصًا ساكنًا، لكنه لا يتحقق من JSON أو الصلاحيات تلقائيًا ولا يختبر React أو API.</li>
+      </ol>
+    </details>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> حدّد هل المكوّن قد يرسل كل أنواع الكيان أو نوعًا فرعيًا فقط. اكتُب في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> العقد واختبار الترجمة والحالات التي جرّبتها وقت التشغيل. راجع <a href="#ts-predicate-contract-proof" class="underline">فصل فحص النوع عن فحص القيمة الواردة</a>. لا تستنتج صلاحية الكتابة من نجاح دالة العرض؛ إذا لم تشغل الاختبار سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:ts-callback-parameter-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-async-callback-proof">
     <h4 id="ts-async-callback-proof" class="text-lg font-black">مختبر TypeScript: استدعينا الدالة، هل انتظرنا اكتمالها؟</h4>
     <p class="mt-2 leading-7">دالة بتقبل callback يرجع <bdi dir="ltr"><code>void</code></bdi> ممكن تقبل دالة ترجع Promise لأن النداء لا يستخدم قيمتها. نجاح الترجمة ما يعني إن المستدعي انتظرها. إذا مرّر وكيل البرمجة دالة async إلى <bdi dir="ltr"><code>forEach</code></bdi>، بدء العمل مش إثبات إنه خلص. في المثال عندنا بطاقتان تدريبيتان ومهمتان محليتان، نتحكم في وقت السماح لهما بالإكمال بدل استخدام مهلة عشوائية.</p>
