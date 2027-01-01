@@ -73,12 +73,12 @@ test('mixed partial filename search exposes separate copy-only matches without h
   const show=search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/});
   const hide=search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/});
   const nativeCount=await page.locator('[data-training-kind]').count();
-  const expectedCodes=['fastapi_response_boundary_lab.py','fastapi_patch_lab.py','fastapi_merged_invariant_lab.py','fastapi_dependency_lab.py','fastapi_query_cardinality_lab.py','fastapi_route_order_lab.py'];
+  const expectedCodes=['fastapi_response_boundary_lab.py','fastapi_patch_lab.py','fastapi_merged_invariant_lab.py','fastapi_dependency_lab.py','fastapi_alias_contract_lab.py','fastapi_background_lab.py','fastapi_query_cardinality_lab.py','fastapi_route_order_lab.py'];
   await field.fill('fastapi');
   await expect(files).toHaveCount(1);
   await expect(files.first()).toContainText('fastapi_contract_lab.py');
   await expect(status).toContainText('أسماء ملفات مطابقة: 1');
-  await expect(status).toContainText('أمثلة كود إضافية مطابقة للنسخ: 6');
+  await expect(status).toContainText('أمثلة كود إضافية مطابقة للنسخ: 8');
   await expect(show).toHaveAttribute('aria-expanded','false');
   await expect(show).toHaveAttribute('aria-controls','training-code-results-panel');
   await expect(panel).toBeHidden();
@@ -142,7 +142,7 @@ test('mixed partial filename search exposes separate copy-only matches without h
   await field.fill('postgres');
   await expect(status).toContainText('لا يوجد ملف تنزيل مطابق في الفهرس');
   await expect(panel).toBeVisible();
-  const postgresCodes=['postgres_resource_overlap_lab.mjs','postgres_unique_null_lab.mjs','postgres_schema_resolution_lab.mjs','postgres_normalized_unique_lab.mjs','postgres_active_unique_lab.mjs','postgres_not_valid_lab.mjs','postgres_deferred_fk_lab.mjs','postgres_conflict_mapping_lab.mjs','postgres_revision_upsert_lab.mjs','postgres_running_total_lab.mjs'];
+  const postgresCodes=['postgres_resource_overlap_lab.mjs','postgres_unique_null_lab.mjs','postgres_schema_resolution_lab.mjs','postgres_normalized_unique_lab.mjs','postgres_active_unique_lab.mjs','postgres_not_valid_lab.mjs','postgres_identity_gap_lab.mjs','postgres_deferred_fk_lab.mjs','postgres_conflict_mapping_lab.mjs','postgres_revision_upsert_lab.mjs','postgres_running_total_lab.mjs'];
   await expect(code).toHaveCount(postgresCodes.length);
   expect((await code.evaluateAll(links=>links.map(link=>link.parentElement!.querySelector('bdi[dir=ltr].font-mono')!.textContent))).sort()).toEqual(postgresCodes.sort());
   await expect(show).toHaveCount(0);
@@ -181,7 +181,7 @@ test('the code result directory link restores the search, open paths and visible
       await expect(files).toHaveCount(1);
       await files.first().locator('..').locator('summary').press('Enter');
       await search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/}).press('Enter');
-      await expect(code).toHaveCount(6);
+      await expect(code).toHaveCount(8);
       await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();
     }else{
       await expect(files).toHaveCount(0);
@@ -197,7 +197,7 @@ test('the code result directory link restores the search, open paths and visible
     await expect(field).toHaveValue(query);
     await expect(directory).toBeFocused();
     await expect(directory).toBeInViewport();
-    await expect(code).toHaveCount(mixed?6:1);
+    await expect(code).toHaveCount(mixed?8:1);
     if(mixed){
       await expect(search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/})).toHaveAttribute('aria-expanded','true');
       await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();

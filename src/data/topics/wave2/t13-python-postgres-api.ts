@@ -2595,6 +2595,72 @@ try {
       <!-- reader-example-return:postgres-active-unique-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-identity-gap-proof">
+      <h4 id="postgres-identity-gap-proof" class="text-lg font-black">مختبر PostgreSQL: هل الفراغ بين المعرّفات دليل على حذف سجل؟</h4>
+      <p class="mt-2 leading-7">في جدول طلبات تدريبي، المعرّف الداخلي هو مفتاح الهوية، وليس عدد الطلبات أو رقم مستند تجاري متصل بلا فجوات. نولّد المعرّف باستخدام <bdi dir="ltr"><code>GENERATED ALWAYS AS IDENTITY</code></bdi> ونمنع تكرار رمز الطلب بقيد UNIQUE مستقل. قبل التشغيل توقّع المعرّفات الموجودة بعد التراجع وبعد محاولة تكرار الرمز A. هل نجاح INSERT داخل المعاملة أو استهلاك رقم يعني أن صفًا التزم؟</p>
+      <p class="mt-2 leading-7">في مجلد تدريب مستقل مع Node.js 24 وnpm جهّز PGlite 0.6.4 بذاكرة معزولة: <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (التثبيت الأول يحتاج إنترنت). انسخ الكود إلى <bdi dir="ltr"><code>postgres_identity_gap_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_identity_gap_lab.mjs</code></bdi>. الحزمة لا ترفق اعتماديات npm؛ لا نتصل بقاعدة مشروع ولا نستخدم بيانات حقيقية.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_identity_gap_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر فجوات المعرّف">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async () =&gt; (await db.query(
+  "SELECT id, code FROM requests ORDER BY id"
+)).rows;
+const insert = async code =&gt; (await db.query(
+  "INSERT INTO requests(code) VALUES ($1) RETURNING id", [code]
+)).rows;
+try {
+  await db.exec("CREATE TABLE requests (" +
+    "id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, " +
+    "code text NOT NULL UNIQUE)");
+  assert.deepEqual(await insert("A"), [{id:1}]);
+  const first = [{id:1,code:"A"}];
+  assert.deepEqual(await rows(), first);
+  console.log("committed A: id 1");
+
+  await db.exec("BEGIN");
+  assert.deepEqual(await insert("B"), [{id:2}]);
+  assert.deepEqual(await rows(), [...first,{id:2,code:"B"}]);
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await rows(), first);
+  console.log("allocated B: id 2; rollback: B absent");
+
+  const duplicate = await db.query(
+    "INSERT INTO requests(code) VALUES ($1) " +
+    "ON CONFLICT(code) DO NOTHING RETURNING id", ["A"]);
+  assert.deepEqual(duplicate.rows, []);
+  assert.deepEqual(await rows(), first);
+  console.log("duplicate A: RETURNING []; exact rows unchanged");
+
+  assert.deepEqual(await insert("C"), [{id:4}]);
+  const final = [...first,{id:4,code:"C"}];
+  assert.deepEqual(await rows(), final);
+  const stats = (await db.query(
+    "SELECT count(*)::int AS total, max(id) AS maximum FROM requests"
+  )).rows;
+  assert.deepEqual(stats, [{total:2,maximum:4}]);
+  console.log("committed IDs 1,4; COUNT 2; MAX 4; no DELETE");
+  console.log("PGlite memory fixture only; business numbering and server NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة فحص الصفوف والمعرّفات</summary>
+        <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+          <li>الطلب A يلتزم بالمعرّف 1. داخل المعاملة يرجع B المعرّف 2 في RETURNING وتظهر قراءته، لكن ROLLBACK يترك A فقط. التراجع عن الصف لا يعيد رقم التسلسل المستهلك.</li>
+          <li>محاولة إنشاء A ثانية مع <bdi dir="ltr"><code>ON CONFLICT(code) DO NOTHING RETURNING id</code></bdi> لا ترجع صفًا ولا تغيّر A. في هذا المسار يُستهلك رقم آخر قبل فحص التعارض.</li>
+          <li>فحص الطلب C يثبت أن المعرّف التالي 4 وأن الصفين الفعليين 1 و4 فقط؛ لا DELETE في العينة. <bdi dir="ltr"><code>COUNT(*) = 2</code></bdi> بينما <bdi dir="ltr"><code>MAX(id) = 4</code></bdi>. الفجوة وحدها لا تثبت حذفًا ولا عدد الطلبات الضائعة.</li>
+        </ol>
+        <p class="mt-2 leading-7">افصل هوية السجل الداخلية عن ترقيم وثائق الأعمال إذا تطلب عقد مشروعك ذلك. لا تعِد ضبط التسلسل أو تملأ الفجوات تلقائيًا؛ قد تتصادم الهويات أو سجلات المراجع. هذه العينة لا تقترح آلية ترقيم أعمال بلا فجوات.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> في نسخة التدريب بدّل ROLLBACK إلى COMMIT، أو غيّر رمز المحاولة المتكررة من A إلى D، أو احذف تلك المحاولة كاملة. يجب أن تكشف التأكيدات تغيّر الصفوف أو رقم C.</p>
+      <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/POSTGRES_SETUP.md</code></bdi> وثّق معنى كل معرّف ورقم الأعمال، وكيف تثبت العمليات الملتزمة أو الملغاة من السجلات المصرح بها بدل التخمين من الفجوات. لا تستنتج ترتيب الالتزام بين اتصالين من هذا المثال المتسلسل؛ التزامن، الفشل بعد الانقطاع، ترقيم الأعمال والترحيل على خادم مشروعك لم تُفحص. <a href="#postgres-active-unique-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع هدف التعارض وRETURNING</a>.</p>
+      <!-- reader-example-return:postgres-identity-gap-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="migration-default-unknown-proof">
       <h4 id="migration-default-unknown-proof" class="text-lg font-black">ترحيل ناجح، لكن القيمة الافتراضية أخفت بيانات مجهولة</h4>
       <p class="mt-2 leading-7">مثال اصطناعي مستقل: سجلّا معدّتين قديمين 101 و102 بلا حقل للكمية المتاحة. المصدر التدريبي المراجع يثبت أن كمية 101 تساوي صفرًا، لكن كمية 102 غير معروفة. لو أضفنا الحقل إلزاميًا مع صفر افتراضي، هل ظهور الصفر عند السجلين يعني أننا عدّينا القطع فعلًا؟</p>
