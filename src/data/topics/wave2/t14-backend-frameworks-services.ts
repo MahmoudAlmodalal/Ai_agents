@@ -2762,6 +2762,120 @@ print("20 distinct memory resources closed; failed child did not open tail")</co
     <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-lifespan-proof">
+    <h4 id="fastapi-lifespan-proof" class="text-lg font-black">مختبر FastAPI: هل نجاح TestClient يعني أن تهيئة التطبيق اشتغلت؟</h4>
+    <p class="mt-2 leading-7">في درس التبعيات أغلقنا موردًا عند نهاية الطلب. أحيانًا توجد موارد تُهيّأ عند بدء التطبيق وتُنظّف عند إيقافه. <bdi dir="ltr"><code>lifespan</code></bdi> يحدد هذه الدورة في تطبيق ASGI. لكن تشغيل route مع TestClient وحده لا يثبت أن startup حدث. كذلك نسخ خريطة حالة الطلب لا ينسخ الكائنات المتغيرة الموجودة فيها.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_lifespan_lab.py</code></bdi> وشغّل <code dir="ltr">python fastapi_lifespan_lab.py</code> في بيئة تدريب FastAPI مع Pydantic v2 وTestClient؛ افحص إصدارك (العينة مرصودة مع FastAPI 0.141.1). نستخدم BytesIO يحتوي AB، ونقارن حالة عميل دون with، وطلبين داخل سياق واحد، وسياق جديد مع فشل المستدعي، وفشل بدء قبل yield.</p>
+    <p class="mt-2 text-sm leading-7">إذا تعطلت التأكيدات بخيار -O أو PYTHONOPTIMIZE يتوقف الكود قبل العمل. Checks not run تعني «لم يُنفّذ»، لا نجاحًا. مثال كامل للنسخ، وليس ملف تنزيل مستقلًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_lifespan_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دورة حياة FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from contextlib import asynccontextmanager
+from io import BytesIO
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.testclient import TestClient
+
+def fixture(fail=False):
+    events, resources = [], []
+
+    @asynccontextmanager
+    async def lifespan(app):
+        resource = BytesIO(b"AB")
+        resources.append(resource)
+        events.append("open")
+        try:
+            if fail:
+                raise RuntimeError("synthetic startup failure")
+            events.append("ready")
+            yield {"resource": resource, "label": "initial"}
+        finally:
+            resource.close()
+            events.append("close")
+
+    app = FastAPI(lifespan=lifespan)
+
+    @app.get("/read")
+    async def read(request: Request):
+        resource = getattr(request.state, "resource", None)
+        if resource is None or resource.closed:
+            raise HTTPException(status_code=503, detail="not ready")
+        previous = request.state.label
+        request.state.label = "changed"
+        value = resource.read(1).decode("ascii")
+        events.append("read:" + value)
+        return {"label_before": previous, "value": value}
+
+    return app, events, resources
+
+app, events, resources = fixture()
+client = TestClient(app)
+try:
+    absent = client.get("/read")
+    assert absent.status_code == 503
+    assert absent.json() == {"detail": "not ready"}
+    assert events == [] and resources == []
+finally:
+    client.close()
+print("TestClient without context: route runs, lifespan NOT RUN, read 503")
+
+with TestClient(app) as client:
+    assert events == ["open", "ready"]
+    assert len(resources) == 1 and not resources[0].closed
+    first = client.get("/read")
+    second = client.get("/read")
+    assert first.status_code == second.status_code == 200
+    assert first.json() == {"label_before": "initial", "value": "A"}
+    assert second.json() == {"label_before": "initial", "value": "B"}
+    assert events == ["open", "ready", "read:A", "read:B"]
+assert resources[0].closed
+assert events == ["open", "ready", "read:A", "read:B", "close"]
+print("context: two reads A/B, request label initial twice; one shared resource closed")
+
+try:
+    with TestClient(app) as client:
+        assert len(resources) == 2 and resources[1] is not resources[0]
+        assert not resources[1].closed
+        fresh = client.get("/read")
+        assert fresh.status_code == 200
+        assert fresh.json() == {"label_before": "initial", "value": "A"}
+        raise ValueError("caller failure")
+except ValueError as exc:
+    assert str(exc) == "caller failure"
+assert all(resource.closed for resource in resources)
+assert events[-4:] == ["open", "ready", "read:A", "close"]
+print("new context: fresh A; caller failure still closes second resource")
+
+broken, broken_events, broken_resources = fixture(fail=True)
+entered = False
+try:
+    with TestClient(broken):
+        entered = True
+except RuntimeError as exc:
+    assert str(exc) == "synthetic startup failure"
+else:
+    raise AssertionError("startup failure was not propagated")
+assert not entered
+assert broken_events == ["open", "close"]
+assert len(broken_resources) == 1 and broken_resources[0].closed
+print("startup failure: context not entered; partial resource closed")
+print("ASGI memory only; external server, DB and worker isolation NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة التهيئة والطلب والإغلاق</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>بدون سياق with:</strong> ينفذ المعالج ويرجع 503 وdetail=not ready وفق عقد العينة، لكن لا مورد ولا سجل بدء. نجاح إنشاء TestClient لا يثبت تنفيذ lifespan.</li>
+        <li><strong>داخل سياق واحد:</strong> أول طلب يقرأ A والثاني B من المورد نفسه؛ تغيير label داخل الطلب الأول لا ينتقل للثاني (initial مرتين)، لكن مؤشر BytesIO يتغير لأن كائن المورد مشترك. خريطة حالة الطلب منسوخة سطحيًا، لا عزل للكائن المتغير.</li>
+        <li><strong>بعد نهاية السياق:</strong> نفحص closed للقيمة نفسها، لا مجرد رسالة close. في سياق جديد ينشأ مورد جديد ويبدأ بـ A، وفشل المستدعي لا يمنع الإغلاق.</li>
+        <li><strong>فشل startup قبل yield:</strong> لا يدخل سياق العميل، ويخرج الخطأ الأصلي؛ لأن التجهيز بعد فتح المورد داخل try محمية، ينفذ finally ويثبت الإغلاق حتى لو لم يُعلن ready.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في تطبيقك حدّد عمر كل مورد: قد تكون التهيئة طويلة العمر لمجمّع اتصالات، بينما جلسة المعاملة تخص الطلب. لا تشارك BytesIO أو جلسة متغيرة بين الطلبات اعتمادًا على نسخ الحالة. افحص التهيئة والفشل والإغلاق في بيئة فعلية منفصلة. عيّنتنا ASGI بذاكرة وطلبات متسلسلة؛ لا خادم شبكة أو DB أو عدة workers أو اختبار جاهزية إنتاج. <a href="#fastapi-dependency-cleanup-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فرق مورد الطلب وتبعيته</a>.</p>
+    <!-- reader-example-return:fastapi-lifespan-proof -->
+  </section>
+
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-alias-contract-proof">
     <h4 id="fastapi-alias-contract-proof" class="text-lg font-black">مختبر FastAPI: هل اسم الحقل في schema يطابق الطلب والرد الفعلي؟</h4>
     <p class="mt-2 leading-7">في عقد BorrowHub تدريبي مستقل، اسم معرّف المعدّة العام هو <bdi dir="ltr"><code>equipmentCode</code></bdi> بينما الاسم الداخلي code. نفترض قرار توافق مؤقت مع عميل قديم يرسل legacyCode فقط. حدد سياسة التضارب: نرفض إرسال الاسمين معًا حتى لو تساوت القيمة، ونمنع أي حقل زائد. هذه سياسة العينة لا قاعدة عامة لكل API.</p>
