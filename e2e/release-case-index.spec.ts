@@ -447,11 +447,26 @@ for (const javaScriptEnabled of [true, false]) {
       const provenanceLink = provenance.getByRole('link', { name: 'افتح قالب توثيق مصدر الحزمة وبوابة الإصدار' });
       expect((await provenanceLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(provenanceLink).toHaveAttribute('href', '#release-decision-worksheet');
+      const image = answer.getByRole('region',{name:'اسم صورة الحاوية نفسه. هل النسخة اللي رح تنزل هي اللي فحصناها؟',exact:true});
+      await expect(image.locator('bdi[dir="ltr"]')).toHaveText(['training-app:demo','linux/amd64']);
+      await expect(image).toContainText('لا تتغيّر فقط لأن الوسم اتغيّر');
+      await expect(image).toContainText('ما شغّلنا حاوية جديدة');
+      await expect(image).toContainText('معرّف إعداد الصورة المحلي وبصمة فهرس متعدد المنصات');
+      await expect(image).toContainText('المقارنة «غير محسومة»');
+      await expect(image).toContainText('ما صار جلب صور أو تغيير وسوم');
+      const imageLink=image.getByRole('link',{name:'افتح قالب توثيق هوية صورة الحاوية'});
+      expect((await imageLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(imageLink).toHaveAttribute('href','#release-decision-worksheet');
       await expect(answer).toContainText('ما بيثبت إن سلوك الحفظ تغيّر');
       await expect(answer).toContainText('اختلاف إعدادات البيئة أو الصلاحيات يحتاج دليلًا منفصلًا');
       await expect(answer).toContainText('ما صار بناء أو نشر فعلي في المثال');
       const jump = answer.getByRole('link', { name: 'افتح قالب توثيق حزمة البناء الفعلية' });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await imageLink.press('Enter');
+      await expect(page).toHaveURL(route + '#release-decision-worksheet');
+      await page.goBack();
+      await expect(page).toHaveURL(route + '#release-rebuilt-package');
+      await expect(answer).toHaveAttribute('open', '');
       await jump.press('Enter');
       await expect(page).toHaveURL(route + '#release-decision-worksheet');
       const sheet = page.locator('summary#release-decision-worksheet');
@@ -463,6 +478,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(draft).toHaveValue(/إذا كانت سياسة الإصدار تطلب بيان مصدر بناء موقّعًا:.*المصدر ومسار البناء والنسخة المطلوبة.*دليل تحقق التوقيع وهوية المصدِر وتطابق الحزمة.*نتائج الاختبارات والموافقة منفصلة/);
       await expect(draft).not.toHaveValue(/training\/(app|sandbox)|release.yml/);
       await expect(draft).not.toHaveValue(/BUILD-4[12]/);
+      await expect(draft).toHaveValue(/إذا استخدم الإصدار صورة حاوية:.*نوع البصمة والمنصة.*بصمة الصورة المفحوصة والمرشّحة.*دليل هوية الصورة التي اشتغلت فعلًا أو غير مؤكّد/);
+      await expect(draft).not.toHaveValue(/training-app:demo|linux\/amd64/);
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
