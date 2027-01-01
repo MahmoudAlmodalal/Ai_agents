@@ -546,6 +546,85 @@ check(same, "late after sign out", ["signed-out"]);
 same.changeSession("B");
 await same.read(Promise.reject(new Error("synthetic current error")));
 check(same, "current error", ["error"]);
+// Independent scope fixture: a session has two independent read panels.
+function createScopedView() {
+  let account = null, generation = 0, serial = 0;
+  let latestByPanel = { notes: 0, notices: 0 };
+  let views = { notes: ["signed-out"], notices: ["signed-out"] };
+  function changeSession(nextAccount) {
+    account = nextAccount;
+    generation++;
+    serial = 0;
+    latestByPanel = { notes: 0, notices: 0 };
+    const phase = account === null ? "signed-out" : "pending";
+    views = { notes: [phase], notices: [phase] };
+  }
+  function read(panel, source) {
+    assert.notEqual(account, null);
+    assert.ok(Object.hasOwn(views, panel));
+    const session = generation, owner = account, request = ++serial;
+    latestByPanel[panel] = request;
+    views[panel] = ["pending"];
+    const ownsPanel = () => session === generation &&
+      owner === account && request === latestByPanel[panel];
+    return source.then(
+      value => { if (ownsPanel()) views[panel] = ["ready", value]; },
+      () => { if (ownsPanel()) views[panel] = ["error"]; }
+    );
+  }
+  return { changeSession, read, snapshot: () => structuredClone(views) };
+}
+function checkPanels(app, label, notes, notices) {
+  const actual = app.snapshot();
+  assert.deepEqual(actual, { notes, notices }, label);
+  console.log(label + ": " + notes.join(" ") + " | " + notices.join(" "));
+}
+const scoped = createScopedView();
+scoped.changeSession("A");
+const note = deferred(), notice = deferred();
+const noteRead = scoped.read("notes", note.promise);
+const noticeRead = scoped.read("notices", notice.promise);
+note.resolve("N-A");
+await noteRead;
+checkPanels(scoped, "independent notes", ["ready", "N-A"], ["pending"]);
+notice.resolve("W-A");
+await noticeRead;
+checkPanels(scoped, "both A panels", ["ready", "N-A"], ["ready", "W-A"]);
+const oldNote = deferred(), currentNote = deferred();
+const oldNoteRead = scoped.read("notes", oldNote.promise);
+const currentNoteRead = scoped.read("notes", currentNote.promise);
+oldNote.resolve("N-A-old");
+await oldNoteRead;
+checkPanels(scoped, "older notes ignored", ["pending"], ["ready", "W-A"]);
+currentNote.resolve("N-A-new");
+await currentNoteRead;
+checkPanels(scoped, "new notes independent", ["ready", "N-A-new"], ["ready", "W-A"]);
+const oldNotice = deferred();
+const oldNoticeRead = scoped.read("notices", oldNotice.promise);
+scoped.changeSession(null);
+checkPanels(scoped, "both cleared", ["signed-out"], ["signed-out"]);
+scoped.changeSession("B");
+await scoped.read("notes", Promise.resolve("N-B"));
+oldNotice.reject(new Error("old A notice"));
+await oldNoticeRead;
+checkPanels(scoped, "old notice after B", ["ready", "N-B"], ["pending"]);
+await scoped.read("notices", Promise.resolve("W-B"));
+checkPanels(scoped, "both B panels", ["ready", "N-B"], ["ready", "W-B"]);
+
+const repeat = createScopedView();
+repeat.changeSession("A");
+const previous = deferred();
+const previousRead = repeat.read("notes", previous.promise);
+repeat.changeSession(null);
+repeat.changeSession("A");
+const next = deferred();
+const nextRead = repeat.read("notes", next.promise);
+previous.resolve("N-A-old");
+await previousRead;
+checkPanels(repeat, "same owner new session", ["pending"], ["pending"]);
+next.resolve("N-A-new");
+await nextRead;
+checkPanels(repeat, "new session notes", ["ready", "N-A-new"], ["pending"]);
 console.log("In-memory view model only; real authentication, HTTP and browser NOT RUN");`;
 
 const replayKeyLab = `import assert from "node:assert/strict";
@@ -1789,6 +1868,8 @@ Date required</pre>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> سجّل معرفات الجلسات التدريبية غير السرية، ترتيب الطلبات والردود، وما ظهر قبل وبعد كل رد. افصل اختبار عزل عرض الواجهة عن فحص صلاحيات الخادم، والمخبأ وسلوك الرجوع وإعادة التحميل. حذف بيانات الواجهة ليس إبطالًا لجلسة الخادم. لا تحفظ رمز دخول أو ملاحظات حقيقية في الدليل. هذا تصميم تجربة ولم ننفّذ تسجيل دخول أو قراءة محمية أو اختبار صلاحيات فعليًا؛ سجّل «لم يُنفّذ» حتى تشغّل حالاتك المأذونة.</p>
     <a href="/learn/auth-permissions#auth-scoped-pages-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع نطاق قراءة السجلات وصلاحيات الخادم في درس Auth</a>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: أحدث طلب لأي لوحة؟</strong> داخل الجلسة A تبدأ قراءة الملاحظات ثم التنبيهات. الطلب الأحدث للوحة التنبيهات لا يلغي قراءة الملاحظات؛ نحفظ رقم أحدث طلب لكل مصدر مستقل، لا رقمًا وحيدًا للعرض كله. عند حسم الملاحظات أولًا تظهر N-A بينما التنبيهات معلّقة. إذا بدأنا قراءتين جديدتين للملاحظات، نتجاهل القديمة مع إبقاء التنبيهات W-A كما هي. عند انتهاء الجلسة تُزال نتيجتا اللوحتين، وخطأ تنبيه A المتأخر لا يغيّر انتظار تنبيهات B أو ملاحظاته. حتى عودة A مع إعادة استعمال رقم الطلب تتطلب دورة جلسة جديدة.</p>
+    <p class="mt-2 leading-7">هذا التقسيم حسب اللوحات قرار العينة المستقلة؛ لو كانت القراءات جزءًا من نتيجة واحدة فحدّد عقدها قبل اختيار نطاق أحدث طلب. جرّب مقارنة رقم الطلب بالعداد العام بدل أحدث رقم للوحة: يفشل فحص الملاحظات المستقلة. لا تثبت العينة هوية البيانات التي يعيدها الخادم أو صلاحية القراءة أو إبطال الجلسة؛ لا HTTP أو مصادقة أو واجهة حقيقية.</p>
     ${integrationDecisionReturn('integration-session-switch-proof')}
     <!-- reader-example-return:integration-session-switch-proof -->
   </section>

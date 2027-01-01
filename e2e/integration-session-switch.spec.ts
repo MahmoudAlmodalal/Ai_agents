@@ -28,6 +28,15 @@ function verify(source:string){
     'A new session waiting: pending','A new session: ready N-A-new',
     'same session latest: ready N-B-new','sign out from ready: signed-out',
     'late after sign out: signed-out','current error: error',
+    'independent notes: ready N-A | pending',
+    'both A panels: ready N-A | ready W-A',
+    'older notes ignored: pending | ready W-A',
+    'new notes independent: ready N-A-new | ready W-A',
+    'both cleared: signed-out | signed-out',
+    'old notice after B: ready N-B | pending',
+    'both B panels: ready N-B | ready W-B',
+    'same owner new session: pending | pending',
+    'new session notes: ready N-A-new | pending',
     'In-memory view model only; real authentication, HTTP and browser NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -37,6 +46,9 @@ function verify(source:string){
     ['if (isCurrent()) view = ["error"];','view = ["error"];','old A error'],
     ['account === null ? ["signed-out"] : ["pending"]','account === null ? view : ["pending"]','signed out'],
     ['if (isCurrent()) view = ["error"];','if (false) view = ["error"];','current error'],
+    ['request === latestByPanel[panel]','request === serial','independent notes'],
+    ['const ownsPanel = () => session === generation &&','const ownsPanel = () => true &&','same owner new session'],
+    ['if (ownsPanel()) views[panel] = ["error"];','views[panel] = ["error"];','old notice after B'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -69,6 +81,11 @@ async function exercise(page:Page){
   await expect(answer).toContainText('تجاهل نتيجة الجلسة المنتهية حتى عند نجاحها');
   await expect(region).toContainText('حذف بيانات الواجهة ليس إبطالًا لجلسة الخادم');
   await expect(region).toContainText('لم ننفّذ تسجيل دخول أو قراءة محمية أو اختبار صلاحيات فعليًا');
+  await expect(region).toContainText('أحدث طلب لأي لوحة؟');
+  await expect(region).toContainText('لا يلغي قراءة الملاحظات');
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
   await expect(region).toContainText('لم يُنفّذ');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   return region;
