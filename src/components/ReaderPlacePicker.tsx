@@ -108,6 +108,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const saved = stored.state === 'saved' ? sections.find(([id]) => id === stored.anchor) : undefined;
   const selected = draft ?? saved?.[0] ?? '';
   const pending = selected ? sections.find(([id]) => id === selected && id !== saved?.[0]) : undefined;
+  // Selecting the placeholder is a local draft, not a command to remove
+  // a saved place. Keep the same explicit reset path as for another section.
+  const emptyDraft = Boolean(saved && selected === '');
   const regularSections = sections.filter(([id]) => id.startsWith('reader-'));
   const authoredPlaces = sections.filter(([id]) => !id.startsWith('reader-'));
   const canChangePlace = (action: 'save' | 'clear') => {
@@ -207,7 +210,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           <form className="mt-2 space-y-2" onSubmit={save}>
             <label htmlFor={fieldId} className="block text-sm font-bold">القسم اللي بدك ترجع له</label>
             <div className="flex flex-wrap gap-2">
-              <select ref={selectRef} id={fieldId} aria-describedby={pending ? `${hintId} ${pendingId}` : hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => {
+              <select ref={selectRef} id={fieldId} aria-describedby={pending || emptyDraft ? `${hintId} ${pendingId}` : hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => {
                 const anchor = event.target.value;
                 choseDraft.current = anchor !== (saved?.[0] ?? '');
                 setDraft(anchor === (saved?.[0] ?? '') ? null : anchor);
@@ -220,7 +223,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
                 </optgroup>}
               </select>
               <button ref={saveRef} type="submit" disabled={stored.state === 'newer'} className={`${controlClass} disabled:opacity-60`}>احفظ الموضع</button>
-              {saved && pending && <button ref={resetDraftRef} data-reader-pending-anchor={pending[0]} type="button" className={controlClass} onClick={() => {
+              {saved && (pending || emptyDraft) && <button ref={resetDraftRef} data-reader-pending-anchor={selected} type="button" className={controlClass} onClick={() => {
                 choseDraft.current = false;
                 setDraft(null);
                 setMessage('');
@@ -228,6 +231,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
               }}>ارجع للاختيار المحفوظ</button>}
               {stored.state !== 'empty' && stored.state !== 'newer' && <button ref={clearRef} type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
             </div>
+            {emptyDraft && <p id={pendingId} className={quietNotice}>ما اخترت قسمًا جديدًا. موضع الرجوع المحفوظ ما تغيّر. ارجع للاختيار المحفوظ أو اختَر قسمًا ثانيًا؛ المسح له زر منفصل.</p>}
             {pending && <div className="space-y-1">
               <p id={pendingId} className={quietNotice}>
                 اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'} التنقّل ما بيستبدل القسم اللي اخترته من القائمة.

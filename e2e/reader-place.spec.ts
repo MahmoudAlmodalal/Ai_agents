@@ -776,3 +776,57 @@ test('an actually cached offline reader protects a changed bookmark until review
     expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await first.close(); await second.close(); }
 });
+
+test('an empty section choice does not erase the saved place and provides an explicit reset', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox');
+  const save = picker.getByRole('button', { name: 'احفظ الموضع', exact: true });
+  const reset = picker.getByRole('button', { name: 'ارجع للاختيار المحفوظ', exact: true });
+  await field.selectOption('reader-checklist');
+  await save.press('Enter');
+  const resume = picker.getByRole('link', { name: 'تابع من: قائمة التحقق' });
+  await expect(resume).toBeVisible();
+  const record = await page.evaluate(key => localStorage.getItem(key), key);
+  await field.selectOption('');
+  await expect(field).toHaveValue('');
+  await expect(field).toHaveAccessibleDescription(/ما اخترت قسمًا جديدًا.*موضع الرجوع المحفوظ ما تغيّر/, { timeout: 3000 });
+  await expect(resume).toHaveAttribute('href', '#reader-checklist');
+  await expect(picker.getByRole('link', { name: 'افتح القسم المختار بدون حفظ' })).toHaveCount(0);
+  await save.press('Enter');
+  await expect(picker.getByRole('status')).toHaveText('اختَر قسمًا موجودًا في هذا الدرس.');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(record);
+  expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reset.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('reader-checklist');
+  await expect(reset).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(record);
+
+  await field.selectOption('');
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const second = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await second.locator('summary').press('Enter');
+    await second.getByRole('combobox').selectOption('reader-explanation');
+    await second.getByRole('button', { name: 'احفظ الموضع', exact: true }).press('Enter');
+    const newResume = picker.getByRole('link', { name: 'تابع من: الشرح الكامل' });
+    await expect(newResume).toBeVisible();
+    await expect(field).toHaveValue('');
+    await page.bringToFront();
+    await reset.focus();
+    await expect(reset).toBeFocused();
+    await second.getByRole('button', { name: 'امسح الموضع', exact: true }).press('Enter');
+    await expect(reset).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('');
+    await expect(newResume).toHaveCount(0);
+    await expect(field).not.toHaveAccessibleDescription(/موضع الرجوع المحفوظ ما تغيّر/);
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+    await page.evaluate(() => document.documentElement.style.fontSize = '32px');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { await other.close(); }
+});
