@@ -122,10 +122,12 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
       {manualUrl && (
         <div ref={manualPanel} className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
           onKeyDown={event => {
-            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            // Leave composition (including the legacy 229 signal) to the input method.
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
             event.stopPropagation();
-            dismissManualLink();
+            // A held key is not a new decision to dismiss a selected field.
+            if (!event.repeat) dismissManualLink();
           }}>
           <label htmlFor={id} className="text-xs font-bold text-[var(--text-main)]">{label} للنسخ اليدوي</label>
           <div className="mt-2 flex flex-wrap items-center gap-2">

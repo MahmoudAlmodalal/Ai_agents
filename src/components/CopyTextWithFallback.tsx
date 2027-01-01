@@ -116,10 +116,12 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
       {manualOpen && (
         <div ref={manualPanel} className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
           onKeyDown={event => {
-            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            // Leave composition (including the legacy 229 signal) to the input method.
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
             event.stopPropagation();
-            dismissManualText();
+            // A held key is not a new decision to dismiss a selected field.
+            if (!event.repeat) dismissManualText();
           }}>
           <label htmlFor={id} className="block text-xs font-bold text-[var(--text-main)]">نص {item} للنسخ اليدوي{contextLabel && <span className="sr-only">: {contextLabel}</span>}</label>
           <button
