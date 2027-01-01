@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
-const readerGlossaryReturn = createLocalNavigationReturn<string>();
+const readerGlossaryReturn = createHistoryScopedNavigationReturn<string>();
 const GlossaryOffline = createContext(false);
 const offlineId = 'reader-glossary-offline';
 
@@ -49,15 +49,19 @@ export function ReaderGlossaryTerms({ children, className, headingId }: {
     };
   }, []);
   useEffect(() => {
-    const destination = readerGlossaryReturn.take(window.location.href);
-    if (!destination) return;
-    const frame = requestAnimationFrame(() => {
-      const scope = region.current;
-      const link = Array.from(scope?.querySelectorAll<HTMLAnchorElement>('a[data-reader-glossary-term]') ?? [])
-        .find(candidate => candidate.dataset.readerGlossaryDestination === destination);
-      if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+    const sourceUrl = window.location.href;
+    let frame = 0;
+    const cancelReturn = readerGlossaryReturn.takeAfterTraversal(sourceUrl, destination => {
+      if (!destination) return;
+      frame = requestAnimationFrame(() => {
+        const scope = region.current;
+        if (!scope?.isConnected || window.location.href !== sourceUrl) return;
+        const link = Array.from(scope.querySelectorAll<HTMLAnchorElement>('a[data-reader-glossary-term]'))
+          .find(candidate => candidate.dataset.readerGlossaryDestination === destination);
+        if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+      });
     });
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelReturn(); cancelAnimationFrame(frame); };
   }, []);
 
   return <section ref={region} aria-labelledby={headingId} className={className}

@@ -313,3 +313,34 @@ test('Back from a displaced glossary definition example retains the recoverable 
   await expect(restore).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for(const entryKeysAvailable of [true,false]){
+  test('fresh glossary example visit focuses its heading instead of an old term link, keys '+entryKeysAvailable,async({page})=>{
+    if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    const route='/learn/srs#srs-trace-evidence-title';
+    const glossary='/glossary#term-acceptance-criteria';
+    await page.goto(route);
+    await expect(page.getByRole('button',{name:'طباعة كملف PDF',exact:true})).toBeEnabled();
+    const term=page.getByRole('region',{name:'مصطلحات هذا الدرس'}).getByRole('link',{name:'Acceptance Criteria في القاموس',exact:true});
+    const destination=page.locator('#srs-trace-evidence-title');
+    await page.evaluate(()=>Reflect.set(window,'syntheticGlossaryVisitFixture',true));
+    await term.press('Enter');
+    await expect(page).toHaveURL(glossary);
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(term).toBeFocused();
+    await term.press('Enter');
+    await expect(page).toHaveURL(glossary);
+    const example=page.locator('a[data-glossary-result="term-acceptance-criteria-example"]');
+    await expect(example).toHaveAttribute('href',route);
+    await example.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(destination).toBeFocused();
+    await expect(destination).toBeInViewport();
+    await expect(term).not.toBeFocused();
+    expect(await page.evaluate(()=>Reflect.get(window,'syntheticGlossaryVisitFixture'))).toBe(true);
+    expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
