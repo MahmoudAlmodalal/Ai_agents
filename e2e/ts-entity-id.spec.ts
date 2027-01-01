@@ -12,6 +12,16 @@ const expected=[
   'wrong alias lookup {"id":"B","name":"Tripod"}',
   'correct relation {"id":"A","name":"Camera"}',
   'missing equipment undefined',
+  'asserted input {"id":"B","name":"Tripod"}',
+  'decoded wrong tag {"state":"INVALID_TAG"}',
+  'decoded correct {"state":"FOUND","card":{"id":"A","name":"Camera"}}',
+  'decoded wrong relation {"state":"WRONG_RELATION"}',
+  'decoded missing {"state":"MISSING_FIXTURE"}',
+  'decoded numeric {"state":"INVALID_TAG"}',
+  'decoded blank {"state":"INVALID_TAG"}',
+  'decoded spaced ID {"state":"WRONG_RELATION"}',
+  'decoded missing kind {"state":"INVALID_TAG"}',
+  'decoded null {"state":"INVALID_TAG"}',
   'Local fixtures only; API and authorization NOT RUN',
 ];
 function compile(source:string,root:string){
@@ -51,6 +61,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('B / Tripod');
       await expect(lab.locator('details')).toContainText('وسم الكيان لا يثبت');
       await expect(lab).toContainText('لا شبكة أو تخزين');
+      await expect(lab).toContainText('وسم الكيان من JSON ليس مضمونًا');
+      await expect(lab).toContainText('فحص عدم الفراغ شيء آخر');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر فصل معرّفات الكيانات'}).press('Enter');
@@ -80,8 +92,21 @@ test('the exact entity ID source compiles, rejects cross-entity call and detects
   expect(bad.result.status,bad.result.stdout+bad.result.stderr).toBe(0);
   expect(bad.runtime?.status).not.toBe(0);
   expect(bad.runtime?.stderr).toContain('Error: correct relation');
+  for(const [label,from,to,marker] of [
+    ['tag','value.kind !== "equipment" ||','false ||','Error: decoded wrong tag'],
+    ['relation','if (id.value !== expectedId)','if (false)','Error: decoded wrong relation'],
+    ['blank','!value.value.trim()','false','Error: decoded blank'],
+    ['trim-identity','value: value.value }','value: value.value.trim() }','Error: decoded spaced ID'],
+  ] as const){
+    const mutated=source.replace(from,to);
+    expect(mutated).not.toBe(source);
+    const failed=compile(mutated,root+'/'+label);
+    expect(failed.result.status,failed.result.stdout+failed.result.stderr).toBe(0);
+    expect(failed.runtime?.status).not.toBe(0);
+    expect(failed.runtime?.stderr).toContain(marker);
+  }
 });
-test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context})=>{
+test('saved TypeScript lesson exposes the actual new source and revision offline',async({page,context},testInfo)=>{
   await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
@@ -96,7 +121,8 @@ test('saved TypeScript lesson exposes the actual new source and revision offline
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);checkRun(recovered,testInfo.outputPath('offline-training'));
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('وسم الكيان لا يثبت');

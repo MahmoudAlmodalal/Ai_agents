@@ -938,6 +938,46 @@ check("wrong alias lookup", findRaw(request.id), { id: "B", name: "Tripod" });
 check("correct relation", findEquipment(equipmentId), { id: "A", name: "Camera" });
 check("missing equipment",
   findEquipment({ kind: "equipment", value: "C" }), undefined);
+// Independent boundary fixture: JSON parsing does not validate a tag.
+function decodeEquipment(value: unknown): TaggedEquipment | null {
+  if (value === null || typeof value !== "object" ||
+      Array.isArray(value)) return null;
+  if (!("kind" in value) || !("value" in value) ||
+      value.kind !== "equipment" || typeof value.value !== "string" ||
+      !value.value.trim()) return null;
+  return { kind: "equipment", value: value.value };
+}
+function readRelated(raw: string, expectedId: EquipmentId) {
+  const input: unknown = JSON.parse(raw);
+  const id = decodeEquipment(input);
+  if (!id) return { state: "INVALID_TAG" };
+  if (id.value !== expectedId) return { state: "WRONG_RELATION" };
+  const card = findEquipment(id);
+  return card ? { state: "FOUND", card } : { state: "MISSING_FIXTURE" };
+}
+
+const wrongTag = '{"kind":"request","value":"B"}';
+// Deliberately unsafe fixture: assertion erases the type warning only.
+check("asserted input", findEquipment(JSON.parse(wrongTag) as TaggedEquipment),
+  { id: "B", name: "Tripod" });
+check("decoded wrong tag", readRelated(wrongTag, "A"),
+  { state: "INVALID_TAG" });
+check("decoded correct", readRelated('{"kind":"equipment","value":"A"}', "A"),
+  { state: "FOUND", card: { id: "A", name: "Camera" } });
+check("decoded wrong relation", readRelated('{"kind":"equipment","value":"B"}', "A"),
+  { state: "WRONG_RELATION" });
+check("decoded missing", readRelated('{"kind":"equipment","value":"C"}', "C"),
+  { state: "MISSING_FIXTURE" });
+check("decoded numeric", readRelated('{"kind":"equipment","value":3}', "A"),
+  { state: "INVALID_TAG" });
+check("decoded blank", readRelated('{"kind":"equipment","value":" "}', "A"),
+  { state: "INVALID_TAG" });
+check("decoded spaced ID", readRelated('{"kind":"equipment","value":" A "}', "A"),
+  { state: "WRONG_RELATION" });
+check("decoded missing kind", readRelated('{"value":"A"}', "A"),
+  { state: "INVALID_TAG" });
+check("decoded null", readRelated('null', "A"),
+  { state: "INVALID_TAG" });
 console.log("Local fixtures only; API and authorization NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -948,6 +988,8 @@ console.log("Local fixtures only; API and authorization NOT RUN");</code></pre>
         <li>البحث الصحيح يرجع A / Camera. غياب C يعطي undefined. غيّر <bdi dir="ltr"><code>value: request.equipmentId</code></bdi> إلى <bdi dir="ltr"><code>value: request.id</code></bdi> في نسخة أخرى: قد ينجح فحص النوع، لكن اختبار العلاقة الدقيقة يفشل. وسم الكيان لا يثبت أنك أخذت القيمة من الحقل الصحيح.</li>
       </ul>
     </details>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: وسم الكيان من JSON ليس مضمونًا.</strong> النص المحلي يحمل kind=request والقيمة B؛ عبارة <bdi dir="ltr"><code>as TaggedEquipment</code></bdi> تقنع المترجم دون تغيير البيانات، والبحث المعيب يعيد Tripod. نقرأ النص كـ unknown، ثم نتحقق من الوسم والنوع والقيمة، وبعد ذلك نقارن معرّف المعدة بالعلاقة المتوقعة A. وسم equipment والقيمة B صحيحان من ناحية الشكل لكنهما لا يطابقان العلاقة. تطابق C مع علاقة تدريبية أخرى لا يضمن وجود بطاقة C في العينة. المعرف ذو المسافات لا نطبّعه تلقائيًا إلى A؛ قيد التطابق هنا حرفي، وفحص عدم الفراغ شيء آخر.</p>
+    <p class="mt-2 leading-7">هذه التجربة تستخدم نصوص JSON صحيحة التركيب، ولا تختبر خطأ التحليل أو وجود سجل أو إذن قراءة حقيقي. افصل ثلاثة فحوص: بنية المدخل، هوية العلاقة، ونتيجة القراءة. لا تتجاوز فحص النوع باستخدام as على رد غير موثوق ولا تعدل الصلاحية من جهة العميل. جرّب إزالة فحص الوسم أو مقارنة العلاقة؛ يختلف ناتج التشغيل عن المتوقع.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> كل معرّف مهم والكيان الذي ينتمي إليه، ثم اختبر معرّفين متساويي النص من كيانين مختلفين ومرجعًا مفقودًا. سجّل التشخيص والمخرجات المرصودة. لا تعتبر نوع المعرّف إثباتًا لوجود السجل في قاعدة البيانات أو لتصريح المستخدم بقراءته؛ هذا المثال محلي فقط.</p>
     <a href="#ts-indexed-lookup-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين معرّف موجود ومعرّف مفقود</a>
     <!-- reader-example-return:ts-entity-id-proof -->

@@ -55,7 +55,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
       'طابق بيانات تجريبية مع العقد وارفض القيم غير الصالحة عند حد البيانات.',
     ],
     sections: [
-      { id: 'inputs', heading: 'ابدأ من البيانات المعتمدة', body: 'المدخل ERD وجرد الشاشات، لا تخمين من واجهة منفردة. حوّل الحقول والعلاقات إلى أنواع مشتركة؛ استخدم union لقيم الحالة، وحقلًا اختيارياً فقط عندما تسمح القاعدة بغيابه. TypeScript يفحص الشيفرة وقت التطوير ولا يتحقق وحده من JSON وقت التشغيل.' },
+      { id: 'inputs', heading: 'ابدأ من البيانات المعتمدة', body: 'المدخل ERD وجرد الشاشات، لا تخمين من واجهة منفردة. حوّل الحقول والعلاقات إلى أنواع مشتركة؛ استخدم union لقيم الحالة، وحقلًا اختيارياً فقط عندما تسمح القاعدة بغيابه. TypeScript يفحص الشيفرة وقت التطوير ولا يتحقق وحده من JSON وقت التشغيل. في تجربة المعرّفات، as لا يغيّر JSON: افحص الوسم والقيمة ثم العلاقة المقصودة قبل قراءة البطاقة؛ تطابقهما لا يثبت وجود السجل أو الإذن.' },
       { id: 'example', heading: 'مثال توضيحي: حالة طلب', body: "الاتحاد draft وsubmitted وaccepted وcancelled مثال تعليمي بأربع حالات فقط، وليس LoanStatus المعتمد ذي الحالات الخمس في BorrowHub. استبدل الحالات بما يحدده ERD لمشروعك. لا تجعل الحقل اختيارياً لإخفاء قيمة ناقصة. يفحص TypeScript الشيفرة المعلّمة وقت التطوير؛ أما JSON الوارد فيحتاج تحققاً وقت التشغيل عند حد النظام." },
       { id: 'predicate-contract', heading: 'دالة تضييق النوع ليست إثباتًا بذاتها', body: 'في مختبر TypeScript المحلي، دالة value is Card الضعيفة تتحقق من المفاتيح فقط؛ strict يقبل استعمال القيمة كـ Card إذا رجعت true، لكن النص بدل العدد أو الرقم بدل المعرّف يسبب TypeError، وقد تمر قيود كمية خاطئة دون خطأ تشغيل. الفاحص الثاني يتحقق من قيد المعرّف النصي غير الفارغ والعدد الصحيح الآمن غير السالب؛ افحص الحالات الأصلية العشر بما فيها الصفر والكسر والعدد غير الآمن، وأربع حالات حدود الدقة بعد التحليل. type وinterface تُزال عند الترجمة، والتحقق وقت التشغيل يحتاج كودًا. لا API أو واجهة حقيقية. وفي نص JSON، 1e400 يصبح Infinity ويرفضه فحص العدد الآمن؛ 1.0000000000000001 يصبح 1، و-1e-400 يصبح -0 مثل -0 الصريح، فيقبل الفاحص القيم بعد التحليل. هذا لا يثبت صحة القيمة الرياضية الخام، ولا يمكن استرجاعها من Number وحده. تجربة فرع false مستقلة: فاحص العدد الصحيح الموجب ليس فاحصًا لكل number؛ فصل typeof عن قيد boolean يمنع استعمال الصفر والسالب كأنهما نص.' },
       { id: 'optional-patch-contract', heading: 'غياب الحقل يختلف عن null', body: 'في عقد تعديل الملاحظة التدريبي، note?: string | null يعبّر عن ثلاثة معانٍ متفق عليها: غياب الحقل يبقي النص، null صريحة تمسحه، ونص غير فارغ يستبدله. مع strict وexactOptionalPropertyTypes لا يسمح بإسناد undefined صراحةً إلى هذا الحقل؛ JSON.stringify لقيمة كائن فيها undefined يحذف الحقل. فحص TypeScript الساكن وفحص JSON وقت التشغيل مستقلان. في 13 حالة، الجسم الفارغ أو JSON المشوّه أو الأحرف بعد النص تعطي INVALID_JSON، أما JSON الصالح بشكل خاطئ أو نص ملاحظة فراغي فيعطي REJECT. كلاهما يبقي القيمة السابقة ولا يساوي غياب الحقل في {}. لا تستنتج التعديل الفعلي من المعاينة.' },
@@ -189,7 +189,7 @@ LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 12;
 LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 30;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
-LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 19;
+LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 20;
 
 // Refresh the saved Next.js lesson to include the route-state distinctions.
 LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 15;
