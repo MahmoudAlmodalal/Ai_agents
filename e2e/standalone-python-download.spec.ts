@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { STANDALONE_PYTHON_LABS } from '../src/data/standalonePythonLabs';
 
 const expected = [
-  [6, 'Core plus extras 7 listed-paths-present - product-test=not-run'],
+  [12, 'Rejected trace trace-matches product-test=not-run'],
   [8, 'Conflicting approvals needs-review display=draft duration=hold product-test=not-run'],
   [21, 'Missing conditions conditions-unconfirmed (95, 3, 2, 0) product-test=not-run'],
   [4, 'above-limit LIMIT_REACHED 3 3 product-test=not-run'],

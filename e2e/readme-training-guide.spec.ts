@@ -55,7 +55,7 @@ for (const javaScriptEnabled of [true, false]) {
           expect(result.status, result.stderr).toBe(0);
           const expected = guide.match(/```text\n\s*([^\n]+)\n\s*```/)?.[1];
           expect(expected).toBeTruthy();
-          expect(result.stdout.trim().split('\n')).toHaveLength(6);
+          expect(result.stdout.trim().split('\n')).toHaveLength(12);
           expect(result.stdout.trim().split('\n').at(-1)).toBe(expected);
         } else if (example.filename.endsWith('.zip')) {
           const archive = spawnSync('python3', ['-c', 'import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print("\\n".join(z.namelist()))', source], { encoding: 'utf8' });

@@ -167,10 +167,58 @@ for name, scope, expected in cases:
     assert missing == expected
     status = "incomplete" if missing else "listed-paths-present"
     print(name, len(scope), status, ",".join(missing) or "-",
-          "product-test=not-run")</code></pre>
+          "product-test=not-run")
+
+
+# Paper trace of one fictional request. Use the order of the given rows.
+# A role name alone does not identify the person or request.
+def trace_status(rows, request, member, outcome):
+    expected = [
+        (member, "member", "submit", "pending"),
+        ("R1", "reviewer", outcome, outcome + "ed"),
+        (member, "member", "view-result", "seen-" + outcome),
+    ]
+    selected = [(actor, role, action, end)
+                for item, actor, role, action, end in rows
+                if item == request]
+    if len(selected) &lt; len(expected):
+        return "trace-incomplete"
+    return "trace-matches" if selected == expected else "trace-mismatch"
+
+
+accepted_trace = [
+    ("Q1", "M1", "member", "submit", "pending"),
+    ("Q1", "R1", "reviewer", "accept", "accepted"),
+    ("Q1", "M1", "member", "view-result", "seen-accept"),
+]
+rejected_trace = [
+    accepted_trace[0],
+    ("Q1", "R1", "reviewer", "reject", "rejected"),
+    ("Q1", "M1", "member", "view-result", "seen-reject"),
+]
+trace_cases = [
+    ("Accepted trace", accepted_trace, "accept", "trace-matches"),
+    ("Wrong member", accepted_trace[:2] +
+     [("Q1", "M2", "member", "view-result", "seen-accept")],
+     "accept", "trace-mismatch"),
+    ("Other request result", accepted_trace[:2] +
+     [("Q2", "M1", "member", "view-result", "seen-accept")],
+     "accept", "trace-incomplete"),
+    ("Result before review",
+     [accepted_trace[0], accepted_trace[2], accepted_trace[1]],
+     "accept", "trace-mismatch"),
+    ("Interleaved request", accepted_trace[:1] +
+     [("Q2", "M2", "member", "submit", "pending")] + accepted_trace[1:],
+     "accept", "trace-matches"),
+    ("Rejected trace", rejected_trace, "reject", "trace-matches"),
+]
+for label, rows, outcome, expected in trace_cases:
+    result = trace_status(rows, "Q1", "M1", outcome)
+    assert result == expected, (label, result, expected)
+    print(label, result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إرسال الملف وحده لا يُغلق الرحلة. حالة «أفعال كثيرة» فيها خمسة أفعال، مثل النطاق الأساسي، لكنها لا تُظهر أي نتيجة للعضو. نجاح القبول لا يغطي مسار الرفض، ووضع القبول عند العضو بدل المراجع لا يطابق الخطوة المفترضة. النطاق الأساسي ذو الخمس خطوات، ونفسه مع ميزتين إضافيتين، يغطيان المسارين المحددين؛ العدد الأكبر ليس دليلًا أقوى.</p>
-    <p class="mt-2 leading-7">هذه مقارنة وجود الخطوات المكتوبة، مش محاكاة انتقالات حقيقية ولا فحص صلاحيات أو اختبار تطبيق. لا تتحول <bdi dir="ltr">listed-paths-present</bdi> إلى «MVP معتمد»؛ كل الحالات تطبع <bdi dir="ltr">product-test=not-run</bdi>. في مشروعك ارسم مسارين صغيرين وفق القرارات المعروفة وراجع مع صاحب المشكلة هل النتيجة مفيدة. سجّل الخطوة المفقودة أو سؤالًا لم يُحسم في <bdi dir="ltr"><code>docs/PROJECT_CONTEXT.md</code></bdi> واذكر ميزتين يمكن تأجيلهما مع السبب. لو قرأت الكود فقط لا تسجّل أنه اشتغل.</p>
+    <p class="mt-2 leading-7">هذه مقارنة وجود الخطوات المكتوبة، مش محاكاة انتقالات حقيقية ولا فحص صلاحيات أو اختبار تطبيق. <strong>راجع بعدها نفس الطلب:</strong> على الورق، افترض أن العضو M1 سلّم الطلب Q1، ثم راجعه R1. إذا رأى العضو M2 النتيجة (نفس الدور، شخص مختلف)، فالخطوة المذكورة موجودة لكن رحلة M1 لا تطابق المطلوب. ولو كانت نتيجة Q2 للعضو M1، فدليل Q1 ناقص. في الحالات الست التالية نحتفظ بترتيب السجل المفترض ومعرّف الطلب والشخص والفعل والنتيجة؛ ظهور النتيجة قبل المراجعة لا يطابق هذه الرحلة، بينما حدث مستقل لطلب آخر لا يغيّر ترتيب Q1. كل السجلات مصطنعة؛ تطابقها ليس دليلًا على هوية أو إذن حقيقي أو اختبار تطبيق. السجل الناقص لا يثبت أن العملية فشلت فعلاً. لا تتحول <bdi dir="ltr">listed-paths-present</bdi> إلى «MVP معتمد»؛ كل الحالات تطبع <bdi dir="ltr">product-test=not-run</bdi>. في مشروعك ارسم مسارين صغيرين وفق القرارات المعروفة وراجع مع صاحب المشكلة هل النتيجة مفيدة. سجّل الخطوة المفقودة أو سؤالًا لم يُحسم في <bdi dir="ltr"><code>docs/PROJECT_CONTEXT.md</code></bdi> واذكر ميزتين يمكن تأجيلهما مع السبب. لو قرأت الكود فقط لا تسجّل أنه اشتغل.</p>
     <p class="mt-2"><a href="#own-project-exercise" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لتمرين سياق مشروعك</a></p>
     <!-- reader-example-return:mvp-journey-local-lab -->
   </section>
