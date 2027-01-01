@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { REACT_STATE_QUEUE_PRACTICE, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 
 const action='inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const link='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+type Counts = { direct: number; queued: number };
+type DeliveryTrace = { captured: Counts; before: Counts; after: Counts };
 
 export function ReactStateQueuePractice(){
   const [ready,setReady]=useState(false);
@@ -16,9 +19,19 @@ export function ReactStateQueuePractice(){
   const [mixedSnapshot,setMixedSnapshot]=useState<{replaceThen:number;updateThen:number}|null>(null);
   const [delayedDirect,setDelayedDirect]=useState(0);
   const [delayedQueued,setDelayedQueued]=useState(0);
-  const [capture,setCapture]=useState<{direct:number;queued:number}|null>(null);
+  const [capture,setCapture]=useState<Counts|null>(null);
   const pending=useRef<(() => void)|null>(null);
+  const pendingTrace=useRef<Pick<DeliveryTrace,'captured'|'before'>|null>(null);
+  const [lastTrace,setLastTrace]=useState<DeliveryTrace|null>(null);
   useEffect(()=>setReady(true),[]);
+  // Capture the committed React values, not an arithmetic prediction. The
+  // trace stays a snapshot when later local actions change the live counters.
+  useLayoutEffect(()=>{
+    const trace=pendingTrace.current;
+    if(!trace)return;
+    pendingTrace.current=null;
+    setLastTrace({...trace,after:{direct:delayedDirect,queued:delayedQueued}});
+  },[delayedDirect,delayedQueued]);
 
   function addTwo(){
     setSnapshot({direct,queued});
@@ -48,13 +61,16 @@ export function ReactStateQueuePractice(){
   }
   function deliverReply(){
     const callback=pending.current;
-    if(!callback) return;
+    if(!callback||!capture) return;
     pending.current=null;
+    pendingTrace.current={captured:capture,before:{direct:delayedDirect,queued:delayedQueued}};
     setCapture(null);
     callback();
   }
   function resetDelayed(){
     pending.current=null;
+    pendingTrace.current=null;
+    setLastTrace(null);
     setCapture(null);
     setDelayedDirect(0);
     setDelayedQueued(0);
@@ -111,7 +127,7 @@ export function ReactStateQueuePractice(){
     </details>
     <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary className="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تجربة إضافية: رد مؤجل يحمل لقطة قديمة</summary>
-      <p className="mt-2 leading-7">عدادان جديدان مستقلان. احجز دالة رد من لقطة العرض، ثم زد العدادين بمقدار 2، وبعدها وصّل الرد المؤجل. لا مؤقت أو شبكة؛ أنت تختار لحظة تنفيذ الدالة التي التقطت القيم القديمة.</p>
+      <p className="mt-2 leading-7">عدادان جديدان مستقلان. احجز دالة رد من لقطة العرض، ثم زد العدادين بمقدار 2، وبعدها وصّل الرد المؤجل. لا مؤقت أو شبكة؛ أنت تختار لحظة تنفيذ الدالة التي التقطت القيم القديمة. بعد التوصيل، قارن أثر آخر رد بالقيم الحية للعدادين.</p>
       <p className="mt-2 text-sm leading-7">التوقع من الصفر: الحجز عند 0 / 0، والزيادة المباشرة تجعل القيم 2 / 2. عند وصول الرد، التعويض من اللقطة القديمة يعطي 1، ودالة التحديث تعطي 3. هذا توقع مكتوب لا نتيجة تشغيل للقارئ.</p>
       {ready&&<div className="no-print mt-3" data-testid="react-delayed-queue">
         <div className="flex flex-wrap gap-2">
@@ -124,6 +140,15 @@ export function ReactStateQueuePractice(){
           <p className="sm:col-span-2 text-sm leading-6">{capture?<span>الرد محجوز من لقطة: <bdi dir="ltr">{capture.direct} / {capture.queued}</bdi>.</span>:'لا يوجد رد مؤجل محجوز.'}</p>
           <div className="rounded-lg border border-[var(--border-color)] p-3"><p className="font-bold">تعويض من لقطة قديمة</p><p data-testid="react-delayed-direct" dir="ltr" className="text-2xl font-black">{delayedDirect}</p></div>
           <div className="rounded-lg border border-[var(--border-color)] p-3"><p className="font-bold">دالة تحديث عند التنفيذ</p><p data-testid="react-delayed-queued" dir="ltr" className="text-2xl font-black">{delayedQueued}</p></div>
+          {lastTrace&&<div data-testid="react-delayed-last-trace" className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 sm:col-span-2">
+            <p className="font-bold">أثر آخر رد تم توصيله (التعويض / الدالة)</p>
+            <dl className="space-y-1">
+              <div><dt className="inline">لقطة الحجز: </dt><dd className="inline"><bdi dir="ltr">{lastTrace.captured.direct} / {lastTrace.captured.queued}</bdi></dd></div>
+              <div><dt className="inline">قبل التوصيل: </dt><dd className="inline"><bdi dir="ltr">{lastTrace.before.direct} / {lastTrace.before.queued}</bdi></dd></div>
+              <div><dt className="inline">بعد التوصيل: </dt><dd className="inline"><bdi dir="ltr">{lastTrace.after.direct} / {lastTrace.after.queued}</bdi></dd></div>
+            </dl>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">آخر توصيل فقط؛ لا تتغيّر هذه اللقطة مع الزيادات اللاحقة. تُمسح بإعادة التجربة أو تحميل الصفحة.</p>
+          </div>}
         </div>
       </div>}
       <p className="mt-2 text-sm leading-7">إعادة التجربة تلغي الدالة المحجوزة محليًا فقط. دالة التحديث تحافظ على الزيادات التي حصلت قبل استدعائها؛ لكنها لا تضمن أن ردًا قديمًا يخص الطلب الحالي أو أن الكتابة آمنة. تحقّق من هوية الطلب إذا كانت العملية تتعلق بنتيجة بحث أو حفظ حقيقي.</p>

@@ -215,12 +215,25 @@ async function checkDelayed(practice:Locator){
   await capture.press('Enter'); // guard: original callback must not be overwritten
   await expect(fixture.getByRole('status')).toContainText('0 / 0');
   await deliver.press('Enter');await expect(deliver).toBeFocused();await state('1','3');
+  const trace=fixture.getByTestId('react-delayed-last-trace');
+  await expect(trace).toContainText('لقطة الحجز: 0 / 0',{timeout:3000});
+  await expect(trace).toContainText('قبل التوصيل: 2 / 2');
+  await expect(trace).toContainText('بعد التوصيل: 1 / 3');
   await expect(deliver).toHaveAttribute('aria-disabled','true');
   await deliver.press('Enter');await state('1','3');
   await capture.press('Enter');await expect(fixture.getByRole('status')).toContainText('1 / 3');
   await add.press('Enter');await state('3','5');
+  await expect(trace).toContainText('لقطة الحجز: 0 / 0');
+  await expect(trace).toContainText('بعد التوصيل: 1 / 3');
   await deliver.press('Space');await state('2','6');
+  await expect(trace).toContainText('لقطة الحجز: 1 / 3');
+  await expect(trace).toContainText('قبل التوصيل: 3 / 5');
+  await expect(trace).toContainText('بعد التوصيل: 2 / 6');
+  await fixture.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await fixture.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await capture.press('Enter');await reset.press('Enter');await state('0','0');
+  await expect(trace).toHaveCount(0);
+  await expect(reset).toBeFocused();
   await expect(deliver).toHaveAttribute('aria-disabled','true');
   await deliver.press('Enter');await state('0','0');
 }
@@ -235,6 +248,17 @@ test('a delayed callback retains an earlier snapshot while a functional updater 
   await expect(practice.getByTestId('react-queued-count')).toHaveText('2');
   await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  const fixture=practice.getByTestId('react-delayed-queue');
+  await fixture.getByRole('button',{name:'احجز الرد المؤجل',exact:true}).press('Enter');
+  await fixture.getByRole('button',{name:'وصّل الرد المؤجل',exact:true}).press('Enter');
+  const trace=fixture.getByTestId('react-delayed-last-trace');
+  await expect(trace).toContainText('بعد التوصيل: 1 / 1');
+  await page.reload();
+  await practice.getByText('تجربة إضافية: رد مؤجل يحمل لقطة قديمة',{exact:true}).press('Enter');
+  await expect(trace).toHaveCount(0);
+  await expect(fixture.getByTestId('react-delayed-direct')).toHaveText('0');
+  await expect(fixture.getByTestId('react-delayed-queued')).toHaveText('0');
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:react-components-state'))).toBeNull();
 });
 test('saved offline queue exercise preserves manually delayed callback behavior',async({page,context})=>{
   await page.goto(route+'#'+practiceId);
