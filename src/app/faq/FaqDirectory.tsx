@@ -123,7 +123,7 @@ export function FaqDirectory() {
           <input ref={inputRef} id="faq-search" type="search" dir="auto" value={query}
             aria-describedby="faq-search-keys" aria-keyshortcuts="Enter Escape"
             onChange={event => setQuery(event.target.value)} onKeyDown={event => {
-              if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               if (event.key === 'Escape' && query) {
                 event.preventDefault();
                 if (!event.repeat) clearSearch();
@@ -190,7 +190,7 @@ export function FaqDirectory() {
 
       {ready && matches.size === 0 && <section className="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7" aria-labelledby="faq-search-suggestions"
         onKeyDown={event => {
-          if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Enter' && event.repeat) event.preventDefault();
           if (event.key === 'Escape') {
             event.preventDefault();

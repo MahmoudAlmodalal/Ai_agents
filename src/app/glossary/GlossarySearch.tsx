@@ -198,7 +198,7 @@ export default function GlossarySearch() {
       <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setLookup({ query: event.target.value, displaced: null })} onKeyDown={event => {
-          if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) {
             event.preventDefault();
             if (!event.repeat) changeLookup('');
@@ -242,7 +242,7 @@ export default function GlossarySearch() {
       <div className="mt-2 flex flex-wrap gap-2">
         {exampleQueries.map((example, index) => <button key={example} ref={index === 0 ? firstSuggestion : undefined} type="button" dir="auto"
           onKeyDown={event => {
-            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (event.key === 'Enter' && event.repeat) event.preventDefault();
             if (event.key === 'Escape') {
               event.preventDefault();

@@ -234,7 +234,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
 
   return <div ref={finderRoot} onClick={rememberLocalResult} role="search" aria-label="بحث القوالب المرجعية" className="mt-3"
     onKeyDown={event => {
-      if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           !(event.target instanceof Element)) return;
       if (event.key === 'Enter' && event.repeat && event.target.closest('a[href], [data-template-suggestion], [data-template-edit]')) {
         // Moving focus from the input is not consent to activate the new target.
@@ -256,7 +256,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
           setQuery(event.target.value);
           setQueryBeforeSuggestion(null);
         }} onKeyDown={event => {
-          if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) { event.preventDefault(); if (!event.repeat) setQueryAndFocus(''); }
           if (event.key === 'Enter') {
             const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? trainingFileRecoveryLink.current ?? firstSuggestion.current;
