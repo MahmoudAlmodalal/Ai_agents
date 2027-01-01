@@ -204,3 +204,59 @@ test('the step prompt shortcut remains a native link without JavaScript', async 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await context.close(); }
 });
+
+for (const entryKeysAvailable of [true, false]) {
+  test('fresh steps link does not reclaim the old prompt shortcut (entry keys '+entryKeysAvailable+')', async ({page}) => {
+    if (!entryKeysAvailable) await page.addInitScript(() => Object.defineProperty(window, 'navigation', {configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    const route='/learn/discovery-grill-me#reader-steps';
+    const prompt='/prompts/prompt-01-grill-me-product-discovery';
+    await page.goto(route);
+    await expect(page.getByRole('button',{name:'طباعة كملف PDF',exact:true})).toBeEnabled();
+    const shortcut=page.getByRole('link',{name:/افتح برومبت التطبيق: Grill Me/});
+    const steps=page.locator('#reader-steps');
+    await page.evaluate(()=>Reflect.set(window,'syntheticReaderFreshVisit',true));
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(prompt);
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(shortcut).toBeFocused();
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(prompt);
+    const related=page.locator('#prompt-related-topics a[href="'+route+'"]');
+    await expect(related).toBeVisible();
+    await related.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(steps).toBeFocused();
+    await expect(steps).toBeInViewport();
+    await expect(shortcut).not.toBeFocused();
+    expect(await page.evaluate(()=>Reflect.get(window,'syntheticReaderFreshVisit'))).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
+test('a fresh lesson link does not reclaim the previous reference on the same lesson URL', async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  const route='/learn/prd-specification';
+  const prompt='/prompts/prompt-03-prd-review';
+  await page.goto(route);
+  await expect(page.getByRole('button',{name:'طباعة كملف PDF',exact:true})).toBeEnabled();
+  const reference=page.getByRole('navigation',{name:'برومبتات مرتبطة بالدرس'}).getByRole('link').nth(1);
+  await expect(reference).toHaveAttribute('href',prompt);
+  await reference.press('Enter');
+  await expect(page).toHaveURL(prompt);
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(reference).toBeFocused();
+  await reference.press('Enter');
+  await expect(page).toHaveURL(prompt);
+  const related=page.locator('#prompt-related-topics a[href="'+route+'"]');
+  await related.press('Enter');
+  await expect(page).toHaveURL(route);
+  // Wait for the mounted reader and the deferred return decision, then
+  // let keyboard navigation start from the fresh page rather than the old link.
+  await expect(page.getByRole('button',{name:'طباعة كملف PDF',exact:true})).toBeEnabled();
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await expect(reference).not.toBeFocused();
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:prd-specification'))).toBeNull();
+});

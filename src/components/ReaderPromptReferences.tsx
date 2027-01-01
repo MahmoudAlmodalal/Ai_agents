@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useRouter } from 'next/navigation';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const referenceIndexId = 'reader-related-prompts';
-const readerPromptReturn = createLocalNavigationReturn<string>();
-const readerShortcutReturn = createLocalNavigationReturn<string>();
+const readerPromptReturn = createHistoryScopedNavigationReturn<string>();
+const readerShortcutReturn = createHistoryScopedNavigationReturn<string>();
 const PromptOffline = createContext(false);
 const referenceOfflineId = 'reader-prompt-offline';
 const shortcutConnectionId = 'reader-step-prompt-connection';
@@ -65,13 +65,18 @@ export function ReaderPromptShortcut({ href, children, className }: {
   const offline = usePromptOffline();
   const shortcut = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
-    const destination = readerShortcutReturn.take(window.location.href);
-    if (destination !== href) return;
-    const frame = requestAnimationFrame(() => {
-      const link = shortcut.current;
-      if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+    const sourceUrl = window.location.href;
+    let frame = 0;
+    const cancelReturn = readerShortcutReturn.takeAfterTraversal(sourceUrl, destination => {
+      if (destination !== href) return;
+      frame = requestAnimationFrame(() => {
+        const link = shortcut.current;
+        if (link?.isConnected && window.location.href === sourceUrl) {
+          restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+        }
+      });
     });
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelReturn(); cancelAnimationFrame(frame); };
   }, [href]);
   return <>
     <PromptAnchor href={href} className={className} offline={offline} description={shortcutConnectionId}
@@ -85,14 +90,18 @@ export function ReaderPromptReferences({ children, className }: { children: Reac
   const offline = usePromptOffline();
 
   useEffect(() => {
-    const destination = readerPromptReturn.take(window.location.href);
-    if (!destination) return;
-    const frame = requestAnimationFrame(() => {
-      const link = Array.from(nav.current?.querySelectorAll<HTMLAnchorElement>('a[data-reader-prompt-reference]') ?? [])
-        .find(item => item.dataset.readerPromptDestination === destination);
-      if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+    const sourceUrl = window.location.href;
+    let frame = 0;
+    const cancelReturn = readerPromptReturn.takeAfterTraversal(sourceUrl, destination => {
+      if (!destination) return;
+      frame = requestAnimationFrame(() => {
+        if (!nav.current?.isConnected || window.location.href !== sourceUrl) return;
+        const link = Array.from(nav.current.querySelectorAll<HTMLAnchorElement>('a[data-reader-prompt-reference]'))
+          .find(item => item.dataset.readerPromptDestination === destination);
+        if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+      });
     });
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelReturn(); cancelAnimationFrame(frame); };
   }, []);
 
   return <nav ref={nav} aria-label="برومبتات مرتبطة بالدرس" className={className}
