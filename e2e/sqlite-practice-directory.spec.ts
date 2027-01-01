@@ -15,7 +15,7 @@ for(const javaScriptEnabled of [true,false]){
       let downloads=0;page.on('download',()=>downloads++);
       await page.goto(runtimePath);
       const runtime=page.locator('section[aria-labelledby="learn-lab-runtime-python"]');
-      await expect(runtime).toContainText('19 تجارب إضافية');
+      await expect(runtime).toContainText('20 تجارب إضافية عن قيود العلاقات وسلامة الكتابة وصحة التقارير');
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:SQLITE_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
