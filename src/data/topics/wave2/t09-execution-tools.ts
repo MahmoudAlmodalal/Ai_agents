@@ -2619,6 +2619,150 @@ for label, sent, reply, expected_status in fixtures:
     <!-- reader-example-return:mcp-tool-result-local-lab -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-rpc-correlation-proof">
+    <h4 id="mcp-rpc-correlation-proof" class="text-lg font-black">مختبر MCP: كيف نربط الرد بالطلب الصحيح إذا تداخلت الاستجابات؟</h4>
+    <p class="mt-2 leading-7">المضيف في هذه العينة أرسل أربع قراءات اصطناعية، وقد تصل الردود بترتيب مختلف. رسالة JSON-RPC 2.0 تستعمل معرّف الطلب لمطابقة الرد، وليس الوصول أولًا دليل أنه يخص أول طلب. نفرّق بين رقم 7 ونص "7" وبين الاتصالين S1 وS2. معرّف الاتصال هنا يأتي من مصدر اتصال تدريبي موثوق، ليس حقلًا اخترعناه في ظرف البروتوكول.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>S1</strong><pre dir="ltr" class="mt-2 whitespace-pre-wrap text-sm">7 → screen A
+"7" → screen B
+8 → screen D</pre></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>S2</strong><pre dir="ltr" class="mt-2 whitespace-pre-wrap text-sm">7 → screen C</pre><p class="text-sm">لو وصل رد النص 7 أو رقم 7 من S2، هل ينتهي الطلب الرقمي في S1؟</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>mcp_rpc_correlation_lab.py</code></bdi> وشغّله بـ <code dir="ltr">python mcp_rpc_correlation_lab.py</code> باستخدام Python 3.11+ بلا حزم إضافية أو -O. نحلل نصوص JSON ثابتة ونحفظ حالة اصطناعية فقط. هذه عينة محدودة لسجلات رد قراءة مكتملة (resultType=complete وعلامة isError صريحة)، لا محرك MCP كامل أو دعم كل أنواع النتائج والإصدارات. راجع <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center font-bold underline">مواصفة رسائل MCP (إصدار 2026-07-28)</a> مع إصدار الاتصال عند بناء العميل.</p>
+    <p class="mt-2 text-sm leading-7">إذا تعطل assert عبر -O أو PYTHONOPTIMIZE يتوقف المثال قبل العمل. Checks not run تعني «لم يُنفّذ»، لا نجاحًا. الكود للنسخ فقط، لا تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_rpc_correlation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مطابقة رسائل MCP">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
+
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate field")
+        result[key] = value
+    return result
+
+def invalid_constant(value):
+    raise ValueError("non-JSON constant")
+
+# Session identity comes from the trusted synthetic connection, not JSON text.
+def key(session, request_id):
+    if type(request_id) not in (int, str):
+        raise ValueError("unsupported request id")
+    return session, type(request_id), request_id
+
+pending = {
+    key("S1", 7): {"screen":"A"},
+    key("S1", "7"): {"screen":"B"},
+    key("S2", 7): {"screen":"C"},
+    key("S1", 8): {"screen":"D"},
+}
+terminal, accepted = {}, {}
+
+def receive(session, raw):
+    try:
+        msg = json.loads(raw, object_pairs_hook=unique_fields,
+                         parse_constant=invalid_constant)
+        if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
+            return "INVALID_ENVELOPE"
+        if "method" in msg:
+            if "result" in msg or "error" in msg or not isinstance(msg["method"], str):
+                return "INVALID_ENVELOPE"
+            return "NOTIFICATION" if "id" not in msg else "OTHER_REQUEST"
+        if ("result" in msg) == ("error" in msg):
+            return "INVALID_ENVELOPE"
+        request = key(session, msg.get("id"))
+    except (ValueError, TypeError):
+        return "INVALID_ENVELOPE"
+
+    if request in terminal:
+        return "DUPLICATE_RESPONSE"
+    if request not in pending:
+        return "UNMATCHED_RESPONSE"
+
+    if "error" in msg:
+        error = msg["error"]
+        if (not isinstance(error, dict) or type(error.get("code")) is not int
+                or not isinstance(error.get("message"), str)):
+            return "INVALID_ENVELOPE"
+        outcome = "PROTOCOL_ERROR"
+    else:
+        result = msg["result"]
+        # Narrow training contract for completed read results only.
+        if (not isinstance(result, dict) or result.get("resultType") != "complete"
+                or type(result.get("isError")) is not bool):
+            return "INCOMPLETE_RESULT"
+        if result["isError"]:
+            outcome = "TOOL_ERROR"
+        elif result.get("structuredContent") != pending[request]:
+            outcome = "CONTENT_MISMATCH"
+        else:
+            outcome = "MATCHED_FIXTURE"
+            accepted[request] = result["structuredContent"]
+
+    del pending[request]
+    terminal[request] = outcome
+    return outcome
+
+def reply(request_id, screen, failed=False):
+    return json.dumps({"jsonrpc":"2.0", "id":request_id, "result":{
+        "resultType":"complete", "isError":failed,
+        "structuredContent":{"screen":screen},
+    }})
+
+a = key("S1", 7)
+b = key("S1", "7")
+c = key("S2", 7)
+d = key("S1", 8)
+assert len(pending) == 4
+invalid = [
+    '{"jsonrpc":"2.0","id":7,"id":8,"result":{}}',
+    '{"jsonrpc":"2.0","id":true,"result":{}}',
+    '{"jsonrpc":"2.0","id":7,"result":{},"error":{"code":1,"message":"x"}}',
+    '{"jsonrpc":"2.0","id":7,"error":{"code":true,"message":"x"}}',
+    '{"jsonrpc":"1.0","id":7,"result":{}}',
+]
+for raw in invalid:
+    assert receive("S1", raw) == "INVALID_ENVELOPE"
+assert receive("S1", '{"jsonrpc":"2.0","method":"notifications/progress"}') == "NOTIFICATION"
+assert receive("S1", '{"jsonrpc":"2.0","id":7,"method":"training/request"}') == "OTHER_REQUEST"
+assert receive("S9", reply(7,"A")) == "UNMATCHED_RESPONSE"
+assert receive("S1", '{"jsonrpc":"2.0","id":7,"result":{}}') == "INCOMPLETE_RESULT"
+assert set(pending) == {a,b,c,d} and terminal == accepted == {}
+print("invalid, notification, other request and unknown session: four still pending")
+
+assert receive("S1", reply("7","B",True)) == "TOOL_ERROR"
+assert receive("S2", reply(7,"C")) == "MATCHED_FIXTURE"
+assert set(pending) == {a,d}
+assert terminal == {b:"TOOL_ERROR",c:"MATCHED_FIXTURE"}
+assert accepted == {c:{"screen":"C"}}
+print("string 7 tool error; numeric 7 in S2 matched; numeric 7 in S1 pending")
+
+assert receive("S1", '{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"invalid params"}}') == "PROTOCOL_ERROR"
+assert receive("S1", reply(8,"other")) == "CONTENT_MISMATCH"
+assert pending == {}
+assert receive("S1", reply(7,"A")) == "DUPLICATE_RESPONSE"
+assert terminal == {a:"PROTOCOL_ERROR",b:"TOOL_ERROR",c:"MATCHED_FIXTURE",d:"CONTENT_MISMATCH"}
+assert accepted == {c:{"screen":"C"}}
+print("protocol error and content mismatch terminal; late duplicate cannot replace outcome")
+print("one exact fixture accepted; real MCP connection and tool calls NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أي طلب انتهى وأي دليل قُبل</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>الظرف أولًا:</strong> نرفض المفاتيح المكررة، id منطقيًا (True يساوي 1 في Python لكن ليس عدد الطلب الصحيح)، نسخة بروتوكول مختلفة، result مع error معًا، وكود خطأ منطقي. الإشعار بلا id والطلب الآخر ذوا method ليسا ردين؛ لا يغلقان أيًا من الطلبات الأربعة. الرد من اتصال غير معروف أو نتيجة غير مكتملة لا ينهي طلبًا في هذا العقد المحدود.</li>
+        <li><strong>الربط بالنطاق والنوع:</strong> النص 7 من S1 يرجع TOOL_ERROR ويغلق B فقط. رقم 7 من S2 يطابق C ويُقبل محتواه. يبقى رقم 7 من S1 بانتظار رد مستقل حتى الآن. لا تحوّل كل المعرّفات إلى نص عند المطابقة.</li>
+        <li><strong>النتيجة النهائية لا تعني قبول المحتوى:</strong> error في الظرف يغلق A بحالة PROTOCOL_ERROR، ورد D المكتمل ذو المحتوى المختلف يغلقه CONTENT_MISMATCH. إعادة وصول رد A ناجح لاحقًا تُرصد DUPLICATE_RESPONSE دون استبدال نتيجة A. من أربع محاولات مقروءة قُبلت C وحدها؛ لا نعتبر انتهاء كل الطلبات نجاحها.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق نسخة البروتوكول ومعرّف الجلسة/الاتصال والطلب ونوع الرد، وحدد كيف تتعامل مع نتيجة تحتاج مدخلًا أو مهلة أو رد غير صالح أو طلب من الخادم. في هذه العينة لا نعيد الإرسال تلقائيًا ولا ننفذ الإشعارات أو امتدادات البروتوكول أو كل المخططات. معرّف ومحتوى مطابقان لا يمنحان صلاحية جديدة ولا يثبتان تحديثًا أو قراءةً خارجية. <a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حدود دليل نتيجة الأداة</a>. لا MCP حقيقي أو اتصال أو أداة أو نموذج أو كتابة في هذا الفحص.</p>
+    <!-- reader-example-return:mcp-rpc-correlation-proof -->
+  </section>
+
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-display-consistency-proof">
     <h4 id="mcp-display-consistency-proof" class="text-lg font-black">مختبر نتيجة الأداة: البيانات تقول 2، والملخص يقول 1. شو نبلّغ الطالب؟</h4>
     <p class="mt-2 leading-7">افترض أن المضيف جمع من أداة قراءة تدريبية عدد عناصر الشاشة A على الإصدار V2. عندنا سجل منظم فيه العدد 2 وملخص مستقل يظهر للمراجع. لو ظل الملخص من الإصدار V1 ويقول 1، لا ننسخ أحد الرقمين بصمت. اتفقنا في هذه العينة أن الملخص يتبع تنسيقًا نصيًا محددًا يطابق حقول الشاشة والإصدار والعدد. هذا العقد خاص بالعينة، مش قاعدة بروتوكول MCP تلزم كل الأدوات بملخص نصي أو تفضّل حقلًا على آخر.</p>
