@@ -23,7 +23,13 @@ const expected=[
   'rounded fraction: weak=A:1; checked=A:1',
   'explicit negative zero: weak=A:0; checked=A:0',
   'negative underflow: weak=A:0; checked=A:0',
-  'Local JSON only; API and browser NOT RUN',
+  'positive: weak=COUNT:3; checked=COUNT:3',
+  'zero number: weak=TYPE_ERROR; checked=NUMERIC_OUTSIDE_RULE',
+  'negative number: weak=TYPE_ERROR; checked=NUMERIC_OUTSIDE_RULE',
+  'fraction number: weak=TYPE_ERROR; checked=NUMERIC_OUTSIDE_RULE',
+  'infinite number: weak=TYPE_ERROR; checked=NUMERIC_OUTSIDE_RULE',
+  'text label: weak=LABEL:CAMERA; checked=LABEL:CAMERA',
+  'Local values only; API and browser NOT RUN',
 ];
 function compile(source:string,root:string){
   mkdirSync(root,{recursive:true});const target=root+'/'+filename;writeFileSync(target,source,'utf8');
@@ -65,6 +71,8 @@ for(const javaScriptEnabled of [true,false]){
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       await expect(example).toContainText('لم يُنفّذ API أو واجهة متصفح أو تحقق صلاحيات حقيقي');
+      await expect(example).toContainText('نتيجة false ليست دائمًا النوع الآخر');
+      await expect(example).toContainText('اختبر فرعي true وfalse');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر دالة تضييق النوع'}).press('Enter');
@@ -77,7 +85,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('strict TypeScript accepts an inaccurate predicate but fourteen actual runtime checks reveal failures',async({page},testInfo)=>{
+test('strict TypeScript accepts inaccurate true and false branches but runtime checks reveal failures',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre.code-content code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -88,11 +96,19 @@ test('strict TypeScript accepts an inaccurate predicate but fourteen actual runt
   expect(invalid.result.status).not.toBe(0);
   expect(invalid.result.stdout+invalid.result.stderr).toContain('TS18046');
   expect(invalid.emitted).toBe(false);expect(invalid.runtime).toBeNull();
+  const badFalseNarrowing=source.replace('function positiveGuard(value: string | number): value is number','function positiveGuard(value: string | number): boolean');
+  expect(badFalseNarrowing).not.toBe(source);
+  const compileFalse=compile(badFalseNarrowing,root+'/false-boolean');
+  expect(compileFalse.result.status).not.toBe(0);
+  expect(compileFalse.result.stdout+compileFalse.result.stderr).toContain('TS2339');
+  expect(compileFalse.emitted).toBe(false);expect(compileFalse.runtime).toBeNull();
   for(const [name,from,to,marker] of [
     ['empty-id',' && value.id.length > 0','','Error: empty ID'],
     ['unsafe-and-fraction','Number.isSafeInteger(value.quantity) && ','','Error: fraction'],
     ['coerce-only','typeof value.quantity === "number" &&\n    Number.isSafeInteger(value.quantity) && value.quantity >= 0','Number.isSafeInteger(Number(value.quantity)) && Number(value.quantity) >= 0','Error: string number'],
     ['negative',' && value.quantity >= 0','','Error: negative'],
+    ['positive-domain','return Number.isSafeInteger(value) && value > 0;','return Number.isSafeInteger(value) && value >= 0;','Error: zero number'],
+    ['positive-guard','typeof value === "number" && Number.isSafeInteger(value) && value > 0','typeof value === "number"','Error: zero number'],
     ['reject-signed-zero','&& value.quantity >= 0','&& value.quantity >= 0 && !Object.is(value.quantity, -0)','Error: negative zero parsing evidence'],
   ] as const){
     const variant=source.replace(from,to);expect(variant).not.toBe(source);

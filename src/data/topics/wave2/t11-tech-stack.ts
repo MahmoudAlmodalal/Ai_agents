@@ -167,7 +167,7 @@ for (const [label, raw, expected] of fixtures) {
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-predicate-contract-proof">
     <h4 id="ts-predicate-contract-proof" class="text-lg font-black">مختبر TypeScript: دالة Type Guard نجحت بالترجمة، هل فحصها صحيح؟</h4>
     <p class="mt-2 leading-7">لو كتب وكيل البرمجة دالة <bdi dir="ltr"><code>value is Card</code></bdi> تتحقق من وجود مفتاحين فقط، TypeScript يستخدم هذا الوعد لتضييق نوع القيمة عند رجوع true. لكنه لا يبرهن أن منطق هذا الوعد يكفي. وجود quantity لا يضمن أنها رقم، ووجود id لا يضمن أنه نص. نفترض بطاقة تدريبية تحتاج معرّفًا نصيًا غير فارغ وكمية عددًا صحيحًا آمنًا لا يقل عن صفر.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>type_predicate_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة؛ لا تشغّل الناتج إذا فشل المترجم. نختبر نسختين لنفس فاحص النوع على أربعة عشر نص JSON صحيح التركيب؛ لا API أو قاعدة بيانات.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>type_predicate_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة؛ لا تشغّل الناتج إذا فشل المترجم. نختبر نسختين لنفس فاحص النوع على أربعة عشر نص JSON صحيح التركيب، ثم ست قيم مستقلة لفهم فرع false؛ لا API أو قاعدة بيانات.</p>
     <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-predicate type_predicate_lab.ts
 node out-predicate/type_predicate_lab.js</pre>
     <div class="code-container my-3" dir="ltr">
@@ -241,7 +241,46 @@ for (const [label, raw, weakExpected, strictExpected] of cases) {
   }
   console.log(label + ": weak=" + weak + "; checked=" + checked);
 }
-console.log("Local JSON only; API and browser NOT RUN");</code></pre>
+// Independent fixture: a subset of numbers is NOT the whole number type.
+function positiveGuard(value: string | number): value is number {
+  return typeof value === "number" &amp;&amp; Number.isSafeInteger(value) &amp;&amp; value &gt; 0;
+}
+function weakFalseBranch(value: string | number): string {
+  try {
+    if (positiveGuard(value)) return "COUNT:" + value.toFixed(0);
+    // TypeScript trusts the declared predicate and narrows false to string.
+    return "LABEL:" + value.toUpperCase();
+  } catch (error) {
+    if (error instanceof TypeError) return "TYPE_ERROR";
+    throw error;
+  }
+}
+function positiveCount(value: number): boolean {
+  return Number.isSafeInteger(value) &amp;&amp; value &gt; 0;
+}
+function checkedBranch(value: string | number): string {
+  if (typeof value === "number") {
+    return positiveCount(value) ? "COUNT:" + value.toFixed(0) : "NUMERIC_OUTSIDE_RULE";
+  }
+  return "LABEL:" + value.toUpperCase();
+}
+const branches: [string, string | number, string, string][] = [
+  ["positive", 3, "COUNT:3", "COUNT:3"],
+  ["zero number", 0, "TYPE_ERROR", "NUMERIC_OUTSIDE_RULE"],
+  ["negative number", -1, "TYPE_ERROR", "NUMERIC_OUTSIDE_RULE"],
+  ["fraction number", 2.5, "TYPE_ERROR", "NUMERIC_OUTSIDE_RULE"],
+  ["infinite number", Infinity, "TYPE_ERROR", "NUMERIC_OUTSIDE_RULE"],
+  ["text label", "camera", "LABEL:CAMERA", "LABEL:CAMERA"],
+];
+for (const [label, value, weakExpected, checkedExpected] of branches) {
+  const weak = weakFalseBranch(value);
+  const checked = checkedBranch(value);
+  if (weak !== weakExpected || checked !== checkedExpected) {
+    throw new Error(label + ": " + weak + " / " + checked);
+  }
+  console.log(label + ": weak=" + weak + "; checked=" + checked);
+}
+console.log("Local values only; API and browser NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن نجاح المترجم مع 14 حالة تشغيل</summary>
@@ -251,6 +290,8 @@ console.log("Local JSON only; API and browser NOT RUN");</code></pre>
       </div>
       <p class="mt-2 leading-7">حدود التحليل نفسه: النص 1e400 صحيح التركيب لكن JavaScript يحوله إلى Infinity في هذه القراءة؛ الفاحص الصارم يرفضه. أما 1.0000000000000001 فيتحول إلى Number يساوي 1 فعلًا، فيقبله الفاحص. والعدد السالب -1e-400 يتحول إلى -0 تمامًا مثل -0 الصريح؛ يثبت Object.is الهوية، وتقبلهما قاعدة ما بعد التحليل &gt;= 0 وتعرض 0. هذا ليس إثباتًا أن القيمة الرياضية الأصلية كانت عددًا صحيحًا غير سالب. العقد هنا لقيم JSON بعد التحليل، وليس تحققًا من النص الخام أو كيان المعدات الكامل. إذا كان عقد المشروع يحتاج دقة النص العددي الأصلي، اطلب تمثيلًا نصيًا عشريًا محددًا وافحصه بدقة قبل التحويل أو استخدم تحليلًا يحافظ على الدقة وفق العقد؛ لا تدّع استعادة قيمة ضاعت بمجرد JSON.parse. تعليق الدالة <bdi dir="ltr">value is Card</bdi> لا يضيف تحققًا تلقائيًا. كذلك type number وحده لا يعبّر عن قيد عدد صحيح آمن. في مثالنا نرفض قيمًا قد تطابق النوع البنيوي لكنها تخالف قاعدة كمية التدريب.</p>
     </details>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: نتيجة false ليست دائمًا النوع الآخر.</strong> لو كانت القيمة string أو number، وكتبنا فاحص العدد الصحيح الموجب بتوقيع <bdi dir="ltr"><code>value is number</code></bdi>، يثق TypeScript به عند true وأيضًا عند false. الصفر والسالب والكسر وInfinity أعداد من نوع number رغم مخالفتها شرط العدد الموجب الآمن. عند استدعاء toUpperCase في الفرع الآخر يتسبب ذلك في TypeError فعليًا، رغم نجاح strict. لا تستخدم فحص مجموعة فرعية عددية كأنه يميز النوع كله.</p>
+    <p class="mt-2 leading-7">في المقارنة الصحيحة نفصل <bdi dir="ltr"><code>typeof value === "number"</code></bdi> عن قيد المجال <bdi dir="ltr"><code>positiveCount(value): boolean</code></bdi>. الأعداد المخالفة للقاعدة لها نتيجة مستقلة، والنص يبقى نصًا. لا يعني ذلك أنها حالة مخزون معتمدة؛ هذه القاعدة تخص المثال فقط. اختبر فرعي true وfalse بدل اختبار حالات القبول فقط.</p>
     <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> غيّر توقيع Check إلى boolean فقط ولاحظ فشل الترجمة عند استخدام القيمة unknown. ثم ارجع للتوقيع الأصلي وجرّب إزالة قيد المعرّف غير الفارغ، أو إزالة فحص العدد الصحيح الآمن، أو استخدام Number(quantity) في التحقق دون تحويل القيمة الأصلية. قارن أي تغييرات يرفضها المترجم وأيها تمر بالترجمة لكن يفشل اختبار التشغيل. لا تصلح الفحص بتغيير نوع النتيجة إلى any.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> اكتب قيود العقد ومصدر كل قيد، وأمر فحص المترجم، ونتيجة حالات الفحص السلبية والإيجابية الفعلية. لا تعتبر نجاح tsc دليلًا كافيًا على دالة Guard أنشأها AI. لم يُنفّذ API أو واجهة متصفح أو تحقق صلاحيات حقيقي.</p>
     <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">ارجع لفحص البطاقة عند حد البيانات</a>
