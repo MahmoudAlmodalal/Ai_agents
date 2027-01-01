@@ -1072,6 +1072,7 @@ export const topic19UxBlueprintHtml = `
       <p class="mt-2 leading-7">هذا المثال لحقول checkbox نصية محددة؛ لا يحوّل كل قيمة FormData إلى JSON بنفس الطريقة. إذا كان عقدك لا يسمح بترك الفئات فارغة أو يطلب ترتيبًا مختلفًا، وثّق ذلك واختبره بدل اعتماد قاعدة العينة.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr">docs/UX_BLUEPRINT.md</bdi> وعقد الطلب سجّل الشكل الفعلي للقائمة ومعنى عدم وجود الحقل والقائمة الفارغة، واختبر التحديد من الكيبورد، والقفل، وإعادة التمكين، والقيمة التي غيّرها المستخدم. الخادم يراجع المعرّفات والحقول والصلاحيات بشكل مستقل. لا نتعامل مع معرّف مخفي أو خيار معطّل كضمان صلاحية. المثال لا يثبت API أو حفظًا أو فحص صلاحيات. <a href="#ux-form-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال لقطة الحقول قبل القفل</a>.</p>
+    <p class="mt-3 leading-7"><strong>من الواجهة إلى عقد API:</strong> في هذه المعاينة تكرار category مقصود، لكن حقل هوية المعدّة في مختبر نقل الملفات اللاحق مطلوب مرة واحدة. لا تجعل كل الحقول تقبل التكرار ولا ترفضه للجميع. سجّل نتيجتين مستقلتين: عناصر FormData الأصلية في المتصفح، وحالة HTTP والحقول التي حللها الخادم في عقد النقل. نجاح المعاينة هنا لا يثبت أن طلبًا وصل أو أن الخادم قبله. <a href="/learn/backend-architecture-api-contracts#api-multipart-proof" class="inline-flex min-h-[44px] items-center font-bold underline">تابع مختبر نقل FormData وعقد الحقول</a>.</p>
     <!-- reader-example-return:ux-form-multivalue-proof -->
   </section>
 

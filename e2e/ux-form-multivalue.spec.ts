@@ -2,6 +2,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {getAllTopics} from '../src/lib/topicRegistry';
+import {buildCourseMaterialsExportFiles} from '../src/lib/learningExport';
 
 const slug = 'ux-blueprint';
 const route = '/learn/' + slug;
@@ -136,6 +138,14 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
       await expect(page.locator('#reader-example-index-link-' + id)).toBeFocused();
+      const transport=lab.getByRole('link',{name:'تابع مختبر نقل FormData وعقد الحقول'});
+      expect((await transport.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await transport.press('Enter');
+      await expect(page).toHaveURL('/learn/backend-architecture-api-contracts#api-multipart-proof');
+      await expect(page.locator('#api-multipart-proof')).toBeFocused();
+      await expect(page.locator('#api-multipart-proof').locator('..')).toContainText('العيّنتان مستقلتان');
+      await page.getByRole('link',{name:'قارن مع النموذج متعدد الخيارات في UX'}).press('Enter');
+      await expect(page.locator('#'+id)).toBeFocused();
       await lab.getByRole('link', { name: 'راجع مثال لقطة الحقول قبل القفل' }).press('Enter');
       await expect(page.locator('#ux-form-snapshot-proof')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -191,10 +201,27 @@ test('both extracted archives retain native multi-value FormData and explicit pr
       await expect(lab).toContainText('هذه حالة مختلفة عن القفل');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('getAll يعطي القيم المرسلة بالترتيب');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
+      const transport=lab.getByRole('link',{name:'تابع مختبر نقل FormData وعقد الحقول'});
+      await expect(transport).toHaveAttribute('href','../backend-architecture-api-contracts/lesson.html#api-multipart-proof');
+      await transport.press('Enter');
+      await expect(reader.locator('#api-multipart-proof')).toBeFocused();
+      await expect(reader.locator('#api-multipart-proof').locator('..')).toContainText('العيّنتان مستقلتان');
+      await reader.getByRole('link',{name:'قارن مع النموذج متعدد الخيارات في UX'}).press('Enter');
+      await expect(reader.locator('#'+id)).toBeFocused();
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       expect(requests).toEqual([]);
     }
   } finally { await context.close(); }
+});
+
+test('focused UX materials do not present an omitted API lab as a local link',()=>{
+  const topic=getAllTopics().find(t=>t.slug===slug)!;
+  const pack=buildCourseMaterialsExportFiles('2026-12-27T00:00:00Z',[topic],[],[],[]);
+  const file=pack.find(f=>f.path==='course/topics/'+slug+'/lesson.html')!;
+  const html=typeof file.contents==='string'?file.contents:new TextDecoder().decode(file.contents);
+  expect(html).toContain('تابع مختبر نقل FormData وعقد الحقول');
+  expect(html).toMatch(/<span class="archive-online-reference">تابع مختبر نقل FormData وعقد الحقول <small>على الموقع: <bdi dir="ltr">\/learn\/backend-architecture-api-contracts#api-multipart-proof/);
+  expect(html).not.toContain('href="../backend-architecture-api-contracts/lesson.html#api-multipart-proof"');
 });

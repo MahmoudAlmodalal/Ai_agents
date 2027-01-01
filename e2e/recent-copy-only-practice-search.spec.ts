@@ -5,6 +5,9 @@ const cases=[
   ['fastapi_alias_contract_lab.py','/learn/fastapi-backend#fastapi-alias-contract-proof'],
   ['union_event_identity_lab.py','/learn/database-performance-engineering#db-union-event-identity-proof'],
   ['handoff_npm_lock_lab.py','/learn/project-handoff-package#handoff-npm-lock-proof'],
+  ['mock_lookup_contract_lab.py','/learn/full-stack-journey-testing#test-mock-lookup-contract-proof'],
+  ['postgres_identity_gap_lab.mjs','/learn/postgresql-database-setup#postgres-identity-gap-proof'],
+  ['multipart_contract_lab.mjs','/learn/backend-architecture-api-contracts#api-multipart-proof'],
 ] as const;
 
 for(const [filename,target] of cases){

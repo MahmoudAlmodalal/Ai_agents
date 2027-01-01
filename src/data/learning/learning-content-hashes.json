@@ -3,7 +3,7 @@
   "agent-skills": "61dd100947b9f6236db74e4b258b76fc36560fa859b89c68ea403c54ecf0260e",
   "ai-coding-agent": "d4457638d321df84c71a93858abf115f17d479b45a83b59a94935007e285c4ed",
   "auth-permissions": "bfe06f709b46df29eea39ba77fd7bb016509254a0b81e6927739621ad07c21e7",
-  "backend-architecture-api-contracts": "67ccf7a79246da13c915c97b77efebe51c71f38846b14b6572292be3ac338658",
+  "backend-architecture-api-contracts": "f2f4d509dd02b5600175c1797ac31caf0cb8c2f7d2f0e8373d4bc3280ee625cd",
   "backend-database-deployment": "526f01413b4caa51e416f830615a3b24346b77ff843f60a711409921bea3e144",
   "class-diagram-design": "b67496b9f579f6a568d59ab80d3de2f3f91b663a45d7a1c2729ae7ae3e11bfda",
   "conceptual-domain-model": "bd94c2687176b6d2f30fc5dddab5ff6e53436df21334c992f2e2ccca9310581a",
@@ -55,6 +55,6 @@
   "ui-ux-roles-navigation": "292a0878561defe0f76608c4b33c1da73cb6903d23bc4dd6f4b218a21d323589",
   "use-case-diagram": "ecb9059f2acbd577e335b2deb811e5a23c53f90c0ddc6c44ab0060e1284976d2",
   "user-flow-modeling": "3bd23e33916e2926a1408843d0f7b7daf8f6eb927b88230180e94a8408bfd3b2",
-  "ux-blueprint": "fceffaf1c170155ec5975e931a1807e033e38ca432b0d314e393f4572bad4cae",
+  "ux-blueprint": "e839123a6eae62e8503d21226d08a29373440f5eaa7741d4e596dad2a9b76821",
   "vercel-frontend-deployment": "525eed140e10d4eab9bea98f86922cebe1180f4b457fdecaab8b5077dc6ec1f5"
 }

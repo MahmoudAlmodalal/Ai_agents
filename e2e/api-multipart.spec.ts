@@ -66,6 +66,11 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      await lab.getByRole('link',{name:'قارن مع فحص بايتات الملف قبل المعاينة'}).press('Enter');
+      await expect(page.locator('#api-file-byte-contract-proof')).toBeFocused();
+      await page.getByRole('link',{name:'تابع مختبر فاصل FormData وتعدد الحقول'}).press('Enter');
+      await expect(page.locator('#'+id)).toBeFocused();
+
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
