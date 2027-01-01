@@ -1905,3 +1905,40 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`demo replay evidence is not evidence of a new record during the live presentation (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/20#demo-match-run');
+      const summary=page.locator('#demo-match-run');
+      await expect(summary).toBeFocused();
+      if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'ردّ الحفظ نجح والمعرّف صحيح. هل أنشأنا واجبًا جديدًا في العرض؟',exact:true});
+      await expect(example.locator('bdi code')).toHaveText(['OP-DEMO-4','HW-DEMO-4']);
+      await expect(example).toContainText('قبل العرض أثبتت قراءة مستقلة وجوده مرة واحدة');
+      await expect(example).toContainText('بقاء السجل الواحد بنفس القيم');
+      await expect(example).toContainText('إنشاء واجب جديد في العرض الحي لم يُفحص');
+      await expect(example).toContainText('نفس المعرّف وحده ما بيحسم');
+      await expect(example).toContainText('نوع العملية غير مؤكّد');
+      await expect(example).toContainText('ما نفّذنا أي كتابة أو إعادة محاولة حقيقية');
+      await expect(example.getByRole('link',{name:'راجع مختبر التزام الطلب ومفتاحه'})).toHaveAttribute('href','/learn/services-selectors#services-replay-atomicity-proof');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      const link=example.getByRole('link',{name:'افتح قالب توثيق حالة السجل قبل العرض'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const sheet=page.locator('#demo-case-study-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel=sheet.locator('..');
+      if(await panel.getAttribute('open')===null)await sheet.press('Enter');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا كانت الرحلة إنشاءً أو إعادة عملية سابقة:.*سجل مرتبط بها قبل العرض أو غير مؤكّد.*عدد السجلات وقيمها.*نوع العملية المثبت وما لم يُعرض/);
+      await expect(field).not.toHaveValue(/OP-DEMO-4|HW-DEMO-4|إنشاء واجب جديد في العرض الحي لم يُفحص/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: case-study.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
