@@ -58,10 +58,10 @@ import { isExampleCodeReference, isPartialExampleCodeReference } from '@/src/lib
 import { findTrainingCodeReferences, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
 import { useCourseCodeReferences } from '@/src/lib/useCourseCodeReferences';
 
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const INITIAL_TOPIC_COUNT = 9;
-const catalogReturn = createLocalNavigationReturn<{
+const catalogReturn = createHistoryScopedNavigationReturn<{
   query: string; category: TopicCategory; contentType: ContentType; favorites: boolean; expanded: boolean; target: string;
 }>();
 
@@ -123,7 +123,6 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const toggleMobileSearch = React.useCallback(() => setIsMobileSearchOpen(prev => !prev), []);
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
   const [catalogReady, setCatalogReady] = React.useState(false);
-  React.useEffect(() => setCatalogReady(true), []);
   const topicGrid = React.useRef<HTMLDivElement>(null);
   const emptyCatalogResults = React.useRef<HTMLDivElement>(null);
   const fullSearchFallback = React.useRef<HTMLElement>(null);
@@ -132,7 +131,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const pendingGridFocus = React.useRef<{ origin: Element | null; waitingAt: HTMLElement | null } | null>(null);
   const [gridFocusRequest, setGridFocusRequest] = React.useState(0);
   const favoriteRemovalFocus = React.useRef<{ opener: HTMLButtonElement; index: number } | null>(null);
-  const [returnTarget, setReturnTarget] = React.useState<string | null>(null);
+  const [returnTarget, setReturnTarget] = React.useState<{ key: string; from: string } | null>(null);
   const [pendingSharedSearch, setPendingSharedSearch] = React.useState<string | null>(null);
 
   // State: Bookmarks / Favorites (stored in localStorage via canonical slugs adapter)
@@ -230,6 +229,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       const fragment = window.location.hash;
       const shared = readTopicSearchFragment(fragment);
       if (!shared) return;
+      setReturnTarget(null);
       setSearchQuery(shared.query);
       setSelectedCategory(shared.category);
       setSelectedContentType(shared.contentType);
@@ -242,7 +242,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, []);
 
   React.useEffect(() => {
-    if (!pendingSharedSearch) return;
+    if (!catalogReady || !pendingSharedSearch) return;
     const frame = requestAnimationFrame(() => {
       if (window.location.hash === pendingSharedSearch && document.activeElement === document.body) {
         const target = document.getElementById('active-filter-bar');
@@ -252,7 +252,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       setPendingSharedSearch(null);
     });
     return () => cancelAnimationFrame(frame);
-  }, [pendingSharedSearch]);
+  }, [catalogReady, pendingSharedSearch]);
 
   // Track a visit only once there is something to show in the reader.
   const openLoadedTopic = React.useCallback((slug: string, section?: 'diagram') => {
@@ -569,32 +569,38 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, [showFavoritesOnly, visibleTopics]);
 
   React.useEffect(() => {
-    const restored = catalogReturn.take(window.location.href);
-    if (!restored) return;
-    setSearchQuery(restored.query);
-    setSelectedCategory(restored.category);
-    setSelectedContentType(restored.contentType);
-    setShowFavoritesOnly(restored.favorites);
-    setIsExpanded(restored.expanded);
-    setReturnTarget(restored.target);
+    const from = window.location.href;
+    return catalogReturn.takeAfterTraversal(from, restored => {
+      if (restored && window.location.href === from) {
+        setPendingSharedSearch(null);
+        setSearchQuery(restored.query);
+        setSelectedCategory(restored.category);
+        setSelectedContentType(restored.contentType);
+        setShowFavoritesOnly(restored.favorites);
+        setIsExpanded(restored.expanded);
+        setReturnTarget({ key: restored.target, from });
+      }
+      setCatalogReady(true);
+    });
   }, []);
 
   React.useEffect(() => {
     if (!returnTarget || (searchIncomplete && (codePending || fullSearch.status !== 'error')) || (showFavoritesOnly && storageStatus === 'loading')) return;
     const frame = window.requestAnimationFrame(() => {
+      if (window.location.href !== returnTarget.from) { setReturnTarget(null); return; }
       const grid = topicGrid.current;
       const links = [grid, emptyCatalogResults.current, fullSearchFallback.current].flatMap(region =>
         Array.from(region?.querySelectorAll<HTMLElement>('[data-catalog-result]') ?? []));
       const lectureLink = lectureResult.current;
-      const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget
-        ? lectureLink : links.find(link => link.dataset.catalogResult === returnTarget);
+      const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget.key
+        ? lectureLink : links.find(link => link.dataset.catalogResult === returnTarget.key);
       // The learner may remove this favorite in the reader before returning.
       // Keep the restored filters and land on a real remaining reading target.
       const fallback = showFavoritesOnly
         ? grid?.querySelector<HTMLElement>('h3 a[href]') ?? document.getElementById('catalog-empty-results-title')
         : null;
       const destination = target ?? fallback ?? document.getElementById('active-filter-bar');
-      if (destination) restoreResultFocus(destination);
+      if (destination?.isConnected) restoreResultFocus(destination);
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
@@ -667,11 +673,13 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, []);
 
   const handleSelectCategory = React.useCallback((category: TopicCategory) => {
+    setReturnTarget(null);
     setSelectedCategory(category);
     scrollToResults();
   }, [scrollToResults]);
 
   const handleSelectContentType = React.useCallback((contentType: ContentType) => {
+    setReturnTarget(null);
     setSelectedContentType(contentType);
     scrollToResults();
   }, [scrollToResults]);
@@ -706,6 +714,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, []);
 
   const handleToggleFavoritesOnly = React.useCallback(() => {
+    setReturnTarget(null);
     setShowFavoritesOnly((prev) => {
       const next = !prev;
       if (next) scrollToResults();
@@ -714,6 +723,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, [scrollToResults]);
 
   const clearTopicFilters = () => {
+    setReturnTarget(null);
     clearSharedTopicSearch();
     setSearchQuery('');
     setSelectedCategory('all');

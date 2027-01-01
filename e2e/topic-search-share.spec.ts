@@ -37,10 +37,13 @@ test('copies only public search filters and restores the same results on a fresh
     await expect(targetBar).toContainText('المعمارية والنمذجة');
     await expect(targetBar).toBeInViewport();
     await expect(targetBar).toBeFocused();
-    expect(await recipient.locator('article.topic-card h3 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(initialResults);
+    // The shared URL and focus can be restored before the full search index arrives.
+    // Compare the complete result list after it renders, not the loading state.
+    await expect.poll(() => recipient.locator('article.topic-card h3 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(initialResults);
     await recipient.reload();
     await expect(targetBar).toContainText('نوع: مخططات');
     const reset = targetBar.getByRole('button', { name: 'إعادة ضبط البحث والفلاتر' });
+    await expect(reset).toBeEnabled();
     await reset.focus();
     await recipient.keyboard.press('Enter');
     await expect(recipient).toHaveURL(/\/$/);
@@ -343,7 +346,9 @@ test('hidden catalog matches can be revealed without losing the query or favorit
   await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp'])));
   await page.goto('/');
   const toggle = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await expect(toggle).toBeEnabled();
   await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
   await expect(searchOpener).toBeEnabled();
   await searchOpener.press('Enter');
@@ -371,7 +376,9 @@ test('searching outside favorites preserves the query, current content filter an
   await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp'])));
   await page.goto('/');
   const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await expect(favorites).toBeEnabled();
   await favorites.press('Enter');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'true');
   const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
   await expect(searchOpener).toBeEnabled();
   await searchOpener.press('Enter');
