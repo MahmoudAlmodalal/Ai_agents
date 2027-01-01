@@ -1105,7 +1105,7 @@ print("Memory fixture only; import, API and database NOT RUN")</code></pre>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>ثلاث خطوات تكشف المشكلة</strong><p class="mt-1 text-sm leading-7">مسودة A فيها CAMERA فقط، ثم نجهز مسودة B فيها MIC. افحص محتوى المسودتين بعد الاستدعاء الثاني، لا عدد المسودات أو معرّف الطالب وحده.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد واضح للملكية</strong><p class="mt-1 text-sm leading-7">القيمة الافتراضية None ثم قائمة جديدة لكل مسودة. إذا سُلّمت قائمة نصية من المستدعي، ننسخها حتى لا نغيّر قائمة المستدعي أو مسودته السابقة. القائمة المتداخلة تحتاج عقد نسخ مختلفًا.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>mutable_default_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_default_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). المعرّفات والأغراض تمثيلية والقوائم تحتوي نصوصًا فقط؛ لا توثيق هوية أو API أو قاعدة بيانات أو حفظ حقيقي.</p>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>mutable_default_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_default_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). المعرّفات والأغراض تمثيلية. التجربة الأولى قوائم نصية مسطّحة، والثانية صفوف قواميس فيها قائمة tags نصية داخل كل صف. عقد الثانية يطلب استقلال تعديل وسوم كل صف. لا توثيق هوية أو API أو قاعدة بيانات أو حفظ حقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mutable_default_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر القائمة الافتراضية">نسخ الكود</button></div>
@@ -1155,6 +1155,61 @@ assert provided == ["TRIPOD", "LIGHT"]
 assert third["items"] == ["TRIPOD", "CAMERA", "BAG"]
 assert fourth["items"] == ["TRIPOD", "MIC"]
 print("later edits: no cross-list change")
+
+# A second contract: nested rows with id and a list of string tags.
+# Each row's tags must be independently editable.
+from copy import deepcopy
+
+def nested_rows():
+    return [{"id": "CAMERA", "tags": ["fragile"]},
+            {"id": "MIC", "tags": ["audio"]}]
+
+def copy_fields(rows):
+    # This is an explicit copy of the fields in this fixture.
+    # It is not a general-purpose copy of arbitrary objects.
+    return [{"id": row["id"], "tags": list(row["tags"])}
+            for row in rows]
+
+for label, clone, row_shared, tags_shared in [
+    ("outer copy", list, True, True),
+    ("row copy", lambda rows: [dict(row) for row in rows], False, True),
+    ("field copy", copy_fields, False, False),
+]:
+    original = nested_rows()
+    a, b = clone(original), clone(original)
+    assert a is not b and a is not original, label
+    assert (a[0] is original[0]) == row_shared, label
+    assert (a[0]["tags"] is original[0]["tags"]) == tags_shared, label
+    a[0]["tags"].append("checked")
+    original_tags = ["fragile", "checked"] if tags_shared else ["fragile"]
+    assert original[0]["tags"] == b[0]["tags"] == original_tags, label
+    assert a == [{"id": "CAMERA", "tags": ["fragile", "checked"]},
+                 {"id": "MIC", "tags": ["audio"]}], label
+    assert original[1] == b[1] == {"id": "MIC", "tags": ["audio"]}, label
+    print(label, "row shared:", row_shared, "tags shared:", tags_shared,
+          "other draft:", b[0]["tags"])
+
+# deepcopy separates the graph from its source, but preserves a
+# deliberately shared reference inside that copied graph.
+shared_tags = ["new"]
+source = [{"id": "CAMERA", "tags": shared_tags},
+          {"id": "MIC", "tags": shared_tags}]
+graph = deepcopy(source)
+assert graph[0]["tags"] is graph[1]["tags"]
+assert graph[0]["tags"] is not shared_tags
+graph[0]["tags"].append("checked")
+assert graph[1]["tags"] == ["new", "checked"]
+assert source[0]["tags"] == source[1]["tags"] == ["new"]
+print("deepcopy: source unchanged, internal tags still shared")
+
+independent = copy_fields(source)
+assert independent[0]["tags"] is not independent[1]["tags"]
+assert independent[0]["tags"] is not shared_tags
+independent[0]["tags"].append("checked")
+assert independent == [{"id": "CAMERA", "tags": ["new", "checked"]},
+                       {"id": "MIC", "tags": ["new"]}]
+assert source[0]["tags"] == source[1]["tags"] == ["new"]
+print("field copy: separate rows and source unchanged")
 print("Memory fixture only; authentication, API and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1162,6 +1217,8 @@ print("Memory fixture only; authentication, API and database NOT RUN")</code></p
       <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
         <li>قاموسان مختلفان ومالكان مختلفان لا يعنيان أن كل محتوى القاموس مستقل. الاختبار الأول يفحص أن القائمة مشتركة باستخدام <code dir="ltr">is</code>، ثم يثبت تغيّر المسودة الأولى بعد تجهيز الثانية.</li>
         <li>في النسخة الثانية، فحص القيم بعد الاستدعاءين وبعد التعديل اللاحق يثبت استقلال القوائم لهذه المعرّفات النصية. حذف العنصر الافتراضي المشترك وحده لا يكفي لو بقيت قائمة المستدعي مشتركة.</li>
+        <li><strong>تجربة الصفوف المتداخلة:</strong> نجهّز A وB من الأصل نفسه ونضيف checked لوسوم CAMERA في A فقط. نسخ القائمة بـ list يفصل القائمة الخارجية لكن القاموس والوسوم مشتركان. نسخ كل قاموس بـ dict يفصل الصف نفسه لكن قائمة tags تظل مشتركة؛ في الحالتين B والأصل يتغيّران. نسخ الحقل المتداخل صراحةً بقائمة جديدة لكل صف يحقق عقد العينة؛ يبقى MIC كما هو في الحالات الثلاث.</li>
+        <li><strong>تجربة مستقلة لـ deepcopy:</strong> لو كان صفّا CAMERA وMIC يشيران لنفس قائمة tags في المصدر، نسخة deepcopy من الهيكل كاملًا مستقلة عن المصدر لكن التشارك الداخلي يبقى. إضافة checked للصف الأول تصل للثاني داخل النسخة. إذا العقد يطلب استقلال كل صف، ننسخ قائمة tags لكل صف مستقلًّا؛ يبقى الثاني والأصل عند new. هذه الدالة تنسخ الحقول المعروفة فقط؛ لا تعمّمها على كل بنية أو كائن.</li>
         <li>هذا فحص محلي للتشارك غير المقصود، لا اختبار صلاحيات بين حسابين. حتى نسخ القائمة لا يعطي المستخدم حق استعارة هذه العناصر. الهيكل المتداخل قابل للتعديل يحتاج فحص ملكية ونسخ مناسبًا لعقده.</li>
       </ul>
     </details>

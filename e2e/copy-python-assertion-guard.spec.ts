@@ -40,7 +40,7 @@ const cases=[
   ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","4531ac92b4603d35943b183956be88dcaf40ba0bee93a1b29c2e3e4fa4ccc36a"],
   ["python-backend-foundation","python-iterator-validation-proof","iterator_validation_lab.py","f42eae33387c4512046cfc739cada23c34be7e4a7dc1a626187216eb58db661c"],
   ["python-backend-foundation","python-zip-identity-proof","zip_identity_lab.py","fac176f9afb4baa2186a4815df4cb50ecf6f441bfd52c4fe77d2bed99cf7e62d"],
-  ["python-backend-foundation","python-mutable-default-proof","mutable_default_lab.py","1f9af0c2919451a670730ba183bd9336423522c46b15c2dcba1f80363a405fd2"],
+  ["python-backend-foundation","python-mutable-default-proof","mutable_default_lab.py","4d79114b71cb63f6eb684a4b5a29c6d69b3b117333d5b43baa3ba63e1c71e41b"],
   ["python-backend-foundation","python-runtime-mode-proof","runtime_mode_lab.py","06f85e39dead56d7d20a25141fdecb7454cb5a9139d2efacb311df82b4b54490"],
   ["ai-coding-agent","agent-process-evidence-proof","agent_process_evidence_lab.py","80c94026b47cd1f1648f479b36c495e4b68fec1b17d69beacbeda0df5dffbb24"],
   ["google-ai-studio","mock-atomic-artifact-proof","atomic_artifact_lab.py","957b08861d0bcfb5a640152b095de076886ff7132c420e4cdd82ebebd161a306"],

@@ -19,6 +19,11 @@ function verify(source:string){
     'new defaults: A=CAMERA; B=MIC',
     'provided list: unchanged; both drafts independent',
     'later edits: no cross-list change',
+    "outer copy row shared: True tags shared: True other draft: ['fragile', 'checked']",
+    "row copy row shared: False tags shared: True other draft: ['fragile', 'checked']",
+    "field copy row shared: False tags shared: False other draft: ['fragile']",
+    'deepcopy: source unchanged, internal tags still shared',
+    'field copy: separate rows and source unchanged',
     'Memory fixture only; authentication, API and database NOT RUN',
   ]);
   for(const [before,after] of [
@@ -26,6 +31,9 @@ function verify(source:string){
     ['own_items = [] if items is None else list(items)','own_items = [] if items is None else items'],
     ['own_items.append(item)', 'pass # item never appended'],
     ['"owner": owner, "items": own_items','"owner": "student-A", "items": own_items'],
+    ['"tags": list(row["tags"])','"tags": row["tags"]'],
+    ['graph = deepcopy(source)','graph = list(source)'],
+    ['independent = copy_fields(source)','independent = deepcopy(source)'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -50,6 +58,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('تغيّر المسودة الأولى بعد تجهيز الثانية');
       await expect(lab.locator('details')).toContainText('حذف العنصر الافتراضي المشترك وحده لا يكفي');
+      await expect(lab).toContainText('التشارك الداخلي يبقى');
       await expect(lab).toContainText('لا اختبار صلاحيات بين حسابين');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -83,7 +92,8 @@ test('genuine saved Python lesson keeps mutable default sample and authoritative
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);verify(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('حذف العنصر الافتراضي المشترك وحده لا يكفي');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -116,6 +126,7 @@ test('both extracted archives preserve mutable default source, example and blank
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('حذف العنصر الافتراضي المشترك وحده لا يكفي');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر القائمة الافتراضية');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('يحافظ على التشارك الداخلي');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
