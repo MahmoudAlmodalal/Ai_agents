@@ -33,7 +33,7 @@ const cases=[
   ["full-stack-journey-testing","test-fixture-isolation-proof","test_isolation_lab.py","eb718650d8fb8c15bdeb6f081efe2ce1dfae54a660c5baff3227090e5e5c8b59"],
   ["full-stack-journey-testing","test-assertion-strength-proof","test_strength_lab.py","8bdf16714c5fb3be8c64f69e1774455bac74a05198c2f1270c88f5a7e1b99dd0"],
   ["full-stack-journey-testing","test-pairwise-coverage-proof","pairwise_coverage_lab.py","cb3e6c1def225fd5f3d6dbf842d2ee75868b8592117f13a8da2c7fe061240578"],
-  ["full-stack-journey-testing","test-expected-failure-proof","expected_failure_lab.py","3f95d7476aa0458cf6381a58b82ad2f389a33a88ce295b6ecd573e8658698ba7"],
+  ["full-stack-journey-testing","test-expected-failure-proof","expected_failure_lab.py","6dbe6842171ac1694fc54b69214081fce5c133cbb134e4af134140592f9c2415"],
   ["database-performance-engineering","db-index-plan-proof","index_plan_lab.py","0b1ff44de38ec280874cf53018d1829d6d93e1b84274ecd26264b846204f3e5b"],
   ["database-performance-engineering","db-date-range-index-proof","date_range_index_lab.py","9fb58602116b7c09ca6660ec0bd13db4630af383f795b42e030cff3bbdab013c"],
   ["database-performance-engineering","db-coverage-aggregate-proof","coverage_aggregate.py","d221e9c8a36957a5e9a6daa796005bdc8934fa98fc3f6c0ec642f3cdb9b2451d"],
@@ -88,6 +88,8 @@ for(const [slug,id,filename,digest] of cases){
     if(filename==='expected_failure_lab.py'){
       expect(source.match(/observed = run\(/g)).toHaveLength(5);
       expect(source).not.toContain('assert run(');
+      expect(source.match(/observed = run_subtests\(/g)).toHaveLength(2);
+      expect(source).not.toContain('assert run_subtests(');
     }
     if(filename==='scoped_requests_lab.py'){
       expect(source.match(/observed = client.get\(/g)).toHaveLength(3);

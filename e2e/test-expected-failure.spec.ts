@@ -16,6 +16,10 @@ const output=[
   'marked-fixed: tests=3 pass=1 fail=0 errors=0 skipped=1 xfail=0 xpass=1 suite_ok=False reason=-',
   'reviewed-fixed: tests=3 pass=2 fail=0 errors=0 skipped=1 xfail=0 xpass=0 suite_ok=True reason=-',
   'second-role body: NOT RUN in all cases',
+  'all-good: methods=1 failures=0 naive=1 parent_pass=1 suite_ok=True',
+  'subcases: R-A:OK, R-B:OK, R-C:OK',
+  'two-bad: methods=1 failures=2 naive=-1 parent_pass=0 suite_ok=False',
+  'subcases: R-A:AssertionError, R-B:OK, R-C:AssertionError',
   'application / database / CI: NOT RUN',
 ].join('\n');
 function run(source:string,mutate=false){
@@ -30,6 +34,9 @@ function run(source:string,mutate=false){
     source.replace('if marked:','if False:'),
     source.replace('@unittest.skip("second role fixture not prepared")',''),
     source.replace('raise RuntimeError','raise AssertionError'),
+    source.replace('("R-A", "draft"), ("R-B", "approved"), ("R-C", "draft")','("R-A", "approved"), ("R-B", "approved"), ("R-C", "draft")'),
+    source.replace('with self.subTest(record=record):','with self.subTest(record="R-X"):'),
+    source.replace('self.parent_pass += 1','self.parent_pass += 3'),
   ]){
     expect(changed).not.toBe(source);
     const wrong=execute(changed);
@@ -62,6 +69,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('لا 3 نجاحات');
       await expect(lab).toContainText('خطأ القراءة لا يثبت حدوث عيب العنوان');
       await expect(lab).toContainText('حتى reviewed-fixed يبقى الدور الثاني Not Run');
+      await expect(lab).toContainText('الطرح البسيط يعطي -1');
+      await expect(lab).toContainText('B نجح كحالة فرعية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر الفشل المتوقّع'}).press('Enter');
@@ -131,6 +140,7 @@ test('both extracted archives preserve the expected failure example, summary and
       await lab.locator(':scope > details > summary').press('Enter');
       expect(await lab.getByLabel('مخرجات الفشل المتوقّع').textContent()).toBe(output);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('المجموعة الناجحة ليست كل الحالات ناجحة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('testsRun=1 مقابل failures=2');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(entry).toBeFocused();

@@ -2404,6 +2404,63 @@ assert observed == (3,1,0,0,1,0,1,False,"-")
 observed = run("reviewed-fixed", "fixed", False)
 assert observed == (3,2,0,0,1,0,0,True,"-")
 print("second-role body: NOT RUN in all cases")
+
+# A separate experiment: one test method, three subtests.
+def run_subtests(label, values):
+    seen = []
+
+    class Rows(unittest.TestCase):
+        def test_rows(self):
+            for record, actual in values:
+                with self.subTest(record=record):
+                    seen.append(record)
+                    self.assertEqual(actual, "approved")
+
+    class SubcaseResult(unittest.TestResult):
+        def __init__(self):
+            super().__init__()
+            self.subcases = []
+            self.parent_pass = 0
+
+        def addSuccess(self, test):
+            self.parent_pass += 1
+            super().addSuccess(test)
+
+        def addSubTest(self, test, subtest, err):
+            status = "OK" if err is None else err[0].__name__
+            self.subcases.append((subtest.id(), status))
+            super().addSubTest(test, subtest, err)
+
+    result = SubcaseResult()
+    unittest.TestSuite([Rows("test_rows")]).run(result)
+    # Check identities independently of the number of methods.
+    assert seen == ["R-A", "R-B", "R-C"]
+    assert len(result.subcases) == 3
+    outcomes = []
+    for record, (identity, status) in zip(seen, result.subcases):
+        assert identity.endswith(f"(record={record!r})"), identity
+        outcomes.append(f"{record}:{status}")
+    failed = len(result.failures)
+    naive = result.testsRun - failed
+    assert result.errors == [] and result.skipped == []
+    actual = (result.testsRun, failed, naive, result.parent_pass,
+              result.wasSuccessful(), outcomes)
+    print(f"{label}: methods={result.testsRun} failures={failed} "
+          f"naive={naive} parent_pass={result.parent_pass} "
+          f"suite_ok={result.wasSuccessful()}")
+    print("subcases:", ", ".join(outcomes))
+    return actual
+
+observed = run_subtests("all-good", [
+    ("R-A", "approved"), ("R-B", "approved"), ("R-C", "approved"),
+])
+assert observed == (1, 0, 1, 1, True, ["R-A:OK", "R-B:OK", "R-C:OK"])
+observed = run_subtests("two-bad", [
+    ("R-A", "draft"), ("R-B", "approved"), ("R-C", "draft"),
+])
+assert observed == (1, 2, -1, 0, False, [
+    "R-A:AssertionError", "R-B:OK", "R-C:AssertionError",
+])
 print("application / database / CI: NOT RUN")`;
 
 const asyncBoundaryLab = `import assert from "node:assert/strict";
@@ -3106,7 +3163,7 @@ browser / app / storage: NOT RUN</pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نجاح غير متوقّع</strong><p>بعد إصلاح الحالة قد ينجح التأكيد وهو معلّم؛ unittest يصنّفه Unexpected Success، والمجموعة لا تُعتبر ناجحة.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فشل مختلف</strong><p>قد تسجّل العلامة خطأً آخر مثل تعذّر قراءة العينة كفشل متوقع أيضًا. افحص نوع الخطأ ومكانه قبل نسبة النتيجة للعيب المعروف.</p></div>
     </div>
-    <p class="mt-3 leading-7"><strong>توقّع قبل التشغيل:</strong> هل نقدر نكتب 3/3 Passed عندما تكون <bdi dir="ltr"><code>wasSuccessful()</code></bdi> صحيحة؟ ماذا لو رجع العنوان الصحيح لكن العلامة القديمة بقيت؟ انسخ المقطع لملف تدريبي <bdi dir="ltr"><code>expected_failure_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python expected_failure_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). خمس مجموعات unittest في الذاكرة بتسلسل ثابت؛ لا خادم أو قاعدة بيانات أو ملفات مشروع. نحصي النتائج العادية من الفئات المتمايزة في هذه العينة فقط، وليس طريقة عامة لكل subtest أو أداة.</p>
+    <p class="mt-3 leading-7"><strong>توقّع قبل التشغيل:</strong> هل نقدر نكتب 3/3 Passed عندما تكون <bdi dir="ltr"><code>wasSuccessful()</code></bdi> صحيحة؟ ماذا لو رجع العنوان الصحيح لكن العلامة القديمة بقيت؟ انسخ المقطع لملف تدريبي <bdi dir="ltr"><code>expected_failure_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python expected_failure_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). خمس مجموعات unittest في الذاكرة بتسلسل ثابت، ثم مجموعتان مستقلتان فيهما طريقة اختبار واحدة وثلاث حالات فرعية لكل مجموعة. في الأولى نحسب النتائج العادية من فئات متمايزة؛ في الثانية نبيّن لماذا لا يصلح طرح عدد الفشل من عدد طرق الاختبار لحساب نجاح الحالات الفرعية. لا خادم أو قاعدة بيانات أو ملفات مشروع.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     ${copyableCode(testExpectedFailureLab, 'نسخ مختبر الفشل المتوقّع', 'Python · expected_failure_lab.py · unittest')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -3117,8 +3174,16 @@ marked-unavailable: tests=3 pass=1 fail=0 errors=0 skipped=1 xfail=1 xpass=0 sui
 marked-fixed: tests=3 pass=1 fail=0 errors=0 skipped=1 xfail=0 xpass=1 suite_ok=False reason=-
 reviewed-fixed: tests=3 pass=2 fail=0 errors=0 skipped=1 xfail=0 xpass=0 suite_ok=True reason=-
 second-role body: NOT RUN in all cases
+all-good: methods=1 failures=0 naive=1 parent_pass=1 suite_ok=True
+subcases: R-A:OK, R-B:OK, R-C:OK
+two-bad: methods=1 failures=2 naive=-1 parent_pass=0 suite_ok=False
+subcases: R-A:AssertionError, R-B:OK, R-C:AssertionError
 application / database / CI: NOT RUN</pre>
       <p class="mt-2 leading-7">في marked-broken لدينا نجاح عادي واحد وفشل متوقّع واحد ومتخطّى واحد، لا 3 نجاحات. وفي marked-unavailable النتيجة المجمعة نفسها لكن السبب مختلف: خطأ القراءة لا يثبت حدوث عيب العنوان. بعد وصول العنوان الصحيح، راجع العقد والعيب وعلامة expectedFailure، ثم أعد تشغيل التأكيد العادي دون إضعافه. حتى reviewed-fixed يبقى الدور الثاني Not Run. نجاح سكربت التدريب يعني أنه لاحظ الفئات الخمس كما توقّعنا، لا أن عيب النسخة الأولى أُصلح فعليًا.</p>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7">
+        <strong>تجربة منفصلة: طريقة اختبار واحدة، ثلاث حالات فرعية</strong>
+        <p class="mt-2">داخل <bdi dir="ltr"><code>subTest(record=record)</code></bdi> نفحص R-A وR-B وR-C. في all-good نجحت الحالات الثلاث لكن testsRun=1 ونجحت الطريقة الأم مرة واحدة. في two-bad فشل تأكيد A وC ونجح B، واستمر التنفيذ بعد فشل A. العداد testsRun=1 والفشلان 2؛ الطرح البسيط يعطي -1، وهي ليست عدد نجاحات صالحًا. الطريقة الأم لم تنجح، لكن B نجح كحالة فرعية. سجّل نتيجة كل معرّف من <bdi dir="ltr"><code>addSubTest</code></bdi> ونتيجة الطريقة من <bdi dir="ltr"><code>addSuccess</code></bdi> بشكل منفصل. تجربتنا الفرعية بلا تخطٍ أو أخطاء تجهيز؛ لا تعمّم العدّ على كل أدوات الاختبار.</p>
+      </div>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل معرّف الحالة، النوع الفعلي للنتيجة (Passed / Failed / Not Run مع تفصيل Expected Failure أو Unexpected Success أو Skipped)، السبب والسجل المنقّح والنسخة. إذا فشل تأكيد العقد كما هو متوقع فهو Failed معلوم لا Passed؛ خطأ تجهيز أو قراءة يمنع الحكم على الشرط يبقى دليلًا ناقصًا مع ذكر الخطأ، لا تأكيدًا لنفس العيب. راجع العلامات مع صاحب القرار، ولا تستخدمها لإخفاء فشل بوابة الإصدار. لم نفحص CI أو واجهة أو API أو قاعدة مشروعك. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a>.</p>
     ${testEvidenceChoiceReturn('test-expected-failure-proof')}
