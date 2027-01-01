@@ -19,6 +19,8 @@ function verify(source:string,inherited:Record<string,string>={}){
     'commit exists and worktree clean; no named branch contains it',
     'new branch holds exact commit; HEAD still detached',
     'attached to new branch; main unchanged; exact SRS present',
+    'compatible switch: staged, unstaged and untracked bytes followed',
+    'conflicting switch refused: same branch, index and working bytes',
     'no remote, no push, no deployment',
   ]);
   for(const [before,after] of [
@@ -26,6 +28,10 @@ function verify(source:string,inherited:Record<string,string>={}){
     ['git("branch", "recovery-training", saved)','git("branch", "recovery-training", base)'],
     ['git("switch", "recovery-training")','pass'],
     ['git("commit", "-m", "Training change")','pass'],
+    ['git("switch", "-c", "parallel-training")','git("branch", "parallel-training")'],
+    ['git("add", "--", "README.md")\n    (repo / "SRS.md").write_text("Unstaged SRS"','pass\n    (repo / "SRS.md").write_text("Unstaged SRS"'],
+    ['(repo / "draft.txt").write_text("Untracked note",','(repo / "draft.txt").write_text("Different note",'],
+    ['refused = run("switch", "main", check=False)','refused = run("switch", "draft-training", check=False)'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -51,6 +57,9 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لا يوجد فرع محلي مسمّى يحتوي B');
       await expect(lab.locator('details')).toContainText('HEAD لسه منفصل حتى نبدّل إلى الاسم الجديد');
+      await expect(lab.locator('details')).toContainText('التعديلات الثلاثة انتقلت معنا في نفس مساحة العمل');
+      await expect(lab.locator('details')).toContainText('ترفض لحماية التعديل المحلي');
+      await expect(lab.getByRole('link',{name:'راجع مختبر Worktree في درس Skills'})).toHaveAttribute('href','/learn/agent-skills#skill-worktree-evidence-proof');
       await expect(lab).toContainText('ليس فحصًا لرفع GitHub');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -84,9 +93,12 @@ test('genuine saved Git lesson keeps detached commit sample and authoritative ve
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const offlineCode=(await lab.locator('pre code').textContent())!;
+  expect(offlineCode).toBe(source);
+  verify(offlineCode);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('HEAD لسه منفصل حتى نبدّل إلى الاسم الجديد');
+  await expect(lab.locator('details')).toContainText('التعديلات الثلاثة انتقلت معنا في نفس مساحة العمل');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -116,7 +128,9 @@ test('both extracted archives preserve detached commit source, example and blank
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('HEAD لسه منفصل حتى نبدّل إلى الاسم الجديد');
+      await expect(lab).toContainText('التعديلات الثلاثة انتقلت معنا في نفس مساحة العمل');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('يمكن وجود commit جديد وحالة عمل نظيفة بلا فرع مسمّى يحتويه');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('اسم الفرع لا يعزل مساحة العمل');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

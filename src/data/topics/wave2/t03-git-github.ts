@@ -744,7 +744,7 @@ with TemporaryDirectory(prefix="git-remote-training-") as folder:
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>الاسم غير موجود</strong><p class="mt-1 text-sm leading-7">قبل الانتقال: main عند A؛ HEAD المنفصل يتحرك إلى B بعد الحفظ. الفرع main ما زال A رغم أن git status نظيف.</p></div>
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع جديد مقصود</strong><p class="mt-1 text-sm leading-7">أنشئ فرعًا جديدًا يشير إلى معرّف B بعد مراجعته. إنشاء الفرع وحده لا يبدّل HEAD إليه؛ افحص التبديل أيضًا.</p></div>
           </div>
-          <p class="mt-3 leading-7"><strong>توقّع:</strong> بعد حفظ B، ماذا يرجع <bdi dir="ltr"><code>git branch --show-current</code></bdi>؟ هل اختفى B؟ ماذا يشير إليه main؟ وهل يكفي إنشاء اسم فرع حتى تصبح كل كتابة لاحقة عليه؟</p>
+          <p class="mt-3 leading-7"><strong>توقّع:</strong> بعد حفظ B، ماذا يرجع <bdi dir="ltr"><code>git branch --show-current</code></bdi>؟ هل اختفى B؟ ماذا يشير إليه main؟ وهل يكفي إنشاء اسم فرع حتى تصبح كل كتابة لاحقة عليه؟ في الجزء الثاني، سنجهّز تعديل README ونترك تعديل SRS وملفًا جديدًا دون تجهيز. هل الانتقال إلى اسم فرع آخر عند نفس الـcommit يعزل هذه التعديلات؟ وهل يقبل Git الانتقال إذا كان ذلك سيزيل ملف SRS المعدّل؟</p>
           <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>detached_commit_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 detached_commit_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بدون -O ومع تعطيل متغير PYTHONOPTIMIZE إن كان مفعّلًا). إذا عطّلت Python فحوص assert، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ؛ لا تسجّل نجاحًا في هذه الحالة. ينشئ مستودعًا وملفات اصطناعية في مجلد مؤقت بإعدادات Git معزولة، بدون طرف بعيد. لا تنفّذ أوامر التبديل منفصلة في مشروعك؛ لا يوجد reset أو حذف فرع أو رفع في المثال.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · detached_commit_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر commit بلا فرع">نسخ الكود</button></div>
@@ -823,6 +823,47 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
     assert git("status", "--porcelain") == ""
     assert git("remote") == ""
     print("attached to new branch; main unchanged; exact SRS present")
+    # A new branch at the same revision does not create a new worktree.
+    git("switch", "-c", "draft-training")
+    (repo / "README.md").write_text("Staged README", encoding="utf-8")
+    git("add", "--", "README.md")
+    (repo / "SRS.md").write_text("Unstaged SRS", encoding="utf-8")
+    (repo / "draft.txt").write_text("Untracked note", encoding="utf-8")
+
+    def check_dirty_workspace():
+        assert git("rev-parse", "HEAD") == saved
+        assert git("status", "--porcelain", "-uall").splitlines() == [
+            "M  README.md", " M SRS.md", "?? draft.txt",
+        ]
+        assert git("diff", "--cached", "--name-only") == "README.md"
+        assert git("diff", "--name-only") == "SRS.md"
+        assert git("show", "HEAD:README.md") == "Synthetic base"
+        assert git("show", ":README.md") == "Staged README"
+        assert git("show", "HEAD:SRS.md") == "Synthetic requirement"
+        assert git("show", ":SRS.md") == "Synthetic requirement"
+        assert (repo / "README.md").read_text(encoding="utf-8") == "Staged README"
+        assert (repo / "SRS.md").read_text(encoding="utf-8") == "Unstaged SRS"
+        assert (repo / "draft.txt").read_text(encoding="utf-8") == "Untracked note"
+        assert not git("ls-files", "--", "draft.txt")
+        assert git("rev-parse", "main") == base
+        assert git("rev-parse", "draft-training") == saved
+
+    check_dirty_workspace()
+    git("switch", "-c", "parallel-training")
+    assert git("branch", "--show-current") == "parallel-training"
+    assert git("rev-parse", "parallel-training") == saved
+    check_dirty_workspace()
+    print("compatible switch: staged, unstaged and untracked bytes followed")
+
+    # main lacks SRS.md; a non-forced switch would overwrite the local edit.
+    refused = run("switch", "main", check=False)
+    assert refused.returncode != 0
+    assert "would be overwritten" in refused.stderr and "SRS.md" in refused.stderr
+    assert git("branch", "--show-current") == "parallel-training"
+    check_dirty_workspace()
+    assert git("rev-parse", "parallel-training") == saved
+    assert git("remote") == ""
+    print("conflicting switch refused: same branch, index and working bytes")
     print("no remote, no push, no deployment")</code></pre>
           </div>
           <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -831,9 +872,11 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
               <li>عند اختيار A مباشرة نرى نفس المعرّف الذي يحمله main، لكن اسم الفرع الحالي فارغ. فحص symbolic-ref يؤكد أن HEAD غير مرتبط باسم فرع؛ تطابق معرّف commit وحده ليس دليلًا على اسم الفرع الحالي.</li>
               <li>بعد حفظ B: حالة الملفات نظيفة، معرّف B مختلف وأصله A، ومحتوى SRS موجود فعلًا في B. لا يوجد فرع محلي مسمّى يحتوي B. الـcommit لا يختفي فورًا، لكنه غير مثبت بفرع محلي في العينة؛ حافظ عليه قبل الانتقال إذا تقصد تسليمه.</li>
               <li>إنشاء recovery-training عند B يثبت معرّف B في المرجع الجديد. HEAD لسه منفصل حتى نبدّل إلى الاسم الجديد. بعد التبديل، الاسم ومعرّف الرأس ومحتوى SRS والفارق مع main كلها مطابقة. main لم يتغيّر، ولا طرف بعيد أصلًا.</li>
+              <li>في الجزء الثاني، أنشأنا draft-training وجهزنا README، وعدلنا SRS دون تجهيز، وأنشأنا draft.txt غير متتبّع. بعد التبديل إلى parallel-training عند B نفسه، الحالة ما زالت M في عمود المرحلة لـ README، وM في عمود العمل لـ SRS، و?? لـ draft.txt، وفحص البايتات يثبت أن التعديلات الثلاثة انتقلت معنا في نفس مساحة العمل. لم تتحرك رؤوس الفروع حتى الآن، ولا تظهر التعديلات في نسخة HEAD.</li>
+              <li>محاولة التبديل العادي إلى main الذي لا يحتوي SRS ترفض لحماية التعديل المحلي في هذا الملف. نتحقق من استمرار HEAD على parallel-training، ومن نفس الحالة والمرحلة ومحتوى الملفات الثلاثة. لا نستخدم force أو reset أو نحذف شيئًا من مشروع حقيقي.</li>
             </ol>
           </details>
-          <p class="mt-3 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في نسخة التدريب، أنشئ الفرع الجديد عند A بدل B، أو احذف التبديل النهائي؛ يكتشف الاختبار فرق المعرّف أو بقاء HEAD منفصلًا. في مشروعك، اقرأ الفرع الحالي ومعرّف HEAD وحالة الملفات أولًا؛ عند وجود تعديل محفوظ غير مرتبط باسم، راجع محتواه ثم اختر اسمًا جديدًا مقصودًا دون استبدال فرع موجود أو إعادة كتابة تاريخ. لا تعتمد على بقاء commit بلا مرجع إلى أجل غير محدد. هذا دليل محلي اصطناعي وليس فحصًا لرفع GitHub أو PR أو نشر أو صلاحيات. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد بعد اختيار الفرع المقصود</a>. مثال للنسخ، لا ملف تنزيل مستقل.</p>
+          <p class="mt-3 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في نسخة التدريب، أنشئ الفرع الجديد عند A بدل B، أو احذف التبديل النهائي؛ يكتشف الاختبار فرق المعرّف أو بقاء HEAD منفصلًا. في مشروعك، اقرأ الفرع الحالي ومعرّف HEAD وحالة الملفات أولًا. إنشاء اسم فرع ليس نسخًا مستقلًا لمجلد العمل أو المرحلة؛ إذا بدك تسلّم تعديلات تخص فرعًا واحدًا، افحص التغييرات المجهزة وغير المجهزة والجديدة قبل كل تبديل وحفظ. إذا رفض Git التبديل، راجع الملفات والقرار المطلوب بدل إجباره. عند الحاجة إلى مجلد عمل مستقل <a href="/learn/agent-skills#skill-worktree-evidence-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مختبر Worktree في درس Skills</a>. عند وجود تعديل محفوظ غير مرتبط باسم، راجع محتواه ثم اختر اسمًا جديدًا مقصودًا دون استبدال فرع موجود أو إعادة كتابة تاريخ. لا تعتمد على بقاء commit بلا مرجع إلى أجل غير محدد. هذا دليل محلي اصطناعي وليس فحصًا لرفع GitHub أو PR أو نشر أو صلاحيات. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد بعد اختيار الفرع المقصود</a>. مثال للنسخ، لا ملف تنزيل مستقل.</p>
           <!-- reader-example-return:github-detached-commit-proof -->
         </section>
 
