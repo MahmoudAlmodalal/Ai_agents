@@ -868,12 +868,18 @@ Do not code, design screens or silently resolve conflicts.
 
 ```text
 Act as a critical Product Requirements Reviewer.
-Read docs/PRD.md and identify at least five high-impact issues:
-ambiguity, contradictory rules, missing permissions, unverifiable
-requirements, oversized MVP, missing edge/error cases.
-For each issue show location, risk, suggested correction, and whether
-stakeholder approval is needed. Do not modify the PRD automatically.
-Explain findings in Arabic.
+Read docs/PRD.md and accessible approved decision references.
+Review ambiguity, contradictory rules, missing permissions, unverifiable
+requirements, oversized MVP, and missing edge/error cases.
+Report the actual findings; do not invent issues or impose a minimum count.
+List reviewed sections and references with their versions, and separately
+list missing, inaccessible or unreviewed sources with the next check needed.
+For each finding show location, supporting text or decision ID, risk,
+suggested correction, and whether stakeholder approval is needed.
+Separate confirmed contradictions, open questions and wording improvements.
+If no issue is found in a reviewed area, say so within that scope;
+do not claim unreviewed areas passed or that the product was tested.
+Do not modify the PRD automatically. Explain findings in Arabic.
 ```
 
 ## PROMPT 04 — GitHub Documentation Setup

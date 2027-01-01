@@ -618,6 +618,10 @@ for name, rows, scope_ok, expected in cases:
     <!-- reader-example-return:prd-acceptance-local-lab -->
   </section>
 
+  <div class="callout note">
+    <p><strong>لا تفرض عددًا من المشكلات:</strong> مثال افتراضي: راجع الوكيل 3 أقسام من PRD تدريبي؛ وجد تعارضًا واحدًا في قواعد الاعتماد، ولم يجد مشكلة في القسمين الآخرين ضمن ما قرأه. لم يقرأ مرجع الصلاحيات. التقرير الصادق: تعارض واحد مدعوم، قسمان بلا ملاحظة ضمن نطاق المراجعة، ومرجع الصلاحيات لم يُفحص. لا يختلق أربع مشكلات ليكمل العدد، ولا يعلن أن كامل الوثيقة سليمة. اطلب المرجع المسموح ثم أكمل المقارنة وسجّل نسخته.</p>
+  </div>
+
   <!-- PROMPT 03: PRD REVIEW -->
   <div class="code-container">
     <div class="code-header">
@@ -625,12 +629,18 @@ for name, rows, scope_ok, expected in cases:
       <button class="copy-btn" type="button" title="نسخ البرومبت">نسخ البرومبت</button>
     </div>
     <pre class="code-content"><code>Act as a critical Product Requirements Reviewer.
-Read docs/PRD.md and identify at least five high-impact issues:
-ambiguity, contradictory rules, missing permissions, unverifiable
-requirements, oversized MVP, missing edge/error cases.
-For each issue show location, risk, suggested correction, and whether
-stakeholder approval is needed. Do not modify the PRD automatically.
-Explain findings in Arabic.</code></pre>
+Read docs/PRD.md and accessible approved decision references.
+Review ambiguity, contradictory rules, missing permissions, unverifiable
+requirements, oversized MVP, and missing edge/error cases.
+Report the actual findings; do not invent issues or impose a minimum count.
+List reviewed sections and references with their versions, and separately
+list missing, inaccessible or unreviewed sources with the next check needed.
+For each finding show location, supporting text or decision ID, risk,
+suggested correction, and whether stakeholder approval is needed.
+Separate confirmed contradictions, open questions and wording improvements.
+If no issue is found in a reviewed area, say so within that scope;
+do not claim unreviewed areas passed or that the product was tested.
+Do not modify the PRD automatically. Explain findings in Arabic.</code></pre>
   </div>
 
   <div class="callout tip">

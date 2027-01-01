@@ -191,6 +191,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
             <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي مستقل:</strong> نسخة الـPRD اللي قدر المراجع يقرأها تقول إن الحساب يُعتمد تلقائيًا، لكن رابط القرار ما فتح بحساب المراجعة. سجّل الجملة اللي قرأتها ونسخة الوثيقة. لحكم التوافق اكتب «المقارنة لم تُنفّذ: تعذّر الوصول لمرجع القرار»؛ ما بتقدر تحكم «متوافق» أو «متعارض» من طرف واحد.</p>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">«المرجع ما فتح» مش «لا يوجد قرار». اطلب من صاحب القرار مقتطفًا مسموحًا يبيّن القاعدة ومعرّفها، أو خليه يراجع النص بنفسه. ما تحتاج بيانات دخوله أو نقل الملف الخاص. لما يصير عندك دليل، قارن النصين وسجّل النتيجة؛ لا تعدّل الـPRD بناءً على تخمين.</p>
           </details>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>إذا وجدت مشكلة واحدة فقط:</strong> لا تطلب خمس ملاحظات بالعدد. اكتب ملاحظة واحدة مدعومة، والأقسام التي روجعت ولم يظهر فيها خلل، والمراجع التي لم تُفحص وسبب ذلك. «لم نجد مشكلة ضمن ما قرأناه» لا تعني أن كامل الوثيقة سليمة.</p>
           <a href="/templates#starter-prd-review" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق ملاحظات المراجعة</a>
         </section>}
         {prompt.slug === 'prompt-30-github-handoff' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="github-handoff-reviewed-version">
