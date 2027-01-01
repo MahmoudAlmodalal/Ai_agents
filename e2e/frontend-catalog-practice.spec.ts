@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/frontend-incremental-implementation';
@@ -163,6 +163,7 @@ test('the catalog practice returns to the written example without JavaScript', a
     const written = page.locator('#frontend-empty-vs-failure').locator('..');
     await written.getByText('راجع الحالة الثالثة', { exact: true }).press('Enter');
     await expect(written.locator('details').last()).toContainText('لا تحوّل فشل الطلب إلى قائمة فارغة');
+    await expect(written).toContainText('الاسترجاع لا يرسل شيئًا ولا يُعيد المحاولة تلقائيًا');
     await written.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
     await expect(page.locator('#reader-example-index-link-frontend-empty-vs-failure')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -235,4 +236,90 @@ test('fresh saved lesson retains the known-empty distinction when reopened offli
   await lab.getByRole('button',{name:'أرسل ردًا ناجحًا تمثيليًا'}).press('Enter');
   await expect(lab.getByRole('status')).toContainText('الكتالوج التمثيلي فارغ حتى قبل الفلترة');
   await expect(lab.getByRole('button',{name:'امسح البحث والفلاتر'})).toHaveCount(0);
+});
+
+async function checkPreviousInputs(lab: Locator) {
+  const query = lab.getByRole('searchbox', { name: 'كلمة البحث' });
+  const category = lab.getByRole('combobox', { name: 'التصنيف' });
+  const fixture = lab.getByRole('combobox', { name: 'بيانات الرد التمثيلي' });
+  const start = lab.getByRole('button', { name: 'ابدأ التحميل التمثيلي' });
+  const fail = lab.getByRole('button', { name: 'أرسل ردًا فاشلًا تمثيليًا' });
+  const success = lab.getByRole('button', { name: 'أرسل ردًا ناجحًا تمثيليًا' });
+  const retry = lab.getByRole('button', { name: 'إعادة المحاولة لنفس البحث' });
+  const restore = lab.getByRole('button', { name: 'استرجع مدخلات الطلب السابق', exact: true });
+  const result = lab.getByRole('status');
+  const stale = 'هذه نتيجة الطلب السابق؛ المدخلات الحالية لم تُرسل بعد.';
+  await expect(restore).toHaveCount(0);
+  await query.fill('  كاميرا  ');
+  await category.selectOption('photo');
+  await fixture.selectOption('present');
+  await start.press('Enter');
+  await fail.press('Enter');
+  await expect(result).toContainText('العدد غير معروف');
+  await expect(retry).toBeVisible();
+  await query.fill('ميكروفون');
+  await category.selectOption('audio');
+  await fixture.selectOption('empty');
+  await expect(result).toContainText(stale);
+  await expect(result).toContainText('العدد غير معروف');
+  await expect(retry).toHaveCount(0);
+  await expect(restore).toBeVisible();
+  expect((await restore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await restore.press('Enter');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('كاميرا');
+  await expect(category).toHaveValue('photo');
+  await expect(fixture).toHaveValue('present');
+  await expect(result).not.toContainText(stale);
+  await expect(result).toContainText('العدد غير معروف');
+  await expect(restore).toHaveCount(0);
+  await expect(success).toHaveCount(0);
+  await expect(fail).toHaveCount(0);
+  await expect(retry).toBeVisible();
+  await retry.press('Space');
+  await expect(result).toContainText('جارٍ تحميل');
+  await success.press('Enter');
+  const rows=lab.getByRole('list',{name:'المعدات المطابقة'});
+  await expect(rows).toContainText('BH-01');
+  await query.fill('ميكروفون');
+  await category.selectOption('audio');
+  await fixture.selectOption('empty');
+  await expect(result).toContainText(stale);
+  await expect(rows).toContainText('BH-01');
+  await restore.press('Space');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('كاميرا');
+  await expect(category).toHaveValue('photo');
+  await expect(fixture).toHaveValue('present');
+  await expect(result).not.toContainText(stale);
+  await expect(result).toContainText('نجح التحميل: 1');
+  await expect(rows).toContainText('BH-01');
+  await expect(rows).not.toContainText('BH-02');
+  await expect(success).toHaveCount(0);
+  await expect(restore).toHaveCount(0);
+}
+
+test('restore previous sent inputs without retrying, replacing failure or reloading results',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+id);
+  await checkPreviousInputs(page.getByRole('region',{name:title}));
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('genuine saved catalog supports explicit input restoration while offline',async({page,context})=>{
+  await page.goto(route+'#'+id);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  await checkPreviousInputs(fresh.getByRole('region',{name:title}));
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('frontend-incremental-implementation')!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

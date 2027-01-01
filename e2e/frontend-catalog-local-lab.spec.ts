@@ -55,6 +55,7 @@ test('the exact archived catalog file runs all five scenarios locally without HT
   try {
     const reader = await readOnly.newPage();
     await reader.goto(pathToFileURL(root + '/course/topics/frontend-incremental-implementation/lesson.html').href + '#' + anchor);
+    await expect(reader.locator('#frontend-empty-vs-failure').locator('..')).toContainText('الاسترجاع لا يرسل شيئًا ولا يُعيد المحاولة تلقائيًا');
     const section = reader.getByRole('region', { name: title, exact: true });
     const source = await section.locator('pre code').textContent();
     expect(source).toContain('<script>');

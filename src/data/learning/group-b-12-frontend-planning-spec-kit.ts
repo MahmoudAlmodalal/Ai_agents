@@ -129,7 +129,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     objectives: ['نفذ شرائح صغيرة من الواجهة ترتبط بمعيار قبول ومصدر بيانات معلوم.', 'اعرض حالات الفشل والفراغ ودوّن نتائج الفحص قبل بدء الشريحة التالية.'],
     sections: [
       { id: 'inputs', heading: 'من المهام إلى شريحة رأسية', body: 'المدخل مخرجا الموضوع 36 feature-spec وfeature-plan، ومخرج الموضوع 35 ux-decisions، وعقود البيانات. الشريحة تغطي تفاعلاً واحداً من المستخدم إلى نتيجة، وتوضح هل المصدر fixture أم API. لا تنفذ توصية UX غير محسومة ولا تفتح تغييرات واسعة قبل فهم المخرج.' },
-      { id: 'example', heading: 'مثال محلول: صفحة تفاصيل', body: 'ابدأ ببيانات fixture وحالة not-found، ثم أضف التحميل عند توفر المصدر، ثم معالجة خطأ. سجل كل فحص وأي طبقة لم تدخل التجربة؛ لا تسم fixture تكاملاً. في مختبر لقطة المسودة افصل القيمة المؤكدة عن لقطة الطلب والمسودة التي تغيرت بعد الإرسال؛ الرد الناجح للقيمة السابقة لا يؤكد الجديدة.' },
+      { id: 'example', heading: 'مثال محلول: صفحة تفاصيل', body: 'ابدأ ببيانات fixture وحالة not-found، ثم أضف التحميل عند توفر المصدر، ثم معالجة خطأ. سجل كل فحص وأي طبقة لم تدخل التجربة؛ لا تسم fixture تكاملاً. في مختبر لقطة المسودة افصل القيمة المؤكدة عن لقطة الطلب والمسودة التي تغيرت بعد الإرسال؛ الرد الناجح للقيمة السابقة لا يؤكد الجديدة. في مختبر الكتالوج، استرجاع مدخلات الطلب السابق لا يُعيد إرساله ولا يحوّل الفشل أو النجاح إلى نتيجة جديدة.' },
       { id: 'exercise', heading: 'برومبت تنفيذ محدود', body: 'برومبت: «نفّذ هذه المهمة وحدها وفق spec. اعرض الملفات والافتراضات ثم diff والاختبارات التي شغلتها فعلاً. لا تغير API أو التصميم خارج القبول». سلّم الشريحة إلى مرحلة Backend.' },
       { id: 'scoped-validation', heading: 'ربط نتيجة التحقق بدورة السياق لا بالنص فقط', body: 'مختبر التحقق المرتبط بالسياق: رمز CAM-01 ضمن A يختلف عن B رغم ثبات النص، وA ثم B ثم A ليست دورة الفحص نفسها. تغيير المخزن أو الرمز يلغي الحكم الحالي ويغلق المعاينة. يرفض النموذج تأثير الرد القديم بعد قبول B، ويعيد aria-invalid إلى false عند تعديل حقل مرفوض دون اعتباره مقبولًا. تعذّر الفحص أو رد غير مفهوم ليس رفضًا للرمز؛ لا تفتح المعاينة وأعد الفحص بدورة جديدة. افحص ترتيب الردود والهوية ورسالة الحقل؛ ردود محلية تمثيلية وليست API أو صلاحية أو حفظًا.' },
       { id: 'reset-baseline', heading: 'مرجع إلغاء التحرير بعد تحميل لقطة مؤكدة', body: 'في نموذج HTML أصلي، بعد تحميل v2 بتغيير value وchecked فقط تظهر نفس القيم كالنموذج الذي حدّث defaultValue وdefaultChecked. عند التحرير ثم reset يعود الأول إلى Title v1 وإشعار محدد، والثاني إلى Title v2 وإشعار غير محدد. المرجع يتغير مع لقطة مؤكدة لا مع كل تحرير؛ لا تعتبر الرد المفقود تأكيدًا. في React المتحكم بالحالة أعد المسودة إلى اللقطة المعتمدة. سجّل الحقلين قبل وبعد الإلغاء؛ لا API أو حفظ دائم أو قارئ شاشة فعلي.' },
@@ -157,7 +157,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
-LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 12;
+LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 13;
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 14;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 5;

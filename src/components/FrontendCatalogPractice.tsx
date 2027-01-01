@@ -30,6 +30,7 @@ export function FrontendCatalogPractice() {
   }, [view]);
   const sameSearch = view.phase !== 'idle' &&
     view.request.query === draft.query.trim() && view.request.category === draft.category && view.request.fixture === draft.fixture;
+  const stale = (view.phase === 'success' || view.phase === 'error') && !sameSearch;
   const results = view.phase === 'success' && view.request.fixture === 'present'
     ? equipment.filter(item => item.name.includes(view.request.query) && (view.request.category === 'all' || item.category === view.request.category))
     : [];
@@ -85,9 +86,16 @@ export function FrontendCatalogPractice() {
         <h3 ref={status} tabIndex={-1} className="scroll-mt-28 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتيجة المحاكاة</h3>
         {view.phase !== 'idle' && <p className="mt-1 text-sm leading-7 [overflow-wrap:anywhere]">الطلب المرسل: بحث «<bdi dir="auto">{view.request.query || 'بدون كلمة'}</bdi>» · {categoryLabel(view.request.category)} · {view.request.fixture === 'present' ? 'معدّتان تمثيليتان' : 'كتالوج فارغ'}.</p>}
         <p role="status" aria-atomic="true" className="mt-2 font-bold leading-7">
-          {view.phase === 'success' && !sameSearch && <span className="block mb-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">هذه نتيجة الطلب السابق؛ المدخلات الحالية لم تُرسل بعد.</span>}
+          {stale && <span className="block mb-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">هذه نتيجة الطلب السابق؛ المدخلات الحالية لم تُرسل بعد.</span>}
           {message}
         </p>
+        {stale && (view.phase === 'success' || view.phase === 'error') && <div className="mt-2">
+          <p className="text-sm leading-7">استرجاع المدخلات يترك نتيجة الطلب السابق كما هي؛ لا يبدأ تحميلًا جديدًا.</p>
+          <button type="button" className={`mt-1 ${action}`} onClick={() => {
+            query.current?.focus();
+            setDraft({ ...view.request });
+          }}>استرجع مدخلات الطلب السابق</button>
+        </div>}
         {view.phase === 'loading' && <div className="mt-2 flex flex-wrap gap-2">
           <button className={action} type="button" onClick={() => complete('success')}>أرسل ردًا ناجحًا تمثيليًا</button>
           <button className={action} type="button" onClick={() => complete('error')}>أرسل ردًا فاشلًا تمثيليًا</button>
