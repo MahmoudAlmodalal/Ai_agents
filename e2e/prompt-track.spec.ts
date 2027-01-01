@@ -642,3 +642,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const entryKeysAvailable of [true,false]){
+  test('fresh prompt from related lesson does not reclaim obsolete steps link (entry keys '+entryKeysAvailable+')',async({page})=>{
+    if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    const route='/prompts/prompt-01-grill-me-product-discovery';
+    const lesson='/learn/discovery-grill-me#reader-steps';
+    await page.goto(route);
+    const steps=page.locator('#prompt-related-topics a[href="'+lesson+'"]');
+    const ready=page.getByRole('button',{name:'نسخ رابط البرومبت العام',exact:true});
+    await expect(ready).toBeEnabled();
+    await page.evaluate(()=>Reflect.set(window,'syntheticPromptReturnFixture',true));
+    await steps.press('Enter');
+    await expect(page).toHaveURL(lesson);
+    await expect(page.locator('#reader-steps')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(route);
+    await expect(steps).toBeFocused();
+    await steps.press('Enter');
+    await expect(page).toHaveURL(lesson);
+    const shortcut=page.getByRole('link',{name:/افتح برومبت التطبيق: Grill Me/});
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(ready).toBeEnabled();
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await expect(steps).not.toBeFocused();
+    await expect(page.getByRole('heading',{level:1})).toBeInViewport();
+    expect(await page.evaluate(()=>Reflect.get(window,'syntheticPromptReturnFixture'))).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
