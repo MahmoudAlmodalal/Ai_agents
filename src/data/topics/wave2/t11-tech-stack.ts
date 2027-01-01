@@ -2718,7 +2718,7 @@ export const topic32TailwindHtml = `
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>أ · خلل مقصود</strong><p class="mt-1 text-sm leading-7">الطبقة غير تفاعلية لكنها تقبل إصابة المؤشر. النقر بمنتصف الزر ما يزيد عدّاد الزر، بينما Tab ثم Enter يزيده.</p></div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ب · إصلاح محدود</strong><p class="mt-1 text-sm leading-7">نفس الطبقة والزر، لكن <bdi dir="ltr"><code>pointer-events: none</code></bdi> على الزخرفة فقط، مثل فئة <bdi dir="ltr"><code>pointer-events-none</code></bdi> في Tailwind. المفروض ينجح النقر والتفعيل بالكيبورد.</p></div>
     </div>
-    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>pointer_overlay_lab.html</code></bdi> وافتحه كملف محلي جديد مع JavaScript، دون خادم أو شبكة. كل عدّاد يبدأ من الصفر بعد التحديث. لا يوجد حفظ فعلي.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>pointer_overlay_lab.html</code></bdi> وافتحه كملف محلي جديد مع JavaScript، دون خادم أو شبكة. كل عدّاد يبدأ من الصفر بعد التحديث. لا يوجد حفظ فعلي. نضيف تجربة ثانية مستقلة لأربعة أزرار يفترض أن تكون غير قابلة للتفعيل: مقارنة إطفاء أحداث المؤشر على الزر، وaria-disabled وحدها، وdisabled الأصلي، وaria-disabled مع حارس التفعيل.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">HTML + JS · pointer_overlay_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر طبقة النقر">نسخ الكود</button></div>
       <pre class="code-content"><code>&lt;!doctype html&gt;
@@ -2742,10 +2742,16 @@ export const topic32TailwindHtml = `
     background: transparent; border: 2px dashed #94a3b8; border-radius: 6px; }
   /* Only the non-interactive decoration ignores pointer hits. */
   .pass-through { pointer-events: none; }
+  /* Deliberately wrong as a disabled-control policy. */
+  .pointer-only { pointer-events: none; }
+  .pointer-only, button[aria-disabled="true"], button:disabled {
+    background: #475569;
+  }
+  .control { margin-block: 8px; }
 &lt;/style&gt;
 &lt;main&gt;
   &lt;h1&gt;زر ظاهر، لكن هل تصل الضغطة؟&lt;/h1&gt;
-  &lt;p&gt;العدادان في الذاكرة فقط؛ لا يوجد حفظ أو إرسال.&lt;/p&gt;
+  &lt;p&gt;العدادات في الذاكرة فقط؛ لا يوجد حفظ أو إرسال.&lt;/p&gt;
   &lt;section&gt;
     &lt;h2&gt;أ: طبقة اعترضت المؤشر&lt;/h2&gt;
     &lt;div class="target"&gt;
@@ -2762,12 +2768,48 @@ export const topic32TailwindHtml = `
     &lt;/div&gt;
     &lt;p&gt;عدد التفعيلات: &lt;output id="count-b"&gt;0&lt;/output&gt;&lt;/p&gt;
   &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;تعطيل إجراء: جرّب المؤشر والكيبورد&lt;/h2&gt;
+    &lt;div id="pointer-zone" class="control"&gt;
+      &lt;button id="pointer-only" class="pointer-only" type="button"&gt;ج: إطفاء المؤشر فقط (خلل)&lt;/button&gt;
+      &lt;p&gt;عدد التفعيلات: &lt;output id="count-c"&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="control"&gt;
+      &lt;button id="aria-only" aria-disabled="true" type="button"&gt;د: وصف معطّل فقط (خلل)&lt;/button&gt;
+      &lt;p&gt;عدد التفعيلات: &lt;output id="count-d"&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="control"&gt;
+      &lt;button id="native-disabled" type="button" disabled&gt;هـ: تعطيل أصلي&lt;/button&gt;
+      &lt;p&gt;عدد التفعيلات: &lt;output id="count-e"&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="control"&gt;
+      &lt;button id="guarded" aria-disabled="true" type="button"&gt;و: وصف مع حارس تفعيل&lt;/button&gt;
+      &lt;p&gt;عدد التفعيلات: &lt;output id="count-f"&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
 &lt;/main&gt;
 &lt;script&gt;
   for (const [buttonId, countId] of [['bad','count-a'], ['good','count-b']]) {
     const button = document.getElementById(buttonId);
     const count = document.getElementById(countId);
     button.addEventListener('click', () =&gt; {
+      count.value = String(Number(count.value) + 1);
+    });
+  }
+
+  for (const [buttonId, countId] of [
+    ['pointer-only','count-c'], ['aria-only','count-d'],
+    ['native-disabled','count-e'], ['guarded','count-f']
+  ]) {
+    const button = document.getElementById(buttonId);
+    const count = document.getElementById(countId);
+    button.addEventListener('click', event =&gt; {
+      // A custom aria-disabled control must guard every activation path.
+      // This guard is deliberately absent from C and D for comparison.
+      if (buttonId === 'guarded' &amp;&amp; button.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+        return;
+      }
       count.value = String(Number(count.value) + 1);
     });
   }
@@ -2780,10 +2822,12 @@ export const topic32TailwindHtml = `
         <li>انقر بمنتصف الزر أ ثم بمنتصف ب. العدّادان المتوقعان 0 و1. في أ افحص العنصر الذي يستقبل الضغطة عبر أداة تحديد العناصر أو <bdi dir="ltr"><code>document.elementFromPoint(x, y)</code></bdi> عند نقطة من داخل الزر؛ المتوقع الطبقة cover-a وليس الزر.</li>
         <li>حدّث الصفحة، ثم استخدم Tab إلى الزر أ واضغط Enter، واستخدم Tab إلى ب واضغط Enter. المتوقع 1 و1. كرّر الاختبار بالمسافة على الزرين؛ المتوقع 2 و2. هذا يفرّق بين إصابة المؤشر وتفعيل التحكم الأصلي بالكيبورد.</li>
         <li>في نسخة تدريبية، احذف pass-through من الطبقة ب؛ يفترض أن يرجع خلل النقر في ب، مع بقاء الكيبورد. أعد القيمة الأصلية ولا تضعها على الزر نفسه.</li>
+        <li>التجربة الثانية: انقر منتصف ج، د، هـ، و (بعد التمرير لكل زر). عدّاداتها من صفر تصبح 0، 1، 0، 0. ج لا يستقبل المؤشر، ود يحمل aria-disabled لكن ما زال يتفعّل، وهـ disabled أصليًا، وو يمنع التنفيذ بحارس click يشمل التفعيل الأصلي أيضًا من الكيبورد.</li>
+        <li>حدّث الصفحة وابدأ Tab من الأعلى: بعد أ وب يأتي ج ثم د، ويتجاوز Tab هـ إلى و. اضغط Enter والمسافة لكل زر من ج ود وو. العدادات ج ود تصبح 2 و2، هـ وو يبقيان صفرًا. إطفاء المؤشر أو وصف aria-disabled وحده لا يعطّل السلوك. تعطيل HTML الأصلي يمنع التفعيل ويخرج الزر من التسلسل؛ وإذا احتاج التصميم إبقاء زر غير متاح قابلًا للتركيز، فالوصف وحده لا يكفي: ضع حارسًا فعليًا قبل تنفيذ الإجراء. لا تستخدم الزر المحروس لإثبات إذن الكتابة في الخادم.</li>
       </ol>
-      <p class="mt-2 leading-7">استخدم فحص الإصابة للتشخيص ولا تستنتج من نقطة واحدة أن كل مساحة الهدف تعمل. لا تطفئ أحداث المؤشر على طبقة تفاعلية أو حاجز نافذة حوار مقصود أو على الزر نفسه؛ هذا الإصلاح للزخرفة غير التفاعلية فقط. فحص الوصول والكيبورد لا يثبت سلوك اللمس الحقيقي أو صلاحية إرسال الطلب أو نجاح API.</p>
+      <p class="mt-2 leading-7">استخدم فحص الإصابة للتشخيص ولا تستنتج من نقطة واحدة أن كل مساحة الهدف تعمل. لا تطفئ أحداث المؤشر على طبقة تفاعلية أو حاجز نافذة حوار مقصود أو على الزر نفسه؛ هذا الإصلاح للزخرفة غير التفاعلية فقط. وفي حالة تعطيل الإجراء اختبر النقر وEnter والمسافة معًا، ولا تعتمد على لون أو opacity أو aria-disabled وحدها. فحص الوصول والكيبورد لا يثبت سلوك اللمس الحقيقي أو صلاحية إرسال الطلب أو نجاح API.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi> سجّل العرض والاتجاه، العنصر الذي يستقبل النقر، نتيجة التفعيل لكل وسيلة إدخال، ووظيفة الطبقة قبل تعديلها. جرّب على CSS الناتج من إصدار Tailwind المثبّت فعليًا. المثال HTML/CSS/JS محلي، ما بنى Tailwind وما اختبر حفظًا أو صلاحيات أو قارئ شاشة. إذا ما شغّلته اكتب «لم يُنفّذ».</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi> سجّل العرض والاتجاه، العنصر الذي يستقبل النقر، نتيجة التفعيل لكل وسيلة إدخال، ووظيفة الطبقة قبل تعديلها. وثّق أيضًا هل زر الإجراء غير المتاح يبقى في ترتيب Tab وما الذي يمنع تنفيذ الإجراء. جرّب على CSS الناتج من إصدار Tailwind المثبّت فعليًا. المثال HTML/CSS/JS محلي، ما بنى Tailwind وما اختبر حفظًا أو صلاحيات أو قارئ شاشة. إذا ما شغّلته اكتب «لم يُنفّذ».</p>
     <a href="#tailwind-clipped-control-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع فحص القصّ المرئي للعناصر</a>
     <!-- reader-example-return:tailwind-pointer-overlay-proof -->
   </section>

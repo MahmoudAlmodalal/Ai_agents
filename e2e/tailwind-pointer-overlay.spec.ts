@@ -51,6 +51,45 @@ async function run(browser:Browser,source:string,folder:string){
       expect(await hit(page,'good')).toBe('good');
     }
     await expect(a).toHaveText('2');await expect(b).toHaveText('4');
+    // Use physical pointer and keyboard actions: locator.click() treats
+    // aria-disabled as a disabled control before delivering the event.
+    await page.setViewportSize({width:320,height:800});
+    await page.reload();
+    const c=page.locator('#count-c'),d=page.locator('#count-d');
+    const e=page.locator('#count-e'),f=page.locator('#count-f');
+    const ids=['pointer-only','aria-only','native-disabled','guarded'];
+    const hitIds=['pointer-zone','aria-only','native-disabled','guarded'];
+    for(const [i,button] of ids.entries()){
+      await page.locator('#'+button).scrollIntoViewIfNeeded();
+      expect(await hit(page,button)).toBe(hitIds[i]);
+    }
+    await expect(c).toHaveText('0');await expect(d).toHaveText('1');
+    await expect(e).toHaveText('0');await expect(f).toHaveText('0');
+    await page.reload();
+    for(const button of ['bad','good','pointer-only','aria-only','guarded']){
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#'+button)).toBeFocused();
+      if(button==='pointer-only'||button==='aria-only'||button==='guarded'){
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Space');
+        await expect(page.locator('#'+button)).toBeFocused();
+      }
+    }
+    await expect(c).toHaveText('2');await expect(d).toHaveText('2');
+    await expect(e).toHaveText('0');await expect(f).toHaveText('0');
+
+    for(const width of [320,1280]){
+      await page.setViewportSize({width,height:800});
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+      for(const [i,button] of ids.entries()){
+        await page.locator('#'+button).scrollIntoViewIfNeeded();
+        expect(await hit(page,button)).toBe(hitIds[i]);
+      }
+    }
+    await expect(c).toHaveText('2');await expect(d).toHaveText('4');
+    await expect(e).toHaveText('0');await expect(f).toHaveText('0');
+
     const variant=source.replace('class="decoration pass-through"','class="decoration"');
     expect(variant).not.toBe(source);
     const badFile=folder+'/wrong_variant.html';writeFileSync(badFile,variant,'utf8');
@@ -60,6 +99,29 @@ async function run(browser:Browser,source:string,folder:string){
     await page.locator('#good').focus();
     await page.keyboard.press('Enter');
     await expect(b).toHaveText('1');
+    // Removing the guard permits activation despite aria-disabled.
+    const noGuard=source.replace("if (buttonId === 'guarded' && button.getAttribute('aria-disabled') === 'true')", "if (false)");
+    expect(noGuard).not.toBe(source);
+    writeFileSync(folder+'/unguarded.html',noGuard,'utf8');
+    await page.goto(pathToFileURL(folder+'/unguarded.html').href);
+    await page.locator('#guarded').scrollIntoViewIfNeeded();
+    expect(await hit(page,'guarded')).toBe('guarded');
+    await expect(f).toHaveText('1');
+    await page.locator('#guarded').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await expect(f).toHaveText('3');
+
+    const noNative=source.replace('id="native-disabled" type="button" disabled','id="native-disabled" type="button"');
+    expect(noNative).not.toBe(source);
+    writeFileSync(folder+'/native-broken.html',noNative,'utf8');
+    await page.goto(pathToFileURL(folder+'/native-broken.html').href);
+    await page.locator('#native-disabled').scrollIntoViewIfNeeded();
+    expect(await hit(page,'native-disabled')).toBe('native-disabled');
+    await expect(e).toHaveText('1');
+    await page.locator('#aria-only').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#native-disabled')).toBeFocused();
     expect(network).toEqual([]);
   }finally{await context.close();}
 }
@@ -79,6 +141,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab).toContainText('العدّادان المتوقعان 0 و1');
       await expect(lab).toContainText('هذا الإصلاح للزخرفة غير التفاعلية فقط');
+      await expect(lab).toContainText('إطفاء المؤشر أو وصف aria-disabled وحده لا يعطّل السلوك');
+      await expect(lab).toContainText('ويتجاوز Tab هـ إلى و');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر طبقة النقر'}).press('Enter');
