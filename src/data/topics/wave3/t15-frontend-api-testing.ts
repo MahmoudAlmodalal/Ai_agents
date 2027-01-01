@@ -1545,6 +1545,43 @@ try {
   }
   assert.deepEqual(seen, ["/invalid-utf8", "/literal-replacement",
     ...cases.map(([path]) => path)]);
+
+  // Three fresh GETs return the same small, incomplete JSON *syntax*,
+  // with the complete declared HTTP body. No consumer retries it.
+  const consumed = await fetch(origin + "/invalid", { signal: AbortSignal.timeout(5000) });
+  assert.equal(consumed.status, 200);
+  assert.equal(consumed.bodyUsed, false);
+  await assert.rejects(consumed.json(), { name: "SyntaxError" });
+  assert.equal(consumed.bodyUsed, true);
+  await assert.rejects(consumed.text(), { name: "TypeError" });
+  assert.throws(() => consumed.clone(), { name: "TypeError" });
+  assert.equal(seen.length, 9);
+  console.log("failed json(): bodyUsed=true; text() and late clone reject");
+
+  const original = await fetch(origin + "/invalid", { signal: AbortSignal.timeout(5000) });
+  const duplicate = original.clone(); // Before consuming either small body.
+  assert.equal(original.bodyUsed, false);
+  assert.equal(duplicate.bodyUsed, false);
+  await assert.rejects(original.json(), { name: "SyntaxError" });
+  assert.equal(original.bodyUsed, true);
+  assert.equal(duplicate.bodyUsed, false);
+  const duplicateText = await duplicate.text();
+  assert.equal(duplicateText, "{");
+  assert.equal(duplicate.bodyUsed, true);
+  assert.equal(seen.length, 10);
+  console.log("early clone: second consumer sees the same invalid text, no extra GET");
+
+  const readOnce = await fetch(origin + "/invalid", { signal: AbortSignal.timeout(5000) });
+  const capturedBytes = await readOnce.arrayBuffer();
+  const capturedText = new TextDecoder("utf-8", { fatal: true }).decode(capturedBytes);
+  assert.equal(capturedText, "{");
+  assert.throws(() => JSON.parse(capturedText), { name: "SyntaxError" });
+  assert.equal(capturedText, "{"); // Still available locally after parse failure.
+  assert.equal(readOnce.bodyUsed, true);
+  await assert.rejects(readOnce.text(), { name: "TypeError" });
+  assert.deepEqual(seen, ["/invalid-utf8", "/literal-replacement",
+    ...cases.map(([path]) => path), "/invalid", "/invalid", "/invalid"]);
+  console.log("read once: captured text survives parse failure; 11 GET total");
   console.log("Actual loopback reads only; project API and storage NOT RUN");
 } finally {
   pending?.destroy();
@@ -1677,7 +1714,7 @@ Date required</pre>
     <h4 id="integration-response-body-proof" class="text-lg font-black">مختبر HTTP: وصل 200 لكن جسم الرد ما اكتمل</h4>
     <p class="mt-2 leading-7">وصول الترويسات وحالة 200 لا يعني أن كل بايتات الجسم وصلت. في fetch قد يرجع Response ثم يفشل انتظار <bdi dir="ltr"><code>response.text()</code></bdi>. وفي حالة مختلفة قد يصل الجسم كاملًا لكن JSON غير صالح. لا تعالج الاثنين على أنهما قائمة فارغة أو ادّعاء أن السجل غير موجود.</p>
     <p class="mt-2 leading-7">نفترض عقد قراءة BH-01 يعرف المعرّف والكمية. في خادم اصطناعي نرسل JSON يبدو كاملًا بكمية صفر لكن Content-Length يعلن خمسة بايتات إضافية؛ بعد أن يتلقى العميل الترويسات نقفل هذا الاتصال عمدًا. فشل قراءة الجسم هنا متوقع لأن الطول لم يكتمل. لا نستنتج هذا السبب من كل خطأ في مشروع حقيقي.</p>
-    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>response_body_lab.mjs</code></bdi> في مجلد تدريب مستقل وشغّله بـ<bdi dir="ltr"><code>node response_body_lab.mjs</code></bdi> باستخدام Node.js 24. خادم مؤقت على 127.0.0.1 فقط، لا مزوّد أو حسابات أو بيانات حقيقية. ضع توقعًا لكل مرحلة قبل التشغيل.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>response_body_lab.mjs</code></bdi> في مجلد تدريب مستقل وشغّله بـ<bdi dir="ltr"><code>node response_body_lab.mjs</code></bdi> باستخدام Node.js 24. خادم مؤقت على 127.0.0.1 فقط، لا مزوّد أو حسابات أو بيانات حقيقية. ضع توقعًا لكل مرحلة قبل التشغيل. وفي ثلاث قراءات مستقلة لـ /invalid، توقّع هل فشل json يسمح بقراءة النص من نفس Response، أم نحتاج حفظ البايتات أولًا أو نسخة قبل استهلاك الجسم؟</p>
     ${copyableCode(responseBodyLab, 'نسخ مختبر اكتمال جسم الرد', 'JavaScript · response_body_lab.mjs · HTTP محلي فقط')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف مراحل القراءة وحالة الترميز</summary>
@@ -1687,6 +1724,8 @@ Date required</pre>
         <li><bdi dir="ltr">/incomplete → BODY_FAILED · 200</bdi>: fetch نجح في استلام الترويسات، لكن قراءة الجسم فشلت. لا توجد نتيجة كمية مؤكدة رغم 200.</li>
         <li><bdi dir="ltr">/no-headers → FETCH_FAILED · status: null</bdi>: لم يصل Response أصلًا في التجربة. لا نخترع رمز حالة بدل المعلومة الغائبة.</li>
         <li><bdi dir="ltr">/invalid-utf8 → ENCODING_FAILED · 200</bdi>: الجسم مكتمل لكن بايت UTF-8 تالف داخل ملاحظة. القراءة المتسامحة text() تستبدله بـ U+FFFD ويصبح JSON قابلًا للتحليل، مثل الرد الثاني الذي يرسل U+FFFD حرفًا مقصودًا بترميز صحيح. نفحص البايتات بترميز UTF-8 صارم قبل JSON.parse؛ الرد التالف يُرفض، أما <bdi dir="ltr">/literal-replacement → READY · 200</bdi> فيحافظ على الملاحظة الفعلية A ثم U+FFFD ثم B. لا نحكم على تلف الترميز بمجرد رؤية هذا المحرف.</li>
+        <li><strong>جسم يُستهلك مرة واحدة:</strong> في قراءة /invalid المكتملة نحاول json() عمدًا. يفشل التحليل بـ SyntaxError لكن <bdi dir="ltr"><code>bodyUsed</code></bdi> صار true. محاولة text() على نفس الرد ترفض بـ TypeError، وclone() بعد الاستهلاك يرفض أيضًا. لا تخلط بين استعمال الجسم ونجاح التحليل.</li>
+        <li><strong>نسخة قبل الاستهلاك أو قراءة واحدة:</strong> في طلب جديد ننشئ clone قبل القراءة؛ json() للأصل يفشل، لكن text() للنسخة يرجع النص غير الصالح «{» من نفس الطلب، بلا GET إضافي. في قراءة مستقلة ثالثة نحتفظ بالبايتات ونفك ترميزها بصرامة؛ يفشل JSON.parse مع بقاء النص المحلي، دون قراءة الجسم مرة ثانية. سجل الخادم يثبت إجمالي 11 GET. clone ليس إصلاحًا للـJSON، وقد يستهلك ذاكرة إضافية؛ المثال صغير عمدًا. لا تطبع أجسام ردود تحتوي بيانات خاصة، وحدد حد الحجم قبل تخزينها.</li>
       </ul>
       <p class="mt-2 leading-7">نفصل اكتمال الجسم وفك الترميز وتحليل JSON للتعلّم. إذا اشترط عقدك UTF-8 سليمًا فاختبر البايتات قبل أن يستبدلها قارئ متسامح. قراءة arrayBuffer هنا لحزم محلية صغيرة ومعروفة الحجم؛ في التطبيق حدّد حدود القراءة الفعلية ولا تقرأ جسمًا غير محدود. نجاح JSON وحده لا يثبت سلامة الترميز. لا تحوّل الأخطاء إلى كمية صفر. لو بدك تعرض بياناتًا قديمة، حافظ على وسمها كمعلومات غير محدّثة وفق عقدك. إلغاء انتظار القراءة لا يثبت تلف بيانات الخادم، وفي الكتابة انقطاع التأكيد لا يثبت أن الحفظ فشل.</p>
     </details>

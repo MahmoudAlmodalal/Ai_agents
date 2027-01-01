@@ -22,6 +22,9 @@ function verify(source:string){
     '/no-headers {"stage":"FETCH_FAILED","status":null}',
     '/invalid-utf8 {"stage":"ENCODING_FAILED","status":200}',
     '/literal-replacement {"stage":"READY","status":200,"id":"BH-01","count":0,"note":"A�B"}',
+    'failed json(): bodyUsed=true; text() and late clone reject',
+    'early clone: second consumer sees the same invalid text, no extra GET',
+    'read once: captured text survives parse failure; 11 GET total',
     'Actual loopback reads only; project API and storage NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -31,6 +34,11 @@ function verify(source:string){
     ['new TextDecoder("utf-8", { fatal: true })','new TextDecoder("utf-8", { fatal: false })','/invalid-utf8'],
     ['if (status !== 200 || !item || item.id !== "BH-01" ||','if (raw.includes(String.fromCodePoint(0xfffd)) || status !== 200 || !item || item.id !== "BH-01" ||','/literal-replacement'],
     ['Buffer.from([0xff]),','Buffer.from(String.fromCodePoint(0xfffd)),','AssertionError'],
+    ['const duplicate = original.clone();','const duplicate = original;','AssertionError'],
+    ['await assert.rejects(consumed.text(), { name: "TypeError" });','assert.equal(await consumed.text(), "{");','TypeError'],
+    ['assert.throws(() => consumed.clone(), { name: "TypeError" });','assert.doesNotThrow(() => consumed.clone());','AssertionError'],
+    ['const capturedText = new TextDecoder("utf-8", { fatal: true }).decode(capturedBytes);','const capturedText = await readOnce.text();','TypeError'],
+
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -58,6 +66,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('ENCODING_FAILED · 200');
       await expect(lab.locator('details')).toContainText('لا نحكم على تلف الترميز بمجرد رؤية هذا المحرف');
       await expect(lab.locator('details')).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
+      await expect(lab.locator('details')).toContainText('جسم يُستهلك مرة واحدة');
+      await expect(lab.locator('details')).toContainText('بلا GET إضافي');
+      await expect(lab.locator('details')).toContainText('إجمالي 11 GET');
       await expect(lab).toContainText('لا نستنتج هذا السبب من كل خطأ');
       await expect(lab).toContainText('لا API فعلي أو CORS أو مصادقة أو تخزين');
       if(javaScriptEnabled){
@@ -93,10 +104,13 @@ test('a genuine cached integration reader preserves the body completion source, 
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const offlineSource=(await lab.locator('pre code').textContent())!;
+  expect(offlineSource).toBe(source);
+  verify(offlineSource);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('BODY_FAILED · 200');
   await expect(lab.locator('details')).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
+  await expect(lab.locator('details')).toContainText('جسم يُستهلك مرة واحدة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -128,6 +142,8 @@ test('both extracted ZIPs retain exact response body source and blank evidence, 
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('BODY_FAILED · 200');
       await expect(lab).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
+      await expect(lab).toContainText('إجمالي 11 GET');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('استهلاك جسم Response مرة واحدة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
