@@ -4,22 +4,26 @@ import {createContext,useCallback,useContext,useRef,useState,type ReactNode} fro
 
 // One pending browser write per mounted scope. A filtered-out card or
 // navigated-away prompt still has a live promise; keep the guard above it.
-const CopyTextScope = createContext<{ busy: boolean; begin: () => boolean; end: () => void } | null>(null);
+const CopyTextScope = createContext<{ busy: boolean; generation: number; begin: () => number | false; end: () => void } | null>(null);
 
 export function CopyTextDirectoryScope({children}:{children:ReactNode}){
   const active = useRef(false);
   const [busy,setBusy] = useState(false);
+  const nextGeneration=useRef(0);
+  const [generation,setGeneration]=useState(0);
   const begin = useCallback(()=>{
     if(active.current)return false;
     active.current=true;
     setBusy(true);
-    return true;
+    const started=++nextGeneration.current;
+    setGeneration(started);
+    return started;
   },[]);
   const end = useCallback(()=>{
     active.current=false;
     setBusy(false);
   },[]);
-  return <CopyTextScope.Provider value={{busy,begin,end}}>{children}</CopyTextScope.Provider>;
+  return <CopyTextScope.Provider value={{busy,generation,begin,end}}>{children}</CopyTextScope.Provider>;
 }
 
 

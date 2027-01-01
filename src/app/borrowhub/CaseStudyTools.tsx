@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { flow, reviewPrompt } from './caseStudy';
+import {useCopyTextScope} from '@/src/components/CopyTextScope';
 
 type CopyTarget = 'diagram' | 'review';
 type CopyOutcome = 'pending' | 'copied' | 'manual' | 'selected' | 'selection-error';
@@ -17,6 +18,8 @@ function sourceDownload(text: string) {
 }
 
 export default function CaseStudyTools() {
+  const scope=useCopyTextScope();
+  const ownGeneration=useRef(0);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const previewId = `borrowhub-flow-${id}`;
   const [svg, setSvg] = useState('');
@@ -32,6 +35,9 @@ export default function CaseStudyTools() {
   const copyInFlight = useRef(false);
   const [copyStatus, setCopyStatus] = useState<{ target: CopyTarget; outcome: CopyOutcome } | null>(null);
   const copying = copyStatus?.outcome === 'pending';
+  const waiting=Boolean(scope?.busy&&!copying);
+  const waitId=(target:CopyTarget)=>previewId+'-clipboard-'+target;
+  useEffect(()=>{if(scope && ownGeneration.current!==scope.generation && copyStatus?.outcome==='copied')setCopyStatus(null);},[scope,copyStatus?.outcome]);
   useEffect(() => {
     mounted.current = true;
     setInteractive(true);
@@ -66,6 +72,9 @@ export default function CaseStudyTools() {
     // Both controls write to the same clipboard. Ignore a second activation
     // while one write is pending, including keyboard activation of aria-disabled.
     if (copyInFlight.current) return;
+    const started=scope?.begin();
+    if(scope&&!started)return;
+    if(typeof started==="number")ownGeneration.current=started;
     copyInFlight.current = true;
     setCopyStatus({ target, outcome: 'pending' });
     try {
@@ -77,6 +86,7 @@ export default function CaseStudyTools() {
       setCopyStatus({ target, outcome: 'manual' });
     } finally {
       copyInFlight.current = false;
+      scope?.end();
     }
   }
 
@@ -114,8 +124,8 @@ export default function CaseStudyTools() {
       selected: 'النص محدّد؛ استخدم أمر النسخ من جهازك.',
       'selection-error': 'تعذّر تحديد النص تلقائيًا. ظلّله وانسخه يدويًا.',
     };
-    return <div className={outcome ? "mt-2 space-y-1" : "sr-only"}>
-      <p role="status" className="text-sm leading-6 text-[var(--text-muted)]">{outcome ? notices[outcome] : ''}</p>
+    return <div className={outcome || waiting ? "mt-2 space-y-1" : "sr-only"}>
+      <p id={waitId(target)} role={waiting?undefined:"status"} className="text-sm leading-6 text-[var(--text-muted)]">{waiting ? "في عملية نسخ أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد." : outcome ? notices[outcome] : ""}</p>
       {outcome && outcome !== 'copied' && outcome !== 'pending' && <div onKeyDown={event => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -162,7 +172,7 @@ export default function CaseStudyTools() {
         <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">هذا نص المخطط الظاهر هون، مش صورة للمخطط ولا ملف من قائمة مخرجات الحالة غير المرفوعة.</p>
         <a href={sourceDownload(flow)} download="borrowhub-student-flow.mmd" className={`mt-2 ${nativeDownload}`}>نزّل مصدر المخطط <bdi dir="ltr" className="ms-1">.mmd</bdi></a>
       </details>
-      {interactive && <button ref={diagramCopyButton} type="button" aria-disabled={copying || undefined} onClick={() => copy('diagram')} className="mt-3 min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ كود مسار الطالب</button>}
+      {interactive && <button ref={diagramCopyButton} type="button" aria-disabled={copying || waiting || undefined} aria-describedby={waiting?waitId("diagram"):undefined} onClick={() => copy('diagram')} className="mt-3 min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ كود مسار الطالب</button>}
       <a href="https://mermaid.live" target="_blank" rel="noopener noreferrer" className="mx-3 inline-block py-3 font-bold text-[var(--primary)]">فتح Mermaid Live ↗</a>
       {copyFeedback('diagram')}
     </section>
@@ -170,7 +180,7 @@ export default function CaseStudyTools() {
       <h2 id="borrowhub-review-prompt" className="text-xl font-black">برومبت مراجعة الحالة</h2><p className="mt-3 leading-7 text-[var(--text-muted)]">المدخل: PRD الذي اعتمدته ومخططات المثال. المخرج: جدول تعارضات وأسئلة قرار؛ لا تستخدم البرومبت كبديل عن المتطلبات المعتمدة.</p>
       <pre tabIndex={0} aria-label="نص برومبت المراجعة الأصلي" dir="auto" className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-slate-950 p-4 text-sm leading-7 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{reviewPrompt}</pre>
       <div className="mt-4 flex flex-wrap gap-2">
-        {interactive && <button ref={reviewCopyButton} type="button" aria-disabled={copying || undefined} onClick={() => copy('review')} className="min-h-[44px] rounded-xl bg-[var(--primary)] px-4 py-2 font-bold text-white aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ برومبت مراجعة BorrowHub</button>}
+        {interactive && <button ref={reviewCopyButton} type="button" aria-disabled={copying || waiting || undefined} aria-describedby={waiting?waitId("review"):undefined} onClick={() => copy('review')} className="min-h-[44px] rounded-xl bg-[var(--primary)] px-4 py-2 font-bold text-white aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ برومبت مراجعة BorrowHub</button>}
         <a href={sourceDownload(reviewPrompt)} download="borrowhub-review-prompt.txt" className={nativeDownload}>نزّل نص برومبت المراجعة</a>
       </div>
       {copyFeedback('review')}

@@ -70,10 +70,11 @@ export function PromptCustomizerWidget() {
   const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const copyAttempt = useRef(0);
   const clipboardInFlight = useRef(false);
+  const ownCopyGeneration = useRef(0);
   const [pendingPromptId, setPendingPromptId] = useState<string | null>(null);
   const waitingForOtherCopy=Boolean(copyScope?.busy && pendingPromptId===null);
   const clipboardWaitId=useId();
-  useEffect(()=>{if(waitingForOtherCopy&&copyStatus?.outcome==='copied')setCopyStatus(null);},[waitingForOtherCopy,copyStatus?.outcome]);
+  useEffect(()=>{if(copyScope && ownCopyGeneration.current!==copyScope.generation && copyStatus?.outcome==='copied')setCopyStatus(null);},[copyScope,copyStatus?.outcome]);
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const autoSelectFrom = useRef<HTMLButtonElement | null>(null);
   const fieldPrefix = useId();
@@ -280,7 +281,10 @@ export function PromptCustomizerWidget() {
 
   const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
     // Prevent a slow earlier write from overwriting a later one in the actual clipboard.
-    if (!projectReady || clipboardInFlight.current || (copyScope && !copyScope.begin())) return;
+    if (!projectReady || clipboardInFlight.current) return;
+    const started=copyScope?.begin();
+    if(copyScope&&!started)return;
+    if(typeof started==="number")ownCopyGeneration.current=started;
     clipboardInFlight.current = true;
     setPendingPromptId(promptId);
     const id = ++copyAttempt.current;

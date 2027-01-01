@@ -30,6 +30,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const manualText = useRef<HTMLTextAreaElement>(null);
   const manualPanel = useRef<HTMLDivElement>(null);
   const revision = useRef(0);
+  const ownGeneration = useRef(0);
   const writeInFlight = useRef(false);
   const resetTimer = useRef<number | undefined>(undefined);
   const waitingForOther = !!scope?.busy && status !== 'pending';
@@ -42,11 +43,11 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   useEffect(() => {
     // Success for an older copy must not revive after a different control
     // has started another write to the same clipboard.
-    if(waitingForOther && status==='copied'){
+    if(scope && ownGeneration.current!==scope.generation && status==='copied'){
       window.clearTimeout(resetTimer.current);
       setStatus('idle');
     }
-  }, [waitingForOther,status]);
+  }, [scope,status]);
 
   function selectManualText() {
     const field = manualText.current;
@@ -73,7 +74,10 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   }
 
   async function copy() {
-    if (!ready || writeInFlight.current || (scope && !scope.begin())) return;
+    if (!ready || writeInFlight.current) return;
+    const started = scope?.begin();
+    if (scope && !started) return;
+    if (typeof started === "number") ownGeneration.current = started;
     writeInFlight.current = true;
     const attempt = ++revision.current;
     setStatus('pending');

@@ -86,6 +86,7 @@ export function PromptCopyPanel({
   const savedEditingBase = useRef<PromptCustomizationRecord | undefined>(undefined);
   const queuedLocalMutation = useRef<{ expectedResult?: PromptCustomizationRecord } | undefined>(undefined);
   const activeCopy = useRef(false);
+  const ownCopyGeneration = useRef(0);
   const mountedRevision = useRef<object | null>(null);
 
   const sourceRevision = promptSourceRevision(body);
@@ -139,7 +140,9 @@ export function PromptCopyPanel({
   const waitingForOtherCopy=Boolean(copyScopeGuard?.busy&&!copyInProgress);
   const copyStatus = copyInProgress ? 'copying' : waitingForOtherCopy ? 'idle' : feedback?.outcome ?? 'idle';
   const clipboardWaitId=copyScopeId+'-waiting';
-  useEffect(()=>{if(waitingForOtherCopy)setCopyFeedback(null);},[waitingForOtherCopy]);
+  useEffect(()=>{
+    if(waitingForOtherCopy || (copyFeedback?.outcome==="success" && copyScopeGuard && ownCopyGeneration.current!==copyScopeGuard.generation))setCopyFeedback(null);
+  },[waitingForOtherCopy,copyScopeGuard,copyFeedback?.outcome]);
 
   // Once invalidated, a previous save confirmation must not reappear if the
   // same text or storage state comes back later.
@@ -250,7 +253,10 @@ export function PromptCopyPanel({
   }, [body, promptSlug, sourceRevision]);
 
   const copyPrompt = async () => {
-    if (!ready || !selectedText.length || activeCopy.current || (copyScopeGuard && !copyScopeGuard.begin())) return;
+    if (!ready || !selectedText.length || activeCopy.current) return;
+    const started=copyScopeGuard?.begin();
+    if(copyScopeGuard&&!started)return;
+    if(typeof started==="number")ownCopyGeneration.current=started;
     activeCopy.current = true;
     setCopyInProgress(true);
     setCopyFeedback(null);

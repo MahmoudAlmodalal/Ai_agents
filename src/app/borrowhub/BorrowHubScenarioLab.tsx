@@ -146,7 +146,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
     </>}
     <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
       {ready
-        ? <CopyPageLink path={publicCasePath} label="رابط الحالة" buttonClass={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`} />
+        ? <CopyPageLink shareTextClipboard path={publicCasePath} label="رابط الحالة" buttonClass={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`} />
         : <a href={publicCasePath} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح رابط الحالة للمشاركة</a>}
       {/* A precise lesson fragment must survive reconnect and router prefetch fallback. */}
       {lesson && <a href={lesson.href} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{lesson.label}</a>}

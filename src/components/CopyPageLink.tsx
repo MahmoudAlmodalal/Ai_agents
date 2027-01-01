@@ -44,7 +44,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const input = useRef<HTMLInputElement>(null);
   const manualPanel = useRef<HTMLDivElement>(null);
   const request = useRef(0);
-  const ownLinkGeneration = useRef(0);
+  const ownGeneration = useRef(0);
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<CopyState>({ kind: 'idle' });
@@ -56,13 +56,13 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
 
   useEffect(() => {
     if (state.kind !== 'copied') return;
-    const supersededLink = linkScope !== null && scope === linkScope && ownLinkGeneration.current !== linkScope.generation;
-    if (supersededLink || (shareTextClipboard && waitingForOther)) {
+    const superseded = scope !== null && ownGeneration.current !== scope.generation;
+    if (superseded) {
       // A prior success no longer describes the latest clipboard attempt.
       // Retain a manually selectable link if a successful retry kept it open.
       setState(state.manualUrl ? { kind: 'manual', url: state.manualUrl, availableOnly: true } : { kind: 'idle' });
     }
-  }, [linkScope, scope, shareTextClipboard, waitingForOther, state]);
+  }, [scope, state]);
 
   function selectLink() {
     const field = input.current;
@@ -88,7 +88,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
     if (inFlight.current) return;
     const started = scope?.begin();
     if (scope && !started) return;
-    if (typeof started === "number") ownLinkGeneration.current = started;
+    if (typeof started === "number") ownGeneration.current = started;
     inFlight.current = true;
     setPending(true);
     const revision = ++request.current;

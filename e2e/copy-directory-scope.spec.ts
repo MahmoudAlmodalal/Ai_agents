@@ -248,3 +248,36 @@ test('pending prompt clipboard writes stay guarded across internal prompt routes
   expect(await clipboard.value()).not.toContain('TRAINING_');
   expect(await page.evaluate(()=>localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBeNull();
 });
+
+test('immediate prompt public and private clipboard writes do not revive prior success',async({page})=>{
+  await page.addInitScript(()=>{
+    const copies:string[]=[];
+    Reflect.set(window,'promptCopyValues',copies);
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      writeText:(value:string)=>{copies.push(value);return Promise.resolve();}
+    }});
+  });
+  await page.setViewportSize({width:320,height:800});
+  const path='/prompts/prompt-01-grill-me-product-discovery';
+  await page.goto(path);
+  const publicLink=page.getByRole('button',{name:'نسخ رابط البرومبت العام',exact:true});
+  const custom=page.getByRole('button',{name:'تخصيصي',exact:true});
+  await expect(custom).toBeEnabled();
+  await custom.press('Enter');
+  const editor=page.getByRole('textbox',{name:'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت'});
+  const text='TRAINING_PRIVATE_DRAFT';
+  await editor.fill(text);
+  const tools=page.locator('#prompt-text-tools');
+  const selected=tools.getByRole('button',{name:/^(نسخ النسخة المحددة|جارٍ النسخ…|تم النسخ)$/});
+  await selected.press('Enter');
+  await expect(selected).toHaveAccessibleName('تم النسخ');
+  await publicLink.press('Enter');
+  await expect(page.getByText('تم نسخ رابط البرومبت العام.',{exact:true})).toBeVisible();
+  await expect(selected).toHaveAccessibleName('نسخ النسخة المحددة');
+  await selected.press('Enter');
+  await expect(selected).toHaveAccessibleName('تم النسخ');
+  await expect(page.getByText('تم نسخ رابط البرومبت العام.',{exact:true})).toHaveCount(0);
+  expect(await page.evaluate(()=>Reflect.get(window,'promptCopyValues'))).toEqual([text,new URL(path,page.url()).href,text]);
+  await expect(editor).toHaveValue(text);
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBeNull();
+});
