@@ -42,6 +42,7 @@ function SearchWrittenScenario() {
       </dl>
       <p className="pb-2 text-sm leading-7"><strong>ولو ردّ الطلب ١ كان خطأ؟</strong> خلّي «كاميرا رقمية» ظاهرة إذا الطلب ٢ نجح أولًا. أما إذا الطلب ٢ لسه ما ردّ، خليه بحالة التحميل. وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل أو خلص تحميله.</p>
       <p className="pb-2 text-sm leading-7"><strong>ولو الطلب ٢ نجح بلا نتائج؟</strong> فراغ القائمة نتيجة ناجحة لهذا الطلب، مش خطأ ولا «لا يوجد بحث نشط». لو وصل الطلب ١ بعده وفيه صفوف، يجب أن يبقى الفراغ للطلب ٢ مع فحص الرقم. وبالعكس، نجاح قديم بلا نتائج ما يمسح صفوف الطلب الحالي أو ينهي تحميله.</p>
+      <p className="pb-2 text-sm leading-7"><strong>إعادة المحاولة:</strong> بعد فشل البحث الحالي فقط، إعادة إرسال النص نفسه تُنشئ رقم طلب جديدًا؛ لا تغيّر نتيجة الطلب الفاشل في السجل. طلب سابق بنفس النص لا يملك حق إنهاء التحميل الجديد، ولا يتيح خطأ قديم وحده إعادة محاولة البحث الحالي. لا توجد إعادة محاولة تلقائية.</p>
       <p className="pb-3 text-sm leading-7">هاد ترتيب افتراضي للقراءة؛ ما في طلب شبكة أو نتيجة محفوظة.</p>
   </>;
 }
@@ -94,6 +95,7 @@ export function SearchReplyPractice() {
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كام'} onClick={() => dispatch({ type: 'search', query: 'كام' })}>ابدأ بحث «كام»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كاميرا'} onClick={() => dispatch({ type: 'search', query: 'كاميرا' })}>ابدأ بحث «كاميرا»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={!state.query} onClick={() => dispatch({ type: 'clear' })}>امسح البحث</button>
+      <button type="button" className={button} aria-disabled={state.guarded.phase !== 'error'} aria-describedby="search-practice-retry-hint" onClick={() => dispatch({ type: 'retry' })}>أعد البحث الحالي بعد الخطأ</button>
       <button type="button" className={button} aria-disabled={!state.query} aria-describedby="search-practice-current-query"
         onClick={() => {
           const target = currentRequest.current;
@@ -102,6 +104,7 @@ export function SearchReplyPractice() {
           target.scrollIntoView({ behavior: 'instant', block: 'center' });
         }}>انتقل للطلب الحالي</button>
     </div>
+    <p id="search-practice-retry-hint" className="mt-2 text-sm leading-6">إعادة المحاولة متاحة بعد خطأ الطلب الحالي في النسخة التي تفحص الرقم فقط، وتبدأ طلبًا جديدًا بنفس العبارة.</p>
     <p id="search-practice-current-query" className="mt-3 text-sm"><strong>النص الحالي:</strong> {state.query ? '«' + state.query + '»' : 'فارغ، ما في طلب حالي.'}</p>
     <p role="status" aria-atomic="true" className="mt-1 text-sm font-bold leading-7">{state.notice}</p>
     <div className="mt-3 grid gap-2 sm:grid-cols-2">

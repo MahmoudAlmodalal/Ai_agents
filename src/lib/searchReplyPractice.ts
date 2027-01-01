@@ -17,7 +17,7 @@ type SearchPracticeState = {
 export type SearchPracticeAction =
   | { type: 'search'; query: SearchPracticeQuery }
   | { type: 'deliver'; id: number; outcome: SearchPracticeOutcome }
-  | { type: 'clear' | 'reset' };
+  | { type: 'clear' | 'reset' | 'retry' };
 
 export const initialSearchPractice: SearchPracticeState = {
   latestId: 0,
@@ -32,18 +32,23 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
   switch (action.type) {
     case 'reset':
       return initialSearchPractice;
-    case 'search': {
-      if (state.query === action.query) return state;
+    case 'search':
+    case 'retry': {
+      if (action.type === 'retry' && state.guarded.phase !== 'error') return state;
+      const query = action.type === 'search' ? action.query : state.query;
+      if (!query || (action.type === 'search' && state.query === query)) return state;
       const latestId = state.latestId + 1;
-      const loading = { phase: 'loading', query: action.query } as const;
+      const loading = { phase: 'loading', query } as const;
       return {
         ...state,
         latestId,
-        query: action.query,
-        requests: [...state.requests, { id: latestId, query: action.query, outcome: null, arrivalOrder: null, appliedWhenDelivered: null }],
+        query,
+        requests: [...state.requests, { id: latestId, query, outcome: null, arrivalOrder: null, appliedWhenDelivered: null }],
         guarded: loading,
         unguarded: loading,
-        notice: `أُرسل الطلب ${latestId} لعبارة «${action.query}».`,
+        notice: action.type === 'retry'
+          ? `أُرسل الطلب ${latestId} كإعادة محاولة جديدة لعبارة «${query}»، والرد السابق محفوظ كسجل.`
+          : `أُرسل الطلب ${latestId} لعبارة «${query}».`,
       };
     }
     case 'clear':

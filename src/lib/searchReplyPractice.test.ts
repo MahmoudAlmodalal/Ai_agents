@@ -61,3 +61,25 @@ test('stale empty success with identical query cannot erase the current successf
   assert.equal(state.requests[2].appliedWhenDelivered,true);
   assert.equal(state.requests[1].outcome,null);
 });
+
+test('retry starts a new request only after the current guarded search fails', () => {
+  const retry = { type: 'retry' } as const;
+  const staleError = run(first, second, { type: 'deliver', id: 1, outcome: 'error' });
+  assert.strictEqual(searchPracticeReducer(staleError, retry), staleError);
+  assert.strictEqual(searchPracticeReducer(initialSearchPractice, retry), initialSearchPractice);
+  const failed = run(first, second, first, { type: 'deliver', id: 3, outcome: 'error' });
+  const next = searchPracticeReducer(failed, retry);
+  assert.equal(next.latestId, 4);
+  assert.deepEqual(next.requests.slice(0, 3), failed.requests);
+  assert.deepEqual(next.guarded, { phase: 'loading', query: 'كام' });
+  assert.strictEqual(searchPracticeReducer(next, retry), next);
+  const old = searchPracticeReducer(next, { type: 'deliver', id: 1, outcome: 'success' });
+  assert.deepEqual(old.guarded, { phase: 'loading', query: 'كام' });
+  assert.deepEqual(old.unguarded, { phase: 'success', query: 'كام' });
+  assert.equal(old.requests[0].appliedWhenDelivered, false);
+  const finished = searchPracticeReducer(old, { type: 'deliver', id: 4, outcome: 'empty' });
+  assert.deepEqual(finished.guarded, { phase: 'empty', query: 'كام' });
+  assert.equal(finished.requests[2].outcome, 'error');
+  assert.equal(finished.requests[3].appliedWhenDelivered, true);
+  assert.strictEqual(searchPracticeReducer(finished, retry), finished);
+});

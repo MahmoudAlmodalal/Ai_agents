@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/react-components-state';
@@ -94,6 +94,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toContainText('خليه بحالة التحميل');
         await expect(details).toContainText('وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل');
         await expect(details).toContainText('فراغ القائمة نتيجة ناجحة لهذا الطلب، مش خطأ');
+        await expect(details).toContainText('إعادة إرسال النص نفسه تُنشئ رقم طلب جديدًا');
         await expect(cue).toBeFocused();
         await expect(details.getByRole('listitem')).toHaveCount(4);
         await expect(details.getByRole('listitem').nth(2)).toContainText('وصل الطلب ٢ أولًا');
@@ -418,10 +419,74 @@ test('both extracted React lesson snapshots explain empty success without preten
       await reader.goto(pathToFileURL(folder+'lesson.html').href+'#react-search-response-order');
       const example=reader.locator('section[aria-labelledby="react-search-response-order"]');
       await expect(example).toContainText('رد قديم بلا صفوف لا يمسح نتائج البحث الجديد');
+      await expect(example).toContainText('أعطِ المحاولة الجديدة رقمًا مستقلًا رغم تطابق النص');
       await expect(example).toContainText('توقعات على بيانات اصطناعية');
       await expect(reader.getByRole('button',{name:/وصّل نجاح بلا نتائج/})).toHaveCount(0);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نجاح أحدث طلب بلا صفوف يبقى empty لا error أو idle');
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await ctx.close();}
+});
+
+async function checkExplicitRetry(practice:Locator){
+  const a=practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true});
+  const b=practice.getByRole('button',{name:'ابدأ بحث «كاميرا»',exact:true});
+  const retry=practice.getByRole('button',{name:'أعد البحث الحالي بعد الخطأ',exact:true});
+  const guarded=practice.getByRole('group',{name:'مع فحص رقم الطلب'});
+  const unguarded=practice.getByRole('group',{name:'بدون فحص رقم الطلب'});
+  const error=(id:number)=>practice.getByRole('button',{name:'وصّل الخطأ للطلب '+id,exact:true});
+  const success=(id:number)=>practice.getByRole('button',{name:'وصّل النجاح للطلب '+id,exact:true});
+  const empty=(id:number)=>practice.getByRole('button',{name:'وصّل نجاح بلا نتائج للطلب '+id,exact:true});
+  await expect(retry).toHaveAttribute('aria-disabled','true');
+  await a.press('Enter');await b.press('Enter');await a.press('Enter');
+  await error(2).press('Enter');
+  await expect(unguarded).toContainText('تعذّر تحميل نتائج «كاميرا»');
+  await expect(guarded).toContainText('بانتظار رد «كام»');
+  await expect(retry).toHaveAttribute('aria-disabled','true');
+  await error(3).press('Enter');
+  await expect(retry).toHaveAttribute('aria-disabled','false');
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await retry.press('Space');await expect(retry).toBeFocused();
+  await expect(retry).toHaveAttribute('aria-disabled','true');
+  await expect(practice.getByRole('status')).toContainText('الطلب 4 كإعادة محاولة جديدة');
+  await expect(practice.locator('#search-practice-reply-3')).toContainText('وصل ردّ خطأ');
+  await expect(practice.locator('#search-practice-reply-4')).toContainText('بانتظار ردّ');
+  await retry.press('Enter'); // disabled guard must not make another request
+  await expect(success(5)).toHaveCount(0);
+  await success(1).press('Enter');
+  await expect(guarded).toContainText('بانتظار رد «كام»');
+  await expect(unguarded).toContainText('نتائج «كام»');
+  await expect(retry).toHaveAttribute('aria-disabled','true');
+  await empty(4).press('Enter');
+  await expect(guarded).toContainText('لا توجد نتائج في هذه الاستجابة');
+  await expect(retry).toHaveAttribute('aria-disabled','true');
+  await expect(practice.locator('#search-practice-reply-3')).toContainText('وصل ردّ خطأ');
+}
+test('explicit search retry gets a new identity and ignores an earlier same-text response',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#react-search-practice');
+  const practice=page.getByRole('region',{name:title});
+  await checkExplicitRetry(practice);
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('saved offline search practice allows explicit retry with current-request identity',async({page,context})=>{
+  await page.goto(route+'#react-search-practice');
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#react-search-practice'))?.fromServiceWorker()).toBe(true);
+  const practice=fresh.getByRole('region',{name:title});
+  await checkExplicitRetry(practice);
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('react-components-state')!.contentVersion));
+  await fresh.emulateMedia({media:'print'});
+  await expect(practice.locator('[data-search-practice-print-scenario]')).toContainText('إعادة إرسال النص نفسه تُنشئ رقم طلب جديدًا');
+  await expect(practice.getByRole('button',{name:'أعد البحث الحالي بعد الخطأ',exact:true})).toBeHidden();
 });
