@@ -123,6 +123,11 @@ for(const personal of [false,true]){
         expect(guide).toContain(item.path);
         expect(archiveReadme).toContain(item.path);
         expect(readFileSync(root+'/'+item.path,'utf8')).toBe(item.contents);
+        if(item.filename==='model-comparison.md'){
+          expect(item.contents).toContain('الحالات الحرجة قبل الجولة وقاعدة القرار: [');
+          expect(item.contents).toContain('نتيجة كل حالة حرجة للخيارين: [');
+          expect(item.contents).not.toMatch(/CASE-[123]|٢ من ٣/);
+        }
         const link=reader.getByRole('link',{name:'افتح مادة المقارنة المرفقة: '+item.filename,exact:true});
         await expect(link).toBeVisible();
         await link.press('Enter');

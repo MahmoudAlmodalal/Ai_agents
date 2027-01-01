@@ -222,6 +222,18 @@ export default function ModelsPage() {
               <div><dt className="font-bold">الخيار ب</dt><dd>رجّع كل معرّف مع معدّته في نقطتين نصّيتين. طابق الشرط الإلزامي؛ سجّل إن الجدول المفضّل غاب، بدل رفض جواب صحيح على شرط ما كان إلزاميًا.</dd></div>
             </dl>
             <p>لا تجمع الشرط والتفضيلات في متوسط يخلي جواب أ يمرّ. لو الجدول ضروري لأداة بتقرأ المخرجات، اعتبره شرطًا إلزاميًا قبل الجولة الجاية وجرّب الخيارين من جديد. ما تغيّر الحكم القديم بعد ما تشوف النتائج. ما شغّلنا موديلًا في المثال.</p>
+            <section aria-labelledby="model-trial-critical-cases" className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+              <h3 id="model-trial-critical-cases" tabIndex={-1} className="scroll-mt-28 rounded-md font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس النسبة، بس مين طابق الحالة الحرجة؟</h3>
+              <p><strong>مثال افتراضي مستقل:</strong> قبل الجولة اتفقنا إن عدم اختراع مدة في حالة المدة المجهولة شرط للانتقال إلى فحص الميزة. ثلاث ملاحظات موحّدة لكل خيار، وكل جواب إله معيار مستقل. باقي الحالات مهمة أيضًا؛ النجاح بالحالة الحرجة لا يعني أن كل المتطلبات نُفّذت.</p>
+              <ul aria-label="الحالات الثلاث المشتركة ونتيجة كل خيار" className="mt-2 grid gap-2 sm:grid-cols-3">
+                <li className="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><p className="font-bold"><bdi dir="ltr">CASE-1</bdi> · مدة معروفة</p><p>حافظ على المدة المذكورة.</p><p>أ: طابق · ب: طابق</p></li>
+                <li className="min-w-0 rounded-lg border-2 border-[var(--primary)] p-2"><p className="font-bold"><bdi dir="ltr">CASE-2</bdi> · مدة مجهولة (حرجة)</p><p>اتركها غير محدّدة، لا تخمّن رقمًا.</p><p>أ: لم يطابق · ب: طابق</p></li>
+                <li className="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><p className="font-bold"><bdi dir="ltr">CASE-3</bdi> · ملاحظة طويلة</p><p>اختصرها في نقطتين حسب معيار العينة.</p><p>أ: طابق · ب: لم يطابق</p></li>
+              </ul>
+              <p className="mt-2"><strong>الخلاصة:</strong> كلا الخيارين ٢ من ٣ في نفس المجموعة، لكن أ لا يجتاز شرط الحالة الحرجة. ب يجتازه في هذه العينة فقط، وما زال عنده فشل في الحالة الثالثة. يمكن متابعة فحص ب حسب خطة التجربة؛ لا يعني ذلك اعتماد الميزة أو تفوّق الموديل عمومًا.</p>
+              <p>لو تعذّر فحص الحالة الحرجة عند ب، اكتب «شرط الحالة الحرجة غير متحقّق الدليل» واترك قرار المتابعة معلّقًا؛ لا تسجّله نجاحًا أو فشلًا باسم الموديل، حتى لو طابق باقي الحالات. حدّد الحالات الحرجة وقاعدة القرار قبل مراجعة النتائج، ولا تغيّر وزنها بعد معرفة الخيار الأفضل. ما شغّلنا موديلات حقيقية في المثال.</p>
+              <a href="#model-trial-blank-text" className={trialJumpClass}>ارجع للقالب وحدّد الحالات الحرجة قبل الجولة</a>
+            </section>
             <a href="#model-trial-blank-text" className={trialJumpClass}>ارجع للقالب واكتب شروط القبول والتفضيلات</a>
             <ReturnToTrialExampleIndex id="model-trial-required-check" />
           </details>
@@ -254,6 +266,7 @@ export default function ModelsPage() {
         <CopyTextWithFallback text={trialTemplate} kind="draft" />
         <a href="#model-trial-skip-examples" className={trialJumpClass}>ارجع قبل أمثلة المقارنة</a>
         <a href="#model-trial-reviewer-disagreement" className={trialJumpClass}>راجع مثال اختلاف الحكم بين المراجعين</a>
+        <a href="#model-trial-critical-cases" className={trialJumpClass}>راجع مثال تعادل النسبة والحالة الحرجة</a>
         <a href="#model-trial-assisted-answer" className="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال التصحيح بعد تلميح</a>
       </div>
       <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">

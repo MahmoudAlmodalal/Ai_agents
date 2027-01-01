@@ -587,6 +587,55 @@ test('model comparison applies required checks before preferences and downloads 
   }
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test('equal totals do not hide a predeclared critical case (scripts '+javaScriptEnabled+')', async ({ browser, baseURL }) => {
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800},acceptDownloads:true});
+    try {
+      const page=await context.newPage();
+      await page.goto('/models#model-trial-template');
+      const summary=page.locator('#model-trial-template');
+      if(javaScriptEnabled) await expect(summary.locator('..')).toHaveAttribute('open','');
+      else if(await summary.locator('..').getAttribute('open')===null) await summary.press('Enter');
+      const jump=page.getByRole('link',{name:'راجع مثال تعادل النسبة والحالة الحرجة',exact:true});
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-critical-cases');
+      const example=page.getByRole('region',{name:'نفس النسبة، بس مين طابق الحالة الحرجة؟'});
+      await expect(example.getByRole('heading')).toBeFocused();
+      const cases=example.getByRole('list',{name:'الحالات الثلاث المشتركة ونتيجة كل خيار'}).getByRole('listitem');
+      await expect(cases).toHaveCount(3);
+      await expect(cases.nth(0)).toContainText('أ: طابق · ب: طابق');
+      await expect(cases.nth(1)).toContainText('CASE-2');
+      await expect(cases.nth(1)).toContainText('أ: لم يطابق · ب: طابق');
+      await expect(cases.nth(2)).toContainText('أ: طابق · ب: لم يطابق');
+      await expect(example).toContainText('كلا الخيارين ٢ من ٣ في نفس المجموعة');
+      await expect(example).toContainText('أ لا يجتاز شرط الحالة الحرجة');
+      await expect(example).toContainText('ما زال عنده فشل في الحالة الثالثة');
+      await expect(example).toContainText('اترك قرار المتابعة معلّقًا');
+      await expect(example).toContainText('لا يعني ذلك اعتماد الميزة');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      const back=example.getByRole('link',{name:'ارجع للقالب وحدّد الحالات الحرجة قبل الجولة'});
+      await back.press('Enter');
+      const blank=page.getByLabel('نص قالب مقارنة الموديلات',{exact:true});
+      await expect(blank).toBeFocused();
+      await expect(blank).toContainText('الحالات الحرجة قبل الجولة وقاعدة القرار: [');
+      await expect(blank).toContainText('نتيجة كل حالة حرجة للخيارين: [');
+      await expect(blank).not.toContainText(/CASE-[123]|٢ من ٣/);
+      if(javaScriptEnabled){
+        await context.grantPermissions(['clipboard-read','clipboard-write']);
+        await page.getByRole('button',{name:'نسخ المسودة',exact:true}).press('Enter');
+        await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(await blank.textContent());
+      }
+      await context.setOffline(true);
+      const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:/تنزيل قالب المقارنة/}).press('Enter')]);
+      expect(file.suggestedFilename()).toBe('model-comparison.md');
+      expect(readFileSync(await file.path(),'utf8')).toBe(await blank.textContent());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    } finally { await context.close(); }
+  });
+}
+
 test('the blank model comparison download shows its filename before downloading', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
