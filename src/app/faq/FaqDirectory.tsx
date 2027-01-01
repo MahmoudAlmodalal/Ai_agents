@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { ArrowDownLeft, ChevronDown, Link2 } from 'lucide-react';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { BidiText } from '@/src/components/BidiText';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { FAQ_GROUPS, FAQ_QUESTION_COUNT as totalQuestions } from './faqContent';
 import { faqMatches } from './faqSearch';
 
-const faqReturn = createLocalNavigationReturn<{ source: string; query: string }>();
+const faqReturn = createHistoryScopedNavigationReturn<{ source: string; query: string }>();
 const emptyGlossaryLinkId = 'faq-no-results-glossary';
 const faqStageEntryId = (id: string) => `faq-index-entry-${id}`;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -18,7 +18,7 @@ export function FaqDirectory() {
   const [ready, setReady] = useState(false);
   const [{ query, displacedQuery }, setSearch] = useState<{ query: string; displacedQuery: string | null }>({ query: '', displacedQuery: null });
   const setQuery = useCallback((value: string) => setSearch({ query: value, displacedQuery: null }), []);
-  const [returnSource, setReturnSource] = useState<string | null>(null);
+  const [returnSource, setReturnSource] = useState<{ source: string; from: string } | null>(null);
   const matches = useMemo(() => faqMatches(query), [query]);
   const inputRef = useRef<HTMLInputElement>(null);
   const firstSearchSuggestion = useRef<HTMLButtonElement>(null);
@@ -68,17 +68,22 @@ export function FaqDirectory() {
   }, []);
 
   useEffect(() => {
-    setReady(true);
+    const sourceUrl = window.location.href;
     const onHash = () => visitFragment(false);
-    const previous = faqReturn.take(window.location.href);
-    if (previous) {
-      setQuery(previous.query);
-      setReturnSource(previous.source);
-    } else {
-      visitFragment(true);
-    }
+    // Resolve browser history before exposing search controls: a fresh
+    // global navigation must not inherit a filter from a different entry.
+    const cancelReturn = faqReturn.takeAfterTraversal(sourceUrl, previous => {
+      if (previous && window.location.href === sourceUrl) {
+        setQuery(previous.query);
+        setReturnSource({ source: previous.source, from: sourceUrl });
+      } else {
+        visitFragment(true);
+      }
+      setReady(true);
+    });
     window.addEventListener('hashchange', onHash);
     return () => {
+      cancelReturn();
       window.cancelAnimationFrame(frame.current);
       window.removeEventListener('hashchange', onHash);
     };
@@ -87,8 +92,12 @@ export function FaqDirectory() {
   useEffect(() => {
     if (!returnSource) return;
     const restoreFrame = window.requestAnimationFrame(() => {
-      const target = document.getElementById(returnSource);
-      if (returnSource === emptyGlossaryLinkId) {
+      if (window.location.href !== returnSource.from) {
+        setReturnSource(null);
+        return;
+      }
+      const target = document.getElementById(returnSource.source);
+      if (returnSource.source === emptyGlossaryLinkId) {
         if (target) restoreResultFocus(target);
       } else {
         const question = target?.closest('details');

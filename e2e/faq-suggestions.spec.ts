@@ -977,3 +977,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const entryKeysAvailable of [true,false]){
+  test('global FAQ visit starts fresh after a related answer, entry keys '+entryKeysAvailable,async({page})=>{
+    if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    await page.goto('/faq');
+    const search=page.getByRole('searchbox',{name:'ابحث في الأسئلة الشائعة'});
+    const query='نتيجة اختبار قديمة';
+    const unrelated=page.locator('#faq-question-grill-me');
+    await expect(search).toBeVisible();
+    await search.fill(query);
+    const question=page.locator('#faq-question-qa-retest');
+    await question.press('Enter');
+    const link=question.locator('..').getByRole('link',{name:'افتح مثال توثيق إعادة الاختبار'});
+    await expect(unrelated).toBeHidden();
+    await page.evaluate(()=>Reflect.set(window,'syntheticFaqVisitFixture',true));
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-qa-retest-example');
+    await page.goBack();
+    await expect(page).toHaveURL('/faq');
+    await expect(search).toHaveValue(query);
+    await expect(link).toBeFocused();
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-qa-retest-example');
+    await page.getByRole('button',{name:'فتح قائمة التنقل الرئيسية'}).press('Enter');
+    const drawer=page.getByRole('dialog',{name:'قائمة التنقل الجانبية'});
+    await drawer.getByRole('link',{name:/الأسئلة الشائعة/}).press('Enter');
+    await expect(page).toHaveURL('/faq');
+    await expect(search).toHaveValue('');
+    await expect(unrelated).toBeVisible();
+    await expect(page.getByRole('button',{name:'استرجع البحث السابق'})).toHaveCount(0);
+    expect(await page.evaluate(()=>Reflect.get(window,'syntheticFaqVisitFixture'))).toBe(true);
+    expect(await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).not.toContain(query);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
