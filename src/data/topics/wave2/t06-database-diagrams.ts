@@ -2362,6 +2362,38 @@ exercise("class-level", False, True,
          [[a1], [a1]], [[a1, b1, a2], [a1, b1, a2]], [a1, b1, a2])
 exercise("per-instance", True, False,
          [[a1], []], [[a1, a2], [b1]], [])
+# Independent nested mutable fixture: a fresh top-level list is not enough.
+from copy import deepcopy
+
+def nested_history(name, independent):
+    template = [{"kind": "created", "tags": []}]
+
+    class SeededRequest:
+        def __init__(self, request_id):
+            self.request_id = request_id
+            self.events = deepcopy(template) if independent else list(template)
+
+    a = SeededRequest("R101")
+    b = SeededRequest("R102")
+    assert a.events == b.events == template, (name, "initial")
+    assert a.events is not b.events and a.events is not template, (name, "outer")
+    shared_nested = a.events[0]["tags"] is b.events[0]["tags"]
+    assert shared_nested == (not independent), (name, "nested", shared_nested)
+    a.events[0]["tags"].append("reviewed")
+    a.events.append({"kind": "note", "tags": ["R101"]})
+    c = SeededRequest("R103")
+    expected_other = [] if independent else ["reviewed"]
+    assert a.events == [{"kind": "created", "tags": ["reviewed"]},
+                        {"kind": "note", "tags": ["R101"]}], (name, "A")
+    for request in (b, c):
+        assert request.events == [{"kind": "created", "tags": expected_other}], (name, request.request_id)
+    assert template == [{"kind": "created", "tags": expected_other}], (name, "template")
+    print(f"{name}: outer-shared=False nested-shared={shared_nested}")
+    print(f"{name}: A={a.events[0]['tags']} B={b.events[0]['tags']} C={c.events[0]['tags']} template={template[0]['tags']}")
+    print(f"{name}: lengths={len(a.events)},{len(b.events)},{len(c.events)},{len(template)}")
+
+nested_history("shallow-copy", False)
+nested_history("deep-copy", True)
 print("Synthetic Python objects only; persistence and API NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -2372,6 +2404,8 @@ print("Synthetic Python objects only; persistence and API NOT RUN")</code></pre>
       </div>
     </details>
     <p class="mt-2 leading-7"><strong>غيّر شرطًا واحدًا:</strong> استبدل <bdi dir="ltr"><code>if per_instance:</code></bdi> بـ <bdi dir="ltr"><code>if False:</code></bdi>؛ يفشل فحص هوية القائمة في الحالة الثانية قبل الإضافة. ثم أعده وجرّب تسجيل كل حدث باسم <bdi dir="ltr">R101</bdi> بدل معرّف الكائن الفعلي؛ يفشل فحص السجل النهائي حتى لو بقي عدد الأحداث نفسه.</p>
+    <p class="mt-2 leading-7"><strong>تجربة ثانية: قائمة مستقلة في الخارج، لكن محتواها مش مستقل.</strong> ننشئ قالبًا تدريبيًا يحتوي حدثًا واحدًا بداخله قائمة وسوم فارغة. <bdi dir="ltr"><code>list(template)</code></bdi> ينشئ قائمة خارجية جديدة لكل طلب، لكن القواميس وقوائم الوسوم داخلها تبقى مشتركة. في التجربة، إضافة حدث جديد لـ A لا تغيّر طول سجل B، لكن إضافة وسم reviewed داخل حدث A تظهر عند B وفي القالب أيضًا، وحتى عند C المنشأ لاحقًا. لذلك فحص طول القائمة أو هويتها الخارجية لا يكفي وحده.</p>
+    <p class="mt-2 leading-7">نبدأ من قالب جديد في الحالة الثانية ونستخدم <bdi dir="ltr"><code>deepcopy(template)</code></bdi> للبيانات الاصطناعية البسيطة هنا. يبقى الوسم عند A فقط والقالب وB وC بدون وسوم. هذا لا يعني أن النسخ العميق مناسب لكل كائن؛ قد يكون لبعض العلاقات قصد مشاركة، وموارد مثل الاتصالات لا تُعامل مثل القوائم والقواميس. حدد ملكية كل مستوى حسب التصميم. جرّب استبدال النسخ العميق بالسطحي، ثم استبدال النسخ السطحي بإسناد القالب نفسه؛ يفشل فحص مختلف لكل تغيير.</p>
     <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/diagrams/class-diagram.md</code></bdi> اختر علاقة لها حالة قابلة للتعديل. اكتب هل هي حالة مشتركة عمدًا أم مستقلة لكل كائن، وما مصدر القرار، وجرّب كائنين ثم كائنًا جديدًا. سجّل المعرّفات والنتائج الفعلية لكل واحد (ولا تكتفِ بالمجموع). هذا تشغيل كائنات اصطناعية في الذاكرة، وليس دليلًا على تخزين أو صلاحية API أو خصوصية بين جلسات مستخدمين أو حذف السجلات. سياسة الاحتفاظ بالسجل قرار مستقل.</p>
     <a href="#class-operation-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع دليل توزيع مسؤولية العملية</a>
     <!-- reader-example-return:class-instance-history-proof -->

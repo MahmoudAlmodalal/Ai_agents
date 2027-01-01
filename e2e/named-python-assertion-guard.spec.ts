@@ -11,7 +11,7 @@ const cases=[
   ["user-flow-modeling","user-flow-review-loop-proof","user_flow_review_loop_lab.py","d03a58040b2ad05b788ba959a822147e9748049aea7f7869738729895606bb5f"],
   ["activity-diagram","activity-guard-coverage-proof","activity_guard_table.py","a8e18012e1c1bedf066b879ce5b6ba28c64ed3b8ac1cd6cd1e727b98924482ac"],
   ["dbml-dbdiagram-io","dbml-delete-history-proof","delete_history_lab.py","0937fc3d20434ce9b74f2a5d7fe11c431d17f974b6a09c212a5ed66135d52880"],
-  ["class-diagram-design","class-instance-history-proof","class_history_lab.py","ebb0274740e29ac61db87b237559e4c231ccf18e0d2ab07ba3599534c559d932"],
+  ["class-diagram-design","class-instance-history-proof","class_history_lab.py","5d960f0649dda2a132fdd2a69aad64ad024f4fa6e8ac164733e7ce14cc214c4c"],
   ["screen-inventory","screen-case-trace-proof","screen_trace_lab.py","d1e5a5c986c89081e70f1f245c1ae055cd37e1e8d5e570cca6c32e81f3bd77e4"],
   ["screen-inventory","screen-address-state-proof","screen_inventory_states_lab.py","167df6c91a3deaeafabe3db98a97e7341be8f60307a70c883f42ebd57016985f"],
   ["ai-coding-agent","agent-test-contract-proof","agent_test_contract.py","aefce5c57ec573739121cc6cfb891d2c5c3c3fb5695d132f257ff9b2e0916ce0"],

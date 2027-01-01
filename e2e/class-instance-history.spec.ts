@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const slug = 'class-diagram-design';
 const route = '/learn/' + slug;
@@ -23,12 +24,21 @@ function verify(source: string) {
     "class-level final: A=['R101:submitted', 'R102:submitted', 'R101:reviewed'] B=['R101:submitted', 'R102:submitted', 'R101:reviewed'] C=['R101:submitted', 'R102:submitted', 'R101:reviewed']",
     "per-instance after A: shared=False A=['R101:submitted'] B=[]",
     "per-instance final: A=['R101:submitted', 'R101:reviewed'] B=['R102:submitted'] C=[]",
+    'shallow-copy: outer-shared=False nested-shared=True',
+    "shallow-copy: A=['reviewed'] B=['reviewed'] C=['reviewed'] template=['reviewed']",
+    'shallow-copy: lengths=2,1,1,1',
+    'deep-copy: outer-shared=False nested-shared=False',
+    "deep-copy: A=['reviewed'] B=[] C=[] template=[]",
+    'deep-copy: lengths=2,1,1,1',
     'Synthetic Python objects only; persistence and API NOT RUN',
   ]);
   for (const [before, after, failure] of [
     ['if per_instance:', 'if False:', "AssertionError: ('per-instance', 'identity'"],
     ['f"{self.request_id}:{action}"', 'f"R101:{action}"', "AssertionError: ('class-level', 'final'"],
     ['f"{self.request_id}:{action}"', 'action', "AssertionError: ('class-level', 'first'"],
+    ['deepcopy(template) if independent', 'list(template) if independent', "AssertionError: ('deep-copy', 'nested'"],
+    ['else list(template)', 'else template', "AssertionError: ('shallow-copy', 'outer'"],
+    ['a.events[0]["tags"].append("reviewed")', 'b.events[0]["tags"].append("reviewed")', "AssertionError: ('deep-copy', 'A'"],
   ]) {
     const changed = source.replace(before, after);
     expect(changed).not.toBe(source);
@@ -53,6 +63,11 @@ for (const javaScriptEnabled of [true, false]) {
       await question.press('Enter');
       await expect(region.locator('details')).toContainText('وسجل C فارغ بالفعل');
       await expect(region).toContainText('ليس دليلًا على تخزين أو صلاحية API أو خصوصية بين جلسات مستخدمين');
+      await expect(region).toContainText('فحص طول القائمة أو هويتها الخارجية لا يكفي وحده');
+      await expect(region).toContainText('لا يعني أن النسخ العميق مناسب لكل كائن');
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await region.getByRole('button', { name: 'نسخ مختبر ملكية سجل الكائن' }).press('Enter');
@@ -101,4 +116,32 @@ test('both extracted lesson ZIPs preserve exact per-instance Python evidence', a
       expect(network).toEqual([]);
     }
   } finally { await context.close(); }
+});
+
+test('genuine saved Class lesson preserves nested list ownership experiment',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  const actual=(await lab.locator('pre code').textContent())!;
+  expect(actual).toBe(source);
+  verify(actual);
+  await expect(lab).toContainText('لا يعني أن النسخ العميق مناسب لكل كائن');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
