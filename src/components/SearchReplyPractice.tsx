@@ -1,11 +1,15 @@
 'use client';
 
-import { useEffect, useReducer, useRef, useState } from 'react';
-import { initialSearchPractice, searchPracticeReducer, type SearchPracticeView } from '@/src/lib/searchReplyPractice';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import { initialSearchPractice, searchPracticeReducer, type SearchPracticeView, type SearchPracticeAction } from '@/src/lib/searchReplyPractice';
 import { REACT_SEARCH_PRACTICE, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { DRAFT_STALE_RESPONSE_PATH, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 
 const button = 'min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-disabled:opacity-60';
+const searchReturn=createHistoryScopedNavigationReturn<{state:typeof initialSearchPractice; opened:string[]; opener:'draft'|'worksheet'}>();
+const worksheetPath='/learn/production/15#'+TEST_EVIDENCE_WORKSHEET_ID;
 const resultCard = 'min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3';
 
 function SearchView({ id, title, view }: { id: string; title: string; view: SearchPracticeView }) {
@@ -48,11 +52,75 @@ function SearchWrittenScenario() {
 }
 
 export function SearchReplyPractice() {
-  const [state, dispatch] = useReducer(searchPracticeReducer, initialSearchPractice);
+  const [state,setState]=useState(initialSearchPractice);
+  const dispatch=(action:SearchPracticeAction)=>setState(previous=>searchPracticeReducer(previous,action));
   const [ready, setReady] = useState(false);
+  const [offline,setOffline]=useState(false);
+  const [restored,setRestored]=useState<{from:string;opened:string[];opener:'draft'|'worksheet'}|null>(null);
   const currentRequest = useRef<HTMLLIElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => setReady(true), []);
+  const section=useRef<HTMLElement>(null);
+  const draftLink=useRef<HTMLAnchorElement>(null);
+  const worksheetLink=useRef<HTMLAnchorElement>(null);
+  const router=useRouter();
+
+  useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online',sync);window.addEventListener('offline',sync);
+    return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
+  },[]);
+  useEffect(()=>{
+    const from=window.location.href;
+    return searchReturn.takeAfterTraversal(from,previous=>{
+      if(!section.current?.isConnected)return;
+      if(previous&&window.location.href===from){
+        setState(previous.state);
+        setRestored({from,opened:previous.opened,opener:previous.opener});
+      }
+      setReady(true);
+    });
+  },[]);
+  useEffect(()=>{
+    if(!restored)return;
+    const frame=requestAnimationFrame(()=>{
+      if(window.location.href===restored.from&&section.current){
+        const ids=new Set(restored.opened);
+        for(const details of section.current.querySelectorAll<HTMLDetailsElement>('details[data-testid^="search-practice-snapshot-"]')){
+          if(ids.has(details.dataset.testid||''))details.open=true;
+        }
+        const opener=restored.opener==='draft'?draftLink.current:worksheetLink.current;
+        if(opener?.isConnected)restoreResultFocus(opener,document.getElementById(window.location.hash.slice(1)));
+      }
+      setRestored(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[restored]);
+
+  function guardReference(event:MouseEvent<HTMLAnchorElement>){
+    if(offline||!navigator.onLine){
+      event.preventDefault();
+      if(!navigator.onLine)setOffline(true);
+      return false;
+    }
+    return true;
+  }
+  function followReference(event:MouseEvent<HTMLAnchorElement>,opener:'draft'|'worksheet',destination:string){
+    if(!guardReference(event)||!ready||!internalSameTabLink(event))return;
+    event.preventDefault();
+    const opened=Array.from(section.current?.querySelectorAll<HTMLDetailsElement>('details[data-testid^="search-practice-snapshot-"][open]')||[])
+      .map(details=>details.dataset.testid||'');
+    searchReturn.remember(window.location.href,{state,opened,opener});
+    router.push(destination);
+  }
+  const referenceStatus='search-practice-reference-status';
+  const referenceProps={
+    role:offline?'link':undefined,
+    tabIndex:offline?0:undefined,
+    'aria-disabled':offline||undefined,
+    'aria-describedby':referenceStatus,
+    onAuxClick:guardReference,
+  };
 
   useEffect(() => {
     const fragment = `#${REACT_SEARCH_PRACTICE[0]}`;
@@ -76,7 +144,7 @@ export function SearchReplyPractice() {
     return () => cancelAnimationFrame(frame);
   }, [ready]);
 
-  return <section aria-labelledby={REACT_SEARCH_PRACTICE[0]} className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+  return <section ref={section} aria-labelledby={REACT_SEARCH_PRACTICE[0]} className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · محاكاة محلية فقط</p>
     <h2 ref={title} id={REACT_SEARCH_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_SEARCH_PRACTICE[1]}</h2>
     <p className="mt-2 leading-7">ابدأ بـ«كام» ثم «كاميرا». وصّل النجاح للطلب الثاني قبل الأول وقارن القائمتين. الأزرار تمثّل ردوداً افتراضية؛ ما في شبكة ولا حفظ بيانات.</p>
@@ -145,12 +213,13 @@ export function SearchReplyPractice() {
     <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
       <h3 className="font-bold">شو لو رجعت لنفس عبارة البحث؟</h3>
       <p>في تجربة جديدة، ابدأ «كام»، ثم «كاميرا»، ثم «كام» مرة ثانية. وصّل نجاح الطلب ٣ أولًا، وبعده خطأ الطلب ١. النص في ١ و٣ نفسه، لكن الخطأ للطلب ١. المتوقّع تظلّ نتائج الطلب ٣ بالواجهة اللي بتفحص رقم الطلب. جرّب أيضًا وصول نجاح بلا نتائج للطلب ١ بدل خطئه؛ النص نفسه لا يمنح الردّ القديم حق مسح صفوف الطلب ٣.</p>
-      <a href={DRAFT_STALE_RESPONSE_PATH} className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">قارنها مع مثال مسودة الذكاء في المحاضرة ١٦</a>
+      <a ref={draftLink} {...referenceProps} href={offline?undefined:DRAFT_STALE_RESPONSE_PATH} onClick={event=>followReference(event,'draft',DRAFT_STALE_RESPONSE_PATH)} className={'inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]'+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}>قارنها مع مثال مسودة الذكاء في المحاضرة ١٦</a>
     </div>
     <div className="mt-3 border-t border-[var(--border-color)] pt-3">
       <h3 className="text-sm font-bold">انقل الفحص لمشروعك</h3>
       <p className="mt-1 text-sm leading-7">اختَر بحثين بنتائج مختلفة من بيانات اختبار. ثبّت ترتيب الردود، وسجّل معرّف الطلب والنص والصفوف وحالة التحميل أو الفراغ أو الخطأ بعد كل ردّ. النتيجة الفارغة الناجحة تخصّ هذه الاستجابة فقط ولا تعني أنه لا توجد معدات في النظام. اكتب المتوقع قبل التشغيل واللي شفته بعده. إذا جرّبت المحاكاة هون بس، سجّل فحص مشروعك «لم يُنفّذ».</p>
-      <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className="mt-1 inline-flex min-h-11 items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح ورقة توثيق الاختبار في المحاضرة ١٥</a>
+      <a ref={worksheetLink} {...referenceProps} href={offline?undefined:worksheetPath} onClick={event=>followReference(event,'worksheet',worksheetPath)} className={'mt-1 inline-flex min-h-11 items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]'+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}>افتح ورقة توثيق الاختبار في المحاضرة ١٥</a>
+      <p id={referenceStatus} className="no-print mt-1 text-xs leading-6 text-[var(--text-muted)]" aria-live="polite">{offline?'المتصفح بلا اتصال؛ المرجعان ينتظران الاتصال. المحاكاة المحلية ولقطاتها متاحة هنا.':'المرجعان يحتاجان اتصالًا. الرجوع بالمتصفح يعيد المحاولة المحلية ولقطاتها في نفس التصفح؛ فتح الدرس من جديد أو تحديث الصفحة يبدأ تجربة جديدة.'}</p>
       <a href={`#${readerExampleIndexEntryId(REACT_SEARCH_PRACTICE[0])}`} className="no-print mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس التمرين في فهرس الأمثلة</a>
     </div>
   </section>;

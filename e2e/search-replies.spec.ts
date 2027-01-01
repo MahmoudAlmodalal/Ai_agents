@@ -553,3 +553,69 @@ test('delivered reply snapshots preserve actual simulated views after later sear
   await expect(practice.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
   await expect(snapshot(1)).toHaveCount(0);
 });
+
+test('search practice keeps local trace when offline references are paused',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const origin=route+'#react-search-practice';
+  await page.goto(origin);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const start=lab.getByRole('button',{name:'ابدأ بحث «كام»',exact:true});
+  await expect(start).toBeEnabled();
+  await start.press('Enter');
+  await lab.getByRole('button',{name:'وصّل النجاح للطلب 1',exact:true}).press('Enter');
+  const draft=lab.getByRole('link',{name:'قارنها مع مثال مسودة الذكاء في المحاضرة ١٦'});
+  const worksheet=lab.getByRole('link',{name:'افتح ورقة توثيق الاختبار في المحاضرة ١٥'});
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  for(const link of [draft,worksheet]){
+    await link.focus();
+    await expect(link).toHaveAttribute('aria-disabled','true',{timeout:1500});
+    expect(await link.getAttribute('href')).toBeNull();
+    await link.press('Enter');
+    await expect(page).toHaveURL(origin);
+    await expect(link).toBeFocused();
+    await expect(lab.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('نتائج «كام»');
+  }
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(draft).toHaveAttribute('href','/learn/production/16#draft-case-stale');
+  await expect(worksheet).toHaveAttribute('href','/learn/production/15#qa-evidence-worksheet');
+  await expect(worksheet).toBeFocused();
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('Back from search practice references restores only the local trace and opener; fresh visit clears it',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  const origin=route+'#react-search-practice';
+  await page.goto(origin);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const start=lab.getByRole('button',{name:'ابدأ بحث «كام»',exact:true});
+  await expect(start).toBeEnabled();
+  await start.press('Enter');
+  await lab.getByRole('button',{name:'ابدأ بحث «كاميرا»',exact:true}).press('Enter');
+  await lab.getByRole('button',{name:'وصّل نجاح بلا نتائج للطلب 2',exact:true}).press('Enter');
+  await lab.getByRole('button',{name:'وصّل الخطأ للطلب 1',exact:true}).press('Enter');
+  const snapshot=lab.getByTestId('search-practice-snapshot-2');
+  await snapshot.locator('summary').press('Enter');
+  const draft=lab.getByRole('link',{name:'قارنها مع مثال مسودة الذكاء في المحاضرة ١٦'});
+  const worksheet=lab.getByRole('link',{name:'افتح ورقة توثيق الاختبار في المحاضرة ١٥'});
+  for(const [link,destination] of [[draft,'/learn/production/16#draft-case-stale'],[worksheet,'/learn/production/15#qa-evidence-worksheet']] as const){
+    await link.press('Enter');
+    await expect(page).toHaveURL(destination);
+    await expect(page.locator('#'+destination.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+    await expect(link).toBeFocused();
+    await expect(lab.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('لا توجد نتائج في هذه الاستجابة');
+    await expect(lab.getByRole('group',{name:'بدون فحص رقم الطلب'})).toContainText('تعذّر تحميل نتائج «كام»');
+    await expect(snapshot).toHaveAttribute('open','');
+  }
+  await draft.press('Enter');
+  await expect(page).toHaveURL('/learn/production/16#draft-case-stale');
+  await page.locator('#draft-case-stale').locator('..').getByRole('link',{name:'جرّب رجوع عبارة البحث لمدخلها الأول'}).press('Enter');
+  await expect(page).toHaveURL(origin);
+  await expect(start).toBeEnabled();
+  await expect(lab.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
+  await expect(snapshot).toHaveCount(0);
+});
