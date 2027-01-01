@@ -661,6 +661,41 @@ if (JSON.stringify(own) !== '{"kind":"found","id":"toString","quantity":7}' ||
   throw new Error("own special ID");
 }
 console.log("own toString:", JSON.stringify(own));
+
+// Independent registry contract: a registered ID can lack a loaded card.
+const registry = new Map&lt;string, Card | undefined&gt;([
+  ["A", table.A], ["B", table.B], ["U", undefined],
+]);
+type RegistryLookup = Extract&lt;Lookup, { kind: "found" }&gt;
+  | { kind: "registered-unread"; id: string }
+  | { kind: "unregistered"; id: string };
+function readRegistry(id: string): RegistryLookup {
+  if (!registry.has(id)) return { kind: "unregistered", id };
+  const row = registry.get(id);
+  if (row === undefined) return { kind: "registered-unread", id };
+  return { kind: "found", id: row.id, quantity: row.quantity };
+}
+function checkRegistry(label: string, id: string, expected: RegistryLookup) {
+  const result = readRegistry(id);
+  if (JSON.stringify(result) !== JSON.stringify(expected)) {
+    throw new Error(label + ": " + JSON.stringify(result));
+  }
+  console.log(label, JSON.stringify(result));
+}
+// Both reads are undefined, but membership differs.
+const sameValue = registry.get("U") === registry.get("C");
+if (!sameValue || !registry.has("U") || registry.has("C")) {
+  throw new Error("registry membership");
+}
+console.log("registry same value; U=true; C=false");
+checkRegistry("registry U", "U", { kind: "registered-unread", id: "U" });
+checkRegistry("registry C", "C", { kind: "unregistered", id: "C" });
+checkRegistry("registry A", "A", { kind: "found", id: "A", quantity: 0 });
+checkRegistry("registry B", "B", { kind: "found", id: "B", quantity: 3 });
+registry.set("U", { id: "U", name: "Microphone", quantity: 0 });
+checkRegistry("registry filled U", "U", { kind: "found", id: "U", quantity: 0 });
+registry.delete("U");
+checkRegistry("registry removed U", "U", { kind: "unregistered", id: "U" });
 console.log("Local objects only; API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -670,6 +705,7 @@ console.log("Local objects only; API NOT RUN");</code></pre>
         <li>في نسخة أخرى بدون التعليق وبدون الخيار الإضافي، قد يوافق strict على الوصول؛ لكن نفس تشغيل C يعطي TypeError. هذا فرق حقيقي بين فحص النوع وسلوك التنفيذ.</li>
         <li>في نفس الكائن، <bdi dir="ltr">toString</bdi> و<bdi dir="ltr">constructor</bdi> ليسا سجلين، لكن in يرجع true والقراءة الخاطئة تسترجع اسم الدالة الموروثة toString أو Object بدل أن تفشل. Object.hasOwn يرجع false، وفحص الملكية مع undefined يعطي نفس نتيجة Map لجميع المفاتيح المختبرة.</li>
         <li>في كائن تدريبي مستقل أضفنا سجلًا بمعرّف toString وكمية 7 كخاصية يملكها الكائن نفسه، فيجده الفحص وMap. لا تضع قائمة منع عشوائية للأسماء؛ اتبع عقد المعرّفات. Object.hasOwn لا يتحقق من نوع محتوى السجل أو صلاحيته؛ قيم العينة مؤلفة ومعروفة مسبقًا.</li>
+        <li>عقد مستقل للتدريب: سجلنا المفتاح U بقيمة undefined عمدًا ولم نسجل C. كلاهما يرجع undefined مع Map.get، لكن Map.has يميّز الموجود من غير المسجل. U تعطي <bdi dir="ltr">registered-unread</bdi> أي مفتاح مسجل بلا بطاقة مقروءة، وC تعطي <bdi dir="ltr">unregistered</bdi> أي لم يدخل القاموس. فحص القيمة يبقى ضروريًا بعد فحص المفتاح. A كمية صفر موجودة، وبعد وضع بطاقة U بكمية صفر تصبح found؛ حذف المفتاح U محليًا يجعلها unregistered. هذه سياسة عينة ذاكرة وليست إثبات تحميل أو حذف على خادم. لو كان undefined غير مسموح كقيمة في عقدك، لا تحتاج هذا التقسيم الإضافي.</li>
         <li>البحث الآمن: A تعطي <bdi dir="ltr">found</bdi> وكمية 0، B تعطي found وكمية 3، C وtoString تعطيان missing. لا نتيجة كمية عند الغياب؛ الغياب في قاموس العينة ليس 404 من خادم.</li>
       </ul>
       <p class="mt-2 leading-7">غيّر شرط الغياب بحيث يعامل كمية صفر كأنها سجل ناقص، أو ارجع found بكمية صفر عند الغياب؛ الترجمة وحدها لا تكشف هذين الخطأين السلوكيين، لكن حالات التشغيل تكشفهما. استعد الكود الأصلي.</p>

@@ -18,6 +18,13 @@ const expected=[
   'constructor in=true; own=false; unsafe name=Object',
   'own membership matches Map for A, C, toString, constructor',
   'own toString: {"kind":"found","id":"toString","quantity":7}',
+  'registry same value; U=true; C=false',
+  'registry U {"kind":"registered-unread","id":"U"}',
+  'registry C {"kind":"unregistered","id":"C"}',
+  'registry A {"kind":"found","id":"A","quantity":0}',
+  'registry B {"kind":"found","id":"B","quantity":3}',
+  'registry filled U {"kind":"found","id":"U","quantity":0}',
+  'registry removed U {"kind":"unregistered","id":"U"}',
   'Local objects only; API NOT RUN',
 ];
 function compile(source:string,root:string,unchecked=true){
@@ -57,6 +64,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
       await expect(example.locator('details')).toContainText('Object.hasOwn يرجع false');
+      await expect(example.locator('details')).toContainText('كلاهما يرجع undefined مع Map.get');
       await expect(example).toContainText('لا يثبت حق المستخدم');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -65,6 +73,7 @@ for(const javaScriptEnabled of [true,false]){
       }
       await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -91,6 +100,9 @@ test('exact TypeScript indexed lookup checks compiler flags and runtime zero/mis
     ['missing-is-zero','return { kind: "missing", id };','return { kind: "found", id, quantity: 0 };','Error: C: {"kind":"found"'],
     ['inherited-is-own','!Object.hasOwn(source, id)','!(id in source)','Error: own membership: toString'],
     ['block-special-id','!Object.hasOwn(source, id)','id === "toString" || !Object.hasOwn(source, id)','Error: own special ID'],
+    ['get-is-membership','if (!registry.has(id))','if (registry.get(id) === undefined)','Error: registry U: {"kind":"unregistered"'],
+    ['undefined-is-missing','if (row === undefined) return { kind: "registered-unread", id };','if (row === undefined) return { kind: "unregistered", id };','Error: registry U: {"kind":"unregistered"'],
+    ['retain-key','registry.delete("U");','registry.set("U", undefined);','Error: registry removed U: {"kind":"registered-unread"'],
   ] as const){
     const variant=source.replace(from,to);expect(variant).not.toBe(source);
     const bad=compile(variant,root+'/'+name);
@@ -99,7 +111,7 @@ test('exact TypeScript indexed lookup checks compiler flags and runtime zero/mis
   }
 });
 
-test('TypeScript indexed lookup source and correct revision reopen from a genuine offline saved lesson',async({page,context})=>{
+test('TypeScript indexed lookup source and correct revision reopen from a genuine offline saved lesson',async({page,context},testInfo)=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
@@ -117,10 +129,13 @@ test('TypeScript indexed lookup source and correct revision reopen from a genuin
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const example=fresh.getByRole('region',{name:title,exact:true});
   await expect(example.getByRole('heading',{name:title,exact:true})).toBeFocused();
-  expect(await example.locator('pre.code-content code').textContent()).toBe(source);
+  const recovered=(await example.locator('pre.code-content code').textContent())!;
+  expect(recovered).toBe(source);
+  checkRun(recovered,testInfo.outputPath('offline-training'));
   await example.locator('summary').press('Enter');
   await expect(example.locator('details')).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
-      await expect(example.locator('details')).toContainText('Object.hasOwn يرجع false');
+  await expect(example.locator('details')).toContainText('Object.hasOwn يرجع false');
+  await expect(example.locator('details')).toContainText('كلاهما يرجع undefined مع Map.get');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -150,6 +165,7 @@ test('both archives retain the exact TypeScript indexed lookup source, blank rub
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
       await expect(example).toContainText('Object.hasOwn يرجع false');
+      await expect(example).toContainText('كلاهما يرجع undefined مع Map.get');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر معرّف TypeScript المفقود');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
