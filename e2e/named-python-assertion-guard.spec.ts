@@ -55,7 +55,7 @@ const cases=[
   ["project-operations-runbook","backup-export-snapshot-proof","export_snapshot_lab.py","a7752d1ef5c1cbeb8509a1b1c47b46300d204119d490f67bc2aeee8588c5d2b7"],
   ["project-handoff-package","handoff-archive-name-case-proof","handoff_name_case.py","23c4bfcd091a2163b910a23d1608febc97d89d589a80f703b11a0518ebd60130"],
   ["project-handoff-package","handoff-independent-digest-proof","handoff_digest.py","5b0009aec2c2c89799102af6f9f2c82d1234081eb75126216c2f0be8997ac00c"],
-  ["project-portfolio-entry","portfolio-sample-mix-proof","portfolio_sample_mix_lab.py","bd397bfa1a62b5d3e2f786d468b2754d6f6e4f3fbfdea08ed08dba8b0885504f"],
+  ["project-portfolio-entry","portfolio-sample-mix-proof","portfolio_sample_mix_lab.py","dfc21b7786f679959ff00ca83957c64656e1b0601c56966f9267f703693e87a1"],
   ["sequence-diagram-modeling","sequence-parallel-order-proof","parallel_sequence_lab.py","01c6c015d851535a60693f8200471277cc2728db15e8f7c78b2a570af0960d82"],
 ] as const;
 

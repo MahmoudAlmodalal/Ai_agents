@@ -24,6 +24,12 @@ function verify(source:string){
     'unexpected detail cohort: 101 input rows; comparison UNCONFIRMED',
     'invalid duration or row: comparison UNCONFIRMED',
     'observed zero: fixed 50/50 mean=2 ms',
+    'same counts: 3 vs 3; raw 46.7 -> 18.3 ms',
+    "shared: ['CASE-B', 'CASE-C'] missing before: ['CASE-D'] missing after: ['CASE-A']",
+    'shared only: 20 -> 25 ms; coverage=2/4; full=False',
+    'complete synthetic cases: 4/4, paired 36 -> 40 ms',
+    'duplicate CASE-B: comparison UNCONFIRMED',
+    'no shared cases: paired mean NOT AVAILABLE',
     'Synthetic arithmetic only; no measured project or user impact',
   ]);
   for(const [before,after] of [
@@ -35,6 +41,9 @@ function verify(source:string){
     ['kind not in groups or type(ms) is not int or ms < 0','kind not in groups or ms < 0'],
     ['kind not in groups or type(ms) is not int or ms < 0','kind not in groups or type(ms) is not int'],
     ['kind not in groups or type(ms) is not int or ms < 0','kind not in groups or type(ms) is not int or ms <= 0'],
+    ['case not in planned or case in result','case not in planned'],
+    ['shared = sorted(old.keys() & new.keys())','shared = sorted(old.keys() & new.keys())[:1]'],
+    ['not missing_old and not missing_new)','len(old) == len(new) and bool(shared))'],
   ]){
     const mutation=source.replace(before,after);expect(mutation).not.toBe(source);
     const failure=run(mutation);
@@ -59,6 +68,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('101 سجلًا، لكن فئتي المقارنة تغطيان 100 فقط');
       await expect(lab).toContainText('المقارنة غير مؤكدة');
       await expect(lab).toContainText('زمن 0ms المسجل بالفعل فهو صالح');
+      await expect(lab).toContainText('التغطية 2 من 4 فقط');
+      await expect(lab).toContainText('طابِق المعرّف لا موضع السطر');
       if(javaScriptEnabled){
         await ctx.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر تركيب عينة الأداء'}).press('Enter');
@@ -107,6 +118,7 @@ test('both extracted ZIPs preserve sample mix source without prefilled learner e
       await expect(lab).toContainText('101 سجلًا، لكن فئتي المقارنة تغطيان 100 فقط');
       expect(existsSync(folder+'labs/portfolio_sample_mix_lab.py')).toBe(false);
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('المشترك B وC فقط (2/4)');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }

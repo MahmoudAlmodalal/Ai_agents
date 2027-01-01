@@ -1861,7 +1861,7 @@ print("Different correctness: do not claim overall improvement")</code></pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل · 100 محاولة</strong><p>عرض القائمة: 20 × 10ms<br>بحث بالفلتر: 80 × 100ms</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد · 100 محاولة</strong><p>عرض القائمة: 80 × 12ms<br>بحث بالفلتر: 20 × 120ms</p></div>
     </div>
-    <p class="mt-2 leading-7"><strong>عقد بيانات هذا المختبر:</strong> كل سجل زوج (<bdi dir="ltr"><code>kind, ms</code></bdi>) والفئة إما <bdi dir="ltr"><code>list</code></bdi> أو <bdi dir="ltr"><code>filter</code></bdi>؛ الزمن عدد صحيح غير سالب بالملّي ثانية. هذه حدود المثال فقط؛ لو نظامك يقيس بالكسور أو فيه فئات أخرى، عرّف العقد والأوزان المناسبة قبل الحساب. لا تحول قيمة مفقودة أو قيمة منطقية إلى زمن صفر.</p>
+    <p class="mt-2 leading-7"><strong>عقد بيانات هذا المختبر:</strong> كل سجل زوج (<bdi dir="ltr"><code>kind, ms</code></bdi>) والفئة إما <bdi dir="ltr"><code>list</code></bdi> أو <bdi dir="ltr"><code>filter</code></bdi>؛ الزمن عدد صحيح غير سالب بالملّي ثانية. هذه حدود المثال فقط؛ لو نظامك يقيس بالكسور أو فيه فئات أخرى، عرّف العقد والأوزان المناسبة قبل الحساب. لا تحول قيمة مفقودة أو قيمة منطقية إلى زمن صفر. التجربة الأخيرة تستخدم معرّف حالة وزمنًا بدل الفئة، بملاحظة صحيحة واحدة لكل حالة معرّفة مسبقًا في كل نسخة. لو تكرر القياس في مشروعك، عرّف معرّف المحاولة وسياسة التجميع قبل المطابقة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · portfolio_sample_mix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تركيب عينة الأداء">نسخ</button></div>
@@ -1953,6 +1953,61 @@ zero = by_group([("list", 0), ("filter", 4)])
 assert zero == {"list": (1, 0), "filter": (1, 4)}
 assert fixed_mix(zero) == 2
 print("observed zero: fixed 50/50 mean=2 ms")
+# Separate experiment: one known-correct observation per planned
+# case in each version. Same category does not mean same inputs.
+planned = {"CASE-A", "CASE-B", "CASE-C", "CASE-D"}
+case_before = [("CASE-A", 100), ("CASE-B", 20), ("CASE-C", 20)]
+case_after = [("CASE-D", 5), ("CASE-C", 25), ("CASE-B", 25)]
+
+def case_map(rows):
+    result = {}
+    for row in rows:
+        if type(row) is not tuple or len(row) != 2:
+            return None
+        case, ms = row
+        if (type(case) is not str or case not in planned or case in result
+                or type(ms) is not int or ms &lt; 0):
+            return None
+        result[case] = ms
+    return result
+
+def pair_report(old_rows, new_rows):
+    old, new = case_map(old_rows), case_map(new_rows)
+    if old is None or new is None:
+        return None
+    shared = sorted(old.keys() &amp; new.keys())
+    missing_old = sorted(planned - old.keys())
+    missing_new = sorted(planned - new.keys())
+    return (shared, missing_old, missing_new,
+            mean([old[k] for k in shared]),
+            mean([new[k] for k in shared]),
+            not missing_old and not missing_new)
+
+raw_old = mean([ms for _, ms in case_before])
+raw_new = mean([ms for _, ms in case_after])
+assert (raw_old, raw_new) == (Fraction(140, 3), Fraction(55, 3))
+print(f"same counts: 3 vs 3; raw {float(raw_old):.1f} -&gt; {float(raw_new):.1f} ms")
+paired = pair_report(case_before, case_after)
+assert paired == (["CASE-B", "CASE-C"], ["CASE-D"], ["CASE-A"], 20, 25, False)
+shared, missing_old, missing_new, old_mean, new_mean, full = paired
+print("shared:", shared, "missing before:", missing_old, "missing after:", missing_new)
+print(f"shared only: {old_mean} -&gt; {new_mean} ms; coverage={len(shared)}/{len(planned)}; full={full}")
+
+# A separately specified complete synthetic comparison, not a claim
+# that anyone measured the previously missing values.
+full_before = case_before + [("CASE-D", 4)]
+full_after = case_after + [("CASE-A", 105)]
+paired = pair_report(full_before, full_after)
+assert paired == (sorted(planned), [], [], 36, 40, True)
+print("complete synthetic cases: 4/4, paired 36 -&gt; 40 ms")
+
+invalid = pair_report(case_before + [("CASE-B", 0)], case_after)
+assert invalid is None
+print("duplicate CASE-B: comparison UNCONFIRMED")
+disjoint = pair_report([("CASE-A", 100)], [("CASE-D", 5)])
+assert disjoint == ([], ["CASE-B", "CASE-C", "CASE-D"],
+                    ["CASE-A", "CASE-B", "CASE-C"], None, None, False)
+print("no shared cases: paired mean NOT AVAILABLE")
 print("Synthetic arithmetic only; no measured project or user impact")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
@@ -1965,9 +2020,20 @@ print("Synthetic arithmetic only; no measured project or user impact")</code></p
         <li>في تجربة مستقلة أضفنا سجل <bdi dir="ltr"><code>detail</code></bdi> بزمن 500ms إلى العينة اللاحقة. صار فيها 101 سجلًا، لكن فئتي المقارنة تغطيان 100 فقط. لا تُسقط السجل الزائد وتعلن 66ms كأنه يغطي العينة كاملة؛ المقارنة غير مؤكدة حتى تحدد نطاق الفئة الثالثة ووزنها أو تبرر استبعادها. حافظ على السجل الأصلي.</li>
         <li>القيمة السالبة أو المنطقية أو المفقودة أو صف ناقص لا تصبح مدة صالحة في عقد التدريب. أما زمن 0ms المسجل بالفعل فهو صالح؛ مع 4ms في الفئة الثانية يكون متوسط 50/50 مساويًا 2ms. فرق بين فئة غير مقاسة وبيانات عينة غير صالحة.</li>
       </ul>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+        <strong>تجربة مستقلة: نفس العدد لا يعني نفس معرّفات الحالات</strong>
+        <p class="mt-2">نفترض أربع حالات متفقًا عليها ضمن فئة واحدة: CASE-A وB وC وD. كل قيمة زمنية اصطناعية لرد نفترض صحته. قبل التعديل قسنا A=100 وB=20 وC=20؛ بعده D=5 وC=25 وB=25 بترتيب مختلف. كلاهما ثلاثة سجلات، لكن ليسا نفس الحالات.</p>
+        <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">Raw: 46.7 -&gt; 18.3 ms (3 records each)
+Matched: CASE-B, CASE-C
+Missing before: CASE-D
+Missing after: CASE-A
+Matched mean: 20 -&gt; 25 ms (2/4)
+Complete synthetic example: 36 -&gt; 40 ms (4/4)</pre>
+        <p class="mt-2">طابِق المعرّف لا موضع السطر، ولا تملأ A أو D المفقودة بصفر. متوسط الحالات المشتركة ارتفع من 20 إلى 25ms، لكن التغطية 2 من 4 فقط، لا حكم على كامل الحالات. في تجربة مستقلة كاملة نفترض A=105 بعد وD=4 قبل؛ يكتمل الحساب على 4/4 من القيم الاصطناعية ويكون 36 ثم 40ms؛ هذا ليس قياسًا أُجري لاستكمال العينة الناقصة. في عقد ملاحظة واحدة لكل حالة، معرّف مكرر يجعل المطابقة غير مؤكدة؛ ومع عدم وجود حالات مشتركة لا يوجد متوسط مقارن. احتفظ بالمدخلات الأصلية واذكر الحالات الغائبة وطريقة مطابقة المقارنات.</p>
+      </div>
       <p class="mt-2">في بطاقة المثال لا تكتب «تحسّن الاستعلام 59٪». اكتب أن العيّنتين مختلفتان، وأن كل فئة تراجعت وفق البيانات المصطنعة. أعد تجربة مقارنة بنفس نوع وعدد الطلبات والبيئة والإحماء، وافحص صحة الاستجابة قبل قياس الزمن.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/PORTFOLIO_ENTRY.md</code></bdi> سجّل مصدر كل عينة، تعريف الفئات، عدد الملاحظات فيها وطريقة التجميع والأوزان أو حالة الفئة غير المقاسة. المتوسط المعياري ليس متوسط إنتاج حقيقيًا، ولا تكفي هذه الحسابات لإثبات السببية أو أثر على المستخدم. إذا كنت تقيس طلبات فعلية مختلفة التركيب، اعرض المتوسط الملاحظ وحدود المقارنة منفصلًا عن نتيجة اختبار مضبوط. <a href="#portfolio-latency-correctness-proof" class="inline-flex min-h-[44px] items-center underline">راجع شرط صحة النتائج قبل المقارنة</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/PORTFOLIO_ENTRY.md</code></bdi> سجّل مصدر كل عينة، تعريف الفئات، عدد الملاحظات فيها وطريقة التجميع والأوزان أو حالة الفئة غير المقاسة. في المقارنة لنفس الحالات سجّل المجموعة المقررة والمعرّفات المشتركة والمفقودة ونتيجة تحقق الهوية؛ اكتب حدود المتوسط الجزئي. المتوسط المعياري ليس متوسط إنتاج حقيقيًا، ولا تكفي هذه الحسابات لإثبات السببية أو أثر على المستخدم. إذا كنت تقيس طلبات فعلية مختلفة التركيب، اعرض المتوسط الملاحظ وحدود المقارنة منفصلًا عن نتيجة اختبار مضبوط. <a href="#portfolio-latency-correctness-proof" class="inline-flex min-h-[44px] items-center underline">راجع شرط صحة النتائج قبل المقارنة</a>.</p>
     <!-- reader-example-return:portfolio-sample-mix-proof -->
   </section>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Markdown · بطاقة Portfolio</span><button class="copy-btn" type="button" aria-label="نسخ قالب Portfolio">نسخ القالب</button></div><pre class="code-content"><code># [Project name]
