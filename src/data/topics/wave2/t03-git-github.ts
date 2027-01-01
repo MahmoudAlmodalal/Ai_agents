@@ -1509,6 +1509,145 @@ with TemporaryDirectory(prefix="revert-training-") as folder:
           <!-- reader-example-return:github-revert-scope-proof -->
         </section>
 
+        <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-bisect-skip-proof">
+          <h4 id="github-bisect-skip-proof" class="text-lg font-black">مختبر Git: هل فشل بيئة الاختبار يحدد أول commit معطوب؟</h4>
+          <p class="mt-2 leading-7">إذا ظهرت مشكلة بعد عدة commits، يساعد <bdi dir="ltr"><code>git bisect</code></bdi> في تحديد الحد بين نسخة تحقق شرطًا معلومًا ونسخة تخالفه. يعتمد الحكم على الاختبار: إذا لم يتوفر ملف التجهيز في نسخة قديمة، فلا تضع النتيجة bad لمجرد أن الاختبار تعذّر تشغيله. في git bisect run، 0 تعني good، 125 تعني skip، و1 مثلًا تعني bad. لا تستخدم أي رمز خطأ من أداة التجهيز باعتباره فشل متطلب المنتج.</p>
+          <div class="my-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>A وB</strong><p>A عدد التذكيرات 1 والتجهيز حاضر. B العدد نفسه لكن ملف التجهيز غائب.</p></div>
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>C وD</strong><p>C عدد التذكيرات 2 وD يغيّره إلى 3. شرط التدريب هو 1 بالضبط. التجهيز موجود في الاثنين.</p></div>
+          </div>
+          <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>git_bisect_skip_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python3 git_bisect_skip_lab.py</code></bdi> مع Python 3.11+ وGit 2.32+ على Linux في مجلد تدريبي مستقل دون -O أو PYTHONOPTIMIZE. يتوقف قبل العمل عند تعطيل assert ويخبرك أن الفحوص لم تُنفّذ. ينشئ مستودعًا اصطناعيًا جديدًا في مجلد مؤقت، ببيئة Git وقالب فارغ؛ لا يتصل بـ GitHub أو يبدل فرع مشروعك. الأمر bisect reset هنا ينهي جلسة bisect داخل النسخة التدريبية ويرجع إلى الفرع التدريبي السابق، لا reset --hard.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · git_bisect_skip_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر Git bisect">نسخ الكود</button></div>
+            <pre class="code-content"><code># Execute only in the fresh synthetic repository.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="bisect-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / n for n in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def command(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, timeout=15,
+        )
+
+    def git(*args):
+        result = command(*args)
+        assert result.returncode == 0, (args, result.stdout, result.stderr)
+        return result.stdout.strip()
+
+    def commit(message, value, fixture):
+        (repo / "reminders.txt").write_text(str(value), encoding="utf-8")
+        marker = repo / "fixture.txt"
+        if fixture:
+            marker.write_text("ready", encoding="utf-8")
+        elif marker.exists():
+            marker.unlink()
+        git("add", "-A")
+        git("commit", "-m", message)
+        return git("rev-parse", "HEAD")
+
+    git("init", "--template=" + str(template), "--initial-branch=training-review")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    a = commit("A known-good", 1, True)
+    b = commit("B fixture absent", 1, False)
+    c = commit("C wrong reminder count", 2, True)
+    d = commit("D later still wrong", 3, True)
+    expected_history = [a, b, c, d]
+    assert git("show", a + ":reminders.txt") == "1"
+    assert git("show", d + ":reminders.txt") == "3"
+    assert git("show", a + ":fixture.txt") == git("show", d + ":fixture.txt") == "ready"
+
+    # The test driver is outside the repo and does not change history.
+    probe = root / "probe.py"
+    probe.write_text(
+        "import sys\\n"
+        "from pathlib import Path\\n"
+        "mode = sys.argv[1]\\n"
+        "if mode != 'independent' and not Path('fixture.txt').is_file():\\n"
+        "    sys.exit(125 if mode == 'skip' else 1)\\n"
+        "sys.exit(0 if Path('reminders.txt').read_text() == '1' else 1)\\n",
+        encoding="utf-8",
+    )
+
+    def restored():
+        assert git("symbolic-ref", "--short", "HEAD") == "training-review"
+        assert git("rev-parse", "HEAD") == d
+        assert git("rev-list", "--reverse", "HEAD").splitlines() == expected_history
+        assert git("status", "--porcelain") == ""
+        assert git("remote") == ""
+
+    # Verify the test contract on known endpoints before bisect starts.
+    for revision, expected in [(a, 0), (d, 1)]:
+        git("switch", "--detach", revision)
+        outcome = subprocess.run(
+            [sys.executable, str(probe), "skip"], cwd=repo, env=env,
+            capture_output=True, text=True, timeout=15,
+        )
+        assert outcome.returncode == expected, (revision, outcome.returncode)
+    git("switch", "training-review")
+    restored()
+    print("endpoints verified: A good, D bad")
+
+    def bisect(mode):
+        git("bisect", "start", d, a)
+        try:
+            result = command("bisect", "run", sys.executable, str(probe), mode)
+            return result.returncode, (result.stdout + result.stderr).replace("\\'bad\\'", "bad")
+        finally:
+            git("bisect", "reset")
+            restored()
+
+    status, output = bisect("wrong")
+    assert status == 0 and b + " is the first bad commit" in output
+    print("fixture absence treated as failure: B incorrectly identified")
+
+    status, output = bisect("skip")
+    assert status != 0
+    assert "The first bad commit could be any of:" in output
+    candidates = output.split("The first bad commit could be any of:", 1)[1]
+    found = set(candidates.splitlines()) &amp; set(expected_history)
+    assert found == {b, c}, found
+    print("exit 125: B or C possible; first bad undetermined")
+
+    status, output = bisect("independent")
+    assert status == 0 and c + " is the first bad commit" in output
+    print("independent stable test: C first bad")
+    restored()
+    print("original branch and four commits unchanged; no remote")
+    print("Synthetic linear history only; project tests and deployment NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الاختبار والتاريخ</summary>
+            <ol class="list-decimal ps-5 mt-2 space-y-2 text-sm leading-7">
+              <li>نشغّل نفس الفحص المقصود على A وD قبل bisect: A ترجع 0 وD ترجع 1. ثم اختبار غير صحيح يعامل غياب التجهيز في B كفشل، فيعلن Git أن B أول bad رغم بقاء العدد 1.</li>
+              <li>مع إرجاع 125 عند غياب التجهيز، تبقى B وC مرشحتين ويعود الأمر بحالة غير ناجحة؛ لا يمكن تحديد أول تغيير خاطئ بهذه الجولة. النتيجة «غير محسومة»، مش أن B صحيحة أو C مسؤولة يقينًا.</li>
+              <li>عندما نستعمل اختبارًا مستقلًا معلوم الشرط لا يحتاج ملف التجهيز القديم، نقرأ نفس القيمة من كل نسخة ويحدد Git النسخة C. هذا دليل على الشرط المحدد في تاريخ تدريبي خطي، لا تشخيص عام لمنتج كامل.</li>
+              <li>كل جولة تنتهي بـ bisect reset داخل المجلد المؤقت. نراجع اسم الفرع، رأسه D، معرّفات commits الأربعة بالترتيب وحالة العمل النظيفة وعدم وجود remote؛ لم تُكتب إصلاحات على التاريخ أو تُرفع تغييرات.</li>
+            </ol>
+          </details>
+          <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> جعل skip يعيد 1 بدل 125، أو تبديل توقع العدد المعروف دون مراجعة، أو تعطيل ملف التجهيز في النسخة C. النتيجة قد تتغير أو تصبح غير محسومة؛ لا تسجّل أول commit مخطئ إن لم تستطع إثباته.</p>
+          <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> قبل تشغيل bisect جهّز نسخة عمل معزولة ومسموح بها، وحدد اختبارًا ثابتًا ونسختين معروفتين، وسجّل البيئة والرموز والتغييرات التي تعذر فحصها. قد يكون الاختبار متذبذبًا أو التاريخ غير خطي أو المشكلة أكثر من تغيير؛ لا تستنتج سببًا مؤكدًا أو صلاحية رفع أو تراجع منتج من هذه العينة. <a href="#github-revert-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع كيف تعكس التغيير المحدد بعد إثباته</a>.</p>
+          <!-- reader-example-return:github-bisect-skip-proof -->
+        </section>
+
         <!-- Supplemental Review Prompt -->
         <section class="supplemental-content">
           <span class="supplemental-label">برومبت مراجعة هندسية — مراجعة Pull Request للوثائق</span>

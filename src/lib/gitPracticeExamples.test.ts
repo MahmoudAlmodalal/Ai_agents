@@ -10,10 +10,10 @@ import {resolvePythonCopyOnlyPracticeExamples} from './pythonPracticeSelection';
 
 test('Git practice group resolves authentic authored copy-only code, not core Git downloads',()=>{
   const topics=exampleDirectory(getAllTopics()),items=gitPracticeExamples(topics);
-  assert.equal(items.length,12);
+  assert.equal(items.length,13);
   assert.deepEqual(items.map(item=>[item.slug,item.anchor,item.filename]),GIT_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   assert.deepEqual(practicePurposeNavigation('git',items)!.groups.map(group=>[group.id,group.items.length]),[
-    ['git-practice-purpose-branches',7],['git-practice-purpose-agent',2],['git-practice-purpose-delivery',3],
+    ['git-practice-purpose-branches',8],['git-practice-purpose-agent',2],['git-practice-purpose-delivery',3],
   ]);
   assert.deepEqual(resolvePythonCopyOnlyPracticeExamples(topics,[
     {slug:'github-docs-collaboration',anchor:'github-local-remote-lab',filename:'git_local_lab.sh'},
