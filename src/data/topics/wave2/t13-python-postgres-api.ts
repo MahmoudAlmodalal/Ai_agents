@@ -2014,7 +2014,7 @@ class DatabaseConfig:
 
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-schema-resolution-proof">
       <h4 id="postgres-schema-resolution-proof" class="text-lg font-black">مختبر PostgreSQL: نفس القاعدة والدور، ليش قرأنا جدولًا مختلفًا؟</h4>
-      <p class="mt-2 leading-7">حتى بعد التحقق من هوية خدمة التطوير، قد يتكرر اسم الجدول داخل أكثر من مخطط (schema) في القاعدة نفسها. <code dir="ltr">search_path</code> يحدد مسار البحث عن الاسم غير المؤهل. في عينة BorrowHub، المخططان training_a وtraining_b فيهما جدول items بنفس المعرّف 101 وعدد الصفوف، لكن الكمية 2 في A و9 في B. نجاح الاتصال والعدّ لا يثبتان أي جدول قرأناه.</p>
+      <p class="mt-2 leading-7">حتى بعد التحقق من هوية خدمة التطوير، قد يتكرر اسم الجدول داخل أكثر من مخطط (schema) في القاعدة نفسها. <code dir="ltr">search_path</code> يحدد مسار البحث عن الاسم غير المؤهل. في عينة BorrowHub، المخططان training_a وtraining_b فيهما جدول items بنفس المعرّف 101 وعدد الصفوف، لكن الكمية 2 في A و9 في B. نجاح الاتصال والعدّ لا يثبتان أي جدول قرأناه. ثم نضيف جدول scratch مؤقت بنفس الاسم في نفس الاتصال، لنتحقق من هوية الجدول حتى إذا بقي current_schema كما هو.</p>
       <p class="mt-2 leading-7">المثال يستخدم PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة فقط. في مجلد تدريب مستقل مع Node.js 24 وnpm جهّز الاعتمادية بـ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت أول مرة). انسخ الملف <bdi dir="ltr"><code>postgres_schema_resolution_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_schema_resolution_lab.mjs</code> هناك. لا عنوان اتصال أو كلمة مرور أو Docker؛ لا تطبّق هذه الأوامر على قاعدة مشروعك. الحزمة الدراسية لا ترفق اعتماديات npm.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_schema_resolution_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اختيار مخطط PostgreSQL">نسخ الكود</button></div>
@@ -2081,6 +2081,49 @@ try {
   assert.deepEqual(await read("training_a.items"), A);
   assert.deepEqual(await read("training_b.items"), B);
   console.log("session SET + COMMIT: items=B:101:9; both exact tables intact");
+
+  // Ordinary SET is itself transactional: rollback restores B.
+  await db.exec("BEGIN");
+  await db.exec("SET search_path TO training_a, training_b");
+  assert.deepEqual(await read("items"), A);
+  await db.exec("ROLLBACK");
+  assert.equal(await schema(), "training_b");
+  assert.deepEqual(await read("items"), B);
+  console.log("session SET + ROLLBACK: pending A, ended B");
+
+  // A scratch table in this isolated connection has the same name.
+  await db.exec("SET search_path TO training_a, training_b");
+  await db.exec("BEGIN");
+  await db.exec("CREATE TEMP TABLE items (id INT PRIMARY KEY, available_count INT) ON COMMIT DROP");
+  await db.exec("INSERT INTO pg_temp.items VALUES (101, 99)");
+  const temporary = (await rows(
+    "SELECT nspname FROM pg_catalog.pg_namespace WHERE oid=pg_my_temp_schema()"
+  ))[0].nspname;
+  assert.ok(temporary.startsWith("pg_temp_"));
+  const T = [{schema_name:temporary,id:101,available_count:99}];
+  assert.deepEqual(await identity(), initialIdentity);
+  assert.equal(await schema(), "training_a");
+  assert.deepEqual(await read("items"), T);
+  assert.deepEqual(await read("pg_temp.items"), T);
+  assert.deepEqual(await read("training_a.items"), A);
+  assert.deepEqual(await read("training_b.items"), B);
+  console.log("implicit temp: current_schema=A; items=TEMP:101:99; explicit A:101:2");
+
+  await db.exec("SET LOCAL search_path TO training_a, training_b, pg_temp");
+  assert.equal(await schema(), "training_a");
+  assert.deepEqual(await read("items"), A);
+  assert.deepEqual(await read("pg_temp.items"), T);
+  console.log("explicit temp last: items=A:101:2; explicit TEMP:101:99");
+  await db.exec("COMMIT");
+  assert.deepEqual(await rows(
+    "SELECT to_regclass('pg_temp.items') IS NULL AS dropped"
+  ), [{dropped:true}]);
+  assert.equal(await schema(), "training_a");
+  assert.deepEqual(await read("items"), A);
+  assert.deepEqual(await read("training_a.items"), A);
+  assert.deepEqual(await read("training_b.items"), B);
+  assert.deepEqual(await identity(), initialIdentity);
+  console.log("ON COMMIT DROP: temp gone; A and B unchanged");
   console.log("same database and role; external PostgreSQL and pool NOT RUN");
 } finally {
   await db.close();
@@ -2093,9 +2136,12 @@ try {
           <li>داخل المعاملة، <code dir="ltr">SET LOCAL</code> يجعل B أولًا: items يقرأ 101=9، بينما الاسم المؤهل training_a.items يرجع 101=2. اسم القاعدة والدور لم يتغيرا.</li>
           <li>بعد COMMIT أو ROLLBACK يعود إعداد الجلسة A؛ تعود القراءة غير المؤهلة إلى 101=2. لم نغيّر صفوف الجداول.</li>
           <li>في معاملة منفصلة، <code dir="ltr">SET</code> بدون LOCAL ثم COMMIT يبقى في الجلسة؛ items يرجع 101=9. القراءتان المؤهلتان تؤكدان أن الجدولين ما زالا مستقلين.</li>
+          <li>في معاملة ثانية، SET العادي يجعل القراءة A أثناء المعاملة، لكن ROLLBACK يعيد إعداد الجلسة B. لا تعمّم بقاء SET على معاملة تراجعت.</li>
+          <li>بعد إعادة المسار A أولًا، ننشئ جدولًا مؤقتًا اسمه items داخل معاملة، بالمعرّف 101 والكمية 99. يبقى <bdi dir="ltr"><code>current_schema()</code></bdi> = A لكن الاسم غير المؤهل يحل إلى جدول TEMP في هذه العينة؛ القراءات المؤهلة A وB ما زالت 2 و9. نستخرج اسم المخطط المؤقت الفعلي من كتالوج الاتصال، لا نفترض رقم اللاحقة.</li>
+          <li>حين نضع pg_temp صراحةً آخر مسار البحث داخل المعاملة، ترجع القراءة غير المؤهلة A=2 رغم بقاء المؤقت قابلًا للقراءة باسمه المؤهل. بعد COMMIT، <bdi dir="ltr"><code>ON COMMIT DROP</code></bdi> يزيل الجدول المؤقت، لا الجدولين الدائمين. افحص اختفاء المؤقت وقراءة القيم الدائمة وهوية الاتصال، لا الرمز 200 أو العدد وحده.</li>
         </ol>
       </details>
-      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/MIGRATION_STRATEGY.md</code></bdi> هوية الخدمة أولًا، ثم المخطط المستهدف ومسار البحث ونتيجة قراءة الجدول المقصود من نفس سياق الاتصال. الاسم المؤهل يقلل التباس الجدول، لكنه لا يثبت أن الخدمة صحيحة أو أن الدور مخوّل؛ لا تغيّر مسار البحث أو الصلاحيات في بيئة غير معتمدة. هذه تجربة اتصال واحد داخل الذاكرة، لا تفحص connection pool أو صلاحيات أدوار أو تزامن أو ترحيل خادم خارجي. لا تمرّر أسماء جداول من مدخلات المستخدم إلى تجميع SQL. عند تعذر التشغيل سجّل «لم يُنفّذ». مراجع: <a href="https://www.postgresql.org/docs/19/ddl-schemas.html" class="underline">PostgreSQL: المخططات ومسار البحث</a> · <a href="https://www.postgresql.org/docs/19/sql-set.html" class="underline">SET وSET LOCAL</a>.</p>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/MIGRATION_STRATEGY.md</code></bdi> هوية الخدمة أولًا، ثم المخطط المستهدف ومسار البحث ونتيجة قراءة الجدول المقصود من نفس سياق الاتصال. الاسم المؤهل يقلل التباس الجدول، لكنه لا يثبت أن الخدمة صحيحة أو أن الدور مخوّل؛ لا تغيّر مسار البحث أو الصلاحيات في بيئة غير معتمدة. هذه تجربة اتصال واحد داخل الذاكرة، لا تفحص connection pool أو صلاحيات أدوار أو تزامن أو ترحيل خادم خارجي. لا تفترض أن كل جدول مؤقت يُحذف عند COMMIT؛ عرّف سياسته صراحةً وافحص حالة الاتصال المعزول. لا تغيّر مسار البحث في خدمة فعلية دون فهم عمر الجلسة وتحديد الجدول من العقد. لا تمرّر أسماء جداول من مدخلات المستخدم إلى تجميع SQL. عند تعذر التشغيل سجّل «لم يُنفّذ». مراجع: <a href="https://www.postgresql.org/docs/19/ddl-schemas.html" class="underline">PostgreSQL: المخططات ومسار البحث</a> · <a href="https://www.postgresql.org/docs/19/sql-set.html" class="underline">SET وSET LOCAL</a>.</p>
       <!-- reader-example-return:postgres-schema-resolution-proof -->
     </section>
 

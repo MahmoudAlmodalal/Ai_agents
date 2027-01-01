@@ -27,6 +27,10 @@ function verifyRuntime(source:string){
     "ROLLBACK pending: items=B:101:9; explicit A:101:2",
     "ROLLBACK ended: items=A:101:2",
     "session SET + COMMIT: items=B:101:9; both exact tables intact",
+    "session SET + ROLLBACK: pending A, ended B",
+    "implicit temp: current_schema=A; items=TEMP:101:99; explicit A:101:2",
+    "explicit temp last: items=A:101:2; explicit TEMP:101:99",
+    "ON COMMIT DROP: temp gone; A and B unchanged",
     "same database and role; external PostgreSQL and pool NOT RUN",
   ]);
   for(const [mutated,error] of [
@@ -39,6 +43,17 @@ function verifyRuntime(source:string){
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
     expect(bad.stdout).not.toContain('both exact tables intact');
+  }
+  for(const changed of [
+    source.replace("SET LOCAL search_path TO training_a, training_b, pg_temp", "SET LOCAL search_path TO pg_temp, training_a, training_b"),
+    source.replace("ON COMMIT DROP", "ON COMMIT PRESERVE ROWS"),
+    source.replace("INSERT INTO pg_temp.items VALUES (101, 99)", "INSERT INTO pg_temp.items VALUES (101, 98)"),
+  ]){
+    expect(changed).not.toBe(source);
+    const bad=run(changed);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError');
+    expect(bad.stdout).not.toContain('same database and role; external PostgreSQL and pool NOT RUN');
   }
 }
 
@@ -55,9 +70,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('رغم أن current_schema() يرجع A');
       await expect(lab.locator('details')).toContainText('items يرجع 101=9');
+      await expect(lab).toContainText('الاسم غير المؤهل يحل إلى جدول TEMP');
+      await expect(lab).toContainText('يزيل الجدول المؤقت، لا الجدولين الدائمين');
       await expect(lab).toContainText('لا تفحص connection pool');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -97,7 +114,9 @@ test('PostgreSQL schema resolution is preserved by genuine saved lesson navigati
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(code);
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(code);
+  if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('items يرجع 101=9');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -127,9 +146,11 @@ test('both extracted archives preserve exact PostgreSQL schema resolution source
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
+      if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('items يرجع 101=9');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر اختيار المخطط');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('ON COMMIT DROP يزيل المؤقت فقط');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
