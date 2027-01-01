@@ -31,7 +31,13 @@ function verify(source:string){
     'scoped /api/equipment/CAM-01 200 application/json {"id":"CAM-01"}',
     'scoped /api/equipment/CAM-99 404 application/json {"error":"not found"}',
     'scoped /unknown 404 text/html <h1>Page not found</h1>',
-    '16 exact local responses; provider and SPA rendering NOT RUN',
+    '302 follow: GET (empty) requests=2',
+    '303 follow: GET (empty) requests=2',
+    '307 follow: POST {"id":"demo-A"} requests=2',
+    '308 follow: POST {"id":"demo-A"} requests=2',
+    '307 manual: source POST, target NOT REACHED',
+    '307 error: fetch rejected, source POST, target NOT REACHED',
+    '16 exact rewrite responses plus 6 redirect cases; provider and SPA rendering NOT RUN',
   ]);
   for(const [before,after,which] of [
     ['if (wide) return respond(res, 200, HTML, home);','if (wide) return respond(res, 404, HTML, home);','wide /equipment/CAM-01'],
@@ -48,6 +54,19 @@ function verify(source:string){
     expect(failure.stderr).toContain('AssertionError');
     expect(failure.stderr).toContain(which);
   }
+  for(const [before,after] of [
+    ['["/training-redirect/307", 307]', '["/training-redirect/307", 303]'],
+    ['["/training-redirect/302", 302]', '["/training-redirect/302", 307]'],
+    ['received.push([path, req.method, body]);', 'if (req.method === "GET") received.push([path, req.method, body]);'],
+    ['redirect: "manual", signal:', 'redirect: "follow", signal:'],
+  ]){
+    const mutation=source.replace(before,after);
+    expect(mutation).not.toBe(source);
+    const failure=run(mutation);
+    expect(failure.status).not.toBe(0);
+    expect(failure.stderr).toContain('AssertionError');
+    expect(failure.stdout).not.toContain('16 exact rewrite responses plus 6 redirect cases');
+  }
 }
 for(const javaScriptEnabled of [true,false]){
   test('Netlify deep route model exact HTTP status identity media and body scripts '+javaScriptEnabled,async({browser,baseURL})=>{
@@ -62,6 +81,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab).toContainText('العنوان نفسه بلا redirect');
       await expect(lab).toContainText('قد تكون استجابة shell من HTML متوقعة');
+      await expect(lab).toContainText('307 و308 أبقيا POST والجسم');
+      await expect(lab).toContainText('المصدر تلقّى POST في الحالتين');
       await expect(lab).toContainText('لا يثبت هذا النموذج عمل Netlify');
       if(javaScriptEnabled){
         await ctx.grantPermissions(['clipboard-read','clipboard-write']);
@@ -112,6 +133,7 @@ test('both extracted ZIPs keep exact local depth route source and limitations',a
       await lab.locator(':scope > details > summary').press('Enter');await expect(lab).toContainText('المخرجات الست عشرة');
       expect(existsSync(folder+'labs/deep_route_lab.mjs')).toBe(false);
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('307 و308 يبقيان POST والجسم');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }

@@ -294,7 +294,7 @@ try {
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="netlify-deep-route-proof">
     <h4 id="netlify-deep-route-proof" class="text-lg font-black">مختبر المسارات: الرابط أعطى 200، بس هل هذه الصفحة المطلوبة؟</h4>
     <p class="mt-2 leading-7">إعادة كتابة المسار (rewrite) قد تُرجع محتوى آخر مع بقاء عنوان المتصفح كما هو، بخلاف redirect الذي يوجّه المتصفح إلى عنوان جديد. قاعدة شاملة لإرجاع index.html قد تكون مناسبة لتطبيق SPA عندما يعالج موجّه العميل المسارات، لكنها ليست إصلاحًا عامًا لمشروع Next.js/OpenNext. قد تحجب مسار الخادم، أو تعيد HTML بدل ملف JavaScript أو JSON عند غياب المسار. نجاح رمز 200 لا يحسم ذلك.</p>
-    <p class="mt-2 leading-7">مشروع تدريب يتوقع صفحة مستقلّة للمعدّة CAM-01، وملف JavaScript موجودًا، وAPI يعيد JSON؛ CAM-99 غير موجودة. انسخ <bdi dir="ltr"><code>deep_route_lab.mjs</code></bdi> وشغّل <code dir="ltr">node deep_route_lab.mjs</code> (Node.js 22+). نستخدم خادم HTTP بالذاكرة على loopback ومنفذ تلقائي. سياسة wide تخدم الملفات المعروفة أولًا ثم ترجع الصفحة الرئيسية لكل المسارات الباقية؛ scoped تطابق المسارات المعروفة وتحافظ على خطأ المسار وفق نوعه. لا نحاكي كل قواعد Netlify أو موجّه Next، ولا نفتح مشروعًا أو نطاقًا فعليًا.</p>
+    <p class="mt-2 leading-7">مشروع تدريب يتوقع صفحة مستقلّة للمعدّة CAM-01، وملف JavaScript موجودًا، وAPI يعيد JSON؛ CAM-99 غير موجودة. انسخ <bdi dir="ltr"><code>deep_route_lab.mjs</code></bdi> وشغّل <code dir="ltr">node deep_route_lab.mjs</code> (Node.js 22+). نستخدم خادم HTTP بالذاكرة على loopback ومنفذ تلقائي. سياسة wide تخدم الملفات المعروفة أولًا ثم ترجع الصفحة الرئيسية لكل المسارات الباقية؛ scoped تطابق المسارات المعروفة وتحافظ على خطأ المسار وفق نوعه. لا نحاكي كل قواعد Netlify أو موجّه Next، ولا نفتح مشروعًا أو نطاقًا فعليًا. ثم نختبر ست حالات توجيه مستقلة بطلب POST اصطناعي إلى مسار صدى محلي يقرأ الطريقة والجسم بدون حفظ أي سجل.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">JavaScript · deep_route_lab.mjs · HTTP محلي</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المسار العميق">نسخ</button></div>
       <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -310,6 +310,11 @@ const details = "&lt;h1&gt;Equipment CAM-01&lt;/h1&gt;";
 const absent = "&lt;h1&gt;Page not found&lt;/h1&gt;";
 const script = 'export const revision = "A";';
 let wide = true;
+const redirectCodes = new Map([
+  ["/training-redirect/302", 302], ["/training-redirect/303", 303],
+  ["/training-redirect/307", 307], ["/training-redirect/308", 308],
+]);
+const received = [];
 
 function respond(res, status, type, body) {
   res.writeHead(status, {
@@ -320,8 +325,23 @@ function respond(res, status, type, body) {
 }
 
 // Local model only; not a Netlify or multi-route SPA implementation.
-const server = createServer((req, res) =&gt; {
+const server = createServer(async (req, res) =&gt; {
   const path = new URL(req.url, "http://fixture.invalid").pathname;
+  if (redirectCodes.has(path) || path === "/training-target") {
+    // Only echo synthetic request bytes. No writes or persistence.
+    req.setEncoding("utf8");
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    received.push([path, req.method, body]);
+    if (redirectCodes.has(path)) {
+      res.writeHead(redirectCodes.get(path), {
+        Location: "/training-target", "Cache-Control": "no-store",
+      });
+      return res.end();
+    }
+    return respond(res, 200, JSON_TYPE,
+      JSON.stringify({ method: req.method, body }));
+  }
   if (req.method !== "GET") return respond(res, 405, TEXT, "GET only");
   if (path === "/") return respond(res, 200, HTML, home);
   if (path === "/assets/app.js") return respond(res, 200, JS, script);
@@ -370,7 +390,51 @@ try {
       console.log(policy, path, actual[0], actual[1].split(";")[0], actual[2]);
     }
   }
-  console.log("16 exact local responses; provider and SPA rendering NOT RUN");
+  // A separate redirect experiment; not part of the 16 rewrite responses.
+  const payload = '{"id":"demo-A"}';
+  const options = {
+    method: "POST", body: payload,
+    headers: { "Content-Type": JSON_TYPE },
+  };
+  for (const [status, method, body] of [
+    [302, "GET", ""], [303, "GET", ""],
+    [307, "POST", payload], [308, "POST", payload],
+  ]) {
+    received.length = 0;
+    const path = "/training-redirect/" + status;
+    const response = await fetch(base + path, {
+      ...options, signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.redirected, true);
+    assert.equal(response.url, base + "/training-target");
+    assert.deepEqual(await response.json(), { method, body },
+      "final echo " + status);
+    assert.deepEqual(received, [
+      [path, "POST", payload], ["/training-target", method, body],
+    ], "request trace " + status);
+    console.log(status, "follow:", method, body || "(empty)", "requests=2");
+  }
+
+  const redirectPath = "/training-redirect/307";
+  received.length = 0;
+  const manual = await fetch(base + redirectPath, {
+    ...options, redirect: "manual", signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(manual.status, 307);
+  assert.equal(manual.redirected, false);
+  assert.equal(manual.url, base + redirectPath);
+  assert.equal(manual.headers.get("location"), "/training-target");
+  assert.equal(await manual.text(), "");
+  assert.deepEqual(received, [[redirectPath, "POST", payload]], "manual trace");
+  console.log("307 manual: source POST, target NOT REACHED");
+  received.length = 0;
+  await assert.rejects(fetch(base + redirectPath, {
+    ...options, redirect: "error", signal: AbortSignal.timeout(5000),
+  }), TypeError);
+  assert.deepEqual(received, [[redirectPath, "POST", payload]], "error trace");
+  console.log("307 error: fetch rejected, source POST, target NOT REACHED");
+  console.log("16 exact rewrite responses plus 6 redirect cases; provider and SPA rendering NOT RUN");
 } finally {
   await new Promise((resolve, reject) =&gt; {
     server.close(error =&gt; error ? reject(error) : resolve());
@@ -385,7 +449,18 @@ try {
         <li>app.js الموجود: 200 ومحتوى JavaScript نفسه في الحالتين. missing.js المفقود: wide ترجع HTML مع 200، وscoped ترجع نص خطأ مع 404.</li>
         <li>API المطلوب: wide ترجع HTML بدل JSON؛ scoped تعيد JSON مع المعرّف الصحيح للموجود و404 JSON للمفقود. هذه استجابات اصطناعية وليست اختبار حفظ أو صلاحيات.</li>
       </ul>
-      <p class="mt-2">سجّل المخرجات الست عشرة الفعلية وقارن عنوان الطلب ونوع المحتوى ورمزه وهوية المورد. إذا كان مشروعك SPA، قد تكون استجابة shell من HTML متوقعة لصفحة صحيحة؛ يلزم بعدها اختبار موجّه العميل والمحتوى الذي يظهر بعد تحميل JavaScript، وليس فرض 404 على كل مسار عميل. هذا المختبر لا يشغّل SPA أو Next.js حقيقيًا.</p>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+        <strong>تجربة مستقلة: التوجيه قد يغيّر طريقة الطلب وجسمه</strong>
+        <p class="mt-2">أرسل POST بجسم اصطناعي <bdi dir="ltr"><code>{"id":"demo-A"}</code></bdi> في Node fetch، وخلّي المصدر يرجع Location إلى مسار صدى محلي. توقّع: هل وصول 200 من الهدف يثبت وصول POST نفسه؟</p>
+        <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">302 follow: GET (empty) requests=2
+303 follow: GET (empty) requests=2
+307 follow: POST {"id":"demo-A"} requests=2
+308 follow: POST {"id":"demo-A"} requests=2
+307 manual: source POST, target NOT REACHED
+307 error: fetch rejected, source POST, target NOT REACHED</pre>
+        <p class="mt-2">ثبتت الطريقة والجسم من الطلب الذي وصل فعليًا في هذه العينة، لا من 200 النهائي. مع follow الافتراضي، 302 و303 حوّلا POST إلى GET في Node fetch؛ 307 و308 أبقيا POST والجسم، والطلبان ظهرا في سجل محلي. manual أظهر 307 وLocation في Node دون الوصول للهدف؛ أما error فرفض الوعد، لكن المصدر تلقّى POST في الحالتين. لذلك رفض fetch أو عدم متابعة التوجيه لا يثبت أن المصدر لم يتلقَّ الطلب؛ لا تعِد الإرسال قبل التحقق من الأثر. لم ننفّذ كتابة أو صلاحيات أو اختبارات سياسات المتصفح عبر origins، ولا نعمّم الوصول إلى Location في المتصفح.</p>
+      </div>
+      <p class="mt-2">سجّل المخرجات الست عشرة الفعلية وحالات التوجيه الست، وقارن عنوان الطلب ونوع المحتوى ورمزه وهوية المورد. إذا كان مشروعك SPA، قد تكون استجابة shell من HTML متوقعة لصفحة صحيحة؛ يلزم بعدها اختبار موجّه العميل والمحتوى الذي يظهر بعد تحميل JavaScript، وليس فرض 404 على كل مسار عميل. هذا المختبر لا يشغّل SPA أو Next.js حقيقيًا.</p>
     </details>
     <p class="mt-3 leading-7">في نشر Netlify المأذون، اختبر فتح مسار داخلي مباشرة ثم تحديث الصفحة في جلسة جديدة، وقارن العنوان والعنصر الظاهر وطلبات الملفات وAPI في Network، وافحص مسارًا غير موجود. قبل أي تعديل افهم ترتيب قواعد التوجيه ومجلد النشر وما يولّده محوّل الإطار؛ لا تنسخ قاعدة شاملة أو تفرض 200 لإخفاء 404. وثّق هوية النشر ونتيجة كل فحص. لا يثبت هذا النموذج عمل Netlify أو CDN أو DNS أو صلاحية خدمات مشروعك. <a href="https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/" class="underline">مرجع Netlify لإعادة الكتابة</a> · <a href="https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/" class="underline">دليل إطار Next.js على Netlify</a> · <a href="#netlify-deploy-identity-proof" class="inline-flex min-h-[44px] items-center underline">ارجع لفحص هوية النشر</a>.</p>
     <!-- reader-example-return:netlify-deep-route-proof -->

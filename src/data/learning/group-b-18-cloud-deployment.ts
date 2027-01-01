@@ -70,7 +70,7 @@ export const TOPIC_DRAFTS_GROUP_B_18: Record<string, TopicDraft> = {
     objectives: ['حدد صلاحية Netlify لمسار الواجهة وقيود framework/build بحسب الوثائق الحالية.', 'أنشئ خطة preview أو deploy قابلة للفحص تحمي الإعدادات وتوضح أن backend يحتاج نشرًا منفصلاً.'],
     sections: [
       { id: 'inputs', heading: 'افهم نوع المشروع', body: 'المدخل framework ونسخة Next.js وإعداد build/output وGit provider والدومين. إذا كنت تقارن المضيفين فابدأ بمخرجي الموضوع 52 vercel-config-record وvercel-preview-evidence وحدد ما ينطبق على المشروع وما يحتاج تحققاً جديداً. تتحرك مزايا Next.js مع إصدارات adapter والمنصة؛ اقرأ دليل framework الحالي ولا تفترض أن كل routing أو runtime مدعوم بإعداد قديم.' },
-      { id: 'example', heading: 'مثال محلول: اختيار بديل مستضاف', body: 'اربط فرعاً تجريبياً، تحقق من build command وbase directory والمتغيرات دون عرض أسرار، ثم راجع deploy preview ومساراً ديناميكياً. إن كان مشروع الدورة على Vercel، Netlify بديل منفصل لا نسخة إنتاج ثانية بلا داع.' },
+      { id: 'example', heading: 'مثال محلول: اختيار بديل مستضاف', body: 'اربط فرعاً تجريبياً، تحقق من build command وbase directory والمتغيرات دون عرض أسرار، ثم راجع deploy preview ومساراً ديناميكياً. إن كان مشروع الدورة على Vercel، Netlify بديل منفصل لا نسخة إنتاج ثانية بلا داع. مختبر HTTP محلي يقارن rewrite: 200 مع الصفحة الرئيسية بدل الهوية المطلوبة ونوع خاطئ، ثم ست حالات توجيه مستقلة. Node fetch يتبع 302 و303 من POST إلى GET بلا جسم، و307 و308 يبقيان POST والجسم؛ في الحالات الأربع يعود 200 من الهدف لكن سجل الطريقة والجسم مختلف. manual يعيد 307 دون متابعة وerror يرفض الوعد؛ كلاهما يصل المصدر بطلب POST في العينة، فلا تستنتج من الرفض عدم الوصول أو الحفظ. لا كتابة أو Netlify فعلي أو سياسات متصفح عبر origins.' },
       { id: 'exercise', heading: 'مهمة مقارنة ومخرج', body: 'برومبت: «قارن احتياج الواجهة بدليل Netlify الحالي والإعداد المعروض. اذكر framework/version وميزة لازمة وأي قيد مجهول، ثم جهز خطوات deploy preview. لا تضغط Deploy ولا تنسخ الأسرار». سلّم اختيار المضيف إلى استضافة API/قاعدة الموضوع 54.' },
     ],
     practicalSteps: [
@@ -141,4 +141,4 @@ LEARNING_CONTENT_GROUP_B_18['backend-database-deployment'].contentVersion = 14;
 
 LEARNING_CONTENT_GROUP_B_18['vercel-frontend-deployment'].contentVersion = 4;
 
-LEARNING_CONTENT_GROUP_B_18['netlify-frontend-deployment'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_18['netlify-frontend-deployment'].contentVersion = 5;
