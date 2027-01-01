@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect,useRef,useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAlignment';
 import { createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus,expandedResultKeys } from '@/src/lib/localNavigationReturn';
 import { searchRubricDirectory,type RubricDirectoryEntry } from '@/src/lib/rubricDirectorySearch';
@@ -71,12 +72,15 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+ring}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+ring}>امسح البحث</button>}
     </div>
-    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. اسم قالب محاضرة إنتاج كامل أو مساره المعتمد داخل الحزمة يوصلك لقالب المحاضرة نفسه، مش ورقة تقييم. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة أو رابط فهرس الإنتاج عند عدم وجود المحاضرة، أو رسالة عدم المطابقة، دون فتح رابط؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. فتح الفهرس من قائمة جديدة ببدأ بدون البحث السابق. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
+    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. اسم قالب محاضرة إنتاج كامل أو مساره المعتمد داخل الحزمة يوصلك لقالب المحاضرة نفسه، مش ورقة تقييم. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة أو رابط فهرس الإنتاج عند عدم وجود المحاضرة، أو رسالة عدم المطابقة، دون فتح رابط؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. افتح مسارات النتيجة لنسخ المسار المنشور حرفيًا؛ النسخ مش تنزيل أو فتح ملف. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. فتح الفهرس من قائمة جديدة ببدأ بدون البحث السابق. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
     <p ref={status} role="status" tabIndex={-1} className={'mt-2 text-sm font-bold leading-6 '+ring}>{result.mode==='idle'?'':result.mode==='production'?(result.match==='name'?'مطابقة اسم قالب محاضرة إنتاج، مش ورقة تقييم أساسية.':result.match==='path'?'مطابقة مسار قالب محاضرة إنتاج داخل الحزمة، مش ورقة تقييم أساسية.':'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.'):result.mode==='production-not-found'?'ما في قالب محاضرة إنتاج بهذا الرقم. راجع المحاضرات الموجودة في الفهرس.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
     {(result.mode==='production'||result.mode==='production-not-found')&&<div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
       {result.mode==='production'&&<>
         <p className="text-xs leading-6 text-[var(--text-muted)]">قالب تدريب مستقل من محاضرة <bdi dir="ltr">{result.worksheet.lesson}</bdi> · {result.worksheet.title}. هذا ليس تقييمًا ذاتيًا ولا نتيجة اختبار؛ فتح الشرح لا يبدأ التنزيل.</p>
-        {result.archivePath&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مسار القالب بعد فك حزمة تشمل قوالب الإنتاج (مش إثبات إنه محفوظ على جهازك): <bdi dir="ltr" data-production-worksheet-archive-path="" className="block text-left font-mono [overflow-wrap:anywhere]">{result.archivePath}</bdi></p>}
+        {result.archivePath&&<div className="mt-1 min-w-0 pb-2">
+          <p className="text-xs leading-6 text-[var(--text-muted)]">مسار القالب بعد فك حزمة تشمل قوالب الإنتاج (مش إثبات إنه محفوظ على جهازك): <bdi dir="ltr" data-production-worksheet-archive-path="" className="block text-left font-mono [overflow-wrap:anywhere]">{result.archivePath}</bdi></p>
+          <CopyTextWithFallback key={result.archivePath} kind="path" text={result.archivePath} contextLabel={result.worksheet.artifact}/>
+        </div>}
         <Link ref={productionResult} href={productionWorksheetPath(result.worksheet.lesson,result.worksheet.id)} prefetch={false}
           data-production-worksheet-result={result.worksheet.lesson} aria-label={'افتح قالب محاضرة '+result.worksheet.lesson+': '+result.worksheet.artifact}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:String(result.worksheet.lesson),destination:'production',expanded:[]});}}
@@ -109,7 +113,7 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
           aria-label={'افحص نسخة الدرس المحفوظة لورقة الموضوع '+entry.number+': '+(exactPrint?entry.printFilename:entry.rubricWorksheetFilename)}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:entry.slug,destination:'saved',expanded:expandedResultKeys(list.current,'data-rubric-result')});}}
           className={action+' [overflow-wrap:anywhere]'}>افحص نسخة الدرس المحفوظة</Link>
-        <RubricWorksheetPaths number={entry.number}
+        <RubricWorksheetPaths number={entry.number} copyPath
           markdown={!exactPrint?'course/topics/'+entry.slug+'/'+entry.rubricWorksheetFilename:undefined}
           print={entry.printFilename?'course/topics/'+entry.slug+'/'+entry.printFilename:undefined}
           expanded={restoredExpanded?restoredExpanded.includes(entry.slug):(result.mode==='exact-path'||result.mode==='exact-print-path')}/>

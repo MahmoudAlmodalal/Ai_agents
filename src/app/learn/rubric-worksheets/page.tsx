@@ -1,4 +1,5 @@
 import { BidiText } from '@/src/components/BidiText';
+import { CopyTextDirectoryScope } from '@/src/components/CopyTextScope';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
@@ -39,7 +40,7 @@ export default function RubricWorksheetDirectory() {
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
       <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={action+' mt-2'}>بدك قالب محاضرة إنتاج بدل ورقة تقييم؟ افتح فهرس القوالب</a>
-      <RubricWorksheetFinder entries={entries.map(({topic,sheet,print})=>({slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,printFilename:print?.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}))}/>
+      <CopyTextDirectoryScope><RubricWorksheetFinder entries={entries.map(({topic,sheet,print})=>({slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,printFilename:print?.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}))}/></CopyTextDirectoryScope>
       <nav aria-label="نطاقات أرقام المواضيع" id="rubric-worksheet-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6">
         {groups.map(group => <a key={group.id} href={'#'+group.id} className={action+' border border-[var(--border-color)] justify-center'}><bdi dir="ltr">{group.start}–{group.end}</bdi></a>)}
       </nav>
