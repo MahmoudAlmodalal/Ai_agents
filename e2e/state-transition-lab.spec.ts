@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/state-diagram';
 const anchor = 'state-transition-local-lab';
@@ -25,6 +26,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(code).toBeVisible();
       await expect(code).toContainText('RULES.get((current, event))');
       await expect(example).toContainText('سجل ناقص لا يعني أن التسليم لم يحصل');
+      await expect(example).toContainText('نفس الطلب ونفس الحالة، لكن أي إصدار؟');
+      await expect(example).toContainText('ليست ساعة أو ضمانًا لحداثة القراءة أو لقطة ذرية');
       const answer = example.getByText('اكشف نتيجة التحقق من هوية القراءة', { exact: true });
       expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await answer.press('Enter');
@@ -96,6 +99,15 @@ test('the actual extracted State lab reviews transitions rather than just the fi
         'unidentified-snapshot unknown-snapshot-request product-test=not-run',
         'other-approved wrong-snapshot-request product-test=not-run',
         'still-approved consistent product-test=not-run',
+        'matching-revision consistent-at-revision product-test=not-run',
+        'older-read wrong-snapshot-revision product-test=not-run',
+        'newer-read wrong-snapshot-revision product-test=not-run',
+        'unknown-revision unknown-snapshot-revision product-test=not-run',
+        'gap revision-gap-or-duplicate product-test=not-run',
+        'duplicate-revision revision-gap-or-duplicate product-test=not-run',
+        'partial-revisions incomplete-evidence product-test=not-run',
+        'no-change-checkpoint consistent-at-revision product-test=not-run',
+        'no-change-newer wrong-snapshot-revision product-test=not-run',
       ]);
       for (const [from, to, failure] of [
         ['if actor != required_actor:', 'if False:', "AssertionError: ('student-handover'"],
@@ -104,6 +116,9 @@ test('the actual extracted State lab reviews transitions rather than just the fi
         ['if after != target:', 'if False:', "AssertionError: ('wrong-target'"],
         ['if snapshot_request != REQUEST:', 'if False:', "AssertionError: ('other-snapshot'"],
         ['if snapshot_request is None:', 'if False:', "AssertionError: ('unidentified-snapshot'"],
+        ['if type(revision) is not int or revision != expected:', 'if False:', "AssertionError: ('older-read'"],
+        ['if type(number) is not int or number != expected:', 'if False:', "AssertionError: ('gap'"],
+        ['if revision is None:', 'if False:', "AssertionError: ('unknown-revision'"],
         ['("Approved", "handover"): ("staff", "Active"),', '("Approved", "inspect-return"): ("staff", "Returned"),\n    ("Approved", "handover"): ("staff", "Active"),', "AssertionError: ('skipped-handover'"],
       ]) {
         const edited = code!.replace(from, to);
@@ -119,4 +134,34 @@ test('the actual extracted State lab reviews transitions rather than just the fi
   } finally {
     await context.close();
   }
+});
+
+test('genuine saved State lesson preserves revision and checkpoint evidence',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+anchor);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+anchor))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  expect(await lab.locator('pre code').textContent()).toBe(source);
+  await expect(lab).toContainText('ليست ساعة أو ضمانًا لحداثة القراءة أو لقطة ذرية');
+  const run=spawnSync('python3',['-I','-c',source],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:15000});
+  expect(run.status,run.stderr).toBe(0);
+  expect(run.stdout).toContain('older-read wrong-snapshot-revision product-test=not-run');
+  expect(run.stdout).toContain('duplicate-revision revision-gap-or-duplicate product-test=not-run');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('state-diagram')!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

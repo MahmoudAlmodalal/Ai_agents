@@ -1108,6 +1108,42 @@ cases = [
 for name, events, snapshot, complete, expected in cases:
     result = review(events, snapshot, complete)
     assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")
+
+# Independent toy contract: one contiguous revision per state change.
+CHECKPOINT = 20
+
+def review_revision(entries, snapshot, complete):
+    request, state, revision = snapshot
+    result = review([change for _, change in entries], (request, state), complete)
+    if result != "consistent":
+        return result
+    expected = CHECKPOINT
+    for number, _ in entries:
+        expected += 1
+        if type(number) is not int or number != expected:
+            return "revision-gap-or-duplicate"
+    if revision is None:
+        return "unknown-snapshot-revision"
+    if type(revision) is not int or revision != expected:
+        return "wrong-snapshot-revision"
+    return "consistent-at-revision"
+
+history = [(21, HANDOVER), (22, RETURN)]
+versioned = [
+    ("matching-revision", history, (REQUEST, "Returned", 22), True, "consistent-at-revision"),
+    ("older-read", history, (REQUEST, "Returned", 21), True, "wrong-snapshot-revision"),
+    ("newer-read", history, (REQUEST, "Returned", 23), True, "wrong-snapshot-revision"),
+    ("unknown-revision", history, (REQUEST, "Returned", None), True, "unknown-snapshot-revision"),
+    ("gap", [(21, HANDOVER), (23, RETURN)], (REQUEST, "Returned", 23), True, "revision-gap-or-duplicate"),
+    ("duplicate-revision", [(21, HANDOVER), (21, RETURN)], (REQUEST, "Returned", 21), True, "revision-gap-or-duplicate"),
+    ("partial-revisions", history, (REQUEST, "Returned", 22), False, "incomplete-evidence"),
+    ("no-change-checkpoint", [], (REQUEST, "Approved", 20), True, "consistent-at-revision"),
+    ("no-change-newer", [], (REQUEST, "Approved", 21), True, "wrong-snapshot-revision"),
+]
+for name, entries, snapshot, complete, expected in versioned:
+    result = review_revision(entries, snapshot, complete)
+    assert result == expected, (name, result)
     print(name, result, "product-test=not-run")</code></pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> المسار الصحيح يطابق الحالة النهائية، بعكس القفز المباشر أو تغيير الطلب على يد دور غير مطلوب أو بشرط لم يتحقق. سجل ناقص لا يعني أن التسليم لم يحصل؛ نعيد النتيجة غير محسومة لهذا الفحص بدل إصدار حكم على المسار. حتى السجل المتسق لا يثبت حصول التسليم فعليًا أو صحة كل بيان في السجل.</p>
@@ -1120,6 +1156,8 @@ for name, events, snapshot, complete, expected in cases:
       </details>
     </div>
     <p class="mt-2 leading-7">بدّل في نسختك التدريبية شرط <code dir="ltr">actor != required_actor</code> إلى <code dir="ltr">False</code>؛ ينبغي أن يفشل اختبار تسليم الطالب. ثم أعده وجرّب قبول الشرط المجهول كأنه محقق؛ يفشل اختبار الدليل المفقود. جرّب أيضًا تعطيل فحص معرّف القراءة النهائية؛ يجب أن ترفض الفحوص هذا التغيير.</p>
+    <p class="mt-2 leading-7"><strong>تجربة مستقلة: نفس الطلب ونفس الحالة، لكن أي إصدار؟</strong> نفترض عقدًا تدريبيًا ضيقًا: نقطة البداية Approved عند الإصدار 20؛ كل تغيير للحالة في سجل هذا الطلب يزيد الإصدار واحدًا دون فجوات. التسليم 21 والإرجاع 22؛ قراءة Returned للطلب نفسه عند 22 تتوافق مع التاريخ. قراءة 21 أو 23 تحمل نفس الكلمات افتراضيًا لكنها لا تطابق نهاية التاريخ الذي راجعناه. القراءة بلا إصدار لا تثبت التطابق، وفجوة أو تكرار في مراجعة أرقام الانتقالات يترك الدليل مخالفًا لعقد العينة، حتى لو تطابقت الحالة. عدم وجود تغييرات يعني بقاء رقم نقطة البداية 20 ضمن هذا العقد.</p>
+    <p class="mt-2 leading-7">لا تستخدم هذا الفحص على نظام يتعمد تخطي أرقام أو يزيد الإصدار لأسباب أخرى؛ وثّق عقد مصدر السجل أولًا. هذه أرقام اصطناعية، وليست ساعة أو ضمانًا لحداثة القراءة أو لقطة ذرية. إذا لم يثبت مصدر السجل اكتماله، تبقى النتيجة غير محسومة حتى مع تطابق رقم النهاية. جرّب حذف مقارنة رقم القراءة النهائية، ثم فحص تتابع أرقام التغييرات؛ تفشل حالات مستقلة لكل حذف.</p>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/state-diagrams.md</code></bdi> اربط كل سهم بحدث ودور وشرط موثق، وسجّل في اختبار مشروعك الحالة قبل وبعد، والتغييرات المرتبطة بالطلب نفسه، وحدود قراءة المصدر. هذا المختبر لا يفحص صلاحيات الخادم أو قاعدة البيانات أو المخزون أو التزامن؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. ارجع إلى مثال رفض التسليم أعلاه لتوثيق ما بقي دون تغيير عند رفض إجراء غير مسموح.</p>
     <p class="mt-2"><a href="#state-rejected-handover-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى اختبار رفض التسليم</a></p>
     <!-- reader-example-return:state-transition-local-lab -->
