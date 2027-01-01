@@ -902,7 +902,7 @@ print("Spreadsheet, actual import and database NOT RUN")</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-iterator-validation-proof">
     <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
     <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف غير القابلة للتغيير في التجربة الأولى؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. في التجربة الثانية يعيد المصدر استخدام قائمة واحدة لكل صف: توقّع ماذا ستحتوي قائمة المراجع بعد آخر قراءة، وهل ستظل كمية الصفر مرئية. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف غير القابلة للتغيير في التجربة الأولى؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. في التجربة الثانية يعيد المصدر استخدام قائمة واحدة لكل صف: توقّع ماذا ستحتوي قائمة المراجع بعد آخر قراءة، وهل ستظل كمية الصفر مرئية. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة. في جزء مستقل نراقب حدث تنظيف في finally لمولّد يملكه المستدعي: توقّع هل يحدث عند اكتمال القراءة، وعند الوصول إلى الحد قبل نفاد المصدر، وعند خطأ القراءة أو المستدعي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · iterator_validation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق من المولّد">نسخ الكود</button></div>
@@ -910,6 +910,7 @@ print("Spreadsheet, actual import and database NOT RUN")</code></pre>
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
 from itertools import islice
+from contextlib import closing
 
 def source(rows, seen):
     for row in rows:
@@ -995,6 +996,59 @@ for name, rows, expected, expected_reads in CASES:
     print("snapshot " + name + ": " + result[0] +
           ", returned=" + str(len(result[1])) + ", read=" + str(len(seen)))
 
+# Separate lifecycle fixture: events represent opening and cleanup,
+# not an actual file or database connection.
+def managed_source(rows, seen, events, fail_at=None):
+    events.append("open")
+    try:
+        for row in rows:
+            if len(seen) == fail_at:
+                raise OSError("synthetic read failure")
+            seen.append(row[0])
+            yield row
+    finally:
+        events.append("release")
+
+seen, events = [], []
+with closing(managed_source(GOOD, seen, events)) as stream:
+    complete = prepare(stream)
+    assert complete == ("READY", GOOD)
+    assert events == ["open", "release"]  # Read to exhaustion.
+assert events == ["open", "release"] and seen == ["BH-01", "BH-02", "BH-03"]
+print("exhausted: cleanup before leaving with, 3 rows read")
+
+oversized = GOOD + [("BH-04", 1), ("BH-05", 1)]
+seen, events = [], []
+with closing(managed_source(oversized, seen, events)) as stream:
+    rejected = prepare(stream)
+    assert rejected == ("TOO_MANY", [])
+    assert events == ["open"]  # Still suspended at BH-04.
+assert events == ["open", "release"]
+assert seen == ["BH-01", "BH-02", "BH-03", "BH-04"]
+print("bounded reject: open inside with, released on exit; 4/5 rows read")
+
+seen, events, outcome, error = [], [], None, None
+try:
+    with closing(managed_source(GOOD, seen, events, fail_at=1)) as stream:
+        outcome = prepare(stream)
+except OSError as exc:
+    error = str(exc)
+assert outcome is None and error == "synthetic read failure"
+assert seen == ["BH-01"] and events == ["open", "release"]
+print("producer failure: error propagated, 1 row read, released, no result")
+
+seen, events, error = [], [], None
+try:
+    with closing(managed_source(GOOD, seen, events)) as stream:
+        first = next(stream)
+        assert first == ("BH-01", 2) and events == ["open"]
+        raise RuntimeError("synthetic caller failure")
+except RuntimeError as exc:
+    error = str(exc)
+assert error == "synthetic caller failure"
+assert seen == ["BH-01"] and events == ["open", "release"]
+print("caller failure: error propagated, suspended generator released")
+
 print("Memory fixture only; file, API and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1005,9 +1059,11 @@ print("Memory fixture only; file, API and database NOT RUN")</code></pre>
         <li><strong>الدفعة الكبيرة:</strong> من خمسة صفوف تقرأ أربعة فقط وتعلن TOO_MANY، وترجع صفر صف جاهز. لا تعتبر أول ثلاثة دفعة كاملة، ولا تدّعي أنها تحققت من الصف الخامس.</li>
         <li><strong>قائمة المراجع ليست لقطة قيم:</strong> المصدر الثاني يمرّ على BH-01=2 ثم BH-02=0 ثم BH-03=4، لكنه يعيد نفس القائمة المتغيرة عند كل قراءة. بعد الجمع تبدو الصفوف الثلاثة BH-03=4؛ قبول READY هنا خطأ مقصود للتشخيص. النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود.</li>
         <li><strong>نسخ القيم أثناء القراءة:</strong> نحول كل زوج نص/عدد إلى tuple قبل طلب الصف التالي، ثم نطبق نفس الحد والتحقق. الدفعة السليمة تحتفظ بالترتيب والقيم الأصلية، ودفعة الصفر ترجع INVALID بلا صفوف جاهزة. حتى مع مصدر الصف المتغير، الحد يقرأ أربعة من خمسة فقط. لو السجل يحتوي قوائم أو كائنات متداخلة متغيرة، tuple وحدها لا تعزلها؛ يلزم عقد لقطة مناسب لها.</li>
+        <li><strong>حد القراءة ليس إغلاقًا:</strong> في المولّد المملوك للمستدعي، اكتمال 3 صفوف ينفّذ finally أثناء القراءة. عند رفض 5 صفوف بسبب الحد، داخل with يبقى المولّد معلّقًا بعد BH-04 ولا ينفّذ التنظيف بعد. عند مغادرة <bdi dir="ltr"><code>with closing(...)</code></bdi> يُستدعى close على المولّد، وينفّذ finally مرة واحدة دون قراءة BH-05.</li>
+        <li><strong>خطأ القراءة مختلف عن رفض الدفعة:</strong> إذا أخفق المصدر بعد الصف الأول لا ترجع prepare نتيجة أصلًا؛ ينتقل الاستثناء ويُرصد حدث التنظيف. وإذا أخفق المستدعي بعد أول صف بينما المولّد معلّق، يغلقه closing أيضًا دون إخفاء الاستثناء. حدث release في الذاكرة ليس إثباتًا لتحرير ملف أو اتصال خارجي.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7">في مشروعك حدّد إن كان المصدر قابلًا لإعادة القراءة، وما الحد المسموح للدفعة، وما سياسة الرفض والفراغ قبل تجهيز التصدير أو الكتابة. طلب دفعة واحدة ليس حلًا عامًا لجميع البيانات الكبيرة؛ تدفق غير محدود أو ملفات ضخمة تحتاج تصميمًا مختلفًا وحدودًا للحجم والوقت ومعالجة أخطاء القراءة. المثال يفترض شكل الصف والمعرّف النصي معروفين وقيمًا بسيطة غير قابلة للتغيير داخل الزوج؛ يفحص الكمية وعدد الصفوف والتقاط القيم عند القراءة فقط؛ لا يتحقق من تفرد المعرّف أو صلاحياته أو بايتات ملف أو API أو قاعدة بيانات. سجّل فحص المصدر الفعلي منفصلًا أو «لم يُنفّذ». هذا مثال كامل للنسخ، وليس ملف تنزيل مستقلًا.</p>
+    <p class="mt-2 leading-7">في مشروعك حدّد إن كان المصدر قابلًا لإعادة القراءة، وما الحد المسموح للدفعة، وما سياسة الرفض والفراغ قبل تجهيز التصدير أو الكتابة. طلب دفعة واحدة ليس حلًا عامًا لجميع البيانات الكبيرة؛ تدفق غير محدود أو ملفات ضخمة تحتاج تصميمًا مختلفًا وحدودًا للحجم والوقت ومعالجة أخطاء القراءة. المستدعي الذي أنشأ المصدر يحدد ملكيته ومسؤولية إغلاقه؛ الدالة التي تستعير مصدرًا مش لازم تغلقه بلا اتفاق. closing هنا لمولّد يملكه المستدعي وليس لأي iterator دون close. المثال يفترض شكل الصف والمعرّف النصي معروفين وقيمًا بسيطة غير قابلة للتغيير داخل الزوج؛ يفحص الكمية وعدد الصفوف والتقاط القيم عند القراءة فقط؛ لا يتحقق من تفرد المعرّف أو صلاحياته أو بايتات ملف أو API أو قاعدة بيانات. سجّل فحص المصدر الفعلي منفصلًا أو «لم يُنفّذ». هذا مثال كامل للنسخ، وليس ملف تنزيل مستقلًا.</p>
     <!-- reader-example-return:python-iterator-validation-proof -->
   </section>
 

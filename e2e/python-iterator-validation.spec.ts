@@ -32,6 +32,10 @@ function verify(source:string){
     'snapshot bad middle: INVALID, returned=0, read=3',
     'snapshot boolean: INVALID, returned=0, read=1',
     'snapshot too many: TOO_MANY, returned=0, read=4',
+    'exhausted: cleanup before leaving with, 3 rows read',
+    'bounded reject: open inside with, released on exit; 4/5 rows read',
+    'producer failure: error propagated, 1 row read, released, no result',
+    'caller failure: error propagated, suspended generator released',
     'Memory fixture only; file, API and database NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -43,6 +47,11 @@ function verify(source:string){
     ['return prepare(tuple(row) for row in stream)','return prepare(row for row in stream)',"('snapshot one',"],
     ['return prepare(tuple(row) for row in stream)','return prepare(tuple(row) for row in list(stream))',"('snapshot exact limit',"],
     ['return prepare(tuple(row) for row in stream)','return prepare(tuple(row) for row in islice(stream, LIMIT))',"('snapshot too many',"],
+    ['from contextlib import closing','from contextlib import nullcontext as closing','AssertionError'],
+    ['events.append("release")','pass','AssertionError'],
+    ['managed_source(GOOD, seen, events, fail_at=1)','managed_source(GOOD, seen, events, fail_at=None)','AssertionError'],
+    ['raise RuntimeError("synthetic caller failure")','pass','AssertionError'],
+
 
   ]){
     const mutation=source.replace(before,after);
@@ -71,6 +80,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('قبول READY هنا خطأ مقصود للتشخيص');
       await expect(lab.locator('details')).toContainText('قبل طلب الصف التالي');
       await expect(lab.locator('details')).toContainText('tuple وحدها لا تعزلها');
+      await expect(lab.locator('details')).toContainText('حد القراءة ليس إغلاقًا');
+      await expect(lab.locator('details')).toContainText('دون قراءة BH-05');
+      await expect(lab.locator('details')).toContainText('خطأ القراءة مختلف عن رفض الدفعة');
 
       await expect(lab).toContainText('لا يتحقق من تفرد المعرّف');
       if(javaScriptEnabled){
@@ -110,6 +122,7 @@ test('genuine saved Python lesson keeps iterator validation sample and authorita
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا تعتبر أول ثلاثة دفعة كاملة');
   await expect(lab.locator('details')).toContainText('النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود');
+  await expect(lab.locator('details')).toContainText('دون قراءة BH-05');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -140,8 +153,10 @@ test('both extracted archives preserve iterator validation source, example and b
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا تعتبر أول ثلاثة دفعة كاملة');
       await expect(lab).toContainText('النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود');
+      await expect(lab).toContainText('خطأ القراءة مختلف عن رفض الدفعة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر التحقق من المولّد');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('النسخ بعد الجمع متأخر');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('توقف islice عند 4 من 5 يبقي المولّد مفتوحًا داخل with');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
