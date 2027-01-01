@@ -26,6 +26,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example.locator('details')).toContainText('لا تعاود تنفيذ عملية الحفظ');
       await expect(example.locator('details')).toContainText('الدالة التالية المستقلة تعمل');
       await expect(example.locator('details')).toContainText('عدد الدوال وحده لا يثبت هوية السجل');
+      await expect(example.locator('details')).toContainText('دليل على الدالة المسجلة وليس على التزام حقيقي');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
@@ -53,6 +54,8 @@ function verify(source:string) {
     'callback failure: committed row remains','default: later callback skipped','robust: committed row, error logged, later callback ran',
     'late binding: 2 saved rows, callbacks late-B late-B',
     'bound values: 2 saved rows, callbacks bound-A bound-B',
+    'TestCase: no real commit; captured callback ran inside transaction',
+    'TransactionTestCase: callback ran after real commit; autocommit restored',
   ]);
 }
 
@@ -67,6 +70,9 @@ test('execute rendered on_commit example with an isolated Django 5.2 runtime', a
     ['transaction.on_commit(lambda: events.append("robust-later"))','pass','AssertionError'],
     ['transaction.on_commit(lambda label=label: loop_events.append(label))','transaction.on_commit(lambda: loop_events.append(label))',"AssertionError: ('bound values'"],
     ['transaction.on_commit(lambda: loop_events.append(label))','transaction.on_commit(lambda label=label: loop_events.append(label))',"AssertionError: ('late binding'"],
+    ['self.captureOnCommitCallbacks(execute=True)','self.captureOnCommitCallbacks(execute=False)','AssertionError'],
+    ['class RealCommitTest(TransactionTestCase):','class RealCommitTest(DjangoTestCase):','AssertionError'],
+    ['transaction.on_commit(lambda: record_test_callback("not-executed"))','record_test_callback("not-executed")','AssertionError'],
   ] as const){
     const changed=source.replace(from,to);
     expect(changed).not.toBe(source);
@@ -101,7 +107,9 @@ test('both extracted archives contain the exact runnable callback order and logg
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example.locator(':scope > details')).toContainText('الدالة التالية المستقلة تعمل');
       await expect(example.locator(':scope > details')).toContainText('عدد الدوال وحده لا يثبت هوية السجل');
+      await expect(example.locator(':scope > details')).toContainText('دليل على الدالة المسجلة وليس على التزام حقيقي');
       expect(readFileSync(root+'/course/topics/services-selectors/learning-summary.md','utf8')).toContain('التقاط قيمة الاسم النصية وقت التسجيل');
+      expect(readFileSync(root+'/course/topics/services-selectors/learning-summary.md','utf8')).toContain('captureOnCommitCallbacks(execute=True)');
       expect(readFileSync(root+'/course/topics/services-selectors/rubric-evidence-services-selectors.md','utf8')).toContain('لم يُفحص بعد');
       await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
@@ -127,5 +135,6 @@ test('a fresh saved callback lesson preserves exact source with the current cont
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await lab.locator('summary').press('Enter');
   await expect(lab).toContainText('عدد الدوال وحده لا يثبت هوية السجل');
+  await expect(lab).toContainText('دليل على الدالة المسجلة وليس على التزام حقيقي');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('services-selectors')!.contentVersion));
 });

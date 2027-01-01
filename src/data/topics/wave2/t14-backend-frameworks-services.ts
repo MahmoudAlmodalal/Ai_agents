@@ -4962,7 +4962,7 @@ finally:
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="services-on-commit-proof">
     <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
     <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
-    <p class="mt-2 leading-7">جرّب سبع حالات داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
+    <p class="mt-2 leading-7">جرّب سبع حالات، ثم قارن ثلاثة اختبارات Django داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · commit_callback_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر on_commit">نسخ الكود</button></div>
@@ -5100,6 +5100,66 @@ assert rows() == before_batch + ["late-A", "late-B", "bound-A", "bound-B"]
 assert loop_events == ["late-B", "late-B", "bound-A", "bound-B"], ("bound values", loop_events)
 assert events == default_events + ["robust-first", "delivery-attempt", "robust-later"]
 print("bound values: 2 saved rows, callbacks bound-A bound-B")
+
+
+# A passing test with a captured callback is not a real commit.
+# This harness runs Django test classes on the already isolated memory DB.
+from django.test import TestCase as DjangoTestCase, TransactionTestCase
+from unittest import TestSuite, TestResult
+
+test_events = []
+before_tests = rows()
+
+def record_test_callback(label):
+    test_events.append((label, connection.in_atomic_block,
+                        connection.get_autocommit()))
+
+class WrappedTests(DjangoTestCase):
+    def test_no_commit(self):
+        with transaction.atomic():
+            Entry.objects.create(label="test-only-row")
+            transaction.on_commit(lambda: record_test_callback("not-executed"))
+        self.assertIn("test-only-row", rows())
+        self.assertEqual(test_events, [])
+        self.assertTrue(connection.in_atomic_block)
+
+    def test_capture(self):
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            with transaction.atomic():
+                transaction.on_commit(lambda: record_test_callback("emulated"))
+            self.assertEqual(test_events, [])
+        self.assertEqual(len(callbacks), 1)
+        self.assertEqual(test_events, [("emulated", True, False)])
+
+class RealCommitTest(TransactionTestCase):
+    def test_commit(self):
+        self.assertTrue(connection.get_autocommit())
+        with transaction.atomic():
+            Entry.objects.create(label="real-test-row")
+            transaction.on_commit(lambda: record_test_callback("committed"))
+            self.assertEqual(test_events, [("emulated", True, False)])
+        self.assertEqual(test_events, [
+            ("emulated", True, False), ("committed", False, True)])
+        self.assertIn("real-test-row", rows())
+
+wrapped = TestResult()
+TestSuite([WrappedTests("test_no_commit"), WrappedTests("test_capture")]).run(wrapped)
+assert wrapped.testsRun == 2 and wrapped.wasSuccessful(), (wrapped.failures, wrapped.errors)
+assert rows() == before_tests
+assert test_events == [("emulated", True, False)]
+print("TestCase: no real commit; captured callback ran inside transaction")
+
+real = TestResult()
+TestSuite([RealCommitTest("test_commit")]).run(real)
+assert real.testsRun == 1 and real.wasSuccessful(), (real.failures, real.errors)
+assert test_events == [("emulated", True, False), ("committed", False, True)]
+# This synthetic table was created manually, not registered as an app.
+# Remove its test row explicitly rather than rely on app-table flushing.
+assert rows() == before_tests + ["real-test-row"]
+Entry.objects.filter(label="real-test-row").delete()
+assert rows() == before_tests
+print("TransactionTestCase: callback ran after real commit; autocommit restored")
+
 connection.close()</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -5110,9 +5170,11 @@ connection.close()</code></pre>
         <li>فشل callback بعد الالتزام: الصف الثالث محفوظ بالفعل. في الحالة الافتراضية (robust=False) يخرج الخطأ وتتوقف الدوال اللاحقة المسجّلة لنفس الالتزام؛ نفّذنا الأولى فقط ومحاولة الفشل، ولم تُنفّذ التالية. لا تعاود تنفيذ عملية الحفظ بسبب فشل التنبيه؛ افصل حالة التنبيه وأعد محاولته وفق سياسة آمنة. on_commit ليس طابورًا دائمًا ولا ضمان إرسال؛ إذا كانت الرسالة حرجة فناقش سجل خروج دائمًا (Outbox) ضمن تصميمك.</li>
         <li>الحالة الخامسة: مع <bdi dir="ltr"><code>robust=True</code></bdi> للدالة الفاشلة، يبقى الصف الرابع محفوظًا. سجل Django يحتوي خطأ RuntimeError الفعلي، والدالة التالية المستقلة تعمل. لا يعني تسجيل الخطأ نجاح التنبيه أو إعادة محاولته، ولا نستخدم هذا الخيار لتجاهل فشل خطوة يعتمد عليها ما بعدها. الدوال في هذا المثال مستقلة ولا ترسل شيئًا للخارج.</li>
         <li>الحالتان السادسة والسابعة: كل معاملة تحفظ سجلين وتؤجل دالتين. عند قراءة متغير الحلقة من lambda لاحقًا، تسجل الدالتان الاسم late-B مرتين رغم حفظ late-A وlate-B. عند تثبيت الاسم النصي وقت التسجيل باستخدام <bdi dir="ltr"><code>lambda label=label:</code></bdi> يصل bound-A ثم bound-B بعد الالتزام. عدد الدوال وحده لا يثبت هوية السجل المرتبط بكل دالة. تثبيت مرجع كائن قابل للتعديل لا يجمد محتواه؛ اختر معرّفًا أو قيمة ثابتة مناسبة لعقدك.</li>
+        <li>في <code dir="ltr">TestCase</code> تُغلّف كل حالة اختبار بمعاملة يُتراجع عنها. الخروج من atomic الداخلي لا ينفذ الدالة العادية رغم ظهور الصف داخل الاختبار. بعد انتهاء الاختبارين يعود جدولنا لحالته السابقة.</li>
+        <li>مع <code dir="ltr">captureOnCommitCallbacks(execute=True)</code> نثبت تسجيل دالة واحدة ونشغّلها تمثيليًا، لكنها تعمل داخل المعاملة (atomic=True وautocommit=False). هذا دليل على الدالة المسجلة وليس على التزام حقيقي. أما <code dir="ltr">TransactionTestCase</code> في المثال فيخرج فعليًا من المعاملة، ويعمل callback مع atomic=False وautocommit=True؛ قراءة الصف الجديد بعد خروج الاختبار تثبت حفظه قبل تنظيف جدول التدريب يدويًا. اختر هذا المستوى عندما يتطلب عقدك اختبار الالتزام نفسه، لا لمجرد رؤية تنبيه في قائمة. هذا تشغيل محلي لمجموعة unittest على قاعدة الذاكرة المجهزة فقط؛ لا تشغّله على قاعدة مشروعك. لا يثبت إرسالًا للخارج.</li>
       </ul>
     </details>
-    <p class="mt-3 text-sm leading-7">في مشروعك سجّل نتيجة الكتابة واستدعاء التنبيه كلًا على حدة، وجرّب فشل القيد وفشل التنبيه في بيئة معزولة دون رسائل حقيقية. سجّل أيضًا هل نُفّذت الدوال اللاحقة وهل سُجّل الخطأ أو وصل للمستدعي، وطابق هوية كل أثر مع السجل المحفوظ؛ لا تستنتج ذلك من بقاء الصف وحده. لا تدّعِ ترحيل PostgreSQL أو إرسالًا مضمونًا من مختبر الذاكرة. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">مرجع Django: on_commit ونقاط الحفظ</a>.</p>
+    <p class="mt-3 text-sm leading-7">في مشروعك سجّل نتيجة الكتابة واستدعاء التنبيه كلًا على حدة، وجرّب فشل القيد وفشل التنبيه في بيئة معزولة دون رسائل حقيقية. سجّل أيضًا هل نُفّذت الدوال اللاحقة وهل سُجّل الخطأ أو وصل للمستدعي، وطابق هوية كل أثر مع السجل المحفوظ؛ لا تستنتج ذلك من بقاء الصف وحده. لا تدّعِ ترحيل PostgreSQL أو إرسالًا مضمونًا من مختبر الذاكرة. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">مرجع Django: on_commit ونقاط الحفظ</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#use-in-tests" class="underline">مرجع Django: on_commit أثناء الاختبارات</a>.</p>
     <!-- reader-example-return:services-on-commit-proof -->
   </section>
 
