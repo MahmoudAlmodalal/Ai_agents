@@ -126,3 +126,38 @@ test('distinct authored template links retain exact destinations and visible Bac
     await expect(link).toBeInViewport();
   }
 });
+
+for(const entryKeysAvailable of [true,false]){
+  test('authored link restores focus only on actual Back, not fresh return to same SRS fragment, keys '+entryKeysAvailable,async({page})=>{
+    if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
+    await page.setViewportSize({width:320,height:800});
+    const source='/learn/srs#srs-trace-evidence-title';
+    const href='/templates#starter-test-results';
+    await page.goto(source);
+    const heading=page.locator('#srs-trace-evidence-title');
+    const opener=heading.locator('..').getByRole('link',{name:'افتح مسودة سجلّ نتيجة الاختبار',exact:true});
+    // Ensure the authored client-navigation handler is attached, rather
+    // than passing by accidentally exercising the native pre-hydration link.
+    await expect(opener).toHaveAccessibleDescription(/فتح هذه الصفحة يحتاج اتصالًا/);
+    await opener.press('Enter');
+    await expect(page).toHaveURL(href);
+    const draft=page.locator('#starter-test-results');
+    await expect(draft).toBeFocused();
+    await draft.locator('..').getByRole('link',{name:'شوف كيف تربط معيار القبول بنتيجة الاختبار'}).press('Enter');
+    await expect(page).toHaveURL(source);
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect(opener).not.toBeFocused();
+    await expect(opener).toHaveAccessibleDescription(/فتح هذه الصفحة يحتاج اتصالًا/);
+    // The fresh route is its own entry. A new outward visit followed by
+    // real Back should still restore this exact authored link.
+    await opener.press('Enter');
+    await expect(page).toHaveURL(href);
+    await expect(draft).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect(opener).toBeFocused();
+    await expect(opener).toBeInViewport();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}

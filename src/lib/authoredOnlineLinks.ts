@@ -1,6 +1,6 @@
-import {createLocalNavigationReturn,restoreResultFocus} from './localNavigationReturn';
+import {createHistoryScopedNavigationReturn,restoreResultFocus} from './localNavigationReturn';
 
-const returned = createLocalNavigationReturn<{index:number;href:string}>();
+const returned = createHistoryScopedNavigationReturn<{index:number;href:string}>();
 const onlineNote = 'فتح هذه الصفحة يحتاج اتصالًا بالإنترنت؛ حفظ الدرس وحده لا يضمن توفرها.';
 const offlineNote = 'المتصفح بدون اتصال. ابقَ في الدرس؛ يرجع الرابط عند عودة الاتصال.';
 
@@ -81,12 +81,21 @@ export function attachAuthoredOnlineLinks(root:HTMLElement,prefix:string,navigat
   root.addEventListener('auxclick',act);
   window.addEventListener('online',sync);
   window.addEventListener('offline',sync);
-  const previous=returned.take(window.location.href);
-  const frame=previous?requestAnimationFrame(()=>{
-    const entry=entries[previous.index];
-    if(entry?.href===previous.href)restoreResultFocus(entry.link,document.getElementById(window.location.hash.slice(1)));
-  }):0;
+  // A fresh link to the same URL (e.g. a template's related example)
+  // must land on its heading, not reclaim the old outward link. Restore
+  // the latter only for a browser-history return to the original entry.
+  const sourceUrl=window.location.href;
+  let frame=0;
+  const cancelReturn=returned.takeAfterTraversal(sourceUrl,previous=>{
+    if(!previous)return;
+    frame=requestAnimationFrame(()=>{
+      if(!root.isConnected||window.location.href!==sourceUrl)return;
+      const entry=entries[previous.index];
+      if(entry?.href===previous.href)restoreResultFocus(entry.link,document.getElementById(window.location.hash.slice(1)));
+    });
+  });
   return ()=>{
+    cancelReturn();
     cancelAnimationFrame(frame);
     root.removeEventListener('click',act);
     root.removeEventListener('auxclick',act);
