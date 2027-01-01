@@ -14,7 +14,7 @@ const topics=exampleDirectory(getAllTopics());
 test('Python, SQLite, framework, Node and Git groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',3],['csv',3],['runtime',5],['artifacts',3],['api',5]]],
-    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',7],['report',9]]],
+    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',7],['report',10]]],
     ['framework',frameworkPracticeExamples(topics),[['django',12],['fastapi',9]]],
     ['node',nodePracticeExamples(topics),[['node-only',17],['playwright',2]]],
     ['git',gitPracticeExamples(topics),[['branches',7],['agent',2],['delivery',3]]],
@@ -37,7 +37,7 @@ test('Python, SQLite, framework, Node and Git groups preserve all actual example
 test('focused material ZIPs show only purposes with included authentic examples and preserve exact internal returns',()=>{
   const cases=[
     ['backend-architecture-api-contracts','python-data','api',5],
-    ['database-performance-engineering','sqlite','report',8],
+    ['database-performance-engineering','sqlite','report',9],
     ['auth-permissions','framework','fastapi',1],
     ['django-backend','framework','django',8],
     ['backend-architecture-api-contracts','node','node-only',2],

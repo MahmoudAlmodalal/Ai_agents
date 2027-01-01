@@ -557,6 +557,103 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-join-aggregate-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-union-event-identity-proof">
+    <h4 id="db-union-event-identity-proof" class="text-lg font-black">مختبر SQL: هل UNION يحذف التكرار الصحيح أم يحذف حركة حقيقية؟</h4>
+    <p class="mt-2 leading-7">مصدران تدريبيان لحركات معدات BorrowHub يتشاركان نطاق معرف الحدث نفسه. نفترض عقدًا محددًا: نسختان بالمعرّف نفسه وبكل تفاصيل الحركة نفسها تعنيان إعادة نفس الحدث؛ المعرّف نفسه مع معدّة أو كمية مختلفة تعارض يمنع إعداد التقرير. يجب إثبات أن نطاق الهوية مشترك قبل تطبيق هذه القاعدة؛ معرفات محلية متشابهة في مصدرين مستقلين تحتاج مُعرّفًا مركبًا أو مرجعًا معتمدًا.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>مصدر A</strong><p dir="ltr" class="font-mono">E1 · CAM · +2<br>E2 · CAM · +2</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>مصدر B</strong><p dir="ltr" class="font-mono">E2 · CAM · +2<br>E3 · TRIPOD · -1</p></div>
+    </div>
+    <p class="mt-2 leading-7">توقّع مجموع CAM إذا حذفنا الصفوف المتساوية بـ UNION بعد إسقاط المعرّف، وإذا جمعنا كل النسخ بـ UNION ALL، وإذا قارنا الهوية والتفاصيل أولًا. ماذا يظهر لو وصلت نسخة E2 بقيمة +5 أو بمعدّة مختلفة مع نفس الكمية؟</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>union_event_identity_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python union_event_identity_lab.py</code></bdi> باستخدام Python 3.11+ ومكتبة sqlite3 القياسية داخل مجلد مستقل. ينشئ جدولين في SQLite بالذاكرة فقط، لا يتصل بأي قاعدة مشروع. إذا تعطلت التأكيدات بـ -O أو PYTHONOPTIMIZE يتوقف قبل التجربة، ورسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا. مثال للنسخ، لا تنزيل مستقل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · union_event_identity_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر هوية الأحداث بين المصادر">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
+from contextlib import closing
+
+def read(db, sql):
+    return db.execute(sql).fetchall()
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+      CREATE TABLE feed_a(event_id TEXT NOT NULL, item TEXT NOT NULL, delta INTEGER NOT NULL);
+      CREATE TABLE feed_b(event_id TEXT NOT NULL, item TEXT NOT NULL, delta INTEGER NOT NULL);
+      INSERT INTO feed_a VALUES ('E1','CAM',2), ('E2','CAM',2);
+      INSERT INTO feed_b VALUES ('E2','CAM',2), ('E3','TRIPOD',-1);
+    """)
+    projected = """
+      SELECT item, SUM(delta) FROM (
+        SELECT item,delta FROM feed_a
+        UNION SELECT item,delta FROM feed_b
+      ) GROUP BY item ORDER BY item
+    """
+    copies = """
+      SELECT event_id,item,delta FROM feed_a
+      UNION ALL SELECT event_id,item,delta FROM feed_b
+    """
+    exact_events = """
+      SELECT event_id,item,delta FROM feed_a
+      UNION SELECT event_id,item,delta FROM feed_b
+    """
+    def summarize(query):
+        return read(db, "SELECT item,SUM(delta) FROM (" + query +
+                    ") GROUP BY item ORDER BY item")
+    def report():
+        conflicts = read(db, "SELECT event_id FROM (" + exact_events +
+                         ") GROUP BY event_id HAVING COUNT(*) &gt; 1 ORDER BY event_id")
+        if conflicts:
+            return ("CONFLICT", conflicts, None)
+        return ("READY", [], summarize(exact_events))
+    weak = read(db, projected)
+    over = summarize(copies)
+    good = report()
+    events = read(db, exact_events + " ORDER BY event_id,item,delta")
+    assert weak == [("CAM",2), ("TRIPOD",-1)]
+    assert over == [("CAM",6), ("TRIPOD",-1)]
+    assert events == [("E1","CAM",2), ("E2","CAM",2), ("E3","TRIPOD",-1)]
+    assert good == ("READY", [], [("CAM",4), ("TRIPOD",-1)])
+    print("projected UNION CAM=2; UNION ALL CAM=6; exact events CAM=4")
+    # A conflicting event copy is not another confirmed movement.
+    db.execute("INSERT INTO feed_b VALUES ('E2','CAM',5)")
+    rejected = report()
+    assert rejected == ("CONFLICT", [("E2",)], None)
+    assert read(db, "SELECT event_id,item,delta FROM feed_a ORDER BY event_id") == [
+        ("E1","CAM",2), ("E2","CAM",2)]
+    assert read(db, "SELECT event_id,item,delta FROM feed_b ORDER BY event_id,delta") == [
+        ("E2","CAM",2), ("E2","CAM",5), ("E3","TRIPOD",-1)]
+    print("conflict E2: report withheld; all five raw rows preserved")
+    db.execute("DELETE FROM feed_b WHERE event_id='E2' AND delta=5")
+    restored = report()
+    assert restored == good
+    print("remove only injected fixture conflict: exact report restored")
+    # Same delta but a different item for the same event is also a conflict.
+    db.execute("INSERT INTO feed_b VALUES ('E2','TRIPOD',2)")
+    rejected_item = report()
+    assert rejected_item == ("CONFLICT", [("E2",)], None)
+    assert read(db, "SELECT event_id,item,delta FROM feed_a ORDER BY event_id") == [
+        ("E1","CAM",2), ("E2","CAM",2)]
+    assert read(db, "SELECT event_id,item,delta FROM feed_b ORDER BY event_id,item") == [
+        ("E2","CAM",2), ("E2","TRIPOD",2), ("E3","TRIPOD",-1)]
+    print("conflicting item with same delta also withheld")
+
+print("SQLite memory only; source completeness, concurrency and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المجموع الصحيح وحالة التعارض</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>UNION على item وdelta فقط يدمج الحركتين الحقيقيتين E1 وE2، فيعطي CAM=2. UNION ALL يبقي نسخة E2 المكررة أيضًا فيعطي CAM=6. كلاهما يخالف عقد التدريب.</li>
+        <li>UNION على المعرف والمعدّة والكمية يحفظ E1 وE2 المختلفين ولو تساوت القيم، ويزيل نسخة E2 المطابقة؛ النتيجة الدقيقة CAM=4 وTRIPOD=-1 وثلاثة أحداث. هذا مجموع حركات لا رصيد نهائي.</li>
+        <li>عندما تختلف نسخة E2 في الكمية، يصبح للمعرّف نفسه صفان مختلفان بعد UNION. نفحص GROUP BY event_id وHAVING COUNT(*) قبل تلخيص القيم؛ الحالة CONFLICT بلا مجموع منشور. الخمسة صفوف الخام محفوظة، لا نختار واحدًا عشوائيًا ولا ندّعي صفرًا.</li>
+        <li>أزلنا فقط الصف التعارضي المحقون داخل عينة الذاكرة فعادت النتيجة الأصلية. ثم اختبرنا اختلاف المعدّة مع تساوي الكمية: يرفض كذلك ونقارن الصفوف الخام كلها. ليس هذا أمرًا بحذف سجلات متعارضة من مشروع فعلي.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق مصدر الهوية ونطاقه، وما الذي يجعل نسختين متطابقتين في كل الحقول المطلوبة، وسياسة التعارض ومَن يحسمه. افصل صحة التقرير عن اكتمال وصول المصدر؛ لم نفحص وصول جميع الأحداث أو تسلسلها أو قاعدة PostgreSQL أو API أو زمنًا أو تزامنًا. <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التجميع قبل الربط</a>.</p>
+    <!-- reader-example-return:db-union-event-identity-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-coverage-aggregate-proof">
     <h4 id="db-coverage-aggregate-proof" class="text-lg font-black">مختبر: مجموع الطلبات صفر، ولا فترات ما انقاست؟</h4>
     <p class="mt-2 leading-7">في تقرير اصطناعي لعدد الطلبات المستلمة بكل فترة منفصلة، نعرف مسبقًا الفترات المطلوبة من جدول مستقل. بعض الفترات فيها عدّ مؤكد صفر، وبعضها ما فيها سجل، وبعضها فيه سجل وقيمته <bdi dir="ltr"><code>NULL</code></bdi> (العدّ غير معلوم). نفترض أن القياس الصالح في هذا التقرير عدد صحيح مخزّن غير سالب. القيم المخزّنة الأخرى تصنّف غير صالحة بدل اعتبارها عدًّا. القاعدة في هذا المثال: لا نعطي مجموعًا كاملًا إلا إذا اتقاست كل الفترات المطلوبة. الأعداد هنا للطلبات في فترات لا تتداخل، مش عدد الأشخاص أو مجموع رصيد مخزون.</p>
