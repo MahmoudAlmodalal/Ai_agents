@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
+import { observeWorkerReadiness } from './support/worker-readiness';
 
 const slug = 'backend-architecture-api-contracts';
 const route = '/learn/' + slug;
@@ -25,6 +27,10 @@ function verify(source: string) {
     "spring after: unique ['2025-03-30T01:30:00+00:00']",
     "autumn overlap: ambiguous ['2025-10-26T00:30:00+00:00', '2025-10-26T01:30:00+00:00']",
     "autumn after: unique ['2025-10-26T02:30:00+00:00']",
+    'same-zone local equality: True; local key count: 1; first value overwritten',
+    'UTC key count: 2; folds recovered: 0, 1',
+    'autumn local seconds: 0; elapsed seconds: 3600',
+    'spring local seconds: 7200; elapsed seconds: 3600',
     'Historical fixture only; scheduling, HTTP and storage NOT RUN',
   ]);
   for (const [changed, failure] of [
@@ -32,6 +38,9 @@ function verify(source: string) {
     [source.replace('for fold in (0, 1):', 'for fold in (0,):'), "AssertionError: ('autumn overlap'"],
     [source.replace('candidates = set()', 'candidates = []').replace('candidates.add(utc)', 'candidates.append(utc)'), "AssertionError: ('winter'"],
     [source.replace('ZoneInfo("Europe/Berlin")', 'ZoneInfo("Fixture/Absent-Zone")'), 'NOT RUN: zone database unavailable'],
+    [source.replace('instant_keys = {early_utc: "early", late_utc: "late"}','instant_keys = {early: "early", late: "late"}'), 'AssertionError'],
+    [source.replace('overlap_elapsed = (late_utc - early_utc).total_seconds()', 'overlap_elapsed = (late - early).total_seconds()'), 'AssertionError'],
+    [source.replace('spring_elapsed = (spring_after.astimezone(timezone.utc)\n                  - spring_before.astimezone(timezone.utc)).total_seconds()', 'spring_elapsed = (spring_after - spring_before).total_seconds()'), 'AssertionError'],
   ]) {
     expect(changed).not.toBe(source);
     const rejected = run(changed);
@@ -56,6 +65,8 @@ for (const javaScriptEnabled of [true, false]) {
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لا نُنشئ مسودة موعد');
       await expect(lab.locator('details')).toContainText('الاختيار معلّق حتى يحدد المستخدم المقصود');
+      await expect(lab.locator('details')).toContainText('المفتاح المحلي في القاموس يترك عنصرًا واحدًا');
+      await expect(lab.locator('details')).toContainText('بين اللحظتين في UTC يساوي 3600 ثانية');
       await expect(lab).toContainText('لم نفحص قواعد سنة مستقبلية');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -67,9 +78,41 @@ for (const javaScriptEnabled of [true, false]) {
       await lab.getByRole('link', { name: 'ارجع لتمييز اليوم التقويمي عن اللحظة' }).press('Enter');
       await expect(page.locator('#api-calendar-date-proof')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally { await context.close(); }
   });
 }
+
+test('saved wall-time lesson retains both instant identities and elapsed times without network', async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const readiness = observeWorkerReadiness(page, new URL(baseURL!).origin);
+  await page.goto(route + '#' + id);
+  const source = (await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent())!;
+  await readiness.wait();
+  await page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).click();
+  const saved = page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true });
+  const error = page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({ timeout: 90000 });
+  if (await error.isVisible()) throw Error(await error.innerText());
+  const fresh = await context.newPage();
+  await fresh.setViewportSize({ width: 320, height: 800 });
+  const cdp = await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route + '#' + id))?.fromServiceWorker()).toBe(true);
+  const lab = fresh.getByRole('region', { name: title, exact: true });
+  await expect(lab.getByRole('heading')).toBeFocused();
+  const cached = (await lab.locator('pre code').textContent())!;
+  expect(cached).toBe(source);
+  verify(cached);
+  await lab.locator('summary').press('Enter');
+  await expect(lab.locator('details')).toContainText('المفتاح المحلي في القاموس يترك عنصرًا واحدًا');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
+  expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
 
 test('both actual extracted archives retain the historical wall-time fixture and limitations', async ({ page, browser }, testInfo) => {
   await page.goto(route + '#' + id);
@@ -96,6 +139,8 @@ test('both actual extracted archives retain the historical wall-time fixture and
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الاختيار معلّق حتى يحدد المستخدم المقصود');
+      await expect(lab).toContainText('المفتاح المحلي في القاموس يترك عنصرًا واحدًا');
+      await expect(lab).toContainText('بين اللحظتين في UTC يساوي 3600 ثانية');
       expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('صفر أو مرشح واحد أو مرشحان من لحظات UTC');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md', 'utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');

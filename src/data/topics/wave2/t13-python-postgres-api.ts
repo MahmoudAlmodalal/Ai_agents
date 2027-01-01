@@ -3589,6 +3589,38 @@ for label, text, expected in cases:
     verdict = {0: "nonexistent", 1: "unique", 2: "ambiguous"}[len(actual)]
     print(f"{label}: {verdict} {actual}")
 
+# The two overlap candidates have the same wall clock, not the same instant.
+wall = datetime.fromisoformat("2025-10-26T02:30")
+early = wall.replace(tzinfo=zone, fold=0)
+late = wall.replace(tzinfo=zone, fold=1)
+local_keys = {early: "early", late: "late"}  # deliberately wrong instant key
+assert early == late and len(local_keys) == 1
+assert local_keys[early] == "late"
+print("same-zone local equality: True; local key count: 1; first value overwritten")
+
+early_utc = early.astimezone(timezone.utc)
+late_utc = late.astimezone(timezone.utc)
+instant_keys = {early_utc: "early", late_utc: "late"}
+assert list(instant_keys) == [early_utc, late_utc]
+assert [key.isoformat() for key in instant_keys] == possible_instants(wall)
+assert list(instant_keys.values()) == ["early", "late"]
+assert [key.astimezone(zone).fold for key in instant_keys] == [0, 1]
+print("UTC key count: 2; folds recovered: 0, 1")
+
+# Local civil arithmetic and elapsed-time arithmetic are different policies.
+overlap_wall = (late - early).total_seconds()
+overlap_elapsed = (late_utc - early_utc).total_seconds()
+assert (overlap_wall, overlap_elapsed) == (0, 3600)
+print("autumn local seconds: 0; elapsed seconds: 3600")
+
+spring_before = datetime.fromisoformat("2025-03-30T01:30").replace(tzinfo=zone)
+spring_after = datetime.fromisoformat("2025-03-30T03:30").replace(tzinfo=zone)
+spring_wall = (spring_after - spring_before).total_seconds()
+spring_elapsed = (spring_after.astimezone(timezone.utc)
+                  - spring_before.astimezone(timezone.utc)).total_seconds()
+assert (spring_wall, spring_elapsed) == (7200, 3600)
+print("spring local seconds: 7200; elapsed seconds: 3600")
+
 print("Historical fixture only; scheduling, HTTP and storage NOT RUN")</code></pre>
       </div>
       <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -3598,10 +3630,12 @@ print("Historical fixture only; scheduling, HTTP and storage NOT RUN")</code></p
           <li><bdi dir="ltr">spring gap → []</bdi>: لا توجد لحظة صحيحة توافق المدخل؛ لا نُنشئ مسودة موعد.</li>
           <li><bdi dir="ltr">autumn overlap → 00:30 UTC / 01:30 UTC</bdi>: لحظتان في نفس التاريخ، والاختيار معلّق حتى يحدد المستخدم المقصود.</li>
           <li><bdi dir="ltr">autumn after → 02:30 UTC</bdi>: بعد التبديل، الساعة المحلية 03:30 تقابل لحظة واحدة.</li>
+          <li>في Python عندما يحمل الكائنان نفس كائن المنطقة الزمنية، قد يتساويان بالمقارنة المحلية رغم اختلاف fold والإزاحة: في عينة الخريف، المفتاح المحلي في القاموس يترك عنصرًا واحدًا ويستبدل القيمة الأولى. بعد التحويل إلى UTC نجد مفتاحين بقيمتيهما، وعند العودة إلى المنطقة نستعيد fold=0 وfold=1. هذا مفتاح لتمييز اللحظات، وليس معرّفًا فريدًا لكل موعد: قد يكون لموعدين مستقلين نفس اللحظة.</li>
+          <li>طرح الكائنين المحليين في حالة الخريف يعطي صفر ثانية، بينما الفرق بين اللحظتين في UTC يساوي 3600 ثانية. وبين 01:30 و03:30 يوم الربيع يعطي الطرح المحلي 7200 ثانية بينما الزمن المنقضي 3600. إذا كان العقد يقصد زمنًا منقضيًا فاحسب الفرق بين اللحظات، وإذا كان يقصد حسابًا تقويميًا فحدّد قاعدته واختبرها؛ المعنيان ليسا بديلين متكافئين.</li>
         </ul>
       </details>
-      <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> تجاهل شرط <bdi dir="ltr"><code>back == wall</code></bdi>؛ تفشل عينة الوقت غير الموجود. افحص <bdi dir="ltr"><code>fold=0</code></bdi> وحده؛ تفقد أحد مرشحي الخريف. لو خزّنت المرشحين بقائمة بدل مجموعة دون إزالة التكرار، تصبح الساعة العادية وكأنها ملتبسة.</p>
-      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى حقل الموعد، المنطقة المقصودة، معالجة الوقت غير الموجود والساعة المتكررة وكيف تؤكَّد الإزاحة واللحظة قبل أي حفظ. سجّل تاريخ العينة، مصدر/نسخة بيانات المنطقة إن عُرفت، المرشحين الفعليين وأي اختلاف. هذه عينات تاريخية محددة على Python فقط؛ لم نفحص قواعد سنة مستقبلية أو محلل إدخال كاملًا أو HTTP أو تخزينًا أو واجهة اختيار.</p>
+      <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> تجاهل شرط <bdi dir="ltr"><code>back == wall</code></bdi>؛ تفشل عينة الوقت غير الموجود. افحص <bdi dir="ltr"><code>fold=0</code></bdi> وحده؛ تفقد أحد مرشحي الخريف. لو خزّنت المرشحين بقائمة بدل مجموعة دون إزالة التكرار، تصبح الساعة العادية وكأنها ملتبسة. واستبدال مفاتيح UTC بالمحلية يُفقد إحدى لحظتي الخريف، وطرح الساعة المحلية بدل اللحظتين يغيّر المدة.</p>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى حقل الموعد، المنطقة المقصودة، معالجة الوقت غير الموجود والساعة المتكررة وكيف تؤكَّد الإزاحة واللحظة قبل أي حفظ. ميّز هوية الموعد عن اللحظة نفسها، ودوّن هل المدة تقويمية أم زمن منقضٍ. سجّل تاريخ العينة، مصدر/نسخة بيانات المنطقة إن عُرفت، المرشحين الفعليين وأي اختلاف. هذه عينات تاريخية محددة على Python فقط؛ لم نفحص قواعد سنة مستقبلية أو محلل إدخال كاملًا أو HTTP أو تخزينًا أو واجهة اختيار.</p>
       <a href="#api-calendar-date-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتمييز اليوم التقويمي عن اللحظة</a>
       <!-- reader-example-return:api-local-wall-time-proof -->
     </section>
