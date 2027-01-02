@@ -73,8 +73,11 @@ test('recovery focuses the verified result without navigating or opening an exte
   await page.goto('/learn/typo-in-the-lesson-slug');
   const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
   await search.fill('not-a-published-lesson-xx');
+  const noMatchExample=page.getByRole('button',{name:'جرّب «درس ٢٠»',exact:true});
+  await expect(noMatchExample).toBeVisible();
   await search.press('Enter');
-  await expect(search).toBeFocused();
+  await expect(noMatchExample).toBeFocused();
+  await expect(search).toHaveValue('not-a-published-lesson-xx');
   await expect(page).toHaveURL(/\/learn\/typo-in-the-lesson-slug$/);
   await search.fill('درس ۰۳۱');
   const result = page.getByRole('list', { name: 'الدروس المطابقة' }).getByRole('link');
@@ -350,8 +353,10 @@ test('recovery keeps the same index links when search loads and when no match ap
   await expect(stage).toHaveAttribute('href', '/learn#learn-stage-index');
   await expect(stage).toBeVisible();
   await search.fill('missing-course-example-xyzzy');
+  const noMatchExample=page.getByRole('button',{name:'جرّب «درس ٢٠»',exact:true});
+  await expect(noMatchExample).toBeVisible();
   await search.press('Enter');
-  await expect(search).toBeFocused();
+  await expect(noMatchExample).toBeFocused();
   await expect(search).toHaveValue('missing-course-example-xyzzy');
   await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
   await expect.poll(hrefs).toEqual(expectedIndexHrefs);
@@ -483,9 +488,7 @@ test('no-match examples teach the difference between a core lesson and a product
   ]) {
     await search.fill('no-course-match-xyz');
     await search.press('Enter');
-    await expect(search).toBeFocused();
-    await page.keyboard.press('Tab'); // Clear search.
-    await page.keyboard.press('Tab'); // First example.
+    await expect(page.getByRole('button', { name: 'جرّب «درس ٢٠»', exact: true })).toBeFocused();
     if (example.input === 'محاضرة ٢٠' || example.input === 'مختبر ٥٢') await page.keyboard.press('Tab');
     if (example.input === 'مختبر ٥٢') await page.keyboard.press('Tab');
     const button = page.getByRole('button', { name: 'جرّب «' + example.input + '»' });

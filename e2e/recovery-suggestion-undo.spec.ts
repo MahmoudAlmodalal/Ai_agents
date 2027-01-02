@@ -1,0 +1,51 @@
+import {expect,test} from '@playwright/test';
+
+test('recovery suggestion is reached without activation and remains reversible after Back',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  const path='/learn/missing-suggestion-undo';
+  expect((await page.goto(path))?.status()).toBe(404);
+  const field=page.getByRole('searchbox',{name:'اسم الدرس أو رقمه'});
+  const first=page.getByRole('button',{name:'جرّب «درس ٢٠»',exact:true});
+  const original='synthetic-private-search-3197';
+  await field.fill(original);
+  await expect(first).toBeVisible();
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  await page.keyboard.down('Enter');
+  try{
+    await expect(first).toBeFocused({timeout:5000});
+    await page.keyboard.down('Enter');
+    await expect(first).toBeFocused();
+    await expect(field).toHaveValue(original);
+  }finally{await page.keyboard.up('Enter')}
+  await expect(page).toHaveURL(path);
+  await first.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(original);
+  await field.press('Enter');
+  await expect(first).toBeFocused();
+  await first.press('Enter');
+  await expect(field).toHaveValue('درس ٢٠');
+  await expect(field).toBeFocused();
+  const undo=page.getByRole('button',{name:'استرجع بحثك قبل الاقتراح',exact:true});
+  await expect(undo).toBeVisible();
+  await expect(page).toHaveURL(path);
+  const result=page.locator('a[data-recovery-result][href="/learn/screen-inventory"]');
+  await field.press('Enter');
+  await expect(result).toBeFocused();
+  await result.press('Enter');
+  await expect(page).toHaveURL('/learn/screen-inventory');
+  await page.goBack();
+  await expect(page).toHaveURL(path);
+  await expect(field).toHaveValue('درس ٢٠');
+  await expect(result).toBeFocused();
+  await expect(undo).toBeVisible();
+  await undo.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(original);
+  await expect(undo).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).not.toContain(original);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.reload();
+  await expect(field).toHaveValue('');
+  await expect(undo).toHaveCount(0);
+});

@@ -17,7 +17,7 @@ import { useCourseCodeReferences } from '@/src/lib/useCourseCodeReferences';
 import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, matchRecoveryOutputFile, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
-const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
+const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean; previous: string | null }>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 function isPlainKey(event: KeyboardEvent, key: 'Enter' | 'Escape') {
@@ -29,11 +29,13 @@ function isPlainKey(event: KeyboardEvent, key: 'Enter' | 'Escape') {
 export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; lectures: readonly RecoveryLecture[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
   const [failedPath, setFailedPath] = useState('');
   const [query, setQuery] = useState('');
+  const [queryBeforeSuggestion, setQueryBeforeSuggestion] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [returnHref, setReturnHref] = useState<string | null>(null);
   const panel = useRef<HTMLElement>(null);
   const firstResult = useRef<HTMLAnchorElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
   const firstAdditionalResult = useRef<HTMLAnchorElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const codeDirectory = useRef<HTMLAnchorElement>(null);
@@ -51,11 +53,13 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     }
     codeDirectory.current = null;
   }, []);
-  function replaceQuery(value: string) {
+  function replaceQuery(value: string, previous: string | null = null) {
     setQuery(value);
+    setQueryBeforeSuggestion(previous);
     setExpanded(false);
     setReturnHref(null);
-    searchInput.current?.focus();
+    searchInput.current?.focus({preventScroll:true});
+    searchInput.current?.scrollIntoView({behavior:"instant",block:"center"});
   }
   const clearQuery = () => replaceQuery('');
   useEffect(() => {
@@ -64,6 +68,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     if (previous) {
       setQuery(previous.query);
       setExpanded(previous.expanded);
+      setQueryBeforeSuggestion(previous.previous);
       setReturnHref(previous.href);
     }
     setReady(true);
@@ -71,7 +76,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   function rememberResult(event: MouseEvent<HTMLAnchorElement>) {
     const link = internalSameTabLink(event);
     const href = link?.getAttribute('href');
-    if (href) recoveryReturn.remember(window.location.href, { href, query, expanded });
+    if (href) recoveryReturn.remember(window.location.href, { href, query, expanded, previous: queryBeforeSuggestion });
   }
 
   const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases, lectures) : null;
@@ -184,7 +189,9 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     <form role="search" aria-label="استعادة رابط درس" className="mt-3" hidden={!ready}
       onSubmit={(event) => {
         event.preventDefault();
-        (codeIndexPending ? codeDirectory.current : firstResult.current)?.focus();
+        const target = codeIndexPending ? codeDirectory.current : firstResult.current ?? firstSuggestion.current;
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({behavior:"instant",block:"center"});
       }}>
       <label htmlFor="recovery-query" className="mb-2 flex items-center gap-2 text-sm font-bold text-[var(--text-main)]">
         <Search className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
@@ -193,7 +200,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       <div className="flex flex-wrap items-center gap-2">
         <input ref={searchInput} id="recovery-query" type="search" dir="auto" autoComplete="off" maxLength={240} value={query}
           aria-describedby="recovery-search-hint" aria-keyshortcuts="Enter Escape"
-          onChange={(event) => { setQuery(event.target.value); setExpanded(false); setReturnHref(null); }}
+          onChange={(event) => { setQuery(event.target.value); setQueryBeforeSuggestion(null); setExpanded(false); setReturnHref(null); }}
           onKeyDown={(event) => {
             if (!isPlainKey(event, 'Escape') || !query) return;
             event.preventDefault();
@@ -204,14 +211,17 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
-      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها؛ اضغطه من جديد على النتيجة حتى تفتحها. من النتيجة أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
+      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها، أو لأول اقتراح إذا ما في نتيجة؛ اضغطه من جديد على النتيجة أو الاقتراح لتفعيله. اختيار الاقتراح يغيّر نص البحث فقط، وتقدر تسترجع بحثك السابق. من النتيجة أو الاقتراح أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
       <p id="recovery-search-status" role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
+    {queryBeforeSuggestion !== null && <button type="button" data-recovery-result-control
+      onClick={() => replaceQuery(queryBeforeSuggestion)}
+      className={`mt-2 min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>}
     {showExamples && <div className="mt-3">
       <p id="recovery-try-examples" className="text-xs leading-6 text-[var(--text-muted)]">أو جرّب مثالًا يوضّح الفرق بين رقم الدرس أو مختبره ورقم محاضرة الإنتاج. المثال يغيّر نص البحث فقط، وما بيفتح صفحة.</p>
       <ul aria-labelledby="recovery-try-examples" className="mt-1 flex flex-wrap gap-2">
-        {['درس ٢٠', 'محاضرة ٢٠', 'مختبر ٥٢'].map(example => <li key={example}>
-          <button type="button" data-recovery-result-control onClick={() => replaceQuery(example)}
+        {['درس ٢٠', 'محاضرة ٢٠', 'مختبر ٥٢'].map((example,index) => <li key={example}>
+          <button type="button" ref={index===0?firstSuggestion:undefined} data-recovery-result-control onClick={() => replaceQuery(example,query)}
             className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
             جرّب «{example}»
           </button>
