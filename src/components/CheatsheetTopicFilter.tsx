@@ -14,6 +14,23 @@ const onServer = () => false;
 const recoveryQueries = ['درس ٣١', 'docs/SRS.md', 'خطة تنفيذ الواجهة على مراحل'] as const;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
+function focusCheatsheetDestination(target:HTMLElement|null|undefined) {
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: 'instant', block: 'center' });
+  // Filtering hides other cards and can shift the active result after the
+  // key event. At enlarged text, keep the focused control in view once
+  // layout settles, without overriding a subsequent focus decision.
+  requestAnimationFrame(() => {
+    if (!target.isConnected || document.activeElement !== target) return;
+    const rect = target.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    if (rect.top < 0 || rect.bottom > window.innerHeight || !target.contains(hit)) {
+      target.scrollIntoView({ behavior: 'instant', block: 'center' });
+    }
+  });
+}
+
 export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -29,8 +46,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
   const suggestions = useMemo(() => recoveryQueries.filter(value => findCheatsheetTopics(value, index).length > 0), [index]);
 
   function focusSearch() {
-    input.current?.focus({ preventScroll: true });
-    input.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+    focusCheatsheetDestination(input.current);
   }
   function replaceQuery(next: string, previous: string | null = null) {
     setQuery(next);
@@ -106,6 +122,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               value={query}
               placeholder="مثل: ٠٤، SRS، أو docs/SRS.md"
               aria-describedby={`${id}-hint`}
+              aria-keyshortcuts="Enter Escape"
               onChange={(event) => { setQuery(event.currentTarget.value); setPreviousQuery(null); setReturnTarget(null); }}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
@@ -117,8 +134,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
                     ?? firstSuggestion.current;
                   if (!destination) return;
                   event.preventDefault();
-                  destination.focus({ preventScroll: true });
-                  destination.scrollIntoView({ behavior: 'instant', block: 'center' });
+                  focusCheatsheetDestination(destination);
                 }
               }}
               className={`min-h-[44px] min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`}
@@ -136,7 +152,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>ارجع لعبارة البحث السابقة</button>
             <p id={`${id}-undo-hint`} className="min-w-0 text-xs leading-6 text-[var(--text-muted)]">يرجع البحث الأصلي بدون تغيير البطاقات المفتوحة؛ ما بينحفظ في الرابط أو سجلاتك.</p>
           </div>}
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. بعد اختياره فيك ترجع لعبارة البحث السابقة، أو تعدّل البحث من جديد. زرّ الرجوع بالمتصفح بيستعيد البحث عند الرجوع من مرجع، أما فتح الفهرس من قائمة التنقل من جديد فبيبدأ بدون بحث. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. بعد اختياره فيك ترجع لعبارة البحث السابقة، أو تعدّل البحث من جديد. زرّ الرجوع بالمتصفح بيستعيد البحث عند الرجوع من مرجع، أما فتح الفهرس من قائمة التنقل من جديد فبيبدأ بدون بحث. <kbd dir="ltr">Escape</kbd> من عنوان البطاقة المطابقة أو الاقتراح بيرجعك للبحث بدون مسح النص أو تغيير حالة البطاقة، ومن الخانة بيمسحه.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
@@ -167,11 +183,20 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
       </p>}
       {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}
         onKeyDownCapture={interactive ? event => {
-          if (event.key !== 'Enter' || !event.repeat || event.nativeEvent.isComposing ||
-              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+              !(event.target instanceof HTMLElement)) return;
           // A held Enter can move from the finder to the native disclosure.
           // Only a fresh press should open or close that result.
-          if (event.target instanceof HTMLElement && event.target.closest('summary')) event.preventDefault();
+          if (event.key === 'Enter' && event.repeat && event.target.closest('summary')) event.preventDefault();
+          // Return from the result's own heading without touching any nested
+          // editor, prompt controls, or the open/closed state of the card.
+          if (event.key === 'Escape' && query.trim() && hits.has(slug) &&
+              event.target.matches('details[data-cheatsheet-topic] > summary')) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) focusSearch();
+          }
         } : undefined}>{content}</div>)}
     </div>
   );

@@ -925,3 +925,67 @@ test.describe('branch history example without scripts', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
+
+test('Escape from the matching Cheatsheet heading returns to the unchanged search at enlarged mobile text',async({page})=>{
+  await page.setViewportSize({width:320,height:480});
+  await page.goto('/cheatsheet#cheatsheet-topics');
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  const directory=page.getByRole('region',{name:'برومبت الموضوع ومخرجه'});
+  const search=directory.getByRole('searchbox',{name:'ابحث عن مخرج درس'});
+  const card=directory.locator('details[data-cheatsheet-topic="srs"]');
+  const title=card.locator(':scope > summary');
+  // Compare the hydrated entry, rather than initial browser history state
+  // before the application has initialized it.
+  await expect(search).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>history.state!==null)).toBe(true);
+  const before=await page.evaluate(()=>JSON.stringify([history.length,history.state,{...localStorage},{...sessionStorage}]));
+  const visibleFocus=async(target:typeof search)=>{
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport({ratio:1});
+    await expect.poll(()=>target.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),{timeout:1500}).toBe(true);
+  };
+  await search.fill('docs/SRS.md');
+  await expect(search).toHaveAccessibleDescription(/من عنوان البطاقة المطابقة أو الاقتراح/);
+  await search.press('Enter');
+  await visibleFocus(title);
+  const geometry=await title.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
+  expect(geometry.width).toBeGreaterThanOrEqual(220);
+  expect(geometry.height).toBeLessThanOrEqual(480);
+  console.log('Enlarged mobile SRS summary:',geometry);
+  await expect(card).not.toHaveAttribute('open','');
+  await page.keyboard.press('Shift+Escape');
+  await expect(title).toBeFocused();
+  expect(await title.evaluate(node=>node.dispatchEvent(new KeyboardEvent('keydown',{
+    key:'Escape',bubbles:true,cancelable:true,isComposing:true,
+  })))).toBe(true);
+  await expect(title).toBeFocused();
+  await page.keyboard.down('Escape');
+  await visibleFocus(search);
+  await page.keyboard.down('Escape');
+  await page.keyboard.up('Escape');
+  await expect(search).toHaveValue('docs/SRS.md');
+  await expect(card).not.toHaveAttribute('open','');
+  await search.press('Enter');
+  await title.press('Enter');
+  await expect(card).toHaveAttribute('open','');
+  const back=card.getByRole('link',{name:'ارجع لفهرس مخرجات الدروس'});
+  await back.focus();
+  expect(await back.evaluate(node=>node.dispatchEvent(new KeyboardEvent('keydown',{
+    key:'Escape',bubbles:true,cancelable:true,
+  })))).toBe(true);
+  await expect(back).toBeFocused();
+  await title.focus();
+  await page.keyboard.press('Escape');
+  await visibleFocus(search);
+  await expect(card).toHaveAttribute('open','');
+  await expect(search).toHaveValue('docs/SRS.md');
+  await page.keyboard.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(card).toHaveAttribute('open','');
+  await expect(page).toHaveURL('/cheatsheet#cheatsheet-topics');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify([history.length,history.state,{...localStorage},{...sessionStorage}]))).toBe(before);
+});

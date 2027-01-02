@@ -59,7 +59,7 @@ export default function CheatsheetPage() {
 
   return (
     <CopyTextDirectoryScope>
-    <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+    <div className="min-h-screen bg-[var(--bg-body)] px-[clamp(8px,3vw,1rem)] py-10 sm:px-6 lg:px-8" dir="rtl">
       <div className="mx-auto max-w-6xl">
         <Link href="/start#project-path" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           <ArrowRight className="h-4 w-4" /> العودة إلى مسار المشروع
@@ -157,7 +157,7 @@ export default function CheatsheetPage() {
           <div className="mt-4"><PromptCard id="cheatsheet-prompt-d" title="Prompt D — مراجعة انحراف معماري قبل التعديل" text={architectureReviewPrompt} /></div>
         </section>
 
-        <section aria-labelledby="cheatsheet-topics" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
+        <section aria-labelledby="cheatsheet-topics" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-[clamp(12px,3.5vw,1.5rem)] sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <h2 id="cheatsheet-topics" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>برومبت الموضوع ومخرجه</h2>
             <span className="text-xs text-[var(--text-muted)]">افتح بطاقة لتشوف كل مخرجاتها</span>
@@ -179,11 +179,11 @@ export default function CheatsheetPage() {
               draftTerms: draft ? [draft.title, draft.path] : [],
               promptTitles: prompts.flatMap(({ titleAr, title }) => [titleAr, title]),
               content: (
-                <details data-cheatsheet-topic={topic.slug} className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                  <summary className="grid min-h-[44px] cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-md font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,35%)]">
+                <details data-cheatsheet-topic={topic.slug} className="group min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-[clamp(12px,3.5vw,1rem)] sm:p-4">
+                  <summary className="grid min-h-[44px] cursor-pointer list-none grid-cols-1 items-center gap-x-3 gap-y-1 rounded-md text-sm font-bold leading-snug text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,35%)] sm:text-base">
                     <span className="self-start pt-1 font-mono text-xs text-[var(--accent)]">{topic.number}</span>
                     <span className="min-w-0 break-words">{topic.title}</span>
-                    <span className="col-start-2 min-w-0 text-xs text-[var(--primary)] sm:col-start-3">
+                    <span className="min-w-0 text-xs text-[var(--primary)] sm:col-start-3">
                       {outputs.length > 1 && <span className="mb-1 block text-[var(--text-muted)]">عدد المخرجات: <bdi dir="ltr">{outputs.length}</bdi></span>}
                       <span className="block [overflow-wrap:anywhere]" dir="auto"><BidiText text={outputs[0]} /></span>
                     </span>
