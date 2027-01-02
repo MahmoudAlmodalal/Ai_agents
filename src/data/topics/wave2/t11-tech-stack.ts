@@ -2243,7 +2243,7 @@ const [draft, setDraft] = useState(() =&gt; row.quantity);
     <h4 id="react-listener-cleanup-proof" class="text-lg font-black">مختبر تنظيف الاشتراك: غيّرنا المجموعة، ليش الرد القديم لسه يشتغل؟</h4>
     <p class="mt-2 leading-7">نفترض مكوّنًا يعرض معدات المجموعة A ويستمع لحدث تحديث، وبعد اختيار B يحتاج اشتراك B بدل A. عند إزالة الاشتراك باستخدام دالة جديدة، حتى لو كانت بنفس النص، فهي ليست نفس مرجع دالة الاشتراك. لذلك يمكن أن يظل المستمع القديم موجودًا. وحتى عند الاحتفاظ بمرجع الدالة، يجب أن تتطابق هوية المصدر ونوع الحدث وقيمة <bdi dir="ltr"><code>capture</code></bdi> عند الإزالة. خلّينا نفحص الحالتين بدل الاعتماد على اسم الدالة وحده.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> نرسل حدثًا واحدًا قبل التبديل، وحدثًا بعد التبديل، وحدثًا بعد الإلغاء. هل تسجّل الدالة الخاطئة A ثم A وB، أم B فقط؟ نستخدم كائن <bdi dir="ltr"><code>EventTarget</code></bdi> مستقلًا لكل تجربة ونزيل كل المستمعين في النهاية.</p>
-    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>listener_cleanup_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node listener_cleanup_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). هذا تشغيل محلي لأحداث اصطناعية، بدون شبكة أو متصفح أو React أو خدمة إشعارات.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>listener_cleanup_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node listener_cleanup_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). هذا تشغيل Node محلي لأحداث اصطناعية، بدون شبكة أو React أو خدمة إشعارات. الجزء الأخير يتضمن دالة مستقلة يمكن تشغيلها أيضًا على EventTarget في المتصفح للمقارنة؛ النتائج أدناه لنطاق النسختين المقاسوَتين.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">JavaScript / Node · listener_cleanup_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تنظيف الاشتراك">نسخ الكود</button></div>
       <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -2424,6 +2424,59 @@ async function inFlightAtSwitch(guard, expected) {
 }
 await inFlightAtSwitch(false, "A");
 await inFlightAtSwitch(true, "B");
+// Same probe can be run on a browser EventTarget. Only the counts
+// measured on the runtime at hand are evidence; do not infer a second
+// registration or reassign signal ownership from identical callback names.
+function signalReuseProbe(mode) {
+  const target = new EventTarget();
+  const old = new AbortController();
+  const current = new AbortController();
+  let calls = 0;
+  const callback = () =&gt; calls++;
+  const newCallback = () =&gt; calls++;
+  const emit = () =&gt; {
+    const before = calls;
+    target.dispatchEvent(new Event("refresh"));
+    return calls - before;
+  };
+  const withOld = { signal: old.signal };
+  const withCurrent = { signal: current.signal };
+  try {
+    target.addEventListener("refresh", callback, withOld);
+    if (mode === "duplicate") {
+      target.addEventListener("refresh", callback, withCurrent);
+      const first = emit();
+      current.abort();
+      const second = emit();
+      old.abort();
+      return [first, second, emit()];
+    }
+    target.removeEventListener("refresh", callback);
+    if (mode === "retire first") old.abort();
+    const next = mode === "distinct callback" ? newCallback : callback;
+    target.addEventListener("refresh", next, withCurrent);
+    const first = emit();
+    old.abort();
+    const second = emit();
+    current.abort();
+    return [first, second, emit()];
+  } finally {
+    old.abort();
+    current.abort();
+    target.removeEventListener("refresh", callback);
+    target.removeEventListener("refresh", newCallback);
+  }
+}
+// End shared runtime probe.
+for (const mode of ["duplicate", "reuse", "retire first", "distinct callback"]) {
+  const observed = signalReuseProbe(mode);
+  assert.equal(observed[0], 1, mode + " initial callback count");
+  assert.equal(observed[2], 0, mode + " final callback count");
+  if (mode === "retire first" || mode === "distinct callback") {
+    assert.deepEqual(observed, [1, 1, 0], mode + " isolated signal");
+  }
+  console.log(mode + " signal", JSON.stringify(observed));
+}
 console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -2436,7 +2489,18 @@ console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></
       <p class="mt-2 leading-7"><strong>حالة ثانية: لم يصل أول حدث بعد.</strong> سجّلنا A بخيار <bdi dir="ltr"><code>once: true</code></bdi> ثم بدّلنا إلى B قبل أي refresh. حتى لو كان المستمع يعمل مرة واحدة فقط، في التجربة الأولى يستجيب A وB معًا لأول حدث، ولا أحد للثاني. في التجربة الثانية نلغي إشارة A عند تبديل السياق باستخدام <bdi dir="ltr"><code>AbortController</code></bdi>؛ يستجيب B وحده ثم لا أحد. إشارة أُلغيَت لا تُصفّر؛ تسجيل جديد باستخدامها لا يستجيب. أنشئ controller مستقلًا لكل دورة اشتراك. هذه التجربة لا تتضمن طلب fetch.</p>
       <p class="mt-2 leading-7"><strong>حالة ثالثة: العمل بدأ قبل التنظيف.</strong> نرسل حدث A قبل التبديل؛ ينطلق callback وينتظر Promise محلية نتحكم بموعد حلها. بعد إلغاء اشتراك A، حدث جديد يحدّث B وحدها (عداد نداءات A يبقى 1). لكن عند حل الوعد القديم، العمل الذي بدأ ما زال يكمل (old-finished=1) وفي التجربة الأولى يعرض A بدل B. في الثانية نفحص إشارة الدورة القديمة قبل تحديث القيمة، فيبقى العرض B. التنظيف صحيح في التجربتين؛ الفرق في حراسة أثر الإكمال. الإشارة هنا لا تتصل بالوعد لإلغائه؛ لا نعلن أن العمل أو طلب شبكة توقف.</p>
       <p class="mt-2 leading-7">في مكوّن React الفعلي، لو استخدمت <bdi dir="ltr"><code>useEffect</code></bdi> للاشتراك بمصدر أحداث خارجي، احتفظ بالدالة داخل التأثير وارجع دالة تنظيف تزيل نفس الدالة من نفس المصدر والنوع وبنفس قيمة capture. ضع القيم التي يعتمد عليها التأثير ضمن الاعتماديات؛ عند تغيّرها يتم تنظيف الاشتراك السابق قبل إنشاء الجديد، وعند إزالة المكوّن يتم التنظيف. لا تعتمد على عدد نداءات setup في وضع التطوير لقياس وظائف المستخدم.</p>
-      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي، مع حالة تنظيف قبل أول حدث وإشارة أُلغيَت، ومقارنة إكمال عمل محلي سبق التنظيف. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7" role="group" aria-label="مقارنة إشارة الاشتراك في Node والمتصفح">
+        <strong>هل التسجيل المكرر بالإشارة الجديدة يبدّل ملكية الاشتراك؟</strong>
+        <p>نستخدم نفس EventTarget والنوع والدالة وcapture الافتراضي. نسجّل عدد النداءات الجديدة لكل حدث، قبل الإلغاء وبعده، لا العداد التراكمي. التسجيل المكرر لا يصنع مستمعًا ثانيًا، لكن أثر الإشارة ليس متطابقًا في النسختين اللتين فحصناهما.</p>
+        <dl class="my-2 grid gap-2 sm:grid-cols-2">
+          <div class="rounded-lg border border-[var(--border-color)] p-2"><dt class="font-bold">تسجيل مطابق بإشارة ثانية، ثم إلغاء الثانية</dt><dd><bdi dir="ltr">Node 24.24.0: [1,0,0]</bdi><br/><bdi dir="ltr">Chromium 158: [1,1,0]</bdi></dd></div>
+          <div class="rounded-lg border border-[var(--border-color)] p-2"><dt class="font-bold">إزالة الدالة وإعادة تسجيلها، ثم إلغاء الإشارة القديمة</dt><dd><bdi dir="ltr">Node / Chromium: [1,0,0]</bdi></dd></div>
+          <div class="rounded-lg border border-[var(--border-color)] p-2"><dt class="font-bold">إلغاء القديمة قبل تسجيل الجديدة</dt><dd><bdi dir="ltr">Node / Chromium: [1,1,0]</bdi></dd></div>
+          <div class="rounded-lg border border-[var(--border-color)] p-2"><dt class="font-bold">إزالة القديمة وتسجيل دالة مختلفة للدورة الجديدة</dt><dd><bdi dir="ltr">Node / Chromium: [1,1,0]</bdi></dd></div>
+        </dl>
+        <p>لا تستخدم إعادة التسجيل بنفس الدالة مع AbortSignal مختلف كطريقة نقل ملكية الاشتراك. ألغِ دورة الاشتراك القديمة أولًا قبل إنشاء الجديدة، أو احتفظ بدالة مستقلة لكل دورة وأزلها من نفس المصدر والنوع وقيمة capture. في Chromium المقاس إلغاء الإشارة الثانية في التسجيل المكرر لم يزل المستمع الأول؛ في Node المقاس أزاله. وفي النسختين، إزالة الدالة وإعادة تسجيلها قبل إلغاء الإشارة القديمة لم تمنع الإشارة القديمة من إزالة التسجيل الجديد في هذه العينة. هذه مقارنة تشغيل مرصودة، لا حكم على كل إصدارات Node أو المتصفحات أو React. في الكود تشغّل Node الدالة وتطبع العدّ، وللمقارنة بنطاق متصفحك انسخ تعريف signalReuseProbe وحده واستدعِه بالخيارات الأربعة داخل صفحة تدريب فارغة، دون كود المشروع أو بيانات خاصة. <a href="https://dom.spec.whatwg.org/#concept-event-listener-add" class="underline">مرجع DOM: إضافة مستمع الحدث</a>.</p>
+      </div>
+      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي مع دالة مقارنة منفصلة على Chromium 158، مع حالة تنظيف قبل أول حدث وإشارة أُلغيَت، ومقارنة إكمال عمل محلي سبق التنظيف. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
     </details>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> حدّد المصدر ووقت الاشتراك وتغيّر السياق والتنظيف. افحص فعليًا في مكوّنك أن الحدث بعد التبديل يحدّث المجموعة الحالية فقط، وأن المكوّن الذي أُزيل لا يعالج حدثًا جديدًا، واختبر على حدة ما بدأ قبل التنظيف وكيف تمنع تحديثًا متأخرًا من دورة قديمة. اكتب «لم يُنفّذ» إن لم تجرّب المكوّن؛ المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API.</p>
     <a href="#react-search-response-order" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين تنظيف اشتراك ووصول رد بحث قديم</a>

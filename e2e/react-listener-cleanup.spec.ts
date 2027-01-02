@@ -14,7 +14,13 @@ function verify(source:string){
   const result=run(source);
   expect(result.status,result.stderr).toBe(0);
   expect(result.stderr).toBe('');
-  expect(result.stdout.trim().split('\n')).toEqual([
+  const lines=result.stdout.trim().split('\n');
+  const pinnedNode=process.version==='v24.24.0';
+  if(!pinnedNode){
+    expect(lines[13]).toMatch(/^duplicate signal \[1,[01],0\]$/);
+    expect(lines[14]).toMatch(/^reuse signal \[1,[01],0\]$/);
+  }
+  expect(lines).toEqual([
     'wrong [["A"],["A","B"],["A","B"]]',
     'wrong cleanup verified',
     'correct [["A"],["B"],[]]',
@@ -28,6 +34,10 @@ function verify(source:string){
     'already aborted signal 0',
     'cleanup only old-started=1 old-finished=1 displayed=A',
     'cleanup and guard old-started=1 old-finished=1 displayed=B',
+    pinnedNode?'duplicate signal [1,0,0]':lines[13],
+    pinnedNode?'reuse signal [1,0,0]':lines[14],
+    'retire first signal [1,1,0]',
+    'distinct callback signal [1,1,0]',
     'Local EventTarget only; React lifecycle and API NOT RUN',
   ]);
   const altered=source.replace('const toRemove = broken ? () => calls.push(group) : onRefresh;','const toRemove = () => calls.push(group);');
@@ -50,6 +60,13 @@ function verify(source:string){
     ['target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", callback, { capture: false });','target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", () => count++, { capture: false });','two distinct capture registrations'],
     ['target.removeEventListener("refresh", callback, { capture: true });\n    const none','target.removeEventListener("refresh", callback, { capture: false });\n    const none','both registrations removed'],
   ];
+  captureMutations.push(
+    ['target.addEventListener("refresh", next, withCurrent);','void next;','reuse initial callback count'],
+  );
+  if(pinnedNode)captureMutations.push(
+    ['if (mode === "retire first") old.abort();','if (false) old.abort();','retire first isolated signal'],
+    ['const next = mode === "distinct callback" ? newCallback : callback;','const next = callback;','distinct callback isolated signal'],
+  );
   for(const [from,to,label] of captureMutations){
     const mutation=source.replace(from,to);
     expect(mutation).not.toBe(source);
@@ -78,6 +95,11 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('يستجيب A وB معًا لأول حدث');
       await expect(lab.locator('details')).toContainText('العمل الذي بدأ ما زال يكمل');
       await expect(lab.locator('details')).toContainText('التنظيف صحيح في التجربتين');
+      const comparison=lab.getByRole('group',{name:'مقارنة إشارة الاشتراك في Node والمتصفح'});
+      await expect(comparison).toContainText('Node 24.24.0: [1,0,0]');
+      await expect(comparison).toContainText('Chromium 158: [1,1,0]');
+      await expect(comparison).toContainText('Node / Chromium: [1,0,0]');
+      await expect(comparison).toContainText('لا حكم على كل إصدارات Node');
       await expect(lab).toContainText('المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -116,6 +138,7 @@ test('saved React lesson reopens the new cleanup source and version offline',asy
   await expect(lab).toContainText('بعد الإلغاء لا يستجيب أحد');
   await expect(lab).toContainText('إشارة أُلغيَت لا تُصفّر');
   await expect(lab).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
+  await expect(lab).toContainText('Chromium 158: [1,1,0]');
 });
 test('both extracted archives carry the same local cleanup source and authored return',async({page,browser},testInfo)=>{
   await page.goto(route+'#'+id);
@@ -141,10 +164,38 @@ test('both extracted archives carry the same local cleanup source and authored r
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا يستجيب أحد');
       await expect(lab).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
+  await expect(lab).toContainText('Chromium 158: [1,1,0]');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
     expect(network).toEqual([]);
   }finally{await context.close();}
+});
+
+
+test('the exact isolated signal reuse probe runs in Chromium, separately from Node and React',async({page,browser})=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const start=source.indexOf('function signalReuseProbe(mode)');
+  const end=source.indexOf('// End shared runtime probe.',start);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  const probe=source.slice(start,end);
+  const observed=await page.evaluate(code=>{
+    const run=new Function(code+'; return signalReuseProbe;')() as (mode:string)=>number[];
+    return ['duplicate','reuse','retire first','distinct callback'].map(mode=>[mode,run(mode)]);
+  },probe);
+  if(browser.version()==='158.0.8127.0'){
+    expect(observed).toEqual([
+      ['duplicate',[1,1,0]],['reuse',[1,0,0]],
+      ['retire first',[1,1,0]],['distinct callback',[1,1,0]],
+    ]);
+  }else{
+    for(const [mode,counts] of observed){
+      expect((counts as number[])[0],String(mode)).toBe(1);
+      expect((counts as number[])[2],String(mode)).toBe(0);
+      if(mode==='retire first'||mode==='distinct callback')expect(counts).toEqual([1,1,0]);
+    }
+  }
 });
