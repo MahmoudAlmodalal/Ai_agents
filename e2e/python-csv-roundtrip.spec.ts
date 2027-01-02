@@ -44,6 +44,10 @@ function verify(source:string){
     'duplicate id: rejected',
     'unclosed quote: rejected',
     'invalid UTF-8: rejected',
+    'DictReader duplicate label: earlier cell lost',
+    'DictReader short row: None, not empty text',
+    'DictReader extra field: None key contains y',
+    'Valid empty note: exact empty string',
     'BOM under strict header: rejected',
     'two initial BOMs: rejected',
     'BOM inside header: rejected',
@@ -57,6 +61,9 @@ function verify(source:string){
     ['strict=True','strict=False', 'accepted invalid: unclosed quote'],
     ['errors="strict"','errors="replace"', 'accepted invalid: invalid UTF-8'],
     ['ids = [row[0] for row in rows]','ids = [int(row[0]) for row in rows]', 'ValueError: id'],
+    ['newline=""), strict=True))','newline=""), strict=True, restval=""))', 'AssertionError'],
+    ['newline=""), strict=True))','newline=""), strict=True, restkey="extra"))', 'AssertionError'],
+    ['empty_note = b"id,note\\r\\n00017,\\r\\n"','empty_note = missing_note', 'AssertionError'],
     ['codec = "utf-8-sig" if allow_bom else "utf-8"','codec = "utf-8-sig"', 'accepted invalid: BOM under strict header'],
     ['codec = "utf-8-sig" if allow_bom else "utf-8"','codec = "utf-8"', 'ValueError: header'],
     ['text = payload.decode(codec, errors="strict")','text = payload.decode(codec, errors="strict").replace(chr(0xFEFF), "")', 'accepted invalid: BOM under strict header'],
@@ -85,6 +92,7 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الملاحظة تمتد على سطرين لكن هي حقل واحد');
       await expect(lab.locator('details')).toContainText('ما نعتبر التصدير مطابقًا من العدّ وحده');
+      await expect(lab.locator('details')).toContainText('تحويل الأعمدة إلى قاموس ليس تحققًا من العقد');
       await expect(lab.locator('details')).toContainText('علامتان في البداية أو علامة داخل الرأس');
       await expect(lab).toContainText('لم نفحص برنامج جداول');
       if(javaScriptEnabled){
@@ -192,6 +200,7 @@ test('both extracted archives preserve UTF-8 CSV source, example and blank rubri
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('شكل صحيح، محتوى مختلف');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('عينة مبتورة بنفس الأعداد تفشل مطابقة المحتوى');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('DictReader مع strict=True');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

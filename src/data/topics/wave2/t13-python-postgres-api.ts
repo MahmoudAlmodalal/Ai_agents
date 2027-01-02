@@ -652,6 +652,25 @@ for label, invalid in [
     else:
         raise AssertionError("accepted invalid: " + label)
 
+# DictReader maps columns; strict=True does not validate the schema.
+def as_dict(payload):
+    return list(csv.DictReader(StringIO(payload.decode("utf-8"),
+                                        newline=""), strict=True))
+
+duplicate_labels = b"id,id\\r\\n00017,x\\r\\n"
+missing_note = b"id,note\\r\\n00017\\r\\n"
+extra_note = b"id,note\\r\\n00017,x,y\\r\\n"
+empty_note = b"id,note\\r\\n00017,\\r\\n"
+assert as_dict(duplicate_labels) == [{"id": "x"}]
+assert as_dict(missing_note) == [{"id": "00017", "note": None}]
+assert as_dict(extra_note) == [{"id": "00017", "note": "x", None: ["y"]}]
+assert as_dict(empty_note) == [{"id": "00017", "note": ""}]
+assert decode(empty_note) == [["00017", ""]]
+print("DictReader duplicate label: earlier cell lost")
+print("DictReader short row: None, not empty text")
+print("DictReader extra field: None key contains y")
+print("Valid empty note: exact empty string")
+
 # Two explicit format policies: strict header, or an optional initial BOM.
 with_bom = BOM_UTF8 + payload
 for label, candidate, allow in [
@@ -687,6 +706,7 @@ print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></
         <li><strong>قارئ CSV:</strong> سجلان، عمودان لكل سجل، والمعرّفان <bdi dir="ltr">00017</bdi> و<bdi dir="ltr">17</bdi> يبقيان نصّين مختلفين. قيمة الملاحظة العربية وعلامتا الاقتباس والفاصلة والسطر الجديد والنص الفارغ تطابق الأصل. تحويل المعرّفين إلى int يزيل الفرق بينهما.</li>
         <li><strong>شكل صحيح، محتوى مختلف:</strong> نولّد عينة بنفس عدد السجلات والأعمدة لكن نحذف السطر الثاني من الملاحظة. القارئ يقبل الشكل، بينما مقارنة القيمة بالمعرّف تفشل؛ ما نعتبر التصدير مطابقًا من العدّ وحده.</li>
         <li><strong>مدخلات غير مقبولة:</strong> رأس مكرر، حقل ناقص، حقل إضافي، معرّف مكرر، اقتباس غير مغلق، أو UTF-8 غير صالح. يُرفض كل مدخل في هذا المختبر، ولا يُستبدل النص غير القابل للفك بعلامات استفهام. هذا عقد مصطنع محدود وليس محللًا أمنيًا لجميع ملفات CSV.</li>
+        <li><strong>تحويل الأعمدة إلى قاموس ليس تحققًا من العقد:</strong> حتى مع <bdi dir="ltr"><code>strict=True</code></bdi>، أعاد DictReader من رأس id,id وسجل 00017,x قاموسًا فيه id=x فقط؛ فقدنا الخانة الأولى. السجل القصير يعطي note=None، والسجل ذو الحقل الزائد يضع y تحت مفتاح None. أما السجل الصحيح 00017, فيعطي note نصًا فارغًا. كل هذه المدخلات قبلها DictReader، لكن decode ترفض الثلاثة المخالفة وتقبل النص الفارغ الصحيح. افحص الرأس وعرض كل صف قبل اعتماد القاموس، ولا تعتبر None في صف قصير قيمة مجهولة من المصدر.</li>
         <li><strong>علامة الترميز في أول الملف (BOM):</strong> بايتات UTF-8 نفسها مع علامة بداية تجعل القارئ بالترميز utf-8 يستعيد محرف U+FEFF قبل id، فيفشل الرأس المطابق حرفيًا. إذا كان عقد المستلم يسمح صراحة بعلامة واحدة أول الملف، استخدم <bdi dir="ltr"><code>utf-8-sig</code></bdi> الذي يستعيد نفس السجلين مع العلامة أو بدونها. علامتان في البداية أو علامة داخل الرأس تظل مرفوضة. الملاحظة الاصطناعية A ثم U+FEFF ثم B بقيت مطابقة للأصل؛ حذف كل U+FEFF من النص يغيّر القيمة. لا تفترض أن كل مستهلك يقبل BOM أو أن هذه العلامة مسموحة في المعرّفات.</li>
       </ul>
     </details>
