@@ -36,6 +36,27 @@ async function navigateChoices(page:Page,url:string){
       const target=page.locator('#'+item.anchor);
       await expect(target).toBeFocused();
       await expect(target).toBeInViewport();
+      if(item.anchor==='qa-keyboard-issue-example'){
+        const note=target.locator('..').getByRole('group',{name:'دليل التكبير والتركيز'});
+        await expect(note).toBeVisible();
+        await expect(note).toContainText('320 × 480 CSS px');
+        await expect(note).toContainText('من 16 إلى 32px');
+        await expect(note).toContainText('92px وارتفاع 2416px');
+        await expect(note).toContainText('249 × 378px');
+        await expect(note).toContainText('الأرقام تخص عنوان البطاقة');
+        await expect(note).toContainText('من أن العنصر عند نقطة مركزه ليس محجوبًا');
+        await expect(note).toContainText('ليس تنفيذًا لتكبير الصفحة من واجهة المتصفح');
+        await expect(note).toContainText('عدم حجب عنصر التحكم المركّز بالكامل');
+        await expect(note).toContainText('فحص نقطة المركز أو activeElement وحده لا يثبت ظهور الحلقة');
+        await expect(note).toContainText('تكبير المتصفح الأصلي، فحص حلقة التركيز بصريًا عن طريق المستخدم، وقارئ الشاشة لم تُفحص');
+        for(const [label,href] of [
+          ['نسخة تطوير محددة','https://github.com/MahmoudAlmodalal/Ai_agents/commit/31d2c50d216070043fa49037a3e3e56b810ea8b9'],
+          ['Reflow','https://www.w3.org/WAI/WCAG22/Understanding/reflow.html'],
+          ['Resize Text','https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html'],
+          ['Focus Not Obscured','https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html'],
+          ['Focus Visible','https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html'],
+        ])await expect(note.getByRole('link',{name:label,exact:true})).toHaveAttribute('href',href);
+      }
       const back=target.locator('..').getByRole('link',{name:'ارجع لسؤال هذا المثال في دليل QA'});
       await expect(back).toHaveAttribute('href','#'+qaEvidenceChoiceLinkId(item.anchor));
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -133,8 +154,35 @@ test('both extracted archives preserve all QA evidence choices and local return 
       await reader.setViewportSize({width:320,height:800});
       await reader.evaluate(()=>document.documentElement.style.fontSize='16px');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('اختَر مثال QA حسب الدليل الناقص');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('التكبير البرمجي ليس تكبير المتصفح الأصلي');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       expect(network).toEqual([]);
     }
   }finally{await context.close();}
 });
+
+for(const javaScriptEnabled of [true,false]){
+  test('QA zoom evidence note remains readable at narrow enlarged text, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto(route+'#qa-keyboard-issue-example');
+      await expect(page.locator('#qa-keyboard-issue-example')).toBeFocused();
+      const note=page.getByRole('group',{name:'دليل التكبير والتركيز',exact:true});
+      await expect(note).toBeVisible();
+      for(const width of [320,1280]){
+        await page.setViewportSize({width,height:800});
+        await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+        const geometry=await note.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+        expect(geometry.scroll).toBeLessThanOrEqual(geometry.width+1);
+        for(const link of await note.getByRole('link').all()){
+          const box=(await link.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x+box.width).toBeLessThanOrEqual(width+.1);
+        }
+      }
+      await expect(note).toContainText('لا تعلن امتثال WCAG كاملًا منه');
+    }finally{await context.close();}
+  });
+}
