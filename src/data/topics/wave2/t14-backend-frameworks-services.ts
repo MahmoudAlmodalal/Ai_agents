@@ -1588,7 +1588,7 @@ settings.configure(
 )
 django.setup()
 from django.db import models, connection
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, Min, OuterRef, Q
 
 class Equipment(models.Model):
     code = models.CharField(max_length=8, primary_key=True)
@@ -1677,6 +1677,43 @@ try:
             "requests", filter=Q(requests__status="pending"))),
         [("A", 1), ("B", 2), ("C", 0), ("D", 0), ("E", 1)])
 
+    # New ordering contract: one row per matching equipment, ordered by
+    # the smallest qualifying quantity, then code for a stable tie.
+    related_order = same.order_by("requests__qty", "code").values_list(
+        "code", flat=True).distinct()
+    related_ids = list(related_order)
+    assert related_ids == ["B", "E", "B"], related_ids
+    select_sql = str(related_order.query).split(" FROM ", 1)[0]
+    assert '"training_request"."qty"' in select_sql
+    print("distinct with related order:", related_ids)
+
+    # Merely removing the related order changes the report's sort contract.
+    single_key = same.order_by("code").values_list("code", flat=True).distinct()
+    assert list(single_key) == ["B", "E"]
+    ordered = Equipment.objects.annotate(
+        min_qty=Min("requests__qty", filter=Q(
+            requests__status="pending", requests__qty__gte=2))
+    ).filter(min_qty__isnull=False).order_by(
+        "min_qty", "code").values_list("code", "min_qty")
+    observed = list(ordered)
+    assert observed == [("B", 2), ("E", 2)], observed
+    print("one sort value per equipment:", observed)
+
+    # Another contract: count requests by status, not status AND quantity.
+    # An explicit order_by on a non-group field changes this grouping.
+    split_groups = list(Request.objects.order_by("qty", "status")
+        .values("status").annotate(n=Count("id")).values_list("status", "n"))
+    assert split_groups == [("pending", 1), ("pending", 2),
+        ("approved", 1), ("pending", 1), ("approved", 1)], split_groups
+    assert sum(n for _, n in split_groups) == 6
+    print("groups with quantity order:", split_groups)
+
+    correct_groups = list(Request.objects.order_by("status")
+        .values("status").annotate(n=Count("id")).values_list("status", "n"))
+    assert correct_groups == [("approved", 2), ("pending", 4)], correct_groups
+    assert sum(n for _, n in correct_groups) == 6
+    print("groups by status only:", correct_groups)
+
     actual_rows = list(Request.objects.order_by("equipment_id", "id")
                        .values_list("equipment_id", "status", "qty"))
     assert actual_rows == [
@@ -1699,9 +1736,11 @@ finally:
         <li><strong>exclude بالشرطين في استدعاء واحد:</strong> <bdi dir="ltr">C, D</bdi>. اختفت A لأن لديها طلبًا معلّقًا وطلبًا آخر كميته 3؛ الاستبعاد هنا ليس متمم الفلتر الذي يشترط طلبًا واحدًا. إذا كان المطلوب «لا يوجد طلب واحد مطابق»، فإن <bdi dir="ltr"><code>exclude(requests__in=matching_rows)</code></bdi> يرجع <bdi dir="ltr">A, C, D</bdi> مثل نفي Exists في هذه العينة. كل الاستعلامات قراءة، والطلبات الستة بقيت كما هي.</li>
         <li><strong>العدّ قبل الفلترة وبعدها:</strong> للسؤال الجديد، filter على pending ثم annotate بالعد يعطي A=1 وB=2 وE=1، لكنه يستبعد C وD. annotate بالعد ثم filter على pending هنا ينشئ ربطًا إضافيًا بالعلاقة؛ يعدّ A=2 بدل 1 ويضاعف B إلى 4 بسبب تركيبات الصفوف. Count مع distinct=True في الترتيب الثاني يزيل التكرار في B لكنه يبقي A=2 لأنه يعدّ طلباتها كلها، وليس طلبها المعلّق فقط.</li>
         <li><strong>عدّ مشروط يحافظ على كل المعدات:</strong> <bdi dir="ltr"><code>Count("requests", filter=Q(requests__status="pending"))</code></bdi> داخل annotate دون filter خارجي على العلاقة يرجع A=1 وB=2 وC=0 وD=0 وE=1. C عندها طلب معتمد فقط، وD بلا طلبات أصلًا. صفر هنا عدد الطلبات المعلقة، لا حكم على توافر المعدّة أو طلباتها الأخرى. اقرأ كل المعرّفات والأعداد ثم تأكد من بقاء نفس الطلبات الستة.</li>
+        <li><strong>distinct مع ترتيب حقل مرتبط:</strong> بعد ترتيب الفلتر الصحيح بحسب كمية الطلب ثم رمز المعدّة، ترجع قائمة المعرّفات B,E,B رغم distinct وvalues_list للرمز وحده. قرأنا SQL الفعلي ووجدنا qty ضمن أعمدة SELECT اللازمة للترتيب، فيختلف صف B ذو الكمية 2 عن صف B ذو الكمية 3. ليست مشكلة تكرار في المفتاح الأساسي نفسه. ترتيب الرمز وحده يعيد B,E، لكنه يغيّر عقد ترتيب الكمية. عند طلب أقل كمية مطابقة لكل معدّة نستخدم قيمة تجميع Min مشروطة، نستبعد NULL لعدم وجود كمية مطابقة، ثم نفرز بها والرمز لكسر التعادل؛ النتيجة (B,2)،(E,2).</li>
+        <li><strong>التجميع والترتيب:</strong> عند طلب عدد الطلبات لكل حالة، إضافة ترتيب qty غير المطلوب تقسّم الحالات بحسب الكمية أيضًا. نرى خمس مجموعات، مجموع الأعداد 6 في الحالتين، لكن عقد التقرير يطلب مجموعتين فقط approved=2 وpending=4. نرتب بحقل التجميع status ونفحص كل مجموعة وعددها؛ ليس مجرد المجموع. لم نختبر زمن التنفيذ أو PostgreSQL.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حدّد في العقد هل الشروط لازم تكون على الصف المرتبط نفسه أم قد تكون على صفوف مختلفة. افحص معرّفات النتيجة بلا تكرار، لا عدد الصفوف فقط. في تقرير العدّ افصل العضوية المطلوبة عن شرط العدّ: هل تظهر المعدات بلا طلبات مطابقة؟ وهل العدد يخص الطلبات المطابقة أم كلها؟ جرّب استخدام distinct على الفلتر الخطأ أو إزالة شرط ربط OuterRef أو عكس Exists، أو استبدال استبعاد الصف المطابق باستبعاد الشرطين؛ يجب أن تفشل التأكيدات. ميّز عقد «لا طلب يجمع الشرطين» عن «غياب الشرطين على مستوى مجموعة الطلبات»، ولا تستنتج المتمم من تشابه تركيب filter وexclude. اكتُب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> البيانات الاصطناعية، النتيجة المتوقعة والمرصودة أو «لم يُنفّذ». هذا ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL. <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#spanning-multi-valued-relationships" class="underline">مرجع Django 5.2 لعلاقات متعددة القيم</a>.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حدّد في العقد هل الشروط لازم تكون على الصف المرتبط نفسه أم قد تكون على صفوف مختلفة. افحص معرّفات النتيجة بلا تكرار، لا عدد الصفوف فقط. في تقرير العدّ افصل العضوية المطلوبة عن شرط العدّ: هل تظهر المعدات بلا طلبات مطابقة؟ وهل العدد يخص الطلبات المطابقة أم كلها؟ جرّب استخدام distinct على الفلتر الخطأ أو إزالة شرط ربط OuterRef أو عكس Exists، أو استبدال استبعاد الصف المطابق باستبعاد الشرطين؛ يجب أن تفشل التأكيدات. ميّز عقد «لا طلب يجمع الشرطين» عن «غياب الشرطين على مستوى مجموعة الطلبات»، ولا تستنتج المتمم من تشابه تركيب filter وexclude. اكتُب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> البيانات الاصطناعية، النتيجة المتوقعة والمرصودة أو «لم يُنفّذ». هذا ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL. <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#spanning-multi-valued-relationships" class="underline">مرجع Django 5.2 لعلاقات متعددة القيم</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#distinct" class="underline">مرجع distinct والترتيب</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/aggregation/#interaction-with-order-by" class="underline">التجميع مع order_by</a>.</p>
     <!-- reader-example-return:django-related-filter-proof -->
   </section>
 

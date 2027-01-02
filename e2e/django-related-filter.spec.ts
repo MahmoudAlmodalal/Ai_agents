@@ -32,6 +32,10 @@ function verify(source:string){
     "count before filter: [('A', 2), ('B', 4), ('E', 1)]",
     "distinct count before filter: [('A', 2), ('B', 2), ('E', 1)]",
     "conditional count, all equipment: [('A', 1), ('B', 2), ('C', 0), ('D', 0), ('E', 1)]",
+    "distinct with related order: ['B', 'E', 'B']",
+    "one sort value per equipment: [('B', 2), ('E', 2)]",
+    "groups with quantity order: [('pending', 1), ('pending', 2), ('approved', 1), ('pending', 1), ('approved', 1)]",
+    "groups by status only: [('approved', 2), ('pending', 4)]",
     'six request rows unchanged',
     'Django 5.2 SQLite fixture; API, authorization and PostgreSQL NOT RUN',
   ]);
@@ -45,6 +49,10 @@ function verify(source:string){
     source.replace('filter=Q(requests__status="pending")','filter=Q(requests__status="approved")'),
     source.replace('Equipment.objects.annotate(total=Count(\n            "requests", filter=Q(requests__status="pending")))','Equipment.objects.filter(requests__status="pending").annotate(total=Count("requests", filter=Q(requests__status="pending")))'),
 
+    source.replace('same.order_by("requests__qty", "code").values_list(', 'same.order_by("code").values_list('),
+    source.replace('min_qty=Min("requests__qty", filter=Q(\n            requests__status="pending", requests__qty__gte=2))','min_qty=Min("requests__qty")'),
+    source.replace('Request.objects.order_by("qty", "status")','Request.objects.order_by("status")'),
+    source.replace('Request.objects.order_by("status")','Request.objects.order_by("qty", "status")'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -67,12 +75,14 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(7);
+      await expect(lab.getByRole('listitem')).toHaveCount(9);
       await expect(lab.locator('details')).toContainText('B لها أربع تركيبات من المطابقات');
       await expect(lab.locator('details')).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
       await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
       await expect(lab.locator('details')).toContainText('يضاعف B إلى 4');
       await expect(lab.locator('details')).toContainText('C=0 وD=0');
+      await expect(lab.locator('details')).toContainText('ترجع قائمة المعرّفات B,E,B');
+      await expect(lab.locator('details')).toContainText('مجموع الأعداد 6 في الحالتين');
       await expect(lab).toContainText('ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -120,6 +130,8 @@ test('Django relation filter is preserved by genuine saved lesson navigation',as
   await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
   await expect(lab.locator('details')).toContainText('يضاعف B إلى 4');
   await expect(lab.locator('details')).toContainText('C=0 وD=0');
+      await expect(lab.locator('details')).toContainText('ترجع قائمة المعرّفات B,E,B');
+      await expect(lab.locator('details')).toContainText('مجموع الأعداد 6 في الحالتين');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -152,9 +164,12 @@ test('both extracted archives preserve exact Django relation filter source and b
       await expect(lab).toContainText('exclude(requests__in=matching_rows)');
       await expect(lab).toContainText('يضاعف B إلى 4');
       await expect(lab).toContainText('C=0 وD=0');
+      await expect(lab).toContainText('ترجع قائمة المعرّفات B,E,B');
+      await expect(lab).toContainText('مجموع الأعداد 6 في الحالتين');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('شرطان على نفس صف العلاقة أم صفين مختلفين؟');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('exclude بالشرطين يعيد C,D فقط');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('annotate ثم filter يعطي A=2,B=4,E=1');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فتعود B,E,B');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

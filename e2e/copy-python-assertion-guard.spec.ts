@@ -11,7 +11,7 @@ const cases=[
   ["fastapi-backend","fastapi-background-proof","fastapi_background_lab.py","e43878ee41e90a0f937ceb90a8e92b1b1c3b1822ab866aad331944c2680fb2da"],
   ["django-backend","django-delete-policy-proof","django_delete_policy_lab.py","a18ab9fa472f69ee63d05b36f8beeea0599a01a517e822c053576f537d911f5c"],
   ["django-backend","django-historical-model-proof","django_historical_model_lab.py","053bf81739b6629d033dafea4a0dc80a6e381afbe1bdf17561669203f277f898"],
-  ["django-backend","django-related-filter-proof","django_related_filter_lab.py","f47c5d2ad246bd430ec321a4630ceecc134364e09fc65e5745fbb25df6cb4b7c"],
+  ["django-backend","django-related-filter-proof","django_related_filter_lab.py","55e573d2e2473d371b39d5817f486af1875986d2c758285a2bdf7b64ff91d7e8"],
   ["relational-erd-design","erd-quantity-storage-proof","quantity_storage_lab.py","1babcc7abf2347cb9736eb7f60fb25af97cf27019cbd85d8a22c440b50e77c30"],
   ["relational-erd-design","erd-one-to-one-proof","receipt_cardinality_lab.py","840c085e448ff5556ee42d295a2a854bc347a4f3c71dde566e02a2710bf1cd1c"],
   ["relational-erd-design","erd-optional-pair-proof","optional_pair_lab.py","0e983f0450148d1389a84b247c6a7bff719c5226ffd4a4bdaf3ebfeed793209c"],
