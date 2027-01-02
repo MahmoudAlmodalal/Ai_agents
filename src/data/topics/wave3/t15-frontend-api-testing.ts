@@ -1283,14 +1283,16 @@ try {
   });
   const url = "http://127.0.0.1:" + server.address().port + "/catalog";
 
-  async function load(budget) {
+  async function load(budget, signal, pause = async () => {}) {
     // Simulated time only: every real request costs 100 virtual ms.
     // No sleeping, no actual end-to-end deadline measurement.
     for (let attempt = 1; attempt <= 3; attempt++) {
+      if (signal?.aborted) return "cancelled";
       if (now >= budget) return "budget";
       const reply = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) });
       const body = await reply.text();
       now += 100;
+      if (signal?.aborted) return "cancelled";
       // The response must finish within the budget, not just start in it.
       // This fixture allows completion exactly at the limit.
       if (now > budget) return "budget";
@@ -1308,6 +1310,8 @@ try {
       const delay = Number(raw) * 1000;
       if (!Number.isSafeInteger(delay)) return "no_delay";
       if (now + delay >= budget) return "budget";
+      await pause(delay); // Test gate or immediate virtual release, not a timer.
+      if (signal?.aborted) return "cancelled";
       now += delay; // Advance fixture clock, not a real wait.
     }
     throw new Error("unreachable");
@@ -1330,6 +1334,59 @@ try {
     assert.equal(now, end, label + " clock");
     console.log(label + ": " + result + " | GET " + starts.join(",") + " | end " + now);
   }
+  // Independent cancellation scenarios: no active transport is aborted.
+  function resetCancellationFixture() {
+    replies = [rejected("2"), ok];
+    starts = [];
+    retryHeaders = [];
+    now = 0;
+    targetHits = 0;
+  }
+  resetCancellationFixture();
+  const already = new AbortController();
+  already.abort();
+  const preCancelled = await load(5000, already.signal);
+  assert.equal(preCancelled, "cancelled", "pre-cancel outcome");
+  assert.deepEqual(starts, [], "pre-cancel starts");
+  assert.equal(now, 0);
+  console.log("pre-cancel: cancelled | GET none | end 0");
+
+  for (const label of ["during wait", "release then cancel"]) {
+    resetCancellationFixture();
+    const controller = new AbortController();
+    let enterWait, releaseWait;
+    const entered = new Promise(resolve => { enterWait = resolve; });
+    const waiting = new Promise(resolve => { releaseWait = resolve; });
+    let pendingDelay;
+    async function controlledPause(delay) {
+      pendingDelay = delay;
+      const signal = controller.signal;
+      // Real asynchronous coordination, not measured wall-time delay.
+      let listener;
+      const aborted = new Promise(resolve => {
+        listener = resolve;
+        if (signal.aborted) resolve();
+        else signal.addEventListener("abort", listener, { once: true });
+      });
+      enterWait();
+      try { await Promise.race([waiting, aborted]); }
+      finally { signal.removeEventListener("abort", listener); }
+    }
+    const job = load(5000, controller.signal, controlledPause);
+    await entered;
+    assert.equal(pendingDelay, 2000, label + " requested delay");
+    assert.deepEqual(starts, [0], label + " first request only");
+    if (label === "release then cancel") releaseWait();
+    controller.abort();
+    const result = await job;
+    assert.equal(result, "cancelled", label + " outcome");
+    assert.deepEqual(starts, [0], label + " starts");
+    assert.equal(now, 100, label + " clock");
+    assert.deepEqual(retryHeaders, ["2"], label + " header");
+    assert.equal(targetHits, 0);
+    console.log(label + ": cancelled | GET 0 | end 100");
+  }
+
   // Separate anti-example: one default Fetch follows a local 302.
   // This is not a bounded load and does not advance the virtual clock.
   replies = [[302, null]];
@@ -2000,9 +2057,10 @@ Date required</pre>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفر متكرر:</strong> ثلاث استجابات 429؛ تبدأ القراءات عند 0 و100 و200 افتراضيًا، ثم تتوقف المحاولات عند 300. لا توجد محاولة رابعة ولو بقي وقت.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>403:</strong> فشل مختلف عن حد الطلبات؛ لم نكرر القراءة حتى عندما وصل بعد 429. لا نفترض إذنًا جديدًا أو أن الانتظار يعالج الصلاحية.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تحويل المسار:</strong> عقد القراءة هنا لا يسمح باتباع 302 تلقائيًا، حتى لو جاء بعد 429. مع redirect: manual في Node، نسجل http_error ولا يصل أي GET إلى مسار الهدف التدريبي. في تجربة مقارنة منفصلة، استدعاء Fetch واحد بالإعداد الافتراضي يتبع 302 محليًا ويعيد 200 بنفس بيانات القائمة، لكن الخادم رصد طلبَي GET، واحد لكل مسار. لا تحسب كل استدعاء Fetch على أنه طلب HTTP واحد بالضرورة، ولا تقبل جسمًا مطابقًا من مسار مختلف دون عقد صريح. سلوك manual المعروض هنا من Node وليس من متصفح أو مسار خارجي.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إلغاء قبل إعادة القراءة:</strong> نضيف ثلاث تجارب مستقلة باستخدام AbortController وبوابة Promise متحكَّم فيها، دون نوم حقيقي. الإلغاء قبل أول GET يعني صفر طلبات. عند وصول 429 وتأخير 2s، نوقف أثناء انتظار بوابة التجربة أو نحررها ثم نلغي في نفس الدور قبل استئناف المهمة. في الحالتين يظل أثر الخادم GET عند 0 فقط، والساعة الافتراضية 100؛ لا تبدأ قراءة ثانية رغم توفر الوقت. قد ينتهي الانتظار بسبب تحريره أو إلغائه؛ افحص signal.aborted مرة أخرى بعد await وقبل بدء المحاولة.</li>
       </ul>
     </details>
-    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا بين طلبات أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. إلغاء إعادة القراءة هنا عند حدود افتراضية فقط، ليس إلغاء طلب شبكة بدأ بالفعل (إشارة المهلة المستخدمة في Fetch مستقلة)، ولا دليل على توقف تنفيذ الخادم. في تطبيقك اربط انتظار المحاولة بإشارة إلغاء فعلية وافحص تنظيف المستمعين والطلب الجاري حسب العقد. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
     ${integrationDecisionReturn('api-rate-retry-proof')}
     <!-- reader-example-return:api-rate-retry-proof -->
   </section>

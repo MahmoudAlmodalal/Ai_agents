@@ -33,6 +33,9 @@ function verify(source:string){
     'forbidden after 429: http_error | GET 0,100 | end 200',
     'redirect: http_error | GET 0 | end 100',
     'redirect after 429: http_error | GET 0,100 | end 200',
+    'pre-cancel: cancelled | GET none | end 0',
+    'during wait: cancelled | GET 0 | end 100',
+    'release then cancel: cancelled | GET 0 | end 100',
     'default redirect: one Fetch, catalog GET=1, target GET=1, status=200',
     'Actual loopback replies, virtual clock; provider and real delay NOT RUN',
   ]);
@@ -49,6 +52,8 @@ function verify(source:string){
     ['if (reply.status !== 429) return "http_error";','if (reply.status !== 429 && attempt === 1) return "http_error";','forbidden after 429 outcome'],
     ['redirect: "manual", signal: AbortSignal.timeout(5000)', 'signal: AbortSignal.timeout(5000)', 'redirect outcome'],
     ['const weak = await fetch(url, { signal: AbortSignal.timeout(5000) });','const weak = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) });','default redirect status'],
+    ['if (signal?.aborted) return "cancelled";\n      if (now >= budget)', 'if (now >= budget)', 'pre-cancel starts'],
+    ['await pause(delay); // Test gate or immediate virtual release, not a timer.\n      if (signal?.aborted) return "cancelled";', 'await pause(delay);', 'during wait clock'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -79,6 +84,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('لا ننتقي الأصغر أو الأول تلقائيًا');
       await expect(lab.locator('details')).toContainText('حتى عندما وصل بعد 429');
       await expect(lab).toContainText('الخادم رصد طلبَي GET');
+      await expect(lab.locator('details')).toContainText('الإلغاء قبل أول GET يعني صفر طلبات');
+      await expect(lab.locator('details')).toContainText('افحص signal.aborted مرة أخرى بعد await');
       await expect(lab).toContainText('لم نفحص مزود AI');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -119,6 +126,7 @@ test('a genuine cached integration reader preserves the 429 source, caveat and a
   verify(cached);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا توجد محاولة رابعة');
+  await expect(lab.locator('details')).toContainText('لا تبدأ قراءة ثانية رغم توفر الوقت');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -151,6 +159,7 @@ test('both extracted ZIPs retain exact 429 source and blank evidence, separate f
       await expect(lab).toContainText('لا توجد محاولة رابعة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('تكرار الصفر يقف بعد ثلاث محاولات');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('اكتمال متأخر رغم بدء القراءة عند 2100');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('قبل أول GET فلا طلبات');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
