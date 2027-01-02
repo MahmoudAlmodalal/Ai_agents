@@ -1420,8 +1420,8 @@ with TemporaryDirectory(prefix="conflict-review-training-") as folder:
 
         <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-revert-scope-proof">
           <h4 id="github-revert-scope-proof" class="text-lg font-black">مختبر Git: ألغي تعديلًا غير معتمد، كيف أحافظ على شغل الفريق اللي بعده؟</h4>
-          <p class="mt-2 leading-7">افترض تاريخًا تدريبيًا من ثلاث نسخ: الأصل قرر إشعارًا واحدًا، تعديل لاحق جعله إشعارين دون اعتماد، وبعده جاء قرار مستقل ومعتمد في PRD لتصفية الكتالوج. لو استعدنا نسخة الأصل كاملة هنرجع الإشعار الصحيح لكن هنفقد القرار اللاحق أيضًا. عند الحاجة لعكس تغيير محدد في تاريخ مشترك، <bdi dir="ltr"><code>git revert</code></bdi> ينشئ commit جديدًا بعكس التغيير بدل محو commits السابقة. إذا تغيّر نفس الموضع في نسخ لاحقة قد يحدث تعارض، فلا تعتمد التراجع الآلي من غير مراجعة.</p>
-          <p class="mt-2 leading-7">انسخ إلى ملف تدريبي <bdi dir="ltr"><code>revert_scope_lab.py</code></bdi> وشغّل بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا جديدًا مستقلًا في مجلد مؤقت وبيئة Git معزولة وقالبًا فارغًا، ويعمل فقط على فرع <bdi dir="ltr">training-review</bdi>. لا ينفذ reset أو force push أو دمجًا ولا يقرأ مستودع مشروعك. المعرّفات والقرارات اصطناعية للتجربة وليست قواعد BorrowHub المعتمدة. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
+          <p class="mt-2 leading-7">افترض تاريخًا تدريبيًا من ثلاث نسخ: الأصل قرر إشعارًا واحدًا، تعديل لاحق جعله إشعارين دون اعتماد، وبعده جاء قرار مستقل ومعتمد في PRD لتصفية الكتالوج. لو استعدنا نسخة الأصل كاملة هنرجع الإشعار الصحيح لكن هنفقد القرار اللاحق أيضًا. عند الحاجة لعكس تغيير محدد في تاريخ مشترك، <bdi dir="ltr"><code>git revert</code></bdi> ينشئ commit جديدًا بعكس التغيير بدل محو commits السابقة. إذا تغيّر نفس الموضع في نسخ لاحقة قد يحدث تعارض، فلا تعتمد التراجع الآلي من غير مراجعة. ثم نتساءل: إذا عكسنا merge commit بدل commit عادي، هل إعادة دمج نفس الفرع تعيد التغيير المعكوس؟</p>
+          <p class="mt-2 leading-7">انسخ إلى ملف تدريبي <bdi dir="ltr"><code>revert_scope_lab.py</code></bdi> وشغّل بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا جديدًا مستقلًا في مجلد مؤقت وبيئة Git معزولة وقالبًا فارغًا، ويعمل على فرعي <bdi dir="ltr">training-review</bdi> و<bdi dir="ltr">training-feature</bdi> داخل العينة فقط. الجزء الثاني ينفّذ دمجًا تدريبيًا وعكسه ليفصل الأثر عن التاريخ. لا ينفذ reset أو push ولا يقرأ مستودع مشروعك. المعرّفات والقرارات اصطناعية للتجربة وليست قواعد BorrowHub المعتمدة. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · revert_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عكس تغيير Git">نسخ الكود</button></div>
             <pre class="code-content"><code># Run the evidence checks, not just the example output.
@@ -1493,7 +1493,74 @@ with TemporaryDirectory(prefix="revert-training-") as folder:
     assert git("remote") == ""
     print("after: reminder=1 catalog=approved; changed=docs/SRS.md")
     print("history: 4 commits; bad commit still reachable; parent=previous HEAD")
-    print("Local revert only; push, deployment and product tests NOT RUN")</code></pre>
+    # Separate scenario on the same synthetic repository: revert a merge,
+    # preserving an independent target file and the merge ancestry.
+    git("switch", "-c", "training-feature")
+    write("FEATURE.md", "Feature: enabled")
+    feature = commit("Synthetic feature")
+    git("switch", "training-review")
+    write("RELEASE.md", "Release note: retained")
+    target = commit("Independent target note")
+    git("merge", "--no-ff", "--no-edit", "training-feature")
+    merged = git("rev-parse", "HEAD")
+    assert git("rev-list", "--parents", "-n", "1", merged).split() == [
+        merged, target, feature
+    ], "merge parent order"
+    assert stored(merged, "FEATURE.md") == "Feature: enabled"
+    assert stored(merged, "RELEASE.md") == "Release note: retained"
+    print("merge: two parents, feature and independent note present")
+
+    def paths(revision):
+        return git("ls-tree", "--name-only", revision + ":docs").splitlines()
+
+    git("revert", "--no-edit", "-m", "1", merged)
+    rolled = git("rev-parse", "HEAD")
+    assert paths(rolled) == ["PRD.md", "RELEASE.md", "SRS.md"], "wrong mainline"
+    assert stored(rolled, "RELEASE.md") == "Release note: retained"
+    assert git("diff", "--name-only", merged, rolled) == "docs/FEATURE.md"
+    git("merge-base", "--is-ancestor", feature, rolled)
+    git("merge-base", "--is-ancestor", merged, rolled)
+    print("revert -m 1: feature absent, note retained, merge ancestry remains")
+
+    git("merge", "--no-edit", "training-feature")
+    assert git("rev-parse", "HEAD") == rolled, "same branch is already merged"
+    assert "FEATURE.md" not in paths(rolled)
+    print("merge unchanged feature: HEAD unchanged, feature still absent")
+
+    git("switch", "training-feature")
+    write("FOLLOWUP.md", "Independent follow-up: enabled")
+    followup = commit("Synthetic independent follow-up")
+    git("switch", "training-review")
+    git("merge", "--no-ff", "--no-edit", "training-feature")
+    next_merge = git("rev-parse", "HEAD")
+    assert paths(next_merge) == [
+        "FOLLOWUP.md", "PRD.md", "RELEASE.md", "SRS.md"
+    ], "later merge scope"
+    assert stored(next_merge, "FOLLOWUP.md") == "Independent follow-up: enabled"
+    assert stored(next_merge, "RELEASE.md") == "Release note: retained"
+    assert git("diff", "--name-only", rolled, next_merge) == "docs/FOLLOWUP.md"
+    git("merge-base", "--is-ancestor", followup, next_merge)
+    print("later merge: follow-up present, original feature still absent")
+
+    # In this conflict-free fixture only, a separately approved restoration
+    # can reverse the revert. Verify the current tree, not just the history.
+    git("revert", "--no-edit", rolled)
+    restored = git("rev-parse", "HEAD")
+    assert paths(restored) == [
+        "FEATURE.md", "FOLLOWUP.md", "PRD.md", "RELEASE.md", "SRS.md"
+    ], "restoration scope"
+    assert git("diff", "--name-only", next_merge, restored) == "docs/FEATURE.md"
+    assert stored(restored, "FEATURE.md") == "Feature: enabled"
+    assert stored(restored, "FOLLOWUP.md") == "Independent follow-up: enabled"
+    assert stored(restored, "RELEASE.md") == "Release note: retained"
+    assert stored(restored, "SRS.md") == "Reminder count: 1"
+    assert stored(restored, "PRD.md") == "Catalog filter: approved"
+    assert git("rev-parse", restored + "^") == next_merge
+    git("merge-base", "--is-ancestor", rolled, restored)
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("revert of revert: feature restored, follow-up and note still present")
+    print("Local revert and synthetic merges only; push, deployment and product tests NOT RUN")</code></pre>
           </div>
           <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
             <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف التغيير والتاريخ بعد عكسه</summary>
@@ -1501,10 +1568,12 @@ with TemporaryDirectory(prefix="revert-training-") as folder:
               <li>قبل العكس: <bdi dir="ltr">reminder=2 catalog=approved</bdi>. النسخة الأصلية وحدها فيها <bdi dir="ltr">catalog=unresolved</bdi>.</li>
               <li>بعد العكس: <bdi dir="ltr">reminder=1 catalog=approved</bdi>، وفرق آخر نسختين هو <bdi dir="ltr">docs/SRS.md</bdi> فقط. لم نرجع كل الشجرة إلى الأصل.</li>
               <li>أصبح التاريخ أربع نسخ؛ أب النسخة الأخيرة هو رأس الفرع السابق، والـcommit غير المعتمد ما زال في التاريخ ويحتوي نص إشعارين. عكس التغيير ليس حذفًا للتاريخ ولا طريقة لإزالة سر سبق تسجيله.</li>
+              <li><strong>عكس الدمج:</strong> الدمج المحلي التدريبي له أب أول هو رأس الهدف الذي يحتوي RELEASE، وأب ثان من training-feature يحتوي FEATURE. الخيار <bdi dir="ltr"><code>git revert -m 1</code></bdi> يعني تحديد الأب الأول كأساس للعكس، لا اختيار الفرع المراد حذفه. تغيب FEATURE ويبقى RELEASE، وتظل نسخة الدمج ونسخة feature أسلافًا للرأس الجديد. استخدام الأب الثاني يغيّر نطاق العكس؛ لا تخمّن رقم الأب.</li>
+              <li><strong>إعادة الدمج لا تستعيد الأثر المعكوس:</strong> إعادة دمج نفس training-feature دون تغيير لا تحرّك HEAD، وتبقى FEATURE غائبة. بعد إضافة FOLLOWUP المستقلة على فرع الميزة ودمجه، يظهر FOLLOWUP فقط وتظل FEATURE غائبة؛ تاريخ الدمج السابق ما زال موجودًا. في هذه العينة الخالية من التعارض، بعد قرار استعادة منفصل، عكس commit العكس يعيد FEATURE وحدها ويحافظ على FOLLOWUP وRELEASE والقرارين السابقين. لا تستخدم عكس العكس تلقائيًا لو تغيّر المتطلب أو ظهرت تعارضات؛ راجع الشجرة والاختبارات والهدف من الاستعادة.</li>
             </ul>
           </details>
           <p class="mt-3 leading-7"><strong>جرّب تغييرًا مقصودًا في المستودع التدريبي فقط:</strong> اختر معرّف commit القرار اللاحق بدل التغيير غير المعتمد؛ سيفشل فحص SRS. قارن قيمة PRD في الأصل مع نسخته بعد العكس؛ استعادة كل الملفات من الأصل كانت ستفقد القرار المستقل. في مشروعك سجّل معرّف التغيير المراد عكسه وسبب القرار والملفات التي يجب ألا تتغير، راجع فرق commit الجديد ونتيجة الاختبارات، واطلب المراجعة قبل دمجه أو رفعه إلى هدف آخر. لا تستخدم التراجع وسيلة لمسح أسرار مسرّبة؛ يلزم التعامل مع حادث السر وما بقي في التاريخ بشكل منفصل وفق الصلاحيات.</p>
-          <p class="mt-2 leading-7">التجربة تنفذ revert محليًا حقيقيًا في مستودع اصطناعي فقط؛ لا تثبت مراجعة GitHub أو التراجع عن نشر أو تغيير قاعدة بيانات أو نجاح اختبار المنتج.</p>
+          <p class="mt-2 leading-7">التجربة تنفذ revert ودمجًا محليين حقيقيين في مستودع اصطناعي فقط؛ لا تثبت مراجعة GitHub أو التراجع عن نشر أو تغيير قاعدة بيانات أو نجاح اختبار المنتج.</p>
           <a href="#github-conflict-review-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص القرار عند تعارض النص</a>
           <!-- reader-example-return:github-revert-scope-proof -->
         </section>

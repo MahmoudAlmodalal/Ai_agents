@@ -22,7 +22,12 @@ function verify(source: string, overrides?: Record<string, string>) {
     'before: reminder=2 catalog=approved; old snapshot catalog=unresolved',
     'after: reminder=1 catalog=approved; changed=docs/SRS.md',
     'history: 4 commits; bad commit still reachable; parent=previous HEAD',
-    'Local revert only; push, deployment and product tests NOT RUN',
+    'merge: two parents, feature and independent note present',
+    'revert -m 1: feature absent, note retained, merge ancestry remains',
+    'merge unchanged feature: HEAD unchanged, feature still absent',
+    'later merge: follow-up present, original feature still absent',
+    'revert of revert: feature restored, follow-up and note still present',
+    'Local revert and synthetic merges only; push, deployment and product tests NOT RUN',
   ]);
   // These mutations execute only in the source's own fresh synthetic repo.
   for (const [after, failure] of [
@@ -32,6 +37,18 @@ function verify(source: string, overrides?: Record<string, string>) {
     const changed = source.replace('git("revert", "--no-edit", bad)', after);
     expect(changed).not.toBe(source);
     const bad = run(changed, overrides);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain(failure);
+  }
+  for (const [before,after,failure] of [
+    ['git("revert", "--no-edit", "-m", "1", merged)','git("revert", "--no-edit", "-m", "2", merged)','AssertionError: wrong mainline'],
+    ['git("merge", "--no-ff", "--no-edit", "training-feature")','git("merge", "--squash", "training-feature"); git("commit", "-m", "squashed")','AssertionError: merge parent order'],
+    ['git("revert", "--no-edit", rolled)','pass','AssertionError: restoration scope'],
+    ['git("merge", "--no-ff", "--no-edit", "training-feature")\n    next_merge','git("merge", "--no-ff", "--no-edit", feature)\n    next_merge','AssertionError: later merge scope'],
+  ]) {
+    const changed=source.replace(before,after);
+    expect(changed).not.toBe(source);
+    const bad=run(changed,overrides);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(failure);
   }
@@ -52,6 +69,8 @@ for (const javaScriptEnabled of [true, false]) {
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('لم نرجع كل الشجرة إلى الأصل');
       await expect(lab.locator('details')).toContainText('عكس التغيير ليس حذفًا للتاريخ');
+      await expect(lab.locator('details')).toContainText('إعادة الدمج لا تستعيد الأثر المعكوس');
+      await expect(lab.locator('details')).toContainText('تحديد الأب الأول كأساس للعكس');
       await expect(lab).toContainText('لا تثبت مراجعة GitHub أو التراجع عن نشر');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -116,6 +135,8 @@ test('both extracted archives preserve the exact local revert fixture and limita
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('عكس التغيير ليس حذفًا للتاريخ');
+      await expect(lab).toContainText('إعادة الدمج لا تستعيد الأثر المعكوس');
+      expect(readFileSync(folder + 'learning-summary.md','utf8')).toContain('دمج commit لاحق مستقل يضيف FOLLOWUP فقط ولا يستعيد FEATURE');
       expect(readFileSync(folder + 'learning-summary.md','utf8')).toContain('عكس التغيير ليس حذفًا للتاريخ أو تراجعًا عن نشر');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
