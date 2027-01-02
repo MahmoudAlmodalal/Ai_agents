@@ -212,11 +212,30 @@ else
   test "$?" -eq 1
 fi
 git check-ignore -q -- generated/cache.txt
+
+# Verbose matches include a negated rule even when the path is not ignored.
+readme_rule=$(git check-ignore -v -- generated/README.md)
+cache_rule=$(git check-ignore -v -- generated/cache.txt)
+test "$readme_rule" = "$(printf '.gitignore:2:!generated/README.md\\tgenerated/README.md')"
+test "$cache_rule" = "$(printf '.gitignore:1:generated/*\\tgenerated/cache.txt')"
+echo "E1: verbose both exit 0; quiet README=1, cache=0"
 git add -- .gitignore generated/README.md
 test "$(git ls-files -- generated)" = "generated/README.md"
 test "$(git status --short --ignored -- generated/cache.txt)" = "!! generated/cache.txt"
 test "$(git remote)" = ""
 echo "E: ignore children; only README staged, cache still ignored"
+
+# A tracked path is omitted by default; --no-index asks about rules.
+if git check-ignore -v -- generated/README.md; then
+  echo "tracked README unexpectedly reported" &gt;&amp;2
+  exit 1
+else
+  test "$?" -eq 1
+fi
+tracked_rule=$(git check-ignore -v --no-index -- generated/README.md)
+test "$tracked_rule" = "$readme_rule"
+test "$(git ls-files -- generated/README.md)" = "generated/README.md"
+echo "F: tracked README verbose=1; no-index verbose=0, same exception"
 echo "No remote; no real project or credentials checked"
 LAB
 )</code></pre>
@@ -227,6 +246,8 @@ LAB
             <li><strong>C:</strong> آخر نسخة لا تحتوي الاسم القديم، لكن معرّف النسخة A ما زال يشير إليه. نتحقق بالأسماء لا بطباعة محتويات ملف البيئة. هذا لا يمحو التاريخ.</li>
             <li><strong>D:</strong> في المجلد التدريبي الثاني، قاعدة <bdi dir="ltr">generated/</bdi> تستبعد الدليل بأكمله؛ حتى <bdi dir="ltr">!generated/README.md</bdi> لا تعيد إدراج الملف. فحصنا أن الاسمين متجاهلان ولا شيء منهما متتبّع.</li>
             <li><strong>E:</strong> القاعدة <bdi dir="ltr">generated/*</bdi> تستبعد العناصر داخله دون استبعاد الدليل نفسه. الاستثناء يجعل README قابلًا للتجهيز بشكل عادي؛ اخترناه بالاسم وفحصنا الفهرس، وبقي cache.txt متجاهَلًا. هذا لا يعني أن كل اسم مستثنى آمن للمشاركة؛ افحص المحتوى المسموح قبل التجهيز ولا تستخدم git add -f لتجاوز قرار غير مفهوم.</li>
+            <li><strong>E1:</strong> قبل التجهيز، <bdi dir="ltr"><code>git check-ignore -v</code></bdi> يرجع 0 للاسمين، لكنه يعرض سطر الاستثناء <bdi dir="ltr"><code>!generated/README.md</code></bdi> لـREADME وقاعدة التجاهل لـcache. رقم 0 مع -v هنا يعني أن هناك قاعدة مطابقة يمكن تشخيصها، مش إن الملفين متجاهلان. مع <bdi dir="ltr"><code>git check-ignore -q</code></bdi> لمسار واحد، README يرجع 1 (غير متجاهَل)، وcache يرجع 0. رمز غير 0 أو 1 خطأ، وليس دليلًا على أن الملف قابل للتجهيز.</li>
+            <li><strong>F:</strong> بعد تجهيز README، الوضع الافتراضي لـ-v لا يعرض الملف المتتبَّع ويرجع 1. مع <bdi dir="ltr"><code>--no-index</code></bdi> يرجع 0 ويعرض نفس الاستثناء، بينما <bdi dir="ltr"><code>git ls-files</code></bdi> يثبت أنه في الفهرس. افصل تشخيص القاعدة عن حالة التتبع وعن أمان المحتوى، ولا تعتبر نجاح الأمر وحده فحصًا للأسرار.</li>
           </ol>
           <p class="mt-2 leading-7">إذا انكشف سر حقيقي، تدوير المفتاح أو إبطاله أولًا ثم معالجة التاريخ والصلاحيات مع مسؤول المستودع؛ لا تعتمد على هذا المختبر لتنظيف تاريخ مشروعك ولا تطبع قيمة المفتاح. في مشروعك راجع <code dir="ltr">git ls-files</code> و<code dir="ltr">git diff --cached --name-status</code> للملفات المقصودة، وتحقق محليًا من أن قالب الإعداد لا يحتوي بيانات حساسة قبل الحفظ. اكتب أسماء الملفات وحالة التتبع والدليل فقط، وليس قيمها. نجاح التدريب لا يعني أن مشروعك خالٍ من الأسرار.</p>
           <p class="mt-2"><a href="#git-ignore-tracked-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح الملفات المتجاهلة والمتتبّعة</a></p>

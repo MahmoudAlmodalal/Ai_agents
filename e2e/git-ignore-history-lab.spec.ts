@@ -20,6 +20,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.locator('#' + anchor)).toBeFocused();
       const lab = page.getByRole('region', { name: title, exact: true });
       await expect(lab).toContainText('هذا لا يمحو التاريخ');
+      await expect(lab).toContainText('رقم 0 مع -v هنا يعني أن هناك قاعدة مطابقة');
       await expect(lab).toContainText('لا تشغّل الأوامر منفردة في مشروع حقيقي');
       const code = lab.locator('pre code');
       await expect(code).toContainText('env -i PATH="$PATH"');
@@ -76,7 +77,9 @@ test('the actual extracted Git ignore lab proves the preserved old snapshot and 
       'A\t.gitignore',
       'C: old snapshot still contains the filename',
       'D: excluding parent hides README despite file exception',
+      'E1: verbose both exit 0; quiet README=1, cache=0',
       'E: ignore children; only README staged, cache still ignored',
+      'F: tracked README verbose=1; no-index verbose=0, same exception',
       'No remote; no real project or credentials checked',
     ]);
     expect(result.stdout).not.toContain('synthetic old placeholder');
@@ -91,6 +94,23 @@ test('the actual extracted Git ignore lab proves the preserved old snapshot and 
     const ruleGit=(...args:string[])=>spawnSync('git',['-C',ruleRepo,...args],{encoding:'utf8',env:{NODE_ENV:'test',PATH:process.env.PATH!,HOME:directory,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'}});
     expect(ruleGit('ls-files','--','generated').stdout.trim()).toBe('generated/README.md');
     expect(ruleGit('check-ignore','-q','--','generated/cache.txt').status).toBe(0);
+    const trackedVerbose=ruleGit('check-ignore','-v','--','generated/README.md');
+    expect(trackedVerbose.status).toBe(1);
+    expect(trackedVerbose.stdout).toBe('');
+    const noIndex=ruleGit('check-ignore','-v','--no-index','--','generated/README.md');
+    expect(noIndex.status).toBe(0);
+    expect(noIndex.stdout.trim()).toBe('.gitignore:2:!generated/README.md\tgenerated/README.md');
+    for(const [original,replacement,missing] of [
+      ['readme_rule=$(git check-ignore -v -- generated/README.md)','readme_rule=$(git check-ignore -- generated/README.md)','E1: verbose both exit 0'],
+      ['tracked_rule=$(git check-ignore -v --no-index -- generated/README.md)','tracked_rule=$(git check-ignore -v -- generated/README.md)','F: tracked README verbose=1'],
+    ]){
+      const invalid=code.replace(original,replacement);
+      expect(invalid).not.toBe(code);
+      const failed=run(invalid);
+      expect(failed.status).not.toBe(0);
+      expect(failed.stdout).not.toContain(missing);
+    }
+
     expect(ruleGit('remote').stdout.trim()).toBe('');
     for(const wrong of [
       code.replace("'generated/*' '!generated/README.md'","'generated/' '!generated/README.md'"),
