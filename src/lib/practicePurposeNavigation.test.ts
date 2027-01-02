@@ -21,7 +21,7 @@ test('Python, SQLite, PostgreSQL, framework, Node, TypeScript and Git groups pre
     ['framework',frameworkPracticeExamples(topics),[['django',13],['fastapi',10]]],
     ['node',nodePracticeExamples(topics),[['node-only',18],['playwright',2]]],
     ['typescript',typescriptPracticeExamples(topics),[['boundary',4],['identity',3],['state',3]]],
-    ['git',gitPracticeExamples(topics),[['branches',9],['agent',2],['delivery',3]]],
+    ['git',gitPracticeExamples(topics),[['branches',10],['agent',2],['delivery',3]]],
   ] as const;
   for(const [kind,items,expected] of specs){
     const navigation=practicePurposeNavigation(kind,items)!;

@@ -15,7 +15,7 @@ const specs=[
   {kind:'postgres',label:'اختَر هدف تجربة PostgreSQL المضمّن',back:'ارجع لأهداف تجارب PostgreSQL المضمّنة',items:POSTGRES_PRACTICE_CANDIDATES,groups:[['constraints','قيود العلاقات والتفرّد والتداخل',4],['schema','المخطط والتحقق من الترحيلات',2],['write','هوية الكتابة وسلامة المعاملات',5],['report','صحة التقارير التراكمية',1]]},
   {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءة والمعاملات والترحيلات',13],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',10]]},
   {kind:'typescript',label:'اختَر هدف تجربة TypeScript',back:'ارجع لأهداف تجارب TypeScript',items:TYPESCRIPT_PRACTICE_CANDIDATES,groups:[['boundary','التحقق من المدخلات والخرج وقت التشغيل',4],['identity','عقود الأنواع وهوية القيم والمعرّفات',3],['state','اللقطات ودوال الاستدعاء المتزامنة والمؤجّلة',3]]},
-  {kind:'git',label:'اختَر هدف تجربة Git',back:'ارجع لأهداف تجارب Git',items:GIT_PRACTICE_CANDIDATES,groups:[['branches','الفروع والتعارض ومراجعة التاريخ',9],['agent','نطاق عمل الوكيل والتحقق من Worktree',2],['delivery','نسخة التسليم ومحتوى الأرشيف',3]]},
+  {kind:'git',label:'اختَر هدف تجربة Git',back:'ارجع لأهداف تجارب Git',items:GIT_PRACTICE_CANDIDATES,groups:[['branches','الفروع والتعارض ومراجعة التاريخ',10],['agent','نطاق عمل الوكيل والتحقق من Worktree',2],['delivery','نسخة التسليم ومحتوى الأرشيف',3]]},
   {kind:'node',label:'اختَر بيئة وهدف تجربة Node.js',back:'ارجع لأهداف تجارب Node.js',items:NODE_PRACTICE_CANDIDATES,groups:[['node-only','Node.js دون حزم إضافية · المنطق والعقود والاختبار',18],['playwright','Node.js مع Playwright · دليل الاختبار',2]]},
 ] as const;
 

@@ -1750,6 +1750,140 @@ print("Synthetic Git history only; project integration and deployment NOT RUN")<
         </section>
 
 
+        <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-stash-scope-proof">
+          <h4 id="github-stash-scope-proof" class="text-lg font-black">مختبر Git: هل stash حفظ كل شيء وأعاد الملف المجهّز؟</h4>
+          <p class="mt-2 leading-7">قبل أن يبدأ وكيل البرمجة تذكرة أخرى، قد يجد ملفات غير محفوظة من عملك أنت. لا يحق له أن ينقلها أو يمسحها لمجرد تنظيف الحالة. في هذه العينة فقط، ملف plan.txt له ثلاث قيم: <bdi dir="ltr"><code>HEAD=base, index=reviewed, worktree=draft</code></bdi>. وملف note.txt جديد غير متتبّع وcache.txt متجاهَل. <bdi dir="ltr"><code>git stash push</code></bdi> الافتراضي يحفظ تغييرات الملفات المتتبعة في سجل stash محلي، لا كل ملفات المجلد؛ وسلوك إعادة المرحلة يحتاج فحصًا منفصلًا.</p>
+          <div class="my-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>توقّع</strong><p>أي ملفين يبقيان بعد stash الافتراضي؟ لو عاد نص draft هل عاد reviewed إلى المرحلة؟</p></div>
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دليل مستقل</strong><p>اقرأ HEAD والمرحلة والملف الفعلي، والملفات الجديدة والمتجاهلة. قارن apply وapply --index ثم -u.</p></div>
+          </div>
+          <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>stash_scope_lab.py</code></bdi> وشغّله مع Python 3.11+ وGit 2.32+ على Linux أو WSL في مجلد مستقل دون -O أو PYTHONOPTIMIZE. عند تعطيل التأكيدات يتوقف قبل إنشاء أي مستودع، أي أن الفحوص لم تُنفّذ. كل الملفات اصطناعية داخل مجلد مؤقت، وإعادة plan.txt إلى HEAD بين التجربتين تخص هذا الملف فقط داخل العينة. لا تنفّذ أوامر التنظيف أو stash منفصلة على مشروعك، ولا تفترض موافقة مالك الملفات. لا تنزيل مستقل.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · stash_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق stash">نسخ الكود</button></div>
+            <pre class="code-content"><code># Execute only in the new synthetic repository.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="stash-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / name for name in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def command(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, timeout=15,
+        )
+
+    def git(*args):
+        result = command(*args)
+        assert result.returncode == 0, (args, result.stdout, result.stderr)
+        return result.stdout.strip()
+
+    def write(name, value):
+        (repo / name).write_text(value + "\\n", encoding="utf-8")
+
+    def read(name):
+        return (repo / name).read_text(encoding="utf-8").strip()
+
+    def state():
+        # The committed version, index version and working file differ.
+        return (git("show", "HEAD:plan.txt"), git("show", ":plan.txt"), read("plan.txt"))
+
+    git("init", "--template=" + str(template), "--initial-branch=training")
+    git("config", "user.name", "Training Author")
+    git("config", "user.email", "training@example.invalid")
+    git("config", "commit.gpgsign", "false")
+    git("config", "stash.index", "false")
+    write(".gitignore", "cache.txt")
+    write("plan.txt", "base")
+    git("add", "--", ".gitignore", "plan.txt")
+    git("commit", "-m", "synthetic baseline")
+    base = git("rev-parse", "HEAD")
+
+    write("plan.txt", "reviewed")
+    git("add", "--", "plan.txt")
+    write("plan.txt", "draft")
+    write("note.txt", "new note")
+    write("cache.txt", "dummy ignored cache")
+    assert state() == ("base", "reviewed", "draft")
+    assert git("ls-files", "--others", "--exclude-standard") == "note.txt"
+    assert git("ls-files", "--others", "--ignored", "--exclude-standard") == "cache.txt"
+
+    git("stash", "push", "-m", "tracked only")
+    first = git("rev-parse", "refs/stash")
+    assert state() == ("base", "base", "base")
+    assert (repo / "note.txt").is_file() and (repo / "cache.txt").is_file()
+    assert read("note.txt") == "new note" and read("cache.txt") == "dummy ignored cache"
+    assert git("show", first + ":plan.txt") == "draft"
+    assert git("show", first + "^2:plan.txt") == "reviewed"
+    assert command("rev-parse", "--verify", first + "^3").returncode != 0
+    print("default stash: tracked removed; untracked and ignored remain")
+
+    git("stash", "apply", first)
+    assert state() == ("base", "base", "draft")
+    assert git("diff", "--cached", "--name-only") == ""
+    assert git("diff", "--name-only") == "plan.txt"
+    assert git("rev-parse", "refs/stash") == first
+    print("apply: final text restored, staged boundary not restored")
+
+    # Controlled reset of our own synthetic tracked path ONLY,
+    # so we can run the alternative from the identical clean baseline.
+    git("restore", "--source=HEAD", "--staged", "--worktree", "--", "plan.txt")
+    assert state() == ("base", "base", "base")
+    git("stash", "apply", "--index", first)
+    assert state() == ("base", "reviewed", "draft")
+    assert git("diff", "--cached", "--name-only") == "plan.txt"
+    assert git("diff", "--name-only") == "plan.txt"
+    print("apply --index: reviewed index and later draft restored separately")
+
+    git("stash", "push", "-u", "-m", "tracked plus untracked")
+    second = git("rev-parse", "refs/stash")
+    assert second != first
+    assert state() == ("base", "base", "base")
+    assert not (repo / "note.txt").exists()
+    assert (repo / "cache.txt").is_file()
+    assert read("cache.txt") == "dummy ignored cache"
+    assert git("ls-tree", "--name-only", second + "^3") == "note.txt"
+    assert git("show", second + "^3:note.txt") == "new note"
+    print("stash -u: new note captured, ignored cache stays outside")
+
+    git("stash", "apply", "--index", second)
+    assert state() == ("base", "reviewed", "draft")
+    assert read("note.txt") == "new note"
+    assert read("cache.txt") == "dummy ignored cache"
+    assert git("stash", "list", "--format=%H").splitlines() == [second, first]
+    assert git("rev-parse", "HEAD") == base
+    assert git("branch", "--show-current") == "training"
+    assert git("remote") == ""
+    print("restored exact values and two stash entries; HEAD unchanged")
+
+print("Synthetic Git only; conflict recovery, remote and deployment NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ما حُفظ وما عاد بالفعل</summary>
+            <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+              <li><strong>stash الافتراضي:</strong> يعود الملف المتتبع والمرحلة إلى base لكن note.txt وcache.txt باقيان. نقرأ draft من لقطة stash وreviewed من أب المرحلة. لا يعني هذا snapshot كاملًا لمجلد العمل.</li>
+              <li><strong>apply العادي:</strong> يعود الملف draft، لكن المرحلة base؛ الفارق المجهز فارغ. الملف عاد، لكن المرحلة لم تعد. لا تجهّز كل شيء تلقائيًا لأنها قد تخلط قرارا راجعه صاحبه مع مسودة لاحقة.</li>
+              <li><strong>apply --index:</strong> في التجربة المستقلة من نفس البداية بلا تعارض ترجع المرحلة reviewed والملف draft. افحص كلًا منهما قبل commit. يحتفظ apply بالسجل، بخلاف حذف السجل بعد pop ناجح. الاستعادة في فرع تغيّر أساسه قد تتعارض؛ لم نختبر ذلك ولم نستخدم pop أو drop.</li>
+              <li><strong>stash -u:</strong> يسجل note.txt الجديد أيضًا ويزيله مؤقتًا من العمل، لكن cache.txt المتجاهَل يبقى خارجه. القيم الثلاث تعود بعد apply --index، ويعود note.txt؛ سجلّا stash موجودان وHEAD والفرع ثابتان. لا تستخدم -a لتجاوز ذلك عشوائيًا؛ يمكن أن يشمل ملفات متجاهلة حساسة. stash ليس نسخة احتياطية كاملة أو نقلًا إلى GitHub.</li>
+            </ul>
+          </details>
+          <p class="mt-3 leading-7">في مشروعك راجع نطاق الملفات قبل أي عملية واسأل صاحب العمل قبل نقل تغييرات لا تخص التذكرة. سجّل الفرع وHEAD وفروق المرحلة والعمل والملفات غير المتتبعة، دون عرض بيانات حساسة. قارِن بعدها القيم والنطاق الذي أُعيد، ولا تدّعِ نجاح استعادة متعارضة أو رفعًا أو نشرًا. <a href="#github-detached-commit-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع أثر تبديل الفرع على مساحة العمل</a> · <a href="https://git-scm.com/docs/git-stash" class="underline">مرجع Git: خيارات stash وapply</a>.</p>
+          <!-- reader-example-return:github-stash-scope-proof -->
+        </section>
+
         <!-- Supplemental Review Prompt -->
         <section class="supplemental-content">
           <span class="supplemental-label">برومبت مراجعة هندسية — مراجعة Pull Request للوثائق</span>
