@@ -19,7 +19,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
       <h2 id="portfolio-evidence-title">اجمع أدلة مشروعك لملف الإنجاز</h2>
       <p>نزّل ملف <code dir="ltr">{PORTFOLIO_SHEET_FILENAME}</code> أو انسخ القالب لمستودع مشروعك. هو فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها ورابط الدليل. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
       <ProductionReferenceStatus />
-      <OpenDetailsFragment prefix={PORTFOLIO_SHEET_ID} />
+      <OpenDetailsFragment prefix="portfolio-" openBeforeNavigation allowNestedTarget />
       <details className={styles.workshopHelp}>
         <summary id={PORTFOLIO_SHEET_ID} className={styles.jumpTarget}>افتح قالب أدلة ملف الإنجاز</summary>
         <nav aria-labelledby="portfolio-section-index" className={styles.lessonContents}>

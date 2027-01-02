@@ -3,14 +3,16 @@ import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { DEMO_CASE_STUDY_ID, DEMO_FIRST_CARD_ID, DEMO_BLANK_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_REPLACED_EVIDENCE_ID, DEMO_REHEARSAL_ID, DEMO_STATUS_WITHOUT_COLOR_ID, HANDOFF_ACCESS_EXAMPLE_PATH, PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import styles from './production.module.css';
 
 export function DemoCaseStudyTemplate() {
-  return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
+  return <ProductionReadingScope kind="demoTemplate">
     <summary id={DEMO_CASE_STUDY_ID} className={styles.jumpTarget}>افتح قالب عرض الثلاث دقائق</summary>
     <OpenDetailsFragment prefix={DEMO_CASE_STUDY_ID} openBeforeNavigation />
     <OpenDetailsFragment prefix="step-portfolio" />
     <p>انسخه إلى <code dir="ltr">case-study.md</code>. عبّي الخطة قبل العرض، وبعده حدّث فقط ما ظهر فعليًا. إذا استخدمت تسجيلًا، اذكر إنه مسجّل وأي نسخة يبيّنها.</p>
+    <ProductionReferenceStatus />
     <details className={styles.releaseAnswer}>
       <summary>القالب طويل؟ ابدأ بملخّص رحلة واحدة</summary>
       <section className={styles.traceTakeaways} aria-labelledby={DEMO_FIRST_CARD_ID}>
@@ -43,14 +45,14 @@ export function DemoCaseStudyTemplate() {
       <p className="mt-3">إذا استعملت لونًا لتمييز حالتين، اكتب وصف كل حالة وافحصها في الملف النهائي بدون الاعتماد على اللون. سجّل شو كان واضحًا وشو ظلّ ملتبسًا.</p>
       <a className={styles.secondary} href={`#${DEMO_STATUS_WITHOUT_COLOR_ID}`}>راجع مثال قراءة حالات العرض بدون لون</a>
       <p className="mt-3">العرض بيبيّن شو اشتغل قدّام الجمهور. التسليم خطوة ثانية: تأكّد إن المستلم نفسه بقدر يفتح النسخة وأدلة الفحص.</p>
-      <a className={styles.secondary} href={HANDOFF_ACCESS_EXAMPLE_PATH}>شوف مثال التسليم إذا دليل الاختبار ما فتح للمستلم</a>
+      <ProductionReference referenceKey="template-handoff" className={styles.secondary} href={HANDOFF_ACCESS_EXAMPLE_PATH}>شوف مثال التسليم إذا دليل الاختبار ما فتح للمستلم</ProductionReference>
     </div>
     <section className={styles.traceTakeaways} aria-labelledby="demo-evidence-index-bridge">
       <h3 id="demo-evidence-index-bridge">شو بتنقل من العرض لفهرس أدلة المشروع؟</h3>
       <p>انقل النتيجة اللي عندك دليل عليها، ومعها نسخة التطبيق وموضع الدليل في الملف: مثل رقم الحالة أو عنوان القسم. إذا خطوة كانت بالخطة بس ما ظهرت بالعرض، سجّل «لم تُعرض». وإذا ما اختبرتها أصلًا، سجّل «لم تُفحص» بدل نسب نتيجة إلها.</p>
       <div className={styles.evidenceSheetActions}>
-        <a className={styles.secondary} href={PORTFOLIO_SHEET_PATH}>افتح قالب فهرس أدلة المشروع</a>
-        <a className={styles.secondary} href="/learn/production#portfolio-exact-evidence">راجع مثال تحديد موضع الدليل داخل التقرير</a>
+        <ProductionReference referenceKey="template-portfolio" className={styles.secondary} href={PORTFOLIO_SHEET_PATH}>افتح قالب فهرس أدلة المشروع</ProductionReference>
+        <ProductionReference referenceKey="template-exact-evidence" className={styles.secondary} href="/learn/production#portfolio-exact-evidence">راجع مثال تحديد موضع الدليل داخل التقرير</ProductionReference>
         <a className={`${styles.secondary} no-print`} href={`#${DEMO_FINAL_PAGE_NUMBER_ID}`}>راجع مثال اختلاف رقم الصفحة في الملف والمطبوع</a>
         <a className={`${styles.secondary} no-print`} href={`#${DEMO_REPLACED_EVIDENCE_ID}`}>راجع مثال تغيّر الملف على نفس الرابط</a>
       </div>
@@ -65,7 +67,7 @@ export function DemoCaseStudyTemplate() {
       </ul>
       <p>حالة الاختبار: لم تُنفّذ. كتابة الحالة أو تقديم العرض لا يعني إن الاختبار نجح، ولا إنك نفّذت الميزة.</p>
       <div className={styles.evidenceSheetActions}>
-        <a className={styles.secondary} href="/learn/project-portfolio-entry#topic-58-portfolio">راجع الموضوع ٥٨: كيف توثّق مساهمتك</a>
+        <ProductionReference referenceKey="template-contribution" className={styles.secondary} href="/learn/project-portfolio-entry#topic-58-portfolio">راجع الموضوع ٥٨: كيف توثّق مساهمتك</ProductionReference>
         <a className={styles.secondary} href="#step-portfolio">افتح برومبت مراجعة ملف الإنجاز</a>
       </div>
     </section>
@@ -80,5 +82,5 @@ export function DemoCaseStudyTemplate() {
       <p>في مشروعك سجّل الأدوار حسب سجل العمل والمراجعة، وميّز ما كتبته، وما اقترحه الوكيل، وما اختبرته بالفعل. إذا التقرير أو المحادثة الخاصة غير مسموح بمشاركتها، حضّر ملخصًا منقّحًا أو اذكر إن الدليل غير متاح. ما تخترع نسبة مساهمة من السجل ولا تغيّر التاريخ حتى يطابق ادّعاءك. المعرّفات والأدوار أعلاه اصطناعية؛ لم ننفّذ اختبارًا أو نراجع مستودع فريق حقيقي في المثال.</p>
       <a href={`#${DEMO_BLANK_ID}`} className={styles.secondary}>وثّق كل مساهمة ودليلها في القالب الفارغ</a>
     </section>
-  </details>;
+  </ProductionReadingScope>;
 }

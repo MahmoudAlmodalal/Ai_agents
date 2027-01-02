@@ -3,6 +3,7 @@ import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { DEMO_CASE_STUDY_ID, DEMO_FIRST_CARD_ID, DEMO_BLANK_ID, DEMO_EXAMPLES_ID, DEMO_REPLACED_EVIDENCE_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import { productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
 
@@ -62,10 +63,11 @@ function DemoExampleReturn({ caseId }: { caseId: string }) {
 
 export function ThreeMinuteDemo() {
   return (
-    <section className={styles.workedTrace} aria-labelledby="three-minute-demo">
+    <ProductionReadingScope kind="demo">
       <p className={styles.eyebrow}>نموذج عرض · مشروع الواجبات الافتراضي</p>
       <h2 id="three-minute-demo" tabIndex={-1} className={styles.jumpTarget}>اعرض مشروعك في ثلاث دقائق</h2>
       <p>استخدم هذا التقسيم لتجهيز عرضك. بدّل أمثلة الواجبات بنتائج من مشروعك، ولا تعرض نتيجة المثال كأنها نتيجة اختبار حقيقي.</p>
+      <ProductionReferenceStatus />
       <ol className={styles.demoTimeline}>
         {demoSteps.map(step => <li key={step.time}>
           <bdi dir="ltr">{step.time}</bdi>
@@ -77,8 +79,8 @@ export function ThreeMinuteDemo() {
         <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
         <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. تمرين الاختبار بيساعدك تختار الدليل المناسب، وقالب ملف الإنجاز بيساعدك ترتّب روابطه.</p>
         <div className={styles.actions}>
-          <a href={`${productionLessonPath(15)}#test-level-title`} className={styles.secondary}>تمرين اختيار نوع الاختبار</a>
-          <a href="/learn/production#portfolio-evidence" className={styles.secondary}>افتح قالب أدلة ملف الإنجاز</a>
+          <ProductionReference referenceKey="test-level" href={`${productionLessonPath(15)}#test-level-title`} className={styles.secondary}>تمرين اختيار نوع الاختبار</ProductionReference>
+          <ProductionReference referenceKey="portfolio" href="/learn/production#portfolio-evidence" className={styles.secondary}>افتح قالب أدلة ملف الإنجاز</ProductionReference>
           <a href={`#${DEMO_FIRST_CARD_ID}`} className={`${styles.secondary} no-print`}>شوف كيف تكتب أول ملخّص عرض</a>
           <a href={`#${DEMO_BLANK_ID}`} className={`${styles.secondary} no-print`}>تخطّ الأمثلة وافتح قالب العرض الفارغ</a>
         </div>
@@ -135,7 +137,7 @@ export function ThreeMinuteDemo() {
         </dl>
         <p>هاي حالة تعليمية؛ ما شغّلنا نموذجًا أو نفّذنا عرضًا حيًا.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار اليدوي في العرض</a>
-        <a href="/learn/production/16#draft-case-missing-output" className={`${styles.secondary} mt-2`}>راجع كيف تسجّل محاولة بلا اقتراح</a>
+        <ProductionReference referenceKey="missing-output" href="/learn/production/16#draft-case-missing-output" className={`${styles.secondary} mt-2`}>راجع كيف تسجّل محاولة بلا اقتراح</ProductionReference>
         <DemoExampleReturn caseId="demo-manual-fallback" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -162,7 +164,7 @@ export function ThreeMinuteDemo() {
           <p><strong>الجملة الدقيقة:</strong> «هذا مقطع مقصوص من عرض سطح المكتب. رحلة الحفظ على شاشة ضيّقة لم تُفحص». شكل الفيديو النهائي مش عرض المتصفح وقت التشغيل؛ ما بيثبت إن الحقول أو زر الحفظ بتضل ظاهرة وتشتغل على شاشة أضيق.</p>
           <p>إذا بدك تدعم هالادّعاء، افتح نفس النسخة بمتصفح بعرض معروف، مثل <bdi dir="ltr">320px</bdi>، وجرّب تعبئة الواجب وزر الحفظ وقراءة النتيجة. سجّل عرض المتصفح وطريقة الإدخال، وصوّر السياق اللي بيبيّن الخيار والنتيجة. تجربة عرض ضيّق بالماوس ما تثبت تجربة لمس حقيقية، والفحص المقترح هون ما انعمل.</p>
           <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عرض المتصفح الفعلي</a>
-          <a href="/learn/production/15#qa-proof-touch-input" className={`${styles.secondary} mt-2`}>راجع الفرق بين عرض الموبايل وفحص اللمس</a>
+          <ProductionReference referenceKey="touch-input" href="/learn/production/15#qa-proof-touch-input" className={`${styles.secondary} mt-2`}>راجع الفرق بين عرض الموبايل وفحص اللمس</ProductionReference>
         </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التسجيل المختصر</a>
         <DemoExampleReturn caseId="demo-edited-evidence" />
@@ -181,17 +183,17 @@ export function ThreeMinuteDemo() {
           <p><strong>مثال افتراضي مستقل:</strong> في بيئة العرض المعزولة، الفريق فعّل الحفظ الجماعي لحساب طالب تجريبي. الطالب حفظ واجبين، وقراءة مستقلة أكّدت السجلين بمعرّفيهما. في بيئة فحص الإصدار، نفس نسخة الكود لكن الحفظ الجماعي مطفّى حسب الإعداد المقروء هناك. ما انجرّب الحفظ الجماعي في بيئة فحص الإصدار.</p>
           <p><strong>الجملة الدقيقة:</strong> «الحفظ الجماعي نجح في بيئة العرض بالإعداد المفعّل؛ فحصه بإعداد التفعيل المقصود للإصدار لم يُنفّذ». ما تسجّل فشل للميزة لأنها كانت مطفّية، ولا تعتبر نجاح العرض موافقة على التفعيل.</p>
           <p>إذا التفعيل جزء من قرار الإصدار، جهّز فحصًا منفصلًا في بيئة اختبار معزولة ومخوّلة بالإعداد والدور المقصودين. سجّل معرّفات السجلات ونتيجة القراءة بعد الحفظ. ما غيّرنا إعدادًا فعليًا في المثال.</p>
-          <a href={`${productionLessonPath(18)}#${RELEASE_FLAG_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع قرار التفعيل في محاضرة الإصدار</a>
+          <ProductionReference referenceKey="release-flag" href={`${productionLessonPath(18)}#${RELEASE_FLAG_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع قرار التفعيل في محاضرة الإصدار</ProductionReference>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="demo-presenter-account-role">
           <h3 id="demo-presenter-account-role">المقدّم حفظ بحساب مشرف. هل انعرضت رحلة الطالب؟</h3>
           <p><strong>مثال افتراضي مستقل:</strong> في بيئة عرض معزولة، المقدّم حفظ واجبًا باسم طالب من حساب مشرف تجريبي، وقرأ نفس السجل بمعرّفه. الجمهور شاف الحفظ من واجهة المشرف، من غير ما يدخل حساب طالب أو يشوف قائمته.</p>
           <p>قل «عرضنا الحفظ من حساب المشرف. إنشاء الواجب من حساب الطالب وظهوره في قائمته لم يُعرضا». قراءة المشرف ما بتثبت إن الطالب بيقدر ينفّذ نفس الخطوة. وإذا المسار المقصود أصلًا أن المشرف ينشئ والطالب يقرأ، افصل العمليتين بدل تسميتهما حفظًا من الطالب.</p>
           <p>لو بدك تتحقّق من دور الطالب، اعمل متابعة مستقلة ببيانات تدريب وحساب طالب مأذون، وسجّل شو عمل وشو ظهر في حسابه. لا تغيّر دوره لمشرف حتى يمرّ العرض. المتابعة لم تُنفّذ بالمثال.</p>
-          <a href="/learn/production/18#release-student-role" className={`${styles.secondary} mt-2`}>راجع مثال فحص دور الطالب قبل الإصدار</a>
+          <ProductionReference referenceKey="student-role" href="/learn/production/18#release-student-role" className={`${styles.secondary} mt-2`}>راجع مثال فحص دور الطالب قبل الإصدار</ProductionReference>
         </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
-        <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
+        <ProductionReference referenceKey="stub-test" href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</ProductionReference>
         <DemoExampleReturn caseId="demo-mocked-service" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -241,7 +243,7 @@ export function ThreeMinuteDemo() {
           </dl>
           <p>لو الهدف عرض الإنشاء الجديد، جهّز محاولة اصطناعية مستقلة بمعرّف عملية جديد مصرح به، واقرأ حالتها قبل وبعد. لو الهدف عرض إعادة نفس العملية، احتفظ بدليل النتيجة السابقة وعدد السجلات المرتبطة بها. لا تحذف بيانات حقيقية لتجهيز الديمو ولا تعِد إرسال طلب فعلي عشان تجرّب. ما نفّذنا أي كتابة أو إعادة محاولة حقيقية في المثال.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/services-selectors#services-replay-atomicity-proof" className={styles.secondary}>راجع مختبر التزام الطلب ومفتاحه</a>
+            <ProductionReference referenceKey="replay-atomicity" href="/learn/services-selectors#services-replay-atomicity-proof" className={styles.secondary}>راجع مختبر التزام الطلب ومفتاحه</ProductionReference>
             <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب توثيق حالة السجل قبل العرض</a>
           </div>
         </section>
@@ -268,7 +270,7 @@ export function ThreeMinuteDemo() {
           <p>سجّل «الدليل متاح عند المؤلف؛ مسار الوصول من الحزمة المسلّمة فشل». هذا مش دليل إن نتيجة الاختبار غلط، لكنه يعني إن المراجع ما قدر يتحقق منها من اللي استلمه. فحص المجلد الأصلي ما بفحص الملفات اللي وصلت للمراجع.</p>
           <p>إذا مسموح تسلّم الدليل، ضمّن النسخة المصرّح بها فقط، وافتح الرابط من الحزمة النهائية بعد استخراجها في مجلد منفصل. تحقّق من الحالة الصحيحة داخل الملف، مش وجود ملف بنفس الاسم بس. إذا ما في نسخة مسموح بمشاركتها، اذكر القيد بدل نسخ مجلد الأدلة كاملًا. ما استخرجنا حزمة فعلية في المثال.</p>
           <a className={styles.secondary} href={`#${PRODUCTION_HANDOFF_LAB_ID}`}>جرّب مختبر Python لفحص بايتات ومرجع الدليل</a>
-          <a href="/learn/production/17#clean-start-delivered-archive" className={styles.secondary}>راجع مثال الفحص من الحزمة بدل مجلد العمل</a>
+          <ProductionReference referenceKey="delivered-archive" href="/learn/production/17#clean-start-delivered-archive" className={styles.secondary}>راجع مثال الفحص من الحزمة بدل مجلد العمل</ProductionReference>
           <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق دليل الحزمة</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby={DEMO_REPLACED_EVIDENCE_ID}>
@@ -287,7 +289,7 @@ export function ThreeMinuteDemo() {
           <h3 id={DEMO_FINAL_PAGE_NUMBER_ID} tabIndex={-1} className={styles.jumpTarget}>أضفنا غلافًا للتقرير. على أي صفحة صار الدليل؟</h3>
           <p><strong>مثال افتراضي منفصل:</strong> صف الحالة <bdi dir="ltr"><code>QA-31</code></bdi> كان بالصفحة الثالثة من مسودة التقرير. بعد إضافة غلاف غير مرقّم للنسخة المسلّمة، صار العارض يفتح الدليل في الصفحة الرابعة من الملف، بينما الرقم المطبوع أسفلها ظلّ ٣.</p>
           <p>اكتب المرجع من النسخة اللي رح يستلمها المراجع: «رابع صفحة في الملف (٣ مطبوعة)، قسم دليل الحفظ، الحالة QA-31». افتح الموضع في الملف النهائي وتأكد إن الصف نفسه ما انحذف. عنوان القسم ومعرّف الحالة بيساعدوا حتى لو العارض عدّ الصفحات بطريقة مختلفة. إذا البحث أو النسخ جزء من طريقة الوصول، افحصه بدل افتراضه من وضوح الصفحة. ما فتحنا ملفًا حقيقيًا في المثال.</p>
-          <a href="/learn/production/18#release-pdf-text-layer" className={styles.secondary}>راجع فحص البحث والنسخ من ملف PDF</a>
+          <ProductionReference referenceKey="pdf-evidence" href="/learn/production/18#release-pdf-text-layer" className={styles.secondary}>راجع فحص البحث والنسخ من ملف PDF</ProductionReference>
           <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} no-print`}>ارجع لقالب توثيق ترقيم الدليل</a>
         </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق موضع الدليل</a>
@@ -400,7 +402,7 @@ export function ThreeMinuteDemo() {
           </dl>
           <p><strong>جرّب على ملف تدريب:</strong> اكتب العلامة الاصطناعية وسطر نتيجة مسموح به على صفحة اختبار، غطِّ العلامة بشَكل منفصل وصدّر PDF. جرّب البحث عن العلامة أو استخراج نص الملف. بعدين أنشئ ملفًا ثانيًا من السطر المسموح وحده، وتحقّق إنه بقي قابلًا للقراءة وإن العلامة مش موجودة في النص المستخرج. سجّل فرق النتيجتين ومصدر الفحص. لا تستخدم ملفًا حقيقيًا حساسًا في التجربة ولا ترفع الملف إلى أداة خارجية. المثال مش مراجعة لملف شخصي أو نتيجة فحص ملف تسليمك.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/production/18#release-pdf-text-layer" className={styles.secondary}>راجع الفرق بين شكل الصفحة وطبقة النص</a>
+            <ProductionReference referenceKey="pdf-sharing" href="/learn/production/18#release-pdf-text-layer" className={styles.secondary}>راجع الفرق بين شكل الصفحة وطبقة النص</ProductionReference>
             <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب فحص إزالة النص قبل المشاركة</a>
           </div>
         </section>
@@ -468,6 +470,6 @@ export function ThreeMinuteDemo() {
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب العرض وسجّل رابط البديل النصي</a>
         <DemoExampleReturn caseId="demo-without-audio" />
       </details>
-    </section>
+    </ProductionReadingScope>
   );
 }

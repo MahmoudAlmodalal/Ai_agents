@@ -13,6 +13,16 @@ const configs={
     attribute:'data-release-reference',statusId:'release-reference-status',
     tag:'section',headingId:'release-practice-title',offlineText:'أمثلة القرار والقالب داخل الصفحة متاحان.',
   },
+  demo:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-demo-reference',statusId:'demo-reference-status',
+    tag:'section',headingId:'three-minute-demo',offlineText:'الأمثلة والمؤقّت داخل الصفحة متاحان.',
+  },
+  demoTemplate:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-demo-template-reference',statusId:'demo-template-reference-status',
+    tag:'details',headingId:'demo-case-study-worksheet',offlineText:'قالب العرض وأمثلته داخل الصفحة متاحان.',
+  },
   portfolio:{
     history:createHistoryScopedNavigationReturn<ReadingReturn>(),
     attribute:'data-portfolio-reference',statusId:'portfolio-reference-status',
@@ -138,7 +148,7 @@ export function ProductionReferenceStatus(){
   const config=configs[scope?.kind??'release'];
   return <p id={config.statusId} className="no-print mt-2 text-xs leading-6" aria-live="polite">
     {scope?.offline?'المتصفح بدون اتصال؛ روابط المراجع تنتظر الاتصال. '+config.offlineText:
-      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع'+(scope.kind==='cleanStart'?' داخل المسار':'')+' يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':(scope.kind==='incidentRunbook'||scope.kind==='portfolio')?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
+      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع'+(scope.kind==='cleanStart'?' داخل المسار':'')+' يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':scope.kind==='demo'?' لا يعيد وقت المؤقّت أو تلميحاته.':scope.kind==='demoTemplate'?' لا يعيد حالة النسخ أو وقت المؤقّت.':(scope.kind==='incidentRunbook'||scope.kind==='portfolio')?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
   </p>;
 }
 
