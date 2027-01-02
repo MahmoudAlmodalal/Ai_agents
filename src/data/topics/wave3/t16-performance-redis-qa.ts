@@ -3313,6 +3313,9 @@ export const topic49QaHtml = `
   &lt;p id="old-status" role="status" aria-label="حالة الحفظ"&gt;
     &lt;span&gt;لم تُجرّب المحاولة بعد.&lt;/span&gt;
   &lt;/p&gt;
+  &lt;p role="status" aria-label="حالة الاتصال" hidden&gt;
+    محاكاة: لا اتصال.
+  &lt;/p&gt;
 &lt;/section&gt;
 &lt;section aria-labelledby="after"&gt;
   &lt;h2 id="after"&gt;بعد الإصلاح&lt;/h2&gt;
@@ -3320,14 +3323,19 @@ export const topic49QaHtml = `
   &lt;p role="status" aria-label="حالة الحفظ"&gt;
     &lt;span id="new-message"&gt;لم تُجرّب المحاولة بعد.&lt;/span&gt;
   &lt;/p&gt;
+  &lt;p role="status" aria-label="حالة الاتصال" hidden&gt;
+    محاكاة: لا اتصال.
+  &lt;/p&gt;
 &lt;/section&gt;
 &lt;script&gt;
   for (const section of document.querySelectorAll("section")) {
     const button = section.querySelector("button");
-    const message = section.querySelector('[role="status"] span');
+    const message = section.querySelector('[role="status"][aria-label="حالة الحفظ"] span');
+    const connection = section.querySelector('[role="status"][aria-label="حالة الاتصال"]');
     let failed = false;
     button.addEventListener("click", () =&gt; {
       failed = !failed;
+      connection.hidden = !failed;
       message.textContent = failed
         ? "محاكاة: تعذّر الحفظ؛ الاختيار مؤقت."
         : "محاكاة: الحفظ متاح من جديد.";
@@ -3342,6 +3350,7 @@ export const topic49QaHtml = `
         <li>قبل المحاولة، الاسم المحسوب في النسختين «احفظ». في Chromium تتوقع وصف النسخة الأولى «حالة الحفظ»، ووصف الثانية «لم تُجرّب المحاولة بعد.».</li>
         <li>فعّل كل زر من الكيبورد: يظهر «محاكاة: تعذّر الحفظ؛ الاختيار مؤقت.» في النسختين. الوصف الأول يبقى «حالة الحفظ»؛ الوصف الثاني يحمل رسالة الفشل الفعلية. الدور والاسم والتركيز الصحيح لا يكفون لفحص الوصف.</li>
         <li>فعّل الزر مرة أخرى: الرسالة في النسختين «محاكاة: الحفظ متاح من جديد.». تحقق أن الوصف الثاني يتغير لنفس النص، ولا يظل يحمل الفشل القديم؛ الأول ما زال يحمل عنوان الحالة فقط.</li>
+        <li>في المحاولة الفاشلة أظهرنا أيضًا حالة اتصال اصطناعية مستقلة. قبل الفشل يوجد عنصر status مرئي واحد في كل قسم؛ بعده يوجد اثنان، واحد اسمه «حالة الحفظ» والآخر «حالة الاتصال». عند طلب نص عنصر واحد في Playwright، <bdi dir="ltr"><code>section.getByRole("status")</code></bdi> يصير غامضًا. لا تختَر الأول حسب الترتيب؛ حدد اسم الحالة داخل القسم، مثل <bdi dir="ltr"><code>section.getByRole("status", {name: "حالة الحفظ", exact: true})</code></bdi>، وافحص نص كل حالة بشكل مستقل. عند الاستعادة تختفي حالة الاتصال في هذه المحاكاة، ويتغير وصف الزر للحفظ المتاح. وجود حالتين مشروع هنا وليس عطلًا بحد ذاته.</li>
         <li>غيّر في نسخة التدريب وحدها مرجع <bdi dir="ltr"><code>new-message</code></bdi> إلى معرّف غير موجود؛ قد يبقى الاسم والنص ظاهرين بينما يغيب الوصف المطلوب. أعد الأصل وقارن النتائج.</li>
       </ol>
       <p class="mt-2 leading-7">هذه توقعات من المثال المحدد؛ لا يعني ذلك أن استعمال اسم لمنطقة الحالة خاطئ دائمًا، أو أن كل عنصر حالة يحتاج أن يكون وصفًا لزر. افحص العقد المناسب لمشروعك. فحص الوصف المحسوب لا يثبت أن قارئ شاشة معين أعلن التحديث في اللحظة المطلوبة.</p>

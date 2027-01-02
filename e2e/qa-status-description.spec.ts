@@ -11,6 +11,8 @@ const initial='لم تُجرّب المحاولة بعد.';
 const failure='محاكاة: تعذّر الحفظ؛ الاختيار مؤقت.';
 const recovery='محاكاة: الحفظ متاح من جديد.';
 const generic='حالة الحفظ';
+const connectionName='حالة الاتصال';
+const connectionMessage='محاكاة: لا اتصال.';
 
 async function exercise(browser:Browser,source:string,expectedAfter=[initial,failure,recovery]){
   const context=await browser.newContext({offline:true,viewport:{width:320,height:800}});
@@ -20,7 +22,11 @@ async function exercise(browser:Browser,source:string,expectedAfter=[initial,fai
     await page.setContent(source);
     const before=page.getByRole('region',{name:'قبل الإصلاح'}),after=page.getByRole('region',{name:'بعد الإصلاح'});
     const first=before.getByRole('button',{name:'احفظ',exact:true}),second=after.getByRole('button',{name:'احفظ',exact:true});
-    const firstStatus=before.getByRole('status',{name:generic}),secondStatus=after.getByRole('status',{name:generic});
+    const firstStatus=before.getByRole('status',{name:generic,exact:true}),secondStatus=after.getByRole('status',{name:generic,exact:true});
+    const beforeConnection=before.getByRole('status',{name:connectionName,exact:true});
+    const afterConnection=after.getByRole('status',{name:connectionName,exact:true});
+    await expect(before.getByRole('status')).toHaveCount(1);
+    await expect(after.getByRole('status')).toHaveCount(1);
     const cdp=await context.newCDPSession(page);
     const {root}=await cdp.send('DOM.getDocument');
     const descriptions=async()=>{
@@ -42,9 +48,15 @@ async function exercise(browser:Browser,source:string,expectedAfter=[initial,fai
     await page.keyboard.press('Tab');await expect(first).toBeFocused();
     await page.keyboard.press('Enter');await expect(firstStatus).toHaveText(failure);
     await expect(first).toBeFocused();
+    await expect(before.getByRole('status')).toHaveCount(2);
+    await expect(beforeConnection).toHaveText(connectionMessage);
+    await expect(before.getByRole('status').textContent()).rejects.toThrow(/strict mode violation/);
     await page.keyboard.press('Tab');await expect(second).toBeFocused();
     await page.keyboard.press('Enter');await expect(secondStatus).toHaveText(failure);
     await expect(second).toBeFocused();
+    await expect(after.getByRole('status')).toHaveCount(2);
+    await expect(afterConnection).toHaveText(connectionMessage);
+    await expect(after.getByRole('status').textContent()).rejects.toThrow(/strict mode violation/);
     await expect(first).toHaveAccessibleDescription(generic);
     await expect(second).toHaveAccessibleDescription(expectedAfter[1]);
     expect(await descriptions()).toEqual([generic,expectedAfter[1]]);
@@ -53,6 +65,10 @@ async function exercise(browser:Browser,source:string,expectedAfter=[initial,fai
     await page.keyboard.press('Tab');await expect(second).toBeFocused();
     await page.keyboard.press('Space');await expect(secondStatus).toHaveText(recovery);
     await expect(second).toBeFocused();
+    await expect(before.getByRole('status')).toHaveCount(1);
+    await expect(after.getByRole('status')).toHaveCount(1);
+    await expect(beforeConnection).toHaveCount(0);
+    await expect(afterConnection).toHaveCount(0);
     await expect(first).toHaveAccessibleDescription(generic);
     await expect(second).toHaveAccessibleDescription(expectedAfter[2]);
     expect(await descriptions()).toEqual([generic,expectedAfter[2]]);
@@ -71,6 +87,7 @@ async function lesson(page:Page){
   await summary.press('Enter');
   await expect(lab).toContainText('الوصف الأول يبقى «حالة الحفظ»');
   await expect(lab).toContainText('لا يثبت أن قارئ شاشة معين أعلن التحديث');
+  await expect(lab).toContainText('وجود حالتين مشروع هنا وليس عطلًا بحد ذاته');
   await expect(lab).toContainText('لا تخزين حقيقي أو API أو اتصال');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   return {lab,code};
