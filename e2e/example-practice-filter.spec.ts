@@ -366,3 +366,42 @@ test('reveal a hidden runtime group without clearing the query or the other filt
   await field.press('Enter');
   await expect(results.first()).toBeFocused();
 });
+
+for(const mode of ['group','all'] as const){
+  test('filter recovery keeps the updated result status in view at enlarged text: '+mode,async({page})=>{
+    await page.setViewportSize({width:320,height:480});
+    await page.goto(route);
+    await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+    const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+    const field=search.getByRole('searchbox'), status=search.getByRole('status');
+    const group=search.getByRole('combobox',{name:'مجموعة التجارب الإضافية'});
+    const named=search.getByRole('button',{name:'فقط العناوين اللي فيها اسم ملف كود',exact:true});
+    const filter=search.getByRole('button',{name:'فقط التجارب الإضافية المصنّفة ببيئة تشغيل',exact:true});
+    const reveal=search.getByRole('button',{name:mode==='group'?'اعرض المطابقات بدون قيد المجموعة':'اعرض كل العناوين المطابقة',exact:true});
+    const results=search.locator('a[data-example-result]');
+    await named.press('Enter');await filter.press('Enter');
+    await group.selectOption('sqlite');
+    await field.fill('درس ٣٠');
+    await expect(results).toHaveCount(0);
+    await expect(reveal).toBeVisible();
+    // A learner can scroll down to the recovery action before activating it.
+    await reveal.focus();
+    await reveal.evaluate(button=>{
+      button.scrollIntoView({behavior:'instant',block:'start'});
+      window.scrollBy({top:-120,behavior:'instant'});
+    });
+    await expect(reveal).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(status).toBeFocused();
+    await expect.poll(()=>results.evaluateAll(links=>links.map(link=>link.getAttribute('data-example-result')))).toEqual(mode==='group'?practices:all);
+    await expect(status).toBeInViewport({ratio:.5,timeout:2000});
+    await expect(field).toHaveValue('درس ٣٠');
+    await expect(group).toHaveValue('');
+    await expect(named).toHaveAttribute('aria-pressed',String(mode==='group'));
+    await expect(filter).toHaveAttribute('aria-pressed',String(mode==='group'));
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Escape');
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport();
+  });
+}

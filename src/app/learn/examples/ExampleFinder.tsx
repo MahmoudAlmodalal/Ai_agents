@@ -117,6 +117,17 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
     input.current?.focus({preventScroll:true});
     input.current?.scrollIntoView({behavior:'instant',block:'center'});
   }
+  function focusRecoveryStatus(){
+    const target=status.current;
+    if(!target)return;
+    target.focus({preventScroll:true});
+    // The filter update can remove the recovery button and change the
+    // status height. Align the updated status after that render, only
+    // if the learner has not already moved focus elsewhere.
+    requestAnimationFrame(()=>{
+      if(target.isConnected&&document.activeElement===target)target.scrollIntoView({behavior:'instant',block:'center'});
+    });
+  }
   if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">القائمة الكاملة بالأسفل متاحة حتى بدون JavaScript؛ استخدم بحث المتصفح بعنوان المثال أو اسم الكود الظاهر أو نطاقات الأرقام.</p>;
   return <><div role="search" aria-label="بحث أمثلة وأقسام الشرح" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
     onKeyDown={event=>{
@@ -168,11 +179,11 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters,training
     </div>}
     {hiddenGroup>0&&<div className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] p-2">
       <button ref={revealGroup} type="button" aria-describedby="course-example-reveal-group-help"
-        onClick={()=>{setPracticeGroup('');setPendingEntry(null);status.current?.focus({preventScroll:true});}}
+        onClick={()=>{setPracticeGroup('');setPendingEntry(null);focusRecoveryStatus();}}
         className={action+' max-w-full text-start [overflow-wrap:anywhere]'}>اعرض المطابقات بدون قيد المجموعة</button>
       <p id="course-example-reveal-group-help" className="px-2 text-xs leading-6 text-[var(--text-muted)]">يشيل اختيار المجموعة فقط حتى تظهر المطابقات التي أخفاها؛ الفلاتر الأخرى وعبارة البحث بيضلّوا مثل ما هم. ما بيغيّر القائمة الكاملة بالأسفل.</p>
     </div>}
-    {hiddenCount>0&&<button ref={reveal} type="button" onClick={()=>{setCodeOnly(false);setPracticeOnly(false);setPracticeGroup('');setPendingEntry(null);status.current?.focus({preventScroll:true});}} className={action+' mt-1'}>اعرض كل العناوين المطابقة</button>}
+    {hiddenCount>0&&<button ref={reveal} type="button" onClick={()=>{setCodeOnly(false);setPracticeOnly(false);setPracticeGroup('');setPendingEntry(null);focusRecoveryStatus();}} className={action+' mt-1'}>اعرض كل العناوين المطابقة</button>}
     {matches.length>0&&<p id="course-example-exact-saved-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فحص نفس المثال يملأ بحث النسخ المحلية بعنوانه العام، لا يثبت وجود المثال أو ينقل أي نسخة، ولا يفتح الدرس تلقائيًا.</p>}
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(entry=>{
