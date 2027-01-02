@@ -30,6 +30,9 @@ function verify(source:string){
     'Unicode characters below budget, UTF-8 bytes above: TOO_LARGE',
     'gzip Content-Length below budget, decoded bytes above: TOO_LARGE',
     '15 GET total; bounded reads do not retry',
+    '/caller-complete {"stage":"READY","status":200,"id":"BH-01","count":0}',
+    '/caller-abort {"stage":"BODY_CANCELLED","status":200}',
+    '17 GET total; caller cancellation kept status, did not publish or retry',
     'Actual loopback reads only; project API and storage NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -47,6 +50,9 @@ function verify(source:string){
     ['total + value.byteLength > budget','value.byteLength > budget','AssertionError'],
     ['total + value.byteLength > budget','Number(headerLength) > budget','AssertionError'],
     ['total + value.byteLength > budget','total + value.byteLength > budget && coding !== "gzip"','AssertionError'],
+    ['if (path === "/caller-abort") caller.abort();','if (path === "/caller-abort") callerPending.end(" ");','AssertionError'],
+    ['return { stage: "BODY_CANCELLED", status };','return { stage: "BODY_CANCELLED", status: null };','AssertionError'],
+    ['const reading = consume();','published.push({ id: "BH-01", availableCount: 0 }); const reading = consume();','AssertionError'],
 
 
   ]){
@@ -80,6 +86,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('بلا GET إضافي');
       await expect(lab.locator('details')).toContainText('إجمالي 11 GET');
       await expect(lab.locator('details')).toContainText('إجمالي 15 GET');
+      await expect(lab.locator('details')).toContainText('BODY_CANCELLED · 200');
+      await expect(lab.locator('details')).toContainText('إجمالي 17 GET');
       await expect(lab.locator('details')).toContainText('السقف يحد ما نجمعه نحن');
       await expect(lab).toContainText('لا نستنتج هذا السبب من كل خطأ');
       await expect(lab).toContainText('لا API فعلي أو CORS أو مصادقة أو تخزين');
@@ -90,6 +98,16 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      const choice=lab.getByRole('group',{name:'وين صار الإلغاء؟'});
+      for(const [linkName,anchor,returnName] of [
+        ['قبل محاولة GET التالية','api-rate-retry-proof','وين صار الإلغاء؟ قارن مع إلغاء العميل بعد وصول 200'],
+        ['بعد وصول POST للخادم','api-abort-write-proof','وين صار الإلغاء؟ قارن مع إلغاء قراءة الجسم بعد وصول 200'],
+      ]){
+        await choice.getByRole('link',{name:linkName,exact:true}).press('Enter');
+        await expect(page.locator('#'+anchor)).toBeFocused();
+        await page.getByRole('link',{name:returnName,exact:true}).press('Enter');
+        await expect(page.locator('#'+id)).toBeFocused();
+      }
       await lab.getByRole('link',{name:'راجع تحقق عقد السجل بعد القراءة'}).press('Enter');
       await expect(page).toHaveURL(route+'#integration-response-contract-proof');
       await expect(page.locator('#integration-response-contract-proof')).toBeFocused();
@@ -124,6 +142,8 @@ test('a genuine cached integration reader preserves the body completion source, 
   await expect(lab.locator('details')).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
   await expect(lab.locator('details')).toContainText('جسم يُستهلك مرة واحدة');
   await expect(lab.locator('details')).toContainText('إجمالي 15 GET');
+  await expect(lab.locator('details')).toContainText('BODY_CANCELLED · 200');
+  await expect(lab.locator('details')).toContainText('إجمالي 17 GET');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -157,7 +177,10 @@ test('both extracted ZIPs retain exact response body source and blank evidence, 
       await expect(lab).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
       await expect(lab).toContainText('إجمالي 11 GET');
       await expect(lab).toContainText('إجمالي 15 GET');
+      await expect(lab).toContainText('BODY_CANCELLED · 200');
+      await expect(lab).toContainText('إجمالي 17 GET');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('استهلاك جسم Response مرة واحدة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('17 GET إجمالًا');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

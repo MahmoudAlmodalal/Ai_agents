@@ -1549,7 +1549,7 @@ const unicodeBody = JSON.stringify({
 });
 const expandedBody = body.padEnd(256, " ");
 const gzipBody = gzipSync(expandedBody);
-let pending, boundedPending;
+let pending, boundedPending, callerPending;
 const seen = [];
 const server = createServer((req, res) => {
   seen.push(req.url);
@@ -1565,6 +1565,16 @@ const server = createServer((req, res) => {
     });
     // A complete-looking JSON prefix, but HTTP declares more bytes.
     pending = res;
+    res.write(body);
+    return;
+  }
+  if (req.url === "/caller-abort" || req.url === "/caller-complete") {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(body) + 1
+    });
+    callerPending = res;
+    // Complete-looking JSON prefix; final whitespace withheld until release.
     res.write(body);
     return;
   }
@@ -1768,10 +1778,65 @@ try {
   assert.deepEqual(seen.slice(11), ["/bound-exact", "/bound-chunked", "/bound-unicode", "/bound-gzip"]);
   assert.equal(seen.length, 15);
   console.log("15 GET total; bounded reads do not retry");
+  // Caller cancellation is different from /incomplete's server closure.
+  const published = [];
+  for (const path of ["/caller-complete", "/caller-abort"]) {
+    const start = seen.length;
+    const caller = new AbortController();
+    const reply = await fetch(origin + path, {
+      signal: AbortSignal.any([caller.signal, AbortSignal.timeout(5000)]),
+      redirect: "error"
+    });
+    const status = reply.status;
+    assert.equal(status, 200);
+    assert.equal(reply.headers.get("content-length"), String(Buffer.byteLength(body) + 1));
+    assert.equal(reply.bodyUsed, false);
+    assert.ok(callerPending && !callerPending.writableEnded);
+    const before = [...published];
+    async function consume() {
+      let raw;
+      try { raw = await reply.text(); }
+      catch (error) {
+        assert.equal(error.name, "AbortError");
+        assert.equal(caller.signal.aborted, true);
+        return { stage: "BODY_CANCELLED", status };
+      }
+      assert.equal(raw, body + " ");
+      const item = JSON.parse(raw);
+      assert.deepEqual(item, { id: "BH-01", availableCount: 0 });
+      published.push(item);
+      return { stage: "READY", status, id: item.id, count: item.availableCount };
+    }
+    const reading = consume();
+    assert.equal(reply.bodyUsed, true);
+    assert.deepEqual(published, before);
+    assert.equal(callerPending.writableEnded, false);
+    if (path === "/caller-abort") caller.abort();
+    else callerPending.end(" ");
+    const result = await reading;
+    assert.equal(reply.status, 200); // Already-observed headers remain evidence.
+    assert.deepEqual(seen.slice(start), [path]);
+    if (path === "/caller-abort") {
+      assert.deepEqual(result, { stage: "BODY_CANCELLED", status: 200 });
+      assert.deepEqual(published, before, "cancel must not publish any result");
+      assert.equal(callerPending.writableEnded, false);
+      callerPending.destroy(); // Explicit fixture cleanup, not server-work proof.
+    } else {
+      assert.deepEqual(result, { stage: "READY", status: 200, id: "BH-01", count: 0 });
+      assert.deepEqual(published, [...before, { id: "BH-01", availableCount: 0 }]);
+    }
+    callerPending = undefined;
+    console.log(path, JSON.stringify(result));
+  }
+  assert.deepEqual(published, [{ id: "BH-01", availableCount: 0 }]);
+  assert.deepEqual(seen.slice(15), ["/caller-complete", "/caller-abort"]);
+  assert.equal(seen.length, 17);
+  console.log("17 GET total; caller cancellation kept status, did not publish or retry");
   console.log("Actual loopback reads only; project API and storage NOT RUN");
 } finally {
   pending?.destroy();
   boundedPending?.destroy();
+  callerPending?.destroy();
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
 }`;
@@ -1914,11 +1979,21 @@ Date required</pre>
         <li><strong>جسم يُستهلك مرة واحدة:</strong> في قراءة /invalid المكتملة نحاول json() عمدًا. يفشل التحليل بـ SyntaxError لكن <bdi dir="ltr"><code>bodyUsed</code></bdi> صار true. محاولة text() على نفس الرد ترفض بـ TypeError، وclone() بعد الاستهلاك يرفض أيضًا. لا تخلط بين استعمال الجسم ونجاح التحليل.</li>
         <li><strong>نسخة قبل الاستهلاك أو قراءة واحدة:</strong> في طلب جديد ننشئ clone قبل القراءة؛ json() للأصل يفشل، لكن text() للنسخة يرجع النص غير الصالح «{» من نفس الطلب، بلا GET إضافي. في قراءة مستقلة ثالثة نحتفظ بالبايتات ونفك ترميزها بصرامة؛ يفشل JSON.parse مع بقاء النص المحلي، دون قراءة الجسم مرة ثانية. سجل الخادم يثبت إجمالي 11 GET. clone ليس إصلاحًا للـJSON، وقد يستهلك ذاكرة إضافية؛ المثال صغير عمدًا. لا تطبع أجسام ردود تحتوي بيانات خاصة، وحدد حد الحجم قبل تخزينها.</li>
         <li><strong>حد القراءة بعد فك الضغط، مش رقم Content-Length:</strong> في أربع قراءات جديدة اخترنا سقفًا تدريبيًا صغيرًا (64 بايت). جسم بحجم 64 يُقبل، و65 بايت عبر رد بلا Content-Length يُرفض: نحتفظ بأول 40 بايت قبل السماح للخادم التدريبي بإكمال الـ25 التالية. كل جزء وحده أصغر من السقف، لكن المجموع يتجاوزه. نص عربي عدد محارفه أقل من 64 لكن بايتاته أكثر يُرفض، وكذلك رد gzip طول جسمه المرمّز أقل من السقف لكن بايتات الرد بعد فك الضغط في fetch تتجاوزه. نفحص مجموع <code dir="ltr">value.byteLength</code> قبل إضافة كل جزء إلى قائمة البايتات؛ عند التجاوز نلغي القارئ ولا نحلّل البادئة كأنها نتيجة. إجمالي 15 GET ولا إعادة تلقائية. لا نفترض أن كل كتابة من الخادم تقابل جزءًا واحدًا عند العميل، ولا أن الإلغاء يمنع وصول كل بقية بايتات الشبكة. السقف يحد ما نجمعه نحن في هذا المثال، لا ذاكرة Fetch أو فك الضغط أو الشبكة كلها. اختر حدًّا فعليًا وفق عقدك واختبره مستقلًا.</li>
+        <li><strong>إلغاء العميل بعد وصول 200:</strong> قراءتان مستقلتان أخيرتان تبدأان بترويسات 200 وبادئة JSON تبدو كاملة. الخادم التدريبي يحجب بايتًا أخيرًا حتى الإذن بإكمال الجسم. في /caller-complete يبدأ text()، وبعد تحرير البايت الأخير يحصل العميل على BH-01 بكمية 0 وينشرها في قائمة النتائج الاصطناعية. في /caller-abort يبدأ text() ثم يستدعي العميل AbortController.abort() قبل تحرير البايت؛ الوعد الخاص بالجسم يرفض بـ AbortError، لكن 200 بقي كرمز ترويسات مرصود. النتيجة <bdi dir="ltr">BODY_CANCELLED · 200</bdi> بلا كمية وبلا نشر نتيجة جديدة. لا نستنتج أن البادئة وصلت كاملة للبرنامج من مجرد كتابة الخادم لها؛ text() لم يرجع نصًا. سجل الخادم يثبت GET واحدًا لكل حالة، وإجمالي 17 GET بلا إعادة تلقائية. إغلاق مورد الخادم في نهاية العينة تنظيف صريح لا دليل إيقاف عمل مستقل على الخادم.</li>
       </ul>
       <p class="mt-2 leading-7">نفصل اكتمال الجسم وفك الترميز وتحليل JSON للتعلّم. إذا اشترط عقدك UTF-8 سليمًا فاختبر البايتات قبل أن يستبدلها قارئ متسامح. قراءة arrayBuffer هنا لحزم محلية صغيرة ومعروفة الحجم؛ في التطبيق حدّد حدود القراءة الفعلية ولا تقرأ جسمًا غير محدود. نجاح JSON وحده لا يثبت سلامة الترميز. لا تحوّل الأخطاء إلى كمية صفر. لو بدك تعرض بياناتًا قديمة، حافظ على وسمها كمعلومات غير محدّثة وفق عقدك. إلغاء انتظار القراءة لا يثبت تلف بيانات الخادم، وفي الكتابة انقطاع التأكيد لا يثبت أن الحفظ فشل.</p>
     </details>
     <p class="mt-3 leading-7"><strong>دليلك في مشروعك:</strong> راجع <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وسجّل المراحل: هل وصل status؟ هل اكتمل الجسم؟ هل طابق الترميز؟ هل تم التحليل؟ وهل طابق المعرّف والعقد؟ اختبر الواجهة والخدمة المعزولة بشكل مستقل. هذه قراءات GET محلية فقط؛ لا API فعلي أو CORS أو مصادقة أو تخزين.</p>
     <a href="#integration-response-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع تحقق عقد السجل بعد القراءة</a>
+    <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7" aria-label="وين صار الإلغاء؟" role="group">
+      <strong>وين صار الإلغاء؟ اختَر التجربة المناسبة</strong>
+      <ul class="mt-2 list-disc space-y-1 ps-5">
+        <li><a href="#api-rate-retry-proof" class="inline-flex min-h-[44px] items-center underline">قبل محاولة GET التالية</a>: افحص عدد الطلبات التي وصلت فعلًا، لا تفترض توقف طلب بدأ.</li>
+        <li>بعد 200 وأثناء قراءة الجسم (المثال الحالي): أبقِ حالة الترويسات، ولا تعرض نتيجة جديدة قبل اكتمال القراءة والتحقق.</li>
+        <li><a href="#api-abort-write-proof" class="inline-flex min-h-[44px] items-center underline">بعد وصول POST للخادم</a>: النتيجة غير مؤكدة حتى قراءة مستقلة حسب عقدك؛ لا تعِد الحفظ تلقائيًا.</li>
+      </ul>
+      <a href="https://fetch.spec.whatwg.org/#abort-fetch" class="underline">مرجع Fetch: إلغاء الطلب والجسم المقروء</a>
+    </div>
     ${integrationDecisionReturn('integration-response-body-proof')}
     <!-- reader-example-return:integration-response-body-proof -->
   </section>
@@ -2061,6 +2136,7 @@ Date required</pre>
       </ul>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا بين طلبات أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. إلغاء إعادة القراءة هنا عند حدود افتراضية فقط، ليس إلغاء طلب شبكة بدأ بالفعل (إشارة المهلة المستخدمة في Fetch مستقلة)، ولا دليل على توقف تنفيذ الخادم. في تطبيقك اربط انتظار المحاولة بإشارة إلغاء فعلية وافحص تنظيف المستمعين والطلب الجاري حسب العقد. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
+    <p><a href="#integration-response-body-proof" class="inline-flex min-h-[44px] items-center underline">وين صار الإلغاء؟ قارن مع إلغاء العميل بعد وصول 200</a></p>
     ${integrationDecisionReturn('api-rate-retry-proof')}
     <!-- reader-example-return:api-rate-retry-proof -->
   </section>
@@ -2120,6 +2196,7 @@ Date required</pre>
       <a href="#fetch-status-local-lab" class="inline-flex min-h-[44px] items-center underline">راجع إلغاء القراءة قبل الإرسال</a>
       <a href="#api-replay-key-proof" class="inline-flex min-h-[44px] items-center underline">راجع مفتاح منع التكرار بعد فقدان الرد</a>
     </div>
+    <p><a href="#integration-response-body-proof" class="inline-flex min-h-[44px] items-center underline">وين صار الإلغاء؟ قارن مع إلغاء قراءة الجسم بعد وصول 200</a></p>
     ${integrationDecisionReturn('api-abort-write-proof')}
     <!-- reader-example-return:api-abort-write-proof -->
   </section>
