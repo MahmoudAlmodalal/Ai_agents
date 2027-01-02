@@ -788,6 +788,45 @@ const frozenAlias: Card = frozenSnapshot;
 check("frozen alias writes", [Reflect.set(frozenAlias, "id", "BH-06"),
   Reflect.set(frozenAlias.stock, "quantity", 7)], [false, false]);
 check("frozen values", frozenSnapshot, { id: "BH-05", stock: { quantity: 2 } });
+
+// A Map stores entries in internal state, not ordinary own properties.
+const item: Card = { id: "BH-07", stock: { quantity: 2 } };
+const cardsById = new Map&lt;string, Card&gt;([[item.id, item]]);
+const mapView: ReadonlyMap&lt;string, Card&gt; = cardsById;
+const copiedMap = new Map(mapView);
+const frozenMap = Object.freeze(new Map(mapView));
+// Independent snapshot of the exact key and quantity required by the review.
+const snapshotRows = Object.freeze(Array.from(mapView, ([key, card]) =&gt;
+  Object.freeze([key, card.stock.quantity] as const)));
+
+if (false) {
+  // @ts-expect-error Intentional readonly-map method diagnostic.
+  mapView.set("BH-08", { id: "BH-08", stock: { quantity: 8 } });
+}
+
+check("map identities", [
+  mapView === cardsById, copiedMap === cardsById,
+  copiedMap.get(item.id) === item, frozenMap.get(item.id) === item,
+], [true, false, true, true]);
+item.stock.quantity = 9;
+cardsById.set("BH-08", { id: "BH-08", stock: { quantity: 8 } });
+check("map after source change", [
+  mapView.size, copiedMap.size, frozenMap.size,
+  mapView.get(item.id)?.stock.quantity,
+  copiedMap.get(item.id)?.stock.quantity,
+  frozenMap.get(item.id)?.stock.quantity,
+], [2, 1, 1, 9, 9, 9]);
+
+// The object is frozen, but Map.set still mutates its internal entries.
+check("map frozen object", Object.isFrozen(frozenMap), true);
+frozenMap.set("BH-09", { id: "BH-09", stock: { quantity: 3 } });
+check("frozen map added", [frozenMap.has("BH-09"), cardsById.has("BH-09")],
+  [true, false]);
+check("tuple frozen layers", [
+  Reflect.set(snapshotRows, "0", ["BH-08", 8]),
+  Reflect.set(snapshotRows[0], "1", 9),
+], [false, false]);
+check("independent map review", snapshotRows, [["BH-07", 2]]);
 console.log("Local objects only; React and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -797,8 +836,10 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
         <li>عند تغيير الكمية عبر view، القيم بالترتيب المحدد في الكود هي <bdi dir="ltr">[3, 3, 3, 3, 2]</bdi>. نجاح الترجمة لا يضمن الاحتفاظ بالكمية القديمة.</li>
         <li><bdi dir="ltr"><code>Object.freeze</code></bdi> سطحي كذلك: رفض Reflect.set كتابة id في الكائن المجمّد، لكن الكمية المتداخلة تغيّرت إلى 4. اللقطة المستقلة بقيت 2.</li>
         <li>حالة منفصلة: نوع Snapshot يمنع الكتابة عبر strictView، لكن TypeScript في هذا الشكل البنيوي يسمح بإسناده إلى Card القابل للتعديل. المرجعان لنفس الكائن ونفس stock؛ تغيير id والكمية عبر writableAlias يغيّر القراءة عبر strictView إلى BH-04 و7. على لقطة مستقلة أخرى جمّدنا المستوى الخارجي وstock صراحةً، ورغم قبول إسنادها إلى Card، أعادت محاولتا Reflect.set قيمة false وبقيت BH-05 والكمية 2. هذا فحص تشغيل لهذين المستويين المحددين، لا قاعدة تجميد عميق عامة.</li>
-        <li>تعليقا <bdi dir="ltr"><code>@ts-expect-error</code></bdi> داخل فرع لا يعمل موجودان لفحص تشخيص المترجم فقط. احذفهما من نسخة مستقلة، وتوقّع رفض الترجمة للخصائص readonly. لا تشغّل إخراجًا قديمًا. ثم جرّب في نسخة أخرى تغيير stock المستقل إلى <bdi dir="ltr"><code>stock: current.stock</code></bdi>؛ الترجمة تمر، لكن فحص الهوية يفشل.</li>
+        <li>تعليقات <bdi dir="ltr"><code>@ts-expect-error</code></bdi> داخل فرع لا يعمل موجودان لفحص تشخيص المترجم فقط. احذفهما من نسخة مستقلة، وتوقّع رفض الترجمة للخصائص readonly. لا تشغّل إخراجًا قديمًا. ثم جرّب في نسخة أخرى تغيير stock المستقل إلى <bdi dir="ltr"><code>stock: current.stock</code></bdi>؛ الترجمة تمر، لكن فحص الهوية يفشل.</li>
       </ul>
+      <p class="mt-2 leading-7"><strong>حتى Map المجمّدة مش خريطة بيانات ثابتة:</strong> في عينة مستقلة تحتوي BH-07 بكمية 2، <code dir="ltr">ReadonlyMap</code> يمنع استدعاء set من هذا النوع عند الترجمة، لكنه يرى نفس خريطة الأصل. <code dir="ltr">new Map(view)</code> ينشئ خريطة ثانية لكنه يشارك كائن البطاقة. عندما تصبح الكمية 9 ويُضاف BH-08 في الأصل، يرى عرض القراءة إضافته فيصبح حجمه 2؛ الخريطتان المنسوختان حجمهما 1 لكن الكمية المشتركة 9 في الثلاث. حتى <code dir="ltr">Object.freeze(new Map(view))</code> يعطي true في Object.isFrozen، ثم تنجح set بإضافة BH-09 في تلك الخريطة وحدها: التجميد لا يمنع تعديل المدخلات الداخلية لـ Map.</p>
+      <p class="mt-2 leading-7">للقطة المراجعة المطلوبة هنا ننسخ المفتاح والكمية العددية فقط إلى صف مستقل، ونجمّد كل صف وقائمة الصفوف، لا خريطة Map. محاولتا Reflect.set على القائمة والصف ترجعان false، وتبقى النتيجة <bdi dir="ltr">[["BH-07", 2]]</bdi> بعد تغييرات الأصل والخريطة. هذه لقطة محدودة بعقد التدريب ولا تشمل كل خصائص البطاقة. إذا كنت تحتاج بيانات متداخلة أو كائنات خاصة أخرى، صمّم نسخها وفحصها وفق معناها بدل افتراض أن Object.freeze تجميد لكل نوع.</p>
       <p class="mt-2 leading-7">عملنا لقطة للحقول المعروفة في العقد التدريبي ثم قارنا تجميد مستويين معروفين مع مرجع قابل للتعديل. النسخ المستقل يفصل اللقطة عن الأصل؛ التجميد يمنع تغيير خصائص المستوى المجمّد في هذه العينة. هذا ليس تجميدًا عميقًا عامًا لكل كائن، ولا حماية صلاحيات. لا تفترض أن كل كائن TypeScript يمكن نسخه بانتشار واحد.</p>
     </details>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> عند مراجعة نتيجة تعديل أو حفظ، حدّد القيم السابقة المطلوبة وانسخ الحقول المتداخلة التي تحتاجها بحسب عقدها. وثّق هوية الكائن والمخرجات قبل وبعد محاولة التعديل في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi>. نتيجة اللقطة المحلية لا تثبت بقاء البيانات على الخادم أو صحة تحديث React. إذا لم تشغّل الفحص سجّل «لم يُنفّذ».</p>

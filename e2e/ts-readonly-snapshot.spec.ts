@@ -18,6 +18,12 @@ const expected=[
   'readonly changed via alias {"id":"BH-04","stock":{"quantity":7}}',
   'frozen alias writes [false,false]',
   'frozen values {"id":"BH-05","stock":{"quantity":2}}',
+  'map identities [true,false,true,true]',
+  'map after source change [2,1,1,9,9,9]',
+  'map frozen object true',
+  'frozen map added [true,false]',
+  'tuple frozen layers [false,false]',
+  'independent map review [["BH-07",2]]',
   'Local objects only; React and API NOT RUN',
 ];
 function compile(source:string,root:string){
@@ -57,6 +63,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('[3, 3, 3, 3, 2]');
       await expect(lab.locator('details')).toContainText('اللقطة المستقلة بقيت 2');
       await expect(lab.locator('details')).toContainText('رغم قبول إسنادها إلى Card');
+      await expect(lab.locator('details')).toContainText('حتى Map المجمّدة مش خريطة بيانات ثابتة');
+      await expect(lab.locator('details')).toContainText('التجميد لا يمنع تعديل المدخلات الداخلية');
       await expect(lab).toContainText('لا تثبت بقاء البيانات على الخادم');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -80,6 +88,7 @@ test('the exact readonly source compiles, exposes shallow sharing, and detects a
   const negative=compile(unmasked,root+'/negative');
   expect(negative.result.status).not.toBe(0);
   expect((negative.result.stdout+negative.result.stderr).match(/TS2540/g)).toHaveLength(2);
+  expect((negative.result.stdout+negative.result.stderr).match(/TS2339/g)).toHaveLength(1);
   expect(negative.emitted).toBe(false);expect(negative.runtime).toBeNull();
   const variant=source.replace('stock: { quantity: current.stock.quantity },','stock: current.stock,');
   expect(variant).not.toBe(source);
@@ -90,6 +99,11 @@ test('the exact readonly source compiles, exposes shallow sharing, and detects a
   for(const [name,from,to,diagnostic] of [
     ['independent-alias','const writableAlias: Card = strictView;','const writableAlias: Card = { ...strictView, stock: { ...strictView.stock } };','Error: readonly alias'],
     ['only-root-frozen','id: "BH-05", stock: Object.freeze({ quantity: 2 }),','id: "BH-05", stock: { quantity: 2 },','Error: frozen alias writes'],
+    ['map-alias','const copiedMap = new Map(mapView);','const copiedMap = cardsById;','Error: map identities'],
+    ['map-unfrozen','const frozenMap = Object.freeze(new Map(mapView));','const frozenMap = new Map(mapView);','Error: map frozen object'],
+    ['map-value-alias','Object.freeze([key, card.stock.quantity] as const)','Object.freeze([key, card.stock] as const)','Error: independent map review'],
+    ['map-row-unfrozen','Object.freeze([key, card.stock.quantity] as const)','[key, card.stock.quantity] as const','Error: tuple frozen layers'],
+
   ] as const){
     const changed=source.replace(from,to);expect(changed).not.toBe(source);
     const result=compile(changed,root+'/'+name);
@@ -118,6 +132,7 @@ test('saved TypeScript lesson exposes the actual new source and revision offline
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('اللقطة المستقلة بقيت 2');
+  await expect(lab).toContainText('حتى Map المجمّدة مش خريطة بيانات ثابتة');
   const statusLab=fresh.locator('section[aria-labelledby="ts-status-map-proof"]');
   expect(await statusLab.locator('pre code').textContent()).toBe(statusSource);
   await statusLab.locator('summary').press('Enter');
@@ -150,6 +165,7 @@ test('copy-only readonly source works from both extracted archives without netwo
       checkRun(recovered,root+'/training');
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('اللقطة المستقلة بقيت 2');
+  await expect(lab).toContainText('حتى Map المجمّدة مش خريطة بيانات ثابتة');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
