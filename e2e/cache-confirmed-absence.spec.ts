@@ -63,7 +63,10 @@ function verify(source:string){
     'E: expired absence + source failure is unknown; recovery found 5',
     'F: deleted but cached found 7 until 79; then confirmed absence',
     'G: invalidate on committed delete; source confirms absence, F untouched',
-    'exact source reads=14; cache hits do not extend TTL',
+    'H: cache read failure bypasses; source found 6; recovered cache hit',
+    'I: source confirmed absence; cache write failed; next read found 8',
+    'J: both fail unknown; source recovers absent; cache recovers then hit',
+    'exact source reads=21; cache errors=4; hits do not extend TTL',
     'Simulated clock and source only; Redis, real DB and latency NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -75,6 +78,9 @@ function verify(source:string){
     ['del cache[key]','pass','AssertionError'],
     ['cache.pop(key, None)  # Invalidate only the affected key.','pass','AssertionError'],
     ['cache.pop(key, None)  # Invalidate only the affected key.','cache.clear()',"KeyError: 'F'"],
+    ['entry = read_cache(key)','entry = cache.get(key)','AssertionError'],
+    ['write_cache(key, (now + ttl, outcome))','cache[key] = (now + ttl, outcome)','AssertionError'],
+    ['outcome = (UNKNOWN, None)','outcome = (ABSENT, None)','AssertionError'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -100,6 +106,10 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('الكمية 0 قيمة موجودة');
       await expect(lab.locator('details')).toContainText('لا نعيد الغياب المنتهي');
       await expect(lab).toContainText('الإبطال نفسه ليس دليل حذف');
+      await expect(lab.locator('details')).toContainText('تجاوز المخبأ ليس hit ولا غيابًا');
+      await expect(lab.locator('details')).toContainText('لا ندّعي أنه مخزّن');
+      await expect(lab.locator('details')).toContainText('21 قراءة للمصدر وأربعة أخطاء مخبأ مصطنعة');
+
       await expect(lab).toContainText('لا فحص Redis');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);

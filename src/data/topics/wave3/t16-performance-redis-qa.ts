@@ -2612,7 +2612,7 @@ explicit retry after source deadline: Camera; 2 reads</pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-confirmed-absence-proof">
     <h4 id="cache-confirmed-absence-proof" class="text-lg font-black">مختبر Cache: المفتاح غائب، ولا العنصر مش موجود، ولا المصدر تعطل؟</h4>
     <p class="mt-2 leading-7">قد تريد تخزين نتيجة «العنصر غير موجود» مؤقتًا لتقليل قراءات مصدر متكررة. هذا يسمى تخزين الغياب المؤكد (negative cache). لكنه يختلف عن فقدان مفتاح المخبأ وعن فشل قراءة المصدر، كما أن كمية صفر لعنصر موجود ليست غيابًا. في Redis، رجوع GET بلا قيمة يعني أن مفتاح Redis غير موجود؛ لا يحسم وحده وجود العنصر في قاعدة البيانات.</p>
-    <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. نقارن أيضًا الحذف المؤكد مع وبدون إبطال قيمة موجودة؛ انتهاء الغياب لا يحميك من قيمة موجودة قديمة. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، لا Redis أو مصدر شبكة حقيقي.</p>
+    <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. نقارن أيضًا الحذف المؤكد مع وبدون إبطال قيمة موجودة؛ انتهاء الغياب لا يحميك من قيمة موجودة قديمة. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، مع أخطاء قراءة وكتابة مصطنعة للمخبأ. لا Redis أو مصدر شبكة حقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · negative_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الغياب المؤكد في المخبأ">نسخ الكود</button></div>
@@ -2623,6 +2623,9 @@ source = {"A": 0}
 unavailable = set()
 cache = {}
 reads = []
+cache_read_blocked = set()
+cache_write_blocked = set()
+cache_errors = []
 
 FOUND = "found"
 ABSENT = "not_found"
@@ -2636,8 +2639,28 @@ def from_source(key, now):
         return FOUND, source[key]
     return ABSENT, None
 
+def read_cache(key):
+    if key in cache_read_blocked:
+        raise TimeoutError("synthetic cache read failure")
+    return cache.get(key)
+
+def write_cache(key, value):
+    if key in cache_write_blocked:
+        raise TimeoutError("synthetic cache write failure")
+    cache[key] = value
+
 def lookup(key, now):
-    entry = cache.get(key)
+    try:
+        entry = read_cache(key)
+    except TimeoutError:
+        cache_errors.append(("read", key, now))
+        # Public read, with an explicit fallback policy in this fixture.
+        # Do not turn failure into a cache miss or attempt a cache write.
+        try:
+            outcome = from_source(key, now)
+        except TimeoutError:
+            outcome = (UNKNOWN, None)
+        return "bypass", *outcome
     if entry is not None:
         expires, outcome = entry
         if now &lt; expires:
@@ -2649,7 +2672,11 @@ def lookup(key, now):
         # Absence is not established. Never cache this as not_found.
         return "source", UNKNOWN, None
     ttl = 5 if outcome[0] == ABSENT else 60
-    cache[key] = (now + ttl, outcome)
+    try:
+        write_cache(key, (now + ttl, outcome))
+    except TimeoutError:
+        cache_errors.append(("write", key, now))
+        return "source-no-cache", *outcome
     return "source", *outcome
 
 def committed_create(key, count, invalidate=True):
@@ -2726,12 +2753,61 @@ assert observed == ("source", ABSENT, None)
 assert cache["G"] == (86, (ABSENT, None))
 print("G: invalidate on committed delete; source confirms absence, F untouched")
 
+# Independent examples with deliberately empty cache keys H/I/J.
+source["H"] = 6
+cache_read_blocked.add("H")
+observed = lookup("H", 90)
+assert observed == ("bypass", FOUND, 6)
+assert "H" not in cache
+cache_read_blocked.remove("H")
+observed = lookup("H", 91)
+assert observed == ("source", FOUND, 6)
+observed = lookup("H", 92)
+assert observed == ("hit", FOUND, 6)
+assert cache["H"] == (151, (FOUND, 6))
+print("H: cache read failure bypasses; source found 6; recovered cache hit")
+
+cache_write_blocked.add("I")
+observed = lookup("I", 93)
+assert observed == ("source-no-cache", ABSENT, None)
+assert "I" not in cache
+source["I"] = 8
+cache_write_blocked.remove("I")
+observed = lookup("I", 94)
+assert observed == ("source", FOUND, 8)
+observed = lookup("I", 95)
+assert observed == ("hit", FOUND, 8)
+assert cache["I"] == (154, (FOUND, 8))
+print("I: source confirmed absence; cache write failed; next read found 8")
+
+cache_read_blocked.add("J")
+unavailable.add("J")
+observed = lookup("J", 96)
+assert observed == ("bypass", UNKNOWN, None)
+assert "J" not in cache
+unavailable.remove("J")
+observed = lookup("J", 97)
+assert observed == ("bypass", ABSENT, None)
+assert "J" not in cache
+cache_read_blocked.remove("J")
+observed = lookup("J", 98)
+assert observed == ("source", ABSENT, None)
+observed = lookup("J", 99)
+assert observed == ("hit", ABSENT, None)
+assert cache["J"] == (103, (ABSENT, None))
+assert cache_errors == [
+    ("read","H",90), ("write","I",93), ("read","J",96), ("read","J",97)
+]
+print("J: both fail unknown; source recovers absent; cache recovers then hit")
+
 assert reads == [
     ("A", 0), ("B", 2), ("B", 7), ("C", 8), ("C", 9),
     ("D", 10), ("D", 11), ("E", 12), ("E", 17), ("E", 18),
     ("F", 19), ("F", 79), ("G", 80), ("G", 81),
+    ("H", 90), ("H", 91), ("I", 93), ("I", 94),
+    ("J", 96), ("J", 97), ("J", 98),
 ]
-print("exact source reads=14; cache hits do not extend TTL")
+print("exact source reads=21; cache errors=4; hits do not extend TTL")
 print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -2743,10 +2819,13 @@ print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</co
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>D وE:</strong> فشل D عند 10 يعني مجهولًا بلا cache، ونجاح القراءة 11 يعيد 2. وعند انتهاء غياب E في 17 مع فشل المصدر، لا نعيد الغياب المنتهي؛ مجهول ثم موجود بكمية 5 عند 18.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>F:</strong> المصدر أعاد كمية 7 عند 19 ثم حُذف السجل (حذف مؤكد في العينة) بدون إبطال. عند 21 ترجع القيمة 7 من المخبأ رغم غياب السجل عن المصدر. عند 79 تنتهي القيمة ويؤكد المصدر الغياب، فيُخزّن الغياب حتى 84.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>G:</strong> القيمة 9 خُزّنت عند 80؛ بعد الحذف المؤكد وإبطال مفتاح G فقط نقرأ الغياب من المصدر عند 81، ونثبت أن مخبأ F لم يتغير. الإبطال نفسه ليس دليل حذف؛ القراءة المستقلة هنا تثبت الغياب. لا تُبطل بناءً على افتراض نجاح كتابة مجهولة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>H:</strong> في هذا الكتالوج العام اخترنا صراحة تجاوز المخبأ إذا تعذرت قراءته. عند 90 نقرأ 6 من المصدر بلا كتابة إلى المخبأ (<code dir="ltr">bypass</code>)؛ عند 91 يعود المخبأ ونخزّن القراءة الجديدة، وفي 92 hit. تجاوز المخبأ ليس hit ولا غيابًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>I:</strong> المصدر يؤكد الغياب عند 93 لكن كتابة المفتاح تفشل (<code dir="ltr">source-no-cache</code>). الغياب لا يزال نتيجة قراءة ناجحة في ذلك الوقت، لكن لا ندّعي أنه مخزّن. بعد إنشاء I في العينة وتعافي الكتابة، قراءة 94 تعيد 8 ثم hit عند 95.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>J:</strong> فشل المخبأ والمصدر عند 96 يعني مجهولًا. في 97 يعود المصدر ويؤكد الغياب مع استمرار فشل المخبأ، ولا نخزّنه. في 98 يعمل الاثنان ونخزّن الغياب حتى 103، وفي 99 hit. الأربعة أخطاء في سجل المخبأ منفصلة عن 21 قراءة مصدر ناجحة أو فاشلة.</li>
       </ol>
-      <p class="mt-3 leading-7">نفحص القيم والحالات ومواعيد الصلاحية وسجل 14 قراءة للمصدر؛ عددها ليس زمن أداء. لا نعطي المصدر الفاشل مهلة غياب اصطناعية ولا نمددها عند hit.</p>
+      <p class="mt-3 leading-7">نفحص القيم والحالات ومواعيد الصلاحية وسجل 21 قراءة للمصدر وأربعة أخطاء مخبأ مصطنعة؛ عددها ليس زمن أداء. لا نعطي المصدر الفاشل مهلة غياب اصطناعية ولا نمددها عند hit.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> وثّق معنى missing cache key مقابل غياب موثوق ومجهولًا، وكيف تميّز الصفر، وتمثيل نتيجة الغياب وTTL والإبطال بعد كتابة مؤكدة أو حد عدم الحداثة المقبول. لا تخزّن 401/403 أو 404 الذي يخفي الصلاحيات كمعلومة عامة عن وجود المورد، ولا تستخدم النموذج لضمان قرار حجز أو صلاحيات. هذه محاكاة متسلسلة بوقت اصطناعي، لا فحص Redis أو فشل شبكة حقيقي أو DB أو تزامن أو زمن أو نشر. راجع <a href="https://redis.io/docs/latest/commands/get/" class="underline">Redis GET</a> و<a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/" class="underline">cache-aside</a>، واختبر <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center underline">التداخل مع الإبطال وإعادة الملء المتأخر</a> بشكل منفصل. إن لم تُشغّل Redis الحقيقي سجل «لم يُنفّذ».</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> وثّق معنى missing cache key مقابل غياب موثوق ومجهولًا، وكيف تميّز الصفر، وتمثيل نتيجة الغياب وTTL والإبطال بعد كتابة مؤكدة أو حد عدم الحداثة المقبول. لا تخزّن 401/403 أو 404 الذي يخفي الصلاحيات كمعلومة عامة عن وجود المورد، ولا تستخدم النموذج لضمان قرار حجز أو صلاحيات. تجاوز المخبأ هنا قرار لقراءة عامة بمفاتيح تدريبية تبدأ بلا قيم قديمة. لا نعمّمه على جميع الأنظمة: راجع حدود حمل المصدر والمهلة وسياق الصلاحية وماذا تفعل عند تعافي مخبأ فيه قيم قديمة. فشل كتابة القيمة في النموذج محدد وقاطع، وليس ردًا مفقودًا بعملية قد تكون نجحت. هذه محاكاة متسلسلة بوقت اصطناعي، لا فحص Redis أو فشل شبكة حقيقي أو DB أو تزامن أو زمن أو نشر. راجع <a href="https://redis.io/docs/latest/commands/get/" class="underline">Redis GET</a> و<a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/" class="underline">cache-aside</a>، واختبر <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center underline">التداخل مع الإبطال وإعادة الملء المتأخر</a> بشكل منفصل. إن لم تُشغّل Redis الحقيقي سجل «لم يُنفّذ».</p>
     <!-- reader-example-return:cache-confirmed-absence-proof -->
   </section>
 

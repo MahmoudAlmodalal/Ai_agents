@@ -18,7 +18,7 @@ const cases=[
   ["relational-erd-design","erd-partial-unique-proof","active_assignment_lab.py","aa849658dbd8a180ee92f75f9651412c113f61fc36d1d682c24e3598c958477a"],
   ["redis-optional-infrastructure","cache-late-refill-proof","cache_late_fill_lab.py","8a39851814f8a0d6f92bb08c52e6acce493d88cceda6711dbde754790c124de0"],
   ["redis-optional-infrastructure","cache-shared-miss-proof","cache_shared_miss_lab.py","973be45d8e8dde8035a6de4ea74d8835e77cb34f1a797066305ead3aa76be77b"],
-  ["redis-optional-infrastructure","cache-confirmed-absence-proof","negative_cache_lab.py","4147fe341880f15c8d7995affc834734ba197ad8477018ef0bd85e8c90fb5fc6"],
+  ["redis-optional-infrastructure","cache-confirmed-absence-proof","negative_cache_lab.py","a59f6294693b8a130467b3fbfc9927aa454c3ce83a81e1e2591b3f8342715756"],
   ["redis-optional-infrastructure","cache-filter-key-proof","cache_filter_key_lab.py","4f1ca02463d2690eff7f29e081cb1cbf589616785faee8005ec20f4b4fbb8ed8"],
   ["redis-optional-infrastructure","cache-schema-version-proof","cache_schema_version_lab.py","b0ac4189f3377e2d3312cf7ff926408a0c4ac57bbb5c8f209802f93a46d2c282"],
   ["auth-permissions","auth-cache-scope-proof","protected_cache_demo.py","be9dce3e30e11d6d1dc52bbc17b2c8d300184de675a2b6a5c46728669bdab912"],
