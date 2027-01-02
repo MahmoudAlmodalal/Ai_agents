@@ -29,6 +29,11 @@ function verifyRuntime(source:string){
     "targeted archive: RETURNING [107]; seven records",
     "untargeted conflict: RETURNING []; C/U3 still absent",
     "targeted primary key conflict 23505; new id 108 created, eight exact rows",
+    "naive commit: missing target RETURNING []; A/U1 has zero active",
+    "guarded 102 -> 999: target not matched; rollback",
+    "guarded 102 -> 109: target not matched; rollback",
+    "guarded 103 -> 101: source not matched; rollback",
+    "guarded 102 -> 101: exact nine rows; A/U1 active 101",
     "PGlite memory fixture only; server migration and concurrency NOT RUN",
   ]);
   for(const [mutated,error] of [
@@ -42,6 +47,9 @@ function verifyRuntime(source:string){
     [source.replace("INSERT INTO memberships VALUES (107,'A','U1','archived')","INSERT INTO memberships VALUES (109,'A','U1','archived')"), 'archived history inserted'],
     [source.replace("INSERT INTO memberships VALUES (104,'C','U3','active')","INSERT INTO memberships VALUES (109,'C','U3','active')"), 'untargeted conflict returns no row'],
 
+    [source.replace('if (activated.length !== 1 || activated[0].id !== toId ||','if (false && (activated.length !== 1 || activated[0].id !== toId ||').replace('activated[0].status !== "active") throw','activated[0].status !== "active")) throw'), 'Missing expected rejection'],
+    [source.replace("AND team_id='A' AND account_id='U1' AND status=$2", "AND status=$2"), 'Missing expected rejection'],
+    [source.replace('if (archived.length !== 1 || archived[0].id !== fromId ||','if (false && (archived.length !== 1 || archived[0].id !== fromId ||').replace('archived[0].status !== "archived") throw','archived[0].status !== "archived")) throw'), 'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -64,11 +72,13 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(6);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('عضويتان مؤرشفتان 101 و102');
       await expect(lab.locator('details')).toContainText('102, 104, 105');
       await expect(lab.locator('details')).toContainText('العضوية C/U3 غير موجودة');
       await expect(lab.locator('details')).toContainText('لا تعتبر قائمة فارغة دليلًا');
+      await expect(lab.locator('details')).toContainText('ينجح COMMIT وتبقى A/U1 بلا عضوية نشطة');
+      await expect(lab.locator('details')).toContainText('بقاء الصفوف التسعة بالقيم نفسها');
       await expect(lab).toContainText('لا يحدد مَن يحق له التفعيل أو الإلغاء');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -109,7 +119,7 @@ test('PostgreSQL partial uniqueness is preserved by genuine saved lesson navigat
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(code);
-  if(process.env.AI_PGLITE_TEST_PATH){ const actual=run(code); expect(actual.status,actual.stderr).toBe(0); expect(actual.stdout).toContain('new id 108 created, eight exact rows'); }
+  if(process.env.AI_PGLITE_TEST_PATH){ const actual=run(code); expect(actual.status,actual.stderr).toBe(0); expect(actual.stdout).toContain('guarded 102 -> 101: exact nine rows; A/U1 active 101'); }
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('102, 104, 105');
   await expect(lab.locator('details')).toContainText('العضوية C/U3 غير موجودة');
@@ -140,12 +150,13 @@ test('both extracted archives preserve exact PostgreSQL partial unique source an
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
-      if(process.env.AI_PGLITE_TEST_PATH){ const actual=run(code);expect(actual.status,actual.stderr).toBe(0);expect(actual.stdout).toContain('new id 108 created, eight exact rows'); }
+      if(process.env.AI_PGLITE_TEST_PATH){ const actual=run(code);expect(actual.status,actual.stderr).toBe(0);expect(actual.stdout).toContain('guarded 102 -> 101: exact nine rows; A/U1 active 101'); }
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('102, 104, 105');
       await expect(lab).toContainText('العضوية C/U3 غير موجودة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('هدف ON CONFLICT يحتاج شرط الفهرس الجزئي');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('تفرد حسب حالة السجل مع الاحتفاظ بالتاريخ');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('UPDATE صفر صف ليس خطأ');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

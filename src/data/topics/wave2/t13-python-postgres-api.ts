@@ -2637,7 +2637,7 @@ try {
       <h4 id="postgres-active-unique-proof" class="text-lg font-black">مختبر PostgreSQL: عضوية نشطة واحدة، وتاريخ العضويات يبقى؟</h4>
       <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا مستقلًا: لكل زوج (فريق، حساب) عضوية نشطة واحدة على الأكثر، لكن يمكن الاحتفاظ بأكثر من عضوية مؤرشفة. الفريق مختلف أو الحساب مختلف مسموح. القاعدة ليست شرطًا عامًا للمنتجات أو BorrowHub. قيد UNIQUE على الزوج وحده يمنع حفظ التاريخ أيضًا، وإضافة status للمفتاح الفريد لا تسمح بأكثر من صف مؤرشف للزوج.</p>
       <p class="mt-2 leading-7">الحل في العينة فهرس فريد جزئي (Partial Unique Index): <bdi dir="ltr"><code>ON memberships(team_id, account_id) WHERE status = 'active'</code></bdi>. يُطبّق التفرد على الصفوف التي تحقق الشرط. نقيّد status إلى active وarchived، ونمنع NULL حتى لا يصبح الغياب طريقة للتهرب من عقد الحالة.</p>
-      <p class="mt-2 leading-7">نستخدم PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة، ولا نتصل بقاعدة مشروع. في مجلد تدريب مستقل مع Node.js 24 وnpm نفّذ <code dir="ltr">npm init -y</code> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (أول تثبيت يحتاج إنترنت). انسخ <bdi dir="ltr"><code>postgres_active_unique_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_active_unique_lab.mjs</code></bdi>. لا توجد اعتمادية npm داخل الحزمة. بعد تجربة التفعيل والأرشفة، نقارن استعلامات ON CONFLICT على نفس الصفوف الستة مع فهرس جزئي: هل يكفي تحديد عمودي الفريق والحساب؟ وهل عدم حدوث استثناء يعني أن العضوية المطلوبة أصبحت موجودة؟</p>
+      <p class="mt-2 leading-7">نستخدم PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة، ولا نتصل بقاعدة مشروع. في مجلد تدريب مستقل مع Node.js 24 وnpm نفّذ <code dir="ltr">npm init -y</code> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (أول تثبيت يحتاج إنترنت). انسخ <bdi dir="ltr"><code>postgres_active_unique_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_active_unique_lab.mjs</code></bdi>. لا توجد اعتمادية npm داخل الحزمة. بعد تجربة التفعيل والأرشفة، نقارن استعلامات ON CONFLICT على نفس الصفوف الستة مع فهرس جزئي: هل يكفي تحديد عمودي الفريق والحساب؟ وهل عدم حدوث استثناء يعني أن العضوية المطلوبة أصبحت موجودة؟ ثم نقارن استبدالًا يلتزم دون تحديث الهدف باستبدال يتحقق من هوية وحالة كل صف قبل الالتزام.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_active_unique_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التفرد الجزئي">نسخ الكود</button></div>
         <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -2739,6 +2739,54 @@ try {
   assert.deepEqual(await rows(), [...seven, row(108,"C","U3","active")],
     "eight exact membership records");
   console.log("targeted primary key conflict 23505; new id 108 created, eight exact rows");
+  // A partial unique index permits zero active rows. For this operation
+  // only, our training contract requires replacing the reviewed member.
+  await db.exec("INSERT INTO memberships VALUES (109,'D','U4','archived')");
+  const baseline = [...seven, row(108,"C","U3","active"),
+    row(109,"D","U4","archived")];
+  assert.deepEqual(await rows(), baseline);
+  const change = (tx, id, from, to) =&gt; tx.query(
+    "UPDATE memberships SET status=$3 WHERE id=$1 " +
+    "AND team_id='A' AND account_id='U1' AND status=$2 RETURNING id,status",
+    [id, from, to]);
+  await db.transaction(async tx =&gt; {
+    assert.deepEqual((await change(tx,102,"active","archived")).rows,
+      [{id:102,status:"archived"}]);
+    // No matching row is a successful UPDATE, not a SQL exception.
+    assert.deepEqual((await change(tx,999,"archived","active")).rows, []);
+  });
+  const zeroActive = baseline.map(r =&gt; r.id === 102 ? {...r,status:"archived"} : r);
+  assert.deepEqual(await rows(), zeroActive, "naive commit leaves no active A/U1");
+  console.log("naive commit: missing target RETURNING []; A/U1 has zero active");
+  // Restore ONLY this isolated fixture for a fair comparison.
+  await db.exec("UPDATE memberships SET status='active' WHERE id=102");
+  assert.deepEqual(await rows(), baseline);
+
+  async function replaceReviewed(fromId,toId) {
+    await db.transaction(async tx =&gt; {
+      const archived = (await change(tx,fromId,"active","archived")).rows;
+      if (archived.length !== 1 || archived[0].id !== fromId ||
+          archived[0].status !== "archived") throw Error("source not matched");
+      const activated = (await change(tx,toId,"archived","active")).rows;
+      if (activated.length !== 1 || activated[0].id !== toId ||
+          activated[0].status !== "active") throw Error("target not matched");
+    });
+  }
+  for (const [fromId,toId,reason] of [
+    [102,999,"target not matched"],
+    [102,109,"target not matched"],
+    [103,101,"source not matched"],
+  ]) {
+    await assert.rejects(() =&gt; replaceReviewed(fromId,toId),
+      error =&gt; error.message === reason);
+    assert.deepEqual(await rows(), baseline, "rejected replacement preserves all rows");
+    console.log("guarded " + fromId + " -&gt; " + toId + ": " + reason + "; rollback");
+  }
+  await replaceReviewed(102,101);
+  const final = baseline.map(r =&gt; r.id === 102 ? {...r,status:"archived"} :
+    r.id === 101 ? {...r,status:"active"} : r);
+  assert.deepEqual(await rows(), final, "exact approved replacement");
+  console.log("guarded 102 -&gt; 101: exact nine rows; A/U1 active 101");
   console.log("PGlite memory fixture only; server migration and concurrency NOT RUN");
 } finally {
   await db.close();
@@ -2753,8 +2801,9 @@ try {
           <li>النتيجة المتوقعة: العضويات النشطة بمعرّفات <bdi dir="ltr">102, 104, 105</bdi> مع بقاء السجلات الستة. نجاح عدد السجلات وحده لا يكفي دون فحص الهويات والحالات.</li>
           <li><strong>هدف التعارض:</strong> في العينة الفهرس الفريد على الزوج جزئي وليس قيدًا مسمّى على الجدول. <bdi dir="ltr"><code>ON CONFLICT(team_id,account_id)</code></bdi> دون شرط مطابق لا يجد فهرسًا مناسبًا (42P10)، ومحاولة استعمال اسم الفهرس كاسم قيد تعطي 42704؛ لم يتغيّر أي صف. مع إضافة <bdi dir="ltr"><code>WHERE status='active'</code></bdi> إلى هدف التعارض، <bdi dir="ltr"><code>DO NOTHING RETURNING id</code></bdi> يرجع قائمة فارغة عند تكرار العضوية النشطة؛ تبقى 102 هي النشطة، ولا تُنشأ 107. الصف المؤرشف بالمعرّف 107 يقبل، فيبقى التاريخ.</li>
           <li><strong>لا تبتلع تعارضًا آخر:</strong> نجرّب الآن المعرّف 104 المستخدم أصلًا لعضوية مختلفة، مع الزوج الجديد C/U3. <bdi dir="ltr"><code>ON CONFLICT DO NOTHING</code></bdi> العام يرجع قائمة فارغة أيضًا، لكن العضوية C/U3 غير موجودة. عند تحديد هدف الفهرس الجزئي، يظهر تعارض المفتاح الأساسي 23505 بدل إخفائه. في العينة فقط نستخدم معرّفًا جديدًا 108 مُقرّرًا صراحة لعضوية C/U3 فتنجح القراءة الدقيقة لثمانية صفوف. لا تعتبر قائمة فارغة دليلًا على وجود عضوية مطابقة، ولا تعالج تعارض الهوية بإعادة تلقائية دون عقد ومراجعة.</li>
+          <li><strong>معاملة بلا استثناء ليست استبدالًا صحيحًا:</strong> نضيف 109 مؤرشفة في نطاق آخر. في المحاولة الساذجة، أرشفة 102 تنجح، وتفعيل 999 الغائب يرجع <bdi dir="ltr"><code>RETURNING []</code></bdi> دون خطأ SQL. ينجح COMMIT وتبقى A/U1 بلا عضوية نشطة؛ الفهرس يسمح بذلك. نعيد حالة العينة المعزولة فقط، ثم نجعل الاستبدال المشروط يتأكد من صف المصدر والهدف (المعرّف والحالة والنطاق) قبل الالتزام. الهدف 999 الغائب أو 109 من نطاق آخر، والمصدر 103 المؤرشف، تُرفض وتُلغى المعاملة مع بقاء الصفوف التسعة بالقيم نفسها. أخيرًا ينجح الاستبدال المصرّح به في العينة من 102 إلى 101، ونقرأ التسعة بالضبط. ليست هذه سياسة تفرض وجود عضوية نشطة دائمًا، بل شرط عملية الاستبدال فقط.</li>
         </ol>
-        <p class="mt-2 leading-7">شرط الفهرس يضمن «على الأكثر واحدة» وليس «لابد من واحدة». لا يحدد مَن يحق له التفعيل أو الإلغاء، ولا يثبت سجل تدقيق كاملًا. لا تستخدم الأرشفة بوصفها حذفًا أو وسيلة لتجاوز العقد.</p>
+        <p class="mt-2 leading-7">شرط الفهرس يضمن «على الأكثر واحدة» وليس «لابد من واحدة». لا يحدد مَن يحق له التفعيل أو الإلغاء، ولا يثبت سجل تدقيق كاملًا. لا تستخدم الأرشفة بوصفها حذفًا أو وسيلة لتجاوز العقد. راجع <a href="https://www.postgresql.org/docs/19/sql-update.html" class="underline">توثيق UPDATE وRETURNING</a> (صفر صف ليس خطأً) و<a href="https://www.postgresql.org/docs/19/tutorial-transactions.html" class="underline">المعاملات</a>؛ المصادر تحتاج إنترنت.</p>
       </details>
       <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> في نسخة ثانية من ملف التدريب فقط، أزل شرط الفهرس الجزئي ثم شغّل: ستُرفض الصفوف المؤرشفة المتكررة. أعد الشرط وأزل مستوى الفريق من المفتاح: ستتعارض العضويات في فريقين. هذان فشلان في النطاق المقصود، مش دليلًا لصلاحية نسخة معطوبة.</p>
       <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق قاعدة الحالة والنطاق والعمليات المرخصة في <bdi dir="ltr"><code>docs/POSTGRES_SETUP.md</code></bdi> قبل تصميم migration. اختبر الإدخال وتغيير الحالة، المعرّفات خارج النطاق، والصفوف القديمة؛ اختبر هدف ON CONFLICT وRETURNING والقراءة الفعلية عند كل نوع تعارض؛ افصل نتيجة هذا المحرك المحلي عن اختبار الخادم أو ORM، والأقفال والتزامن والانتقال الحقيقي للبيانات. إذا لم تنفّذها اكتب «لم يُفحص». <a href="#postgres-normalized-unique-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع التفرد حسب التعبير والنطاق</a>.</p>
