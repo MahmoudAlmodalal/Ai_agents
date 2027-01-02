@@ -25,6 +25,9 @@ function verify(source: string, overrides?: Record<string, string>) {
     'apply --index: reviewed index and later draft restored separately',
     'stash -u: new note captured, ignored cache stays outside',
     'restored exact values and two stash entries; HEAD unchanged',
+    'pathspec: plan reset; other index and working drafts untouched',
+    'stash trees: other staged value included, unrelated unstaged value absent',
+    'three entries; third inspected only, not applied',
     'Synthetic Git only; conflict recovery, remote and deployment NOT RUN',
   ]);
   for (const [from,after] of [
@@ -33,6 +36,9 @@ function verify(source: string, overrides?: Record<string, string>) {
     ['git("stash", "apply", "--index", first)','git("stash", "apply", first)'],
     ['git("stash", "push", "-u", "-m", "tracked plus untracked")','git("stash", "push", "-a", "-m", "tracked plus untracked")'],
     ['git("stash", "apply", "--index", second)','git("stash", "pop", "--index", "stash@{0}")'],
+    ['git("stash", "push", "-m", "plan path only", "--", "plan.txt")','git("stash", "push", "-m", "plan path only")'],
+    ['git("stash", "push", "-m", "plan path only", "--", "plan.txt")','git("stash", "push", "-m", "plan path only", "--", "other.txt")'],
+    ['git("add", "--", "other.txt")','pass'],
   ] as const) {
     const changed=source.replace(from,after);
     expect(changed).not.toBe(source);
@@ -58,6 +64,8 @@ for (const javaScriptEnabled of [true, false]) {
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('الملف عاد، لكن المرحلة لم تعد');
       await expect(lab.locator('details')).toContainText('stash ليس نسخة احتياطية كاملة');
+      await expect(lab.locator('details')).toContainText('تحديد المسار لا يثبت عزل محتوى اللقطة');
+      await expect(lab.locator('details')).toContainText('other-stage في كلتيهما، لا other-draft');
       await expect(lab).toContainText('لا تدّعِ نجاح استعادة متعارضة أو رفعًا أو نشرًا');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -123,7 +131,9 @@ test('both extracted archives preserve the exact local stash fixture and limitat
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('stash ليس نسخة احتياطية كاملة');
+      await expect(lab).toContainText('لا نشارك اللقطة ولا نطبّق stash الثالث');
       expect(readFileSync(folder + 'learning-summary.md','utf8')).toContain('apply العادي يعيد draft لكن المرحلة base');
+      expect(readFileSync(folder + 'learning-summary.md','utf8')).toContain('لا يعني نطاق التراجع الحي نطاق محتوى السجل');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
       await expect(entry).toBeFocused();

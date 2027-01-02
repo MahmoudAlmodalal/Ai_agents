@@ -1847,7 +1847,7 @@ print("Synthetic Git history only; project integration and deployment NOT RUN")<
             <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>توقّع</strong><p>أي ملفين يبقيان بعد stash الافتراضي؟ لو عاد نص draft هل عاد reviewed إلى المرحلة؟</p></div>
             <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دليل مستقل</strong><p>اقرأ HEAD والمرحلة والملف الفعلي، والملفات الجديدة والمتجاهلة. قارن apply وapply --index ثم -u.</p></div>
           </div>
-          <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>stash_scope_lab.py</code></bdi> وشغّله مع Python 3.11+ وGit 2.32+ على Linux أو WSL في مجلد مستقل دون -O أو PYTHONOPTIMIZE. عند تعطيل التأكيدات يتوقف قبل إنشاء أي مستودع، أي أن الفحوص لم تُنفّذ. كل الملفات اصطناعية داخل مجلد مؤقت، وإعادة plan.txt إلى HEAD بين التجربتين تخص هذا الملف فقط داخل العينة. لا تنفّذ أوامر التنظيف أو stash منفصلة على مشروعك، ولا تفترض موافقة مالك الملفات. لا تنزيل مستقل.</p>
+          <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>stash_scope_lab.py</code></bdi> وشغّله مع Python 3.11+ وGit 2.32+ على Linux أو WSL في مجلد مستقل دون -O أو PYTHONOPTIMIZE. عند تعطيل التأكيدات يتوقف قبل إنشاء أي مستودع، أي أن الفحوص لم تُنفّذ. كل الملفات اصطناعية داخل مجلد مؤقت، وفي تجربة pathspec الإضافية فُحص Git 2.56.1؛ افحص نسختك بدل تعميم شكل اللقطة، وإعادة plan.txt إلى HEAD بين التجربتين تخص هذا الملف فقط داخل العينة. لا تنفّذ أوامر التنظيف أو stash منفصلة على مشروعك، ولا تفترض موافقة مالك الملفات. لا تنزيل مستقل.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · stash_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق stash">نسخ الكود</button></div>
             <pre class="code-content"><code># Execute only in the new synthetic repository.
@@ -1898,7 +1898,9 @@ with TemporaryDirectory(prefix="stash-training-") as folder:
     git("config", "stash.index", "false")
     write(".gitignore", "cache.txt")
     write("plan.txt", "base")
-    git("add", "--", ".gitignore", "plan.txt")
+    write("other.txt", "base")
+    write("later.txt", "base")
+    git("add", "--", ".gitignore", "plan.txt", "other.txt", "later.txt")
     git("commit", "-m", "synthetic baseline")
     base = git("rev-parse", "HEAD")
 
@@ -1959,6 +1961,43 @@ with TemporaryDirectory(prefix="stash-training-") as folder:
     assert git("remote") == ""
     print("restored exact values and two stash entries; HEAD unchanged")
 
+    # Scope of cleanup is distinct from contents of the stash object.
+    # Only synthetic files; inspect, but do not apply this third stash.
+    write("other.txt", "other-stage")
+    git("add", "--", "other.txt")
+    write("other.txt", "other-draft")
+    write("later.txt", "later-draft")
+    assert git("show", ":other.txt") == "other-stage"
+    assert git("show", ":later.txt") == "base"
+    git("stash", "push", "-m", "plan path only", "--", "plan.txt")
+    third = git("rev-parse", "refs/stash")
+    assert third not in (first, second)
+    assert state() == ("base", "base", "base")
+    assert git("show", ":other.txt") == "other-stage"
+    assert read("other.txt") == "other-draft"
+    assert git("show", ":later.txt") == "base"
+    assert read("later.txt") == "later-draft"
+    assert git("diff", "--cached", "--name-only").splitlines() == ["other.txt"]
+    assert git("diff", "--name-only").splitlines() == ["later.txt", "other.txt"]
+    assert git("show", third + ":plan.txt") == "draft"
+    assert git("show", third + "^2:plan.txt") == "reviewed"
+    assert git("show", third + ":other.txt") == "other-stage"
+    assert git("show", third + "^2:other.txt") == "other-stage"
+    assert git("show", third + ":later.txt") == "base"
+    assert git("show", third + "^2:later.txt") == "base"
+    assert git("diff", "--name-only", base, third).splitlines() == ["other.txt", "plan.txt"]
+    assert git("diff", "--name-only", base, third + "^2").splitlines() == ["other.txt", "plan.txt"]
+    assert read("note.txt") == "new note"
+    assert read("cache.txt") == "dummy ignored cache"
+    assert command("rev-parse", "--verify", third + "^3").returncode != 0
+    assert git("stash", "list", "--format=%H").splitlines() == [third, second, first]
+    assert git("rev-parse", "HEAD") == base
+    assert git("branch", "--show-current") == "training"
+    assert git("remote") == ""
+    print("pathspec: plan reset; other index and working drafts untouched")
+    print("stash trees: other staged value included, unrelated unstaged value absent")
+    print("three entries; third inspected only, not applied")
+
 print("Synthetic Git only; conflict recovery, remote and deployment NOT RUN")</code></pre>
           </div>
           <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1968,6 +2007,8 @@ print("Synthetic Git only; conflict recovery, remote and deployment NOT RUN")</c
               <li><strong>apply العادي:</strong> يعود الملف draft، لكن المرحلة base؛ الفارق المجهز فارغ. الملف عاد، لكن المرحلة لم تعد. لا تجهّز كل شيء تلقائيًا لأنها قد تخلط قرارا راجعه صاحبه مع مسودة لاحقة.</li>
               <li><strong>apply --index:</strong> في التجربة المستقلة من نفس البداية بلا تعارض ترجع المرحلة reviewed والملف draft. افحص كلًا منهما قبل commit. يحتفظ apply بالسجل، بخلاف حذف السجل بعد pop ناجح. الاستعادة في فرع تغيّر أساسه قد تتعارض؛ لم نختبر ذلك ولم نستخدم pop أو drop.</li>
               <li><strong>stash -u:</strong> يسجل note.txt الجديد أيضًا ويزيله مؤقتًا من العمل، لكن cache.txt المتجاهَل يبقى خارجه. القيم الثلاث تعود بعد apply --index، ويعود note.txt؛ سجلّا stash موجودان وHEAD والفرع ثابتان. لا تستخدم -a لتجاوز ذلك عشوائيًا؛ يمكن أن يشمل ملفات متجاهلة حساسة. stash ليس نسخة احتياطية كاملة أو نقلًا إلى GitHub.</li>
+              <li><strong>تحديد المسار لا يثبت عزل محتوى اللقطة:</strong> في Git 2.56.1، نجهّز other.txt بقيمة other-stage ثم نعدّله إلى other-draft ونعدّل later.txt دون تجهيز. الأمر <bdi dir="ltr"><code>git stash push -m "plan path only" -- plan.txt</code></bdi> يعيد plan فقط إلى base، ويُبقي مرحلة other والعمل فيه وفي later دون تغيير. لكن قراءة الشجرتين المحفوظتين تُظهر other-stage في كلتيهما، لا other-draft؛ later يعود إلى base في الشجرتين. فرق كل شجرة عن HEAD يشمل other.txt وplan.txt، رغم أن الملف المتراجع حيًا هو plan.txt وحده. راجع محتوى الأبوين والشجرة بدل اعتبار اسم الرسالة أو المسار المتراجع دليلًا أن السجل لا يحتوي عملًا آخر.</li>
+              <li>لا نشارك اللقطة ولا نطبّق stash الثالث. بقاء الملفات الأخرى في مكانها ليس إثباتًا أنها خارج السجل، ولا أن الاستعادة لن تمسها. فُحصت القيم الدقيقة للمرحلة والعمل واللقطتين، وثلاثة سجلات، والفرع وHEAD ثابتان.</li>
             </ul>
           </details>
           <p class="mt-3 leading-7">في مشروعك راجع نطاق الملفات قبل أي عملية واسأل صاحب العمل قبل نقل تغييرات لا تخص التذكرة. سجّل الفرع وHEAD وفروق المرحلة والعمل والملفات غير المتتبعة، دون عرض بيانات حساسة. قارِن بعدها القيم والنطاق الذي أُعيد، ولا تدّعِ نجاح استعادة متعارضة أو رفعًا أو نشرًا. <a href="#github-detached-commit-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع أثر تبديل الفرع على مساحة العمل</a> · <a href="https://git-scm.com/docs/git-stash" class="underline">مرجع Git: خيارات stash وapply</a>.</p>
