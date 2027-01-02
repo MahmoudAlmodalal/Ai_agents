@@ -25,11 +25,23 @@ function run(source:string){
     'launcher on CONFIG_WRONG pipeline=7 reader=7 sink=0',
     'empty off CONFIG_MISSING pipeline=0 reader=8 sink=0',
     'empty on CONFIG_MISSING pipeline=8 reader=8 sink=0',
+    'app direct CONFIG_OK STEP_READY OUTER_READY exit=0',
+    'app conditional CONFIG_OK STEP_READY OUTER_READY exit=0',
+    'app checked CONFIG_OK STEP_READY OUTER_READY exit=0',
+    'launcher direct CONFIG_WRONG exit=7',
+    'launcher conditional CONFIG_WRONG STEP_READY OUTER_READY exit=0',
+    'launcher checked CONFIG_WRONG OUTER_BLOCKED=7 exit=7',
+    'empty direct CONFIG_MISSING exit=8',
+    'empty conditional CONFIG_MISSING STEP_READY OUTER_READY exit=0',
+    'empty checked CONFIG_MISSING OUTER_BLOCKED=8 exit=8',
   ]);
   for(const [before,after,label] of [
     ['then set -o pipefail','then set +o pipefail', "('launcher', 'on'"],
     ['statuses=("$?" "${PIPESTATUS[@]}")','statuses=("$?" 0 0)',"('launcher', 'off'"],
     ['sys.exit(7)','sys.exit(0)',"('launcher', 'off'"],
+    ['set -e','set +e',"('gate', 'launcher', 'direct'"],
+    ['|| return "$?"','|| true',"('gate', 'launcher', 'checked'"],
+    ['exit "$code"','exit 0',"('gate', 'launcher', 'checked'"],
   ]){
     const mutated=source.replace(before,after);
     expect(mutated).not.toBe(source);
@@ -58,6 +70,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('رمز خروج العملية وحده لا يثبت هوية الملف');
       await expect(lab.locator('details')).toContainText('رمز خروج الخط كله صفرًا حتى في حالتي الخطأ');
       await expect(lab.locator('details')).toContainText('قبل أمر آخر قد يغيّرهما');
+      await expect(lab.locator('details')).toContainText('شرط if قد يخفي الخطأ داخل الدالة');
+      await expect(lab.locator('details')).toContainText('OUTER_BLOCKED');
       await expect(lab).toContainText('لا تختبر systemd أو Docker أو نشرًا حقيقيًا');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -96,6 +110,7 @@ test('saved Linux lesson preserves the actual pipeline status example offline',a
   expect(recovered).toBe(source);run(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab).toContainText('رمز خروج الخط كله صفرًا حتى في حالتي الخطأ');
+  await expect(lab).toContainText('شرط if قد يخفي الخطأ داخل الدالة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('linux-server-operations')!.contentVersion));
 });
 
@@ -119,6 +134,7 @@ test('both extracted ZIPs retain the executable working directory example',async
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('relative=OTHER-TRAINING');
       await expect(lab).toContainText('رمز خروج الخط كله صفرًا حتى في حالتي الخطأ');
+      await expect(lab).toContainText('شرط if قد يخفي الخطأ داخل الدالة');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

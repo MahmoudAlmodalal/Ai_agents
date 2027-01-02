@@ -868,7 +868,7 @@ with TemporaryDirectory(prefix="path-proof-") as folder:
     <h4 id="linux-working-directory-proof" class="text-lg font-black">مختبر: نفس السكربت، ليش قرأ إعدادًا من مجلد ثاني؟</h4>
     <p class="mt-2 leading-7">التطبيق الذي يعمل من الطرفية قد يفشل عند تشغيله كخدمة أو يقرأ ملفًا آخر يحمل نفس الاسم. تشغيل السكربت بمسار مطلق لا يعني أن المسار النسبي للملفات داخله يبدأ من مجلد السكربت. المسار النسبي يُحل من مجلد العمل الحالي للعملية.</p>
     <p class="mt-2 leading-7">ننشئ ثلاثة مجلدات تدريبية: app يحتوي السكربت والملف المقصود، launcher يحتوي ملفًا اصطناعيًا آخر بالاسم نفسه، وempty لا يحتويه. نشغّل نفس السكربت بكل الحالات، ومجلد العمل هو المتغيّر الوحيد. في هذه العينة نختار ملفًا ملازمًا للسكربت، لذلك نحدد مساره باستخدام <bdi dir="ltr"><code>Path(__file__).resolve().parent</code></bdi> بدل المسار النسبي. ليس هذا الاختيار قاعدة لكل إعداد في الإنتاج.</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>working_directory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python working_directory_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+ مع Bash وcat في بيئة Linux). يجهّز مجلدًا مؤقتًا مستقلًا وملفات جديدة فقط، ويزيلها عند انتهاء التجربة. لا يقرأ .env أو إعدادات حقيقية ولا يتصل بخادم. ونقارن أيضًا سكربت تحقق صارمًا لهذه العينة: عند قراءة الملف الخاطئ أو الغائب، يخرج برمز غير صفري. ماذا يحدث لو مررنا مخرجات التحقق إلى أمر آخر مثل cat؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>working_directory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python working_directory_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+ مع Bash وcat في بيئة Linux). يجهّز مجلدًا مؤقتًا مستقلًا وملفات جديدة فقط، ويزيلها عند انتهاء التجربة. لا يقرأ .env أو إعدادات حقيقية ولا يتصل بخادم. ونقارن أيضًا سكربت تحقق صارمًا لهذه العينة: عند قراءة الملف الخاطئ أو الغائب، يخرج برمز غير صفري. ماذا يحدث لو مررنا مخرجات التحقق إلى أمر آخر مثل cat؟ وفي جزء مستقل، نفس القارئ ضمن دالة Bash مع <bdi dir="ltr"><code>set -e</code></bdi>: توقّع هل يوقف الخطأ الدالة إذا استدعيناها مباشرة، أو جعلناها شرط if.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · working_directory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مجلد العمل">نسخ الكود</button></div>
@@ -969,7 +969,70 @@ exit "\${statuses[0]}"
             actual = observed.stdout.strip().splitlines()
             assert observed.returncode == aggregate, (directory.name, mode, observed.returncode)
             assert actual == expected and not observed.stderr, (directory.name, mode, actual)
-            print(directory.name, mode, *actual)</code></pre>
+            print(directory.name, mode, *actual)
+
+    # Separate readiness gate: same strict reader, no pipeline.
+    # The echo markers are synthetic; they do not start any service.
+    unchecked = '''
+set -e
+check_config() {
+    "$1" -I "$2"
+    echo STEP_READY
+}
+'''
+    checked = '''
+set -e
+check_config() {
+    "$1" -I "$2" || return "$?"
+    echo STEP_READY
+}
+'''
+    direct = unchecked + '''
+check_config "$1" "$2"
+echo OUTER_READY
+'''
+    conditional = '''
+if check_config "$1" "$2"; then
+    echo OUTER_READY
+else
+    code=$?
+    echo "OUTER_BLOCKED=$code"
+    exit "$code"
+fi
+'''
+    for directory, message, status in [
+        (app, "CONFIG_OK", 0),
+        (launcher, "CONFIG_WRONG", 7),
+        (empty, "CONFIG_MISSING", 8),
+    ]:
+        for mode, shell_source in [
+            ("direct", direct),
+            ("conditional", unchecked + conditional),
+            ("checked", checked + conditional),
+        ]:
+            observed = subprocess.run(
+                [bash, "--noprofile", "--norc", "-c", shell_source,
+                 "training", sys.executable, str(strict)],
+                cwd=directory, env={"LANG": "C"}, capture_output=True,
+                text=True, timeout=10, check=False,
+            )
+            # Independent expectations for this fixed set of shell cases.
+            if status == 0 or mode == "conditional":
+                expected_lines = [message, "STEP_READY", "OUTER_READY"]
+                expected_status = 0
+            elif mode == "direct":
+                expected_lines = [message]
+                expected_status = status
+            else:
+                expected_lines = [message, "OUTER_BLOCKED=" + str(status)]
+                expected_status = status
+            actual = observed.stdout.strip().splitlines()
+            assert observed.returncode == expected_status, (
+                "gate", directory.name, mode, observed.returncode)
+            assert actual == expected_lines and not observed.stderr, (
+                "gate", directory.name, mode, actual)
+            print(directory.name, mode, *actual,
+                  "exit=" + str(observed.returncode))</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الملفات التي قُرئت</summary>
@@ -983,8 +1046,10 @@ anchored=APP-TRAINING</pre><p>المسار النسبي مفقود، والمل�
       </ol>
       <p class="mt-3 leading-7">رمز خروج العملية وحده لا يثبت هوية الملف؛ العينة ترجع MISSING عن قصد لتمييز الحالة، لا لتشغيل تطبيق حقيقي بإعداد ناقص. في الإنتاج لا تجعل الإعداد المطلوب المفقود يتحول إلى إعداد افتراضي مجهول دون سياسة متفق عليها.</p>
       <p class="mt-2 leading-7"><strong>تجربة Pipeline مستقلة على نفس المجلدات:</strong> القارئ الصارم يطبع CONFIG_OK ويخرج 0 في app، وCONFIG_WRONG مع 7 في launcher، وCONFIG_MISSING مع 8 في empty. القيم والأرقام اتفاق تدريبي لهذا السكربت وليست رموز Linux عامة. عندما يمرّ الإخراج إلى cat ينجح الأخير (0) في الحالات الثلاث. دون <bdi dir="ltr"><code>pipefail</code></bdi> يكون رمز خروج الخط كله صفرًا حتى في حالتي الخطأ. مع <bdi dir="ltr"><code>set -o pipefail</code></bdi> يبقى الصفر في app، لكن الفشل يرجع 7 أو 8 في الحالات الأخرى. نقرأ <bdi dir="ltr"><code>PIPESTATUS</code></bdi> ورمز الخط في نفس الإسناد مباشرة بعدها، قبل أمر آخر قد يغيّرهما. لو بدا الملف خاطئًا وتم تسجيل رسالته بنجاح، لا يعتبر ذلك تشغيلًا صحيحًا. هذه دلالات Bash في عينة محلية، لا وصفًا لكل shell أو إثباتًا بأن pipefail يصحّح الملف.</p>
+      <p class="mt-2 leading-7"><strong>شرط if قد يخفي الخطأ داخل الدالة:</strong> مع Bash و<code dir="ltr">set -e</code>، الاستدعاء المباشر لـ check_config في launcher أو empty يتوقف عند القارئ الصارم بعد CONFIG_WRONG أو CONFIG_MISSING ويخرج 7 أو 8 بلا STEP_READY. لكن حين نستدعي الدالة نفسها كشرط if، يُتجاهل أثر errexit داخل جسم الدالة في هذا السياق؛ يستمر echo الأخير بنجاح، فتظهر STEP_READY ثم OUTER_READY ويكون رمز الخروج صفرًا رغم إخفاق القارئ. نجاح الدالة هنا خطأ مقصود للتشخيص.</p>
+      <p class="mt-2 leading-7"><strong>انقل النتيجة صراحةً:</strong> اجعل الأمر الإلزامي في الدالة يتبعه <bdi dir="ltr"><code>|| return "$?"</code></bdi> قبل إعلان الجاهزية. عند الفشل يخرج جسم الدالة فورًا بالرمز 7 أو 8، ويطبع فرع else فقط OUTER_BLOCKED بنفس الرمز ثم يرجعه للمستدعي. في app الصحيحة تظهر علامتا الجاهزية والرمز صفر في المسارات الثلاثة. هذه تسع عمليات Bash متسلسلة محلية على نفس الملفات؛ العلامات نصوص تدريبية وليست بدء خدمة. لا تعتمد على set -e وحده ولا تضف || true لفحص إلزامي.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> دوّن من أين تبدأ عملية التشغيل، والمسار المقصود لملفات الإعداد، ومن يملكها، دون عرض قيم حساسة. إن كان تشغيل التحقق يمرّر المخرجات عبر Pipeline، سجّل حالة كل أمر والرمز الكلي، ولا تعتمد على نجاح أمر تسجيل الخرج وحده. إذا كان الملف إعدادًا خارجيًا للخدمة، استخدم مسارًا صريحًا موثقًا وفق نشر المشروع، لا تنسخه إلى مجلد الكود لمجرد حل الخطأ. هذه تجربة عمليات Python محلية لا تختبر systemd أو Docker أو نشرًا حقيقيًا أو صلاحيات حساب آخر.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> دوّن من أين تبدأ عملية التشغيل، والمسار المقصود لملفات الإعداد، ومن يملكها، دون عرض قيم حساسة. إن كان تشغيل التحقق يمرّر المخرجات عبر Pipeline، سجّل حالة كل أمر والرمز الكلي، ولا تعتمد على نجاح أمر تسجيل الخرج وحده. إذا استُدعيت دالة التحقق داخل if، افحص هل توقفت قبل إعلان الجاهزية وأعادت رمز الخطأ الأصلي، لا هل نفّذ echo الأخير بنجاح. إذا كان الملف إعدادًا خارجيًا للخدمة، استخدم مسارًا صريحًا موثقًا وفق نشر المشروع، لا تنسخه إلى مجلد الكود لمجرد حل الخطأ. هذه تجربة عمليات Python محلية لا تختبر systemd أو Docker أو نشرًا حقيقيًا أو صلاحيات حساب آخر.</p>
     <!-- reader-example-return:linux-working-directory-proof -->
   </section>
 
