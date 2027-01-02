@@ -14,6 +14,11 @@ const expected=[
   'absent: null',
   'old relay, inherited child, explicit child, unchanged relay: REV-A REV-A REV-B REV-A',
   'direct new launcher child: REV-B',
+  'putenv B: mapping A, inherited B, explicit mapped A',
+  'environ assignment C: mapping C, inherited C',
+  'unsetenv: mapping C, inherited null',
+  'del environ: mapping null, inherited null',
+
   'Local Python processes only; service reload NOT RUN',
 ].join('\n');
 const run=(source:string)=>spawnSync('python3',['-I','-c',source],{
@@ -34,6 +39,11 @@ function verify(source:string){
     ['inherited = value(child)','inherited = value(child, env={KEY: requested})','AssertionError'],
     ['explicit = value(child, env={KEY: requested})','explicit = value(child)','AssertionError'],
     ['after = os.getenv(KEY)','os.environ[KEY] = requested\nafter = os.getenv(KEY)','AssertionError'],
+    ['os.putenv(KEY, "REV-B")','os.environ[KEY] = "REV-B"','AssertionError'],
+    ['inherited = observe()','inherited = observe(env={KEY: mapped})','AssertionError'],
+    ['os.environ[KEY] = "REV-C"','os.putenv(KEY, "REV-C")','AssertionError'],
+    ['del os.environ[KEY]','os.unsetenv(KEY)','AssertionError'],
+
 
     ['if not sys.platform.startswith("linux"):', 'if True:', 'NOT RUN: use a Linux training environment'],
   ]){
@@ -62,6 +72,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('لا تطبع الأسرار');
       await expect(lab).toContainText('عملية جديدة لا تعني إعدادًا جديدًا');
       await expect(lab).toContainText('الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا');
+      await expect(lab).toContainText('حتى داخل العملية نفسها، مصدر القراءة مهم');
+      await expect(lab).toContainText('الطفل الذي يرث البيئة الفعلية يقرأ B');
       await expect(lab).toContainText('لا يختبر هذا المثال systemd أو Docker');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -100,6 +112,7 @@ test('genuine saved Linux lesson retains exact environment experiment and revisi
   verify(source);
   await lab.locator('summary').press('Enter');
   await expect(lab).toContainText('الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا');
+  await expect(lab).toContainText('حتى داخل العملية نفسها، مصدر القراءة مهم');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.getByRole('link',{name:'راجع الفرق مع ملف الإعداد المفتوح'}).press('Enter');
   const fileLab=fresh.locator('section[aria-labelledby="linux-open-config-proof"]');

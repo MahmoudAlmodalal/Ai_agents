@@ -47,7 +47,7 @@ const cases=[
   ["linux-server-operations","linux-working-directory-proof","working_directory_lab.py","1d675e852e41a8533120d98e57f509cf766b7d8883e6f463a6ef37d37534d8cd"],
   ["linux-server-operations","linux-resolved-path-proof","path_identity.py","38fb102740938b15ff59c8714ba5dee5233917bc1e23ba6e9e08f3bb6a04e661"],
   ["linux-server-operations","linux-open-config-proof","open_config_lab.py","12d0af217a71fbe67dd23b2e07ff52dbde69dbd59a9de0b9f60bf28d5a8d1ddd"],
-  ["linux-server-operations","linux-process-env-proof","linux_env_snapshot.py","9d9fdd7461deb12f786f97eb885212438bed290426260616f65de4e03908d914"],
+  ["linux-server-operations","linux-process-env-proof","linux_env_snapshot.py","06076fa7fbdbd514ae30080c39687c87f57131c0f8e4094763d9edc94fdff809"],
   ["backend-database-deployment","backend-cors-preflight-proof","cors_preflight_lab.py","39d03f32730dc5dab247b6fcb9f47bab5a146bb01b1fa952bc2bd035a3d03305"],
   ["backend-database-deployment","backend-column-rename-proof","column_rename_lab.py","19a02a59c79f573f3a2bb8571dbe928323df54e952dea9951763cf579ce9b7d8"],
   ["project-operations-runbook","backup-identity-proof","backup_identity_lab.py","1bd1a4ccf706b0fce2cecd72319b9029d8de97c05c9593c8497d479068f354d3"],

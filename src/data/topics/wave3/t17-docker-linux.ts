@@ -1337,6 +1337,49 @@ direct_new = read_new(relay_config)
 assert direct_new == "REV-B"
 print("old relay, inherited child, explicit child, unchanged relay:", *values)
 print("direct new launcher child:", direct_new)
+# One more isolated process: Python's mapping and the process environment
+# can diverge if code changes the latter directly through putenv/unsetenv.
+mapping_probe = """
+import json, os, subprocess, sys
+
+KEY = "LAB_REVISION"
+child = [sys.executable, "-I", "-c",
+         "import json, os; print(json.dumps(os.getenv('LAB_REVISION')))"]
+
+def observe(**options):
+    result = subprocess.run(child, capture_output=True, text=True,
+                            timeout=4, check=True, **options)
+    assert result.stderr == ""
+    return json.loads(result.stdout)
+
+initial = os.getenv(KEY)
+os.putenv(KEY, "REV-B")
+mapped = os.getenv(KEY)
+inherited = observe()
+explicit = observe(env={KEY: mapped})
+os.environ[KEY] = "REV-C"
+aligned = [os.getenv(KEY), observe()]
+os.unsetenv(KEY)
+removed = [os.getenv(KEY), observe()]
+del os.environ[KEY]
+cleared = [os.getenv(KEY), observe()]
+print(json.dumps([initial, mapped, inherited, explicit,
+                  aligned, removed, cleared]))
+"""
+mapping = subprocess.run(
+    [sys.executable, "-I", "-c", mapping_probe],
+    env={KEY: "REV-A"}, text=True, capture_output=True, timeout=10, check=True,
+)
+assert mapping.stderr == ""
+observed = json.loads(mapping.stdout)
+assert observed == [
+    "REV-A", "REV-A", "REV-B", "REV-A",
+    ["REV-C", "REV-C"], ["REV-C", None], [None, None]
+], observed
+print("putenv B: mapping A, inherited B, explicit mapped A")
+print("environ assignment C: mapping C, inherited C")
+print("unsetenv: mapping C, inherited null")
+print("del environ: mapping null, inherited null")
 print("Local Python processes only; service reload NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
@@ -1347,9 +1390,14 @@ explicit empty: ""
 absent: null
 old relay, inherited child, explicit child, unchanged relay: REV-A REV-A REV-B REV-A
 direct new launcher child: REV-B
+putenv B: mapping A, inherited B, explicit mapped A
+environ assignment C: mapping C, inherited C
+unsetenv: mapping C, inherited null
+del environ: mapping null, inherited null
 Local Python processes only; service reload NOT RUN</pre>
       <p class="mt-2 leading-7">حتى لو قرأت العملية القديمة بعد بدء الجديدة، تبقى القيمة A في هذه التجربة. في العملية الثالثة المفتاح موجود بقيمة نصية فارغة؛ في الرابعة المفتاح غير موجود و Python تعيد None، ممثلة بـ JSON null. لا تعتبر الفراغ نجاحًا لمجرد وجود المفتاح، ولا تدمج الحالتين في التقرير إذا كانت متطلبات مشروعك تفرّق بينهما.</p>
       <p class="mt-2 leading-7"><strong>عملية جديدة لا تعني إعدادًا جديدًا:</strong> العامل القديم A يبدأ طفلاً جديدًا بعد أن غيّر المشغّل إعداده إلى B. الطفل الذي يرث بيئة العامل يقرأ REV-A فعليًا. الطفل الثاني يحصل فقط على المفتاح التدريبي B عبر <bdi dir="ltr"><code>env</code></bdi> صريح؛ يقرأ REV-B، بينما العامل نفسه يبقى A. طفل المشغّل الجديد يقرأ B أيضًا. افحص مصدر بيئة كل عملية وقيمتها المقاسة بدل الاستدلال من كونها جديدة فقط. لا تستبدل بيئة تطبيق حقيقي بقاموس مفتاح واحد؛ هنا عامل وطفلان مصطنعان دون أسرار.</p>
+      <p class="mt-2 leading-7"><strong>حتى داخل العملية نفسها، مصدر القراءة مهم:</strong> في عملية تدريبية جديدة نبدأ بـ A ونستدعي <bdi dir="ltr"><code>os.putenv(KEY, "REV-B")</code></bdi> مباشرة. في Python 3.12 على Linux، <code dir="ltr">os.getenv</code> يقرأ قاموس Python <code dir="ltr">os.environ</code> الذي بقي A، لكن الطفل الذي يرث البيئة الفعلية يقرأ B. طفل بتهيئة صريحة مأخوذة من القاموس يقرأ A. تعيين <code dir="ltr">os.environ[KEY] = "REV-C"</code> يجعل القاموس والوراثة C معًا. استدعاء <code dir="ltr">os.unsetenv(KEY)</code> يزيل المفتاح من البيئة الفعلية، فيقرأ الطفل null مع بقاء C في القاموس. حذف المفتاح من القاموس يجعل الاثنين null. فحصنا هذه القيم فعليًا في عمليات محلية ببيئة اصطناعية ذات مفتاح واحد، لا نطبع بيئة جهازك ولا نغيّرها. لا تعمّم تفاصيل القاموس على لغات أو إصدارات أخرى، ولا تستعمل putenv لإدارة إعدادات كل عامل في نظام حي. لو كانت مكتبة تغيّر بيئة العملية مباشرة، افحص المصدر الفعلي الذي يستعمله التطبيق أو الطفل بدل الاعتماد على قراءة واحدة.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> سجّل إصدار الإعداد غير السري المتوقع، وهوية العمليات التي تحققت منها، وطريقة إدخال الإعداد. عند تغيير إعداد نشر حقيقي، ابحث عن آلية إعادة تحميل أو استبدال عمليات موثقة ومصرّح بها، ثم تحقق من إصدار الإعداد عند كل عامل ومن رحلات التطبيق وفق خطة التشغيل. لا تطبع الأسرار ولا تفترض أن عاملاً واحدًا محدث يعني أن البقية محدثة. لا يختبر هذا المثال systemd أو Docker أو توزيع الطلبات أو إعادة تحميل تطبيق حي. <a href="https://docs.python.org/3.12/library/subprocess.html#subprocess.run" class="underline">مرجع Python: بيئة العملية الجديدة</a> · <a href="#linux-open-config-proof" class="inline-flex min-h-[44px] items-center underline">راجع الفرق مع ملف الإعداد المفتوح</a>.</p>
     <!-- reader-example-return:linux-process-env-proof -->
