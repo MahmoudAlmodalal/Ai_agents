@@ -3063,6 +3063,17 @@ A=reviewed B=pending</pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟ ولو وصل النص <bdi dir="ltr"><code>"C"</code></bdi> بدل قائمة المعرّفات <bdi dir="ltr"><code>["C"]</code></bdi>، هل يجوز اعتبار الشاشة موجودة؟</p>
     <p class="mt-2 leading-7"><strong>عقد العينة:</strong> كل صفحة قاموس، و<code dir="ltr">ids</code> قائمة (قد تكون فارغة) من نصوص غير فارغة وليست مسافات فقط. مؤشر المتابعة إما <code dir="ltr">null</code> الصريح أو نص غير فارغ وليس مسافات فقط. لا نطبّع هوية المعرّف أو المؤشر؛ نقارن النص الأصلي. النص المفرد، الأرقام، الكائنات وغياب القائمة لا تُحوّل تلقائيًا إلى بيانات صحيحة. نفحص شكل الصفحة قبل إضافة معرّفاتها، ونضع حدًا تدريبيًا أقصاه ثلاث صفحات وخمسة معرّفات مقبولة. بلوغ الحد بصفحة أخيرة صريحة يختلف عن بلوغه مع مؤشر متابعة. لا نعمّم هذا العقد على أدوات MCP الحقيقية.</p>
+    <div id="mcp-wire-pagination-contrast" class="mt-4 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+      <p class="font-bold">السجل التدريبي مقابل رد MCP المعياري (إصدار <bdi dir="ltr">2026-07-28</bdi>)</p>
+      <p>هذه المقارنة تخص حقول نتيجة طلب قائمة مثل <code dir="ltr">tools/list</code> بعد التحقق من صحة الرد، لا سجلاً ناقصًا أو رد أداة تصميم مخصصًا.</p>
+      <ul class="mt-2 list-disc space-y-2 ps-5">
+        <li>في رد قائمة معياري صحيح: غياب حقل <code dir="ltr">nextCursor</code> يعني نهاية هذه القائمة.</li>
+        <li>في رد قائمة معياري صحيح: <bdi dir="ltr"><code>nextCursor: ""</code></bdi> مؤشر متابعة صالح، وليس نهاية. مرّر النص كما هو؛ فحص <bdi dir="ltr"><code>if (nextCursor)</code></bdi> وحده يخطئ هنا.</li>
+        <li>في سجل المضيف المصطنع أدناه: غياب <code dir="ltr">next_cursor</code> يعني أن التغطية غير معلومة، والنص الفارغ مرفوض حسب عقد العينة. لا تستخدم هذا العقد لفحص الرد المعياري.</li>
+      </ul>
+      <p class="mt-2"><bdi dir="ltr"><code>resultType: "complete"</code></bdi> قد يرافق مؤشر متابعة؛ اكتمال رد واحد لا يعني اكتمال كل الصفحات. وحتى اكتمال سرد الأدوات يخص ما أتاحه الخادم ضمن الصلاحية والسياق الحاليين؛ الأدوات قد تتغير مع الوقت أو التفويض على مستوى الطلب، ولا يثبت السرد لقطة ثابتة أو كل قدرات الخادم.</p>
+      <p class="mt-2">مقارنة من التوثيق فقط، لا اتصال فعلي أو تحقق من صلاحية. المصادر (تحتاج إنترنت): <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination" class="underline">Pagination</a> · <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#capabilities" class="underline">Tools: Capabilities</a>.</p>
+    </div>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>mcp_page_review_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_page_review_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا اتصال بالأدوات أو بالشبكة؛ نفحص سجلات معدّة يدويًا داخل الذاكرة، ولا نطلب صلاحيات إضافية أو نتبع مؤشرًا من مصدر حقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">

@@ -1,10 +1,24 @@
-import {expect,test} from '@playwright/test';
+import {expect,test,type Locator} from '@playwright/test';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {getTopicLearningContent} from '../src/lib/learningContent';
 const route='/learn/mcp-protocol',id='mcp-page-coverage-proof';
 const title='مختبر نتائج الأداة: الصفحة الأولى ما فيها الشاشة C، هل هذا دليل أنها غير موجودة؟';
 const run=(source:string)=>spawnSync('python3',['-I','-c',source],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:10000});
+async function verifyProtocolContrast(lab:Locator){
+  const contrast=lab.locator('#mcp-wire-pagination-contrast');
+  await expect(contrast).toBeVisible();
+  await expect(contrast).toContainText('2026-07-28');
+  await expect(contrast.locator('li')).toHaveCount(3);
+  await expect(contrast.locator('li').nth(0)).toContainText('غياب حقل nextCursor يعني نهاية هذه القائمة');
+  await expect(contrast.locator('li').nth(1)).toContainText('nextCursor: "" مؤشر متابعة صالح، وليس نهاية');
+  await expect(contrast.locator('li').nth(2)).toContainText('غياب next_cursor يعني أن التغطية غير معلومة، والنص الفارغ مرفوض حسب عقد العينة');
+  await expect(contrast).toContainText('resultType: "complete" قد يرافق مؤشر متابعة');
+  await expect(contrast).toContainText('لا يثبت السرد لقطة ثابتة');
+  await expect(contrast).toContainText('لا اتصال فعلي أو تحقق من صلاحية');
+  await expect(contrast.getByRole('link',{name:'Pagination',exact:true})).toHaveAttribute('href','https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination');
+  await expect(contrast.getByRole('link',{name:'Tools: Capabilities',exact:true})).toHaveAttribute('href','https://modelcontextprotocol.io/specification/2026-07-28/server/tools#capabilities');
+}
 function verify(source:string){
   const result=run(source);
   expect(result.status,result.stderr).toBe(0);
@@ -84,6 +98,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.getByRole('heading')).toBeFocused();
       const source=(await lab.locator('pre code').textContent())!;
       verify(source);
+      await verifyProtocolContrast(lab);
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
@@ -128,6 +143,7 @@ test('both extracted archives preserve exact MCP page review source and native n
       const actual=(await lab.locator('pre code').textContent())!;
       expect(actual).toBe(source);
       verify(actual);
+      await verifyProtocolContrast(lab);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('ظهورها مع بقاء القائمة غير مكتملة');
       await expect(lab.locator(':scope > details')).toContainText('invalid-ids');
@@ -161,6 +177,7 @@ test('genuine saved MCP topic retains validated page source and version offline'
   const actual=(await lab.locator('pre code').textContent())!;
   expect(actual).toBe(source);
   verify(actual);
+  await verifyProtocolContrast(lab);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('قبل دمج أي معرّف من الصفحة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('mcp-protocol')!.contentVersion));
