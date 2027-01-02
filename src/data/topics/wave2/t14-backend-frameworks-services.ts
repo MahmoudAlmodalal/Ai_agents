@@ -3143,7 +3143,8 @@ print("ASGI memory only; external server, DB and worker isolation NOT RUN")</cod
       <pre class="code-content"><code>if not __debug__:
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
-from fastapi import FastAPI
+import json
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -3167,6 +3168,32 @@ def preview(body: PreviewIn):
 
 @app.post("/debug-training", response_model=PublicOut, response_model_by_alias=False)
 def debug_training(body: PreviewIn):
+    value = body.model_dump()
+    observed.append(value)
+    return value
+
+class DuplicateName(ValueError):
+    pass
+
+def unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateName(key)
+        result[key] = value
+    return result
+
+async def reject_duplicate_names(request: Request):
+    # Only the small synthetic, well-formed JSON bodies in this lab.
+    try:
+        json.loads(await request.body(), object_pairs_hook=unique_pairs)
+    except DuplicateName:
+        raise HTTPException(status_code=400, detail="duplicate JSON name")
+
+@app.post("/unique-preview", response_model=PublicOut,
+          dependencies=[Depends(reject_duplicate_names)],
+          responses={400: {"description": "Duplicate JSON name"}})
+def unique_preview(body: PreviewIn):
     value = body.model_dump()
     observed.append(value)
     return value
@@ -3226,6 +3253,50 @@ with TestClient(app) as client:
     print("same advertised fields; debug-training actually returns code")
     print("legacyCode accepted but absent from generated request properties")
 
+    # json= with a dict cannot preserve duplicate names; send raw bytes.
+    raw_cases = [
+        (b'{"equipmentCode":"BH-A","equipmentCode":"BH-B","quantity":2}',
+         {"equipmentCode": "BH-B", "quantity": 2}),
+        (b'{"equipmentCode":"BH-A","equipmentCode":"BH-A","quantity":2}',
+         {"equipmentCode": "BH-A", "quantity": 2}),
+        (br'{"equipmentCode":"BH-A","\\u0065quipmentCode":"BH-B","quantity":2}',
+         {"equipmentCode": "BH-B", "quantity": 2}),
+        (b'{"equipmentCode":"BH-A","quantity":"bad","quantity":2}',
+         {"equipmentCode": "BH-A", "quantity": 2}),
+    ]
+    headers = {"content-type": "application/json"}
+    for raw, expected in raw_cases:
+        before = list(observed)
+        collapsed = client.post("/preview", content=raw, headers=headers)
+        assert collapsed.status_code == 200
+        assert collapsed.json() == expected
+        assert observed == before + [
+            {"code": expected["equipmentCode"], "quantity": expected["quantity"]}
+        ]
+        before = list(observed)
+        rejected = client.post("/unique-preview", content=raw, headers=headers)
+        assert rejected.status_code == 400
+        assert rejected.json() == {"detail": "duplicate JSON name"}
+        assert observed == before
+    print("4 raw duplicates: baseline 200; explicit guard 400, no entry")
+
+    before = list(observed)
+    valid = client.post("/unique-preview", json={"legacyCode": "BH-C", "quantity": 1})
+    assert valid.status_code == 200
+    assert valid.json() == {"equipmentCode": "BH-C", "quantity": 1}
+    assert observed == before + [{"code": "BH-C", "quantity": 1}]
+    before = list(observed)
+    distinct = client.post("/unique-preview", json={
+        "equipmentCode": "BH-A", "legacyCode": "BH-B", "quantity": 2
+    })
+    assert distinct.status_code == 422
+    assert {(item["loc"][-1], item["type"])
+            for item in distinct.json()["detail"]} == {("legacyCode", "extra_forbidden")}
+    assert observed == before
+    assert "400" in spec["paths"]["/unique-preview"]["post"]["responses"]
+    assert len(observed) == 8
+    print("unique legacy accepted; distinct aliases still 422; 8 handler entries")
+
 print("ASGI preview only; no database, authentication or external HTTP")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -3235,9 +3306,11 @@ print("ASGI preview only; no database, authentication or external HTTP")</code><
         <li>إرسال الاسمين بقيمتين مختلفتين أو بالقيمة نفسها يرفض 422 لأن legacyCode حقل زائد في هذا العقد؛ الاسم الداخلي code يرفض أيضًا، والكمية النصية مرفوضة بسبب الصرامة. سجل دخول المعالج لم يزد في الحالات الأربع، فنعرف أن التنفيذ لم يصل إلى المعاينة.</li>
         <li>المسار التشخيصي يرجع 200 بنفس القيم لكنه يستخدم code بدل equipmentCode عند response_model_by_alias=False. مع ذلك، مواصفة OpenAPI المعروضة لكلا المسارين تصف equipmentCode. نفس المواصفة لا تثبت تطابق الرد الفعلي.</li>
         <li>المواصفة المتولدة في الإصدار المقاس تعرض equipmentCode وquantity في الطلب ولا تعرض legacyCode كخاصية، رغم قبوله بالفعل كاسم بديل. إذا قرر مشروعك التوافق مع عميل قديم، وثّق القرار وسلوك التضارب والمدة واختباراته صراحةً، ولا تعتمد على الاستنتاج من OpenAPI وحده.</li>
+        <li>إرسال JSON خام فيه الاسم نفسه مرتين ليس كإرسال equipmentCode وlegacyCode المختلفين. في أربع عينات TestClient باسم مكرر (حتى لو كانت القيم متساوية، أو كان الاسم الثاني مكتوبًا بـ Unicode escape، أو كان أول quantity نصًا غير صالح)، يقبل المسار المعتاد 200 بعد اختزال الاسم إلى القيمة الأخيرة وقبل تحقق النموذج. extra=forbid لا يستعيد اسمًا فقده المحلل.</li>
+        <li>في المسار التدريبي unique-preview نعيد تحليل البايتات الصغيرة المعطاة مع object_pairs_hook ونرفض الاسم المكرر بعد فك ترميزه بـ 400؛ لا دخول للمعالج. الاسم القديم الوحيد ينجح 200، والاسمان المختلفان ما زالا يرفضان 422. 17 طلب معاينة إجمالًا وقراءة مواصفة، وثمانية إدخالات بالذاكرة. لا نحكم على نص JSON بواسطة dict أو البحث النصي عن الاسم.</li>
       </ul>
     </details>
-    <p class="mt-3 leading-7">في مشروعك حدّد الأسماء العامة والداخلية وأي توافق قديم قبل تنفيذ التعديل، واختبر الشكل الدقيق للطلب والرد وحالات الأسماء المكررة على نسخة الإطار المعتمدة. افصل معاينة الرد عن الحفظ؛ observed هنا قائمة دخول اصطناعية في الذاكرة، لا سجل دائم أو تفويض. لم نفحص مصادقة أو قاعدة بيانات أو عميلًا خارجيًا أو نقل بيانات فعلية. <a href="#fastapi-response-boundary-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حالات حدود نموذج الاستجابة</a>.</p>
+    <p class="mt-3 leading-7">في مشروعك حدّد الأسماء العامة والداخلية وأي توافق قديم قبل تنفيذ التعديل، واختبر الشكل الدقيق للطلب والرد وحالات الأسماء المكررة على نسخة الإطار المعتمدة. افصل معاينة الرد عن الحفظ؛ observed هنا قائمة دخول اصطناعية في الذاكرة، لا سجل دائم أو تفويض. لم نفحص مصادقة أو قاعدة بيانات أو عميلًا خارجيًا أو نقل بيانات فعلية. فحص التكرار هنا يخص أجسام JSON صغيرة وصحيحة نحويًا وذات نوع محتوى application/json في النسخة المقاسة؛ لا تنسخ إعادة التحليل كحل إنتاجي عام دون عقد لحجم الجسم والتشفير والأخطاء وحدود الموارد والترتيب. راجع <a href="https://docs.python.org/3.12/library/json.html#repeated-names-within-an-object" class="underline">توثيق Python للأسماء المكررة</a> و<a href="/learn/backend-architecture-api-contracts#api-json-id-precision-proof" class="inline-flex min-h-[44px] items-center underline">فصل بايتات JSON عن القيم بعد التحليل</a>. <a href="#fastapi-response-boundary-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حالات حدود نموذج الاستجابة</a>.</p>
     <!-- reader-example-return:fastapi-alias-contract-proof -->
   </section>
 

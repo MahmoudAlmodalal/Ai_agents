@@ -21,6 +21,8 @@ function verify(source:string,mutants=false){
     '4 rejected requests: handler not entered',
     'same advertised fields; debug-training actually returns code',
     'legacyCode accepted but absent from generated request properties',
+    '4 raw duplicates: baseline 200; explicit guard 400, no entry',
+    'unique legacy accepted; distinct aliases still 422; 8 handler entries',
     'ASGI preview only; no database, authentication or external HTTP',
   ]);
   if(!mutants)return;
@@ -30,6 +32,10 @@ function verify(source:string,mutants=false){
     ['extra="forbid", strict=True','extra="forbid", strict=False'],
     ['serialization_alias="equipmentCode"','serialization_alias="itemCode"'],
     ['response_model_by_alias=False','response_model_by_alias=True'],
+    ['if key in result:', 'if key in result and result[key] != value:'],
+    ['object_pairs_hook=unique_pairs', 'object_pairs_hook=dict'],
+    ['status_code=400, detail="duplicate JSON name"', 'status_code=422, detail="duplicate JSON name"'],
+    ['dependencies=[Depends(reject_duplicate_names)]', 'dependencies=[]'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -55,6 +61,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('سجل دخول المعالج لم يزد');
       await expect(lab.locator('details')).toContainText('نفس المواصفة لا تثبت تطابق الرد الفعلي');
+      await expect(lab.locator('details')).toContainText('extra=forbid لا يستعيد اسمًا فقده المحلل');
+      await expect(lab.locator('details')).toContainText('الاسمان المختلفان ما زالا يرفضان 422');
       await expect(lab.locator('details')).toContainText('رغم قبوله بالفعل كاسم بديل');
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -95,6 +103,8 @@ test('genuine saved FastAPI lesson keeps alias proof and version offline',async(
   verify(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('نفس المواصفة لا تثبت تطابق الرد الفعلي');
+  await expect(lab.locator('details')).toContainText('extra=forbid لا يستعيد اسمًا فقده المحلل');
+  await expect(lab.locator('details')).toContainText('الاسمان المختلفان ما زالا يرفضان 422');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });
 
@@ -123,7 +133,9 @@ test('both extracted archives preserve FastAPI alias source and blank rubric',as
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('نفس المواصفة لا تثبت تطابق الرد الفعلي');
+      await expect(lab).toContainText('extra=forbid لا يستعيد اسمًا فقده المحلل');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('legacyCode المقبول ليس خاصية');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('17 طلب معاينة وقراءة مواصفة وثمانية إدخالات');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

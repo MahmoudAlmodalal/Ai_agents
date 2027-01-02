@@ -7,7 +7,7 @@ import {mkdirSync,readdirSync} from 'node:fs';
 // snippets; the associated domain-specific specs check the actual rows.
 const cases=[
   ["database-performance-engineering","db-sort-field-proof","order_field_lab.py","a08fcdf997e154549d3fa951f142bd3c988f47e64f0d8dedfe765045f30f8826"],
-  ["fastapi-backend","fastapi-alias-contract-proof","fastapi_alias_contract_lab.py","9d1fea3794c54b38a521ecb9f8e8b1ee9e56de54506229e726309d8be5ccae63"],
+  ["fastapi-backend","fastapi-alias-contract-proof","fastapi_alias_contract_lab.py","6e2e06f4eb05c26e29e73885381b639b805b7ee08794a021bedd02d561bffc2f"],
   ["fastapi-backend","fastapi-background-proof","fastapi_background_lab.py","e43878ee41e90a0f937ceb90a8e92b1b1c3b1822ab866aad331944c2680fb2da"],
   ["django-backend","django-delete-policy-proof","django_delete_policy_lab.py","a18ab9fa472f69ee63d05b36f8beeea0599a01a517e822c053576f537d911f5c"],
   ["django-backend","django-historical-model-proof","django_historical_model_lab.py","053bf81739b6629d033dafea4a0dc80a6e381afbe1bdf17561669203f277f898"],
