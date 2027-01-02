@@ -489,3 +489,91 @@ test('recovery of a temporary read error restores focus from the vanishing sessi
   await page.keyboard.press('Tab');
   await expect(group.getByRole('button', { name: 'روح لأول بند مش محدّد' })).toBeFocused();
 });
+
+test('recovered checklist focus stays visible below sticky controls with enlarged mobile text', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  const path = '/learn/project-idea-mvp#reader-checklist';
+  await page.goto(path);
+  await page.evaluate(() => document.documentElement.style.fontSize = '32px');
+  const group = checklist(page);
+  const local = group.getByRole('checkbox');
+  for (const choice of await local.all()) await choice.check();
+  const shortcut = group.getByRole('link', { name: 'افتح معايير مراجعة دليلك', exact: true });
+  const progress = group.getByText(/^البنود المحدّدة:/);
+  const other = await context.newPage();
+  try {
+    await other.goto(path);
+    const remote = checklist(other).getByRole('checkbox').first();
+    await expect(remote).toBeChecked();
+    await shortcut.focus();
+    await expect(shortcut).toBeFocused();
+    await remote.uncheck();
+    await expect(shortcut).toHaveCount(0);
+    await expect(progress).toBeFocused();
+    await expect(progress).toBeInViewport({ ratio: 1, timeout: 1500 });
+    await expect.poll(() => progress.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), { timeout: 1500 }).toBe(true);
+    const before = await page.evaluate(key => localStorage.getItem(key), storageKey);
+    await page.keyboard.press('Tab');
+    await expect(group.getByRole('button', { name: 'روح لأول بند مش محدّد' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(local.first()).toBeFocused();
+    await expect(local.first()).not.toBeChecked();
+    await expect(local.first()).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => local.first().evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+    })).toBe(true);
+    expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(before);
+    await expect(page).toHaveURL(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await other.close();
+  }
+});
+
+test('saving retry preserves visible keyboard focus and exact choices with enlarged mobile text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.addInitScript(key => {
+    const original = Storage.prototype.setItem;
+    Reflect.set(window, 'blockChecklistWrite', true);
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key && Reflect.get(window, 'blockChecklistWrite')) throw new Error('Synthetic quota failure');
+      return original.call(this, name, value);
+    };
+  }, storageKey);
+  await page.goto('/learn/project-idea-mvp#reader-checklist');
+  await page.evaluate(() => document.documentElement.style.fontSize = '32px');
+  const group = checklist(page);
+  const first = group.getByRole('checkbox').first();
+  const second = group.getByRole('checkbox').nth(1);
+  const progress = group.getByText(/^البنود المحدّدة:/);
+  const retry = group.getByRole('button', { name: 'إعادة محاولة الحفظ' });
+  const saved = () => page.evaluate(key => localStorage.getItem(key), storageKey);
+  await first.check();
+  await second.check();
+  await retry.press('Enter');
+  await expect(retry).toBeFocused();
+  await expect(group.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
+  expect(await saved()).toBeNull();
+  await page.evaluate(() => Reflect.set(window, 'blockChecklistWrite', false));
+  await page.keyboard.press('Enter');
+  await expect(retry).toHaveCount(0);
+  await expect(group.getByRole('link', { name: 'نزّل اختيارات الجلسة' })).toHaveCount(0);
+  await expect(progress).toBeFocused();
+  await expect(progress).toBeInViewport({ ratio: 1, timeout: 1500 });
+  await expect.poll(() => progress.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }), { timeout: 1500 }).toBe(true);
+  const stored = JSON.parse((await saved())!)['project-idea-mvp'];
+  const expected = await Promise.all([first, second].map(item => item.evaluate(el => el.closest('label')!.innerText.trim().normalize('NFC'))));
+  expect(stored).toEqual(expect.arrayContaining(expected));
+  expect(stored).toHaveLength(2);
+  await expect(first).toBeChecked();
+  await expect(second).toBeChecked();
+  await expect(group.getByRole('checkbox').nth(2)).not.toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
