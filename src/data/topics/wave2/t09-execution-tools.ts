@@ -935,6 +935,103 @@ for name, revision, reviewed, expected in [
       <!-- reader-example-return:agent-stop-inflight-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-stop-effect-proof">
+      <h4 id="agent-stop-effect-proof" class="text-lg font-black">مختبر الوكيل: نفس إشارة الوقف، هل بقي نفس الأثر؟</h4>
+      <p class="mt-2 leading-7">في تجربة محلية أصغر من رفع GitHub: عمليتان اصطناعيتان تكتبان ملفًا تدريبيًا. الأولى تتوقف عند نقطة انتظار قبل الكتابة، والثانية تكتب قبل نفس نقطة الانتظار. المخرجات الجزئية في الحالتين WAITING فقط. إذا طلبنا إنهاء العمليتين وانتظرنا خروج كل واحدة، هل يكفي رمز الخروج نفسه لمعرفة حالة الملف؟</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دليل العملية</strong><p class="text-sm leading-7">إشارة الإنهاء، رمز الخروج، آخر رسالة. لا رسالة DONE في الحالتين.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دليل الأثر</strong><p class="text-sm leading-7">قراءة مستقلة لنفس الملف بعد خروج العملية، وحالة ضابطة تصل إلى DONE.</p></div>
+      </div>
+      <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>agent_stop_effect_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_stop_effect_lab.py</code></bdi> على Linux أو WSL مع Python 3.11+ دون -O أو PYTHONOPTIMIZE. العملية الابنة برنامج ثابت ينشئه هذا المقطع فقط، ولا يأخذ أمرًا أو مسارًا من مشروعك؛ كل الكتابات على ثلاثة ملفات اصطناعية في مجلد مؤقت. نستخدم select للانتظار المنضبط، لا توقيتًا عشوائيًا. عند تعطيل التأكيدات يتوقف قبل إنشاء الملف أو العملية؛ Checks not run تعني «لم يُنفّذ»، لا نجاحًا. لا تستخدم هذا المثال لإيقاف عمليات أو خدمات أخرى.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · agent_stop_effect_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أثر وقف العملية">نسخ الكود</button></div>
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import select
+import signal
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+# Fixed child program, no command or path from the learner's project.
+CHILD = """
+import sys
+from pathlib import Path
+target = Path(sys.argv[1])
+phase = sys.argv[2]
+if phase == "after":
+    target.write_bytes(b"written")
+print("WAITING", flush=True)
+if sys.stdin.readline().strip() == "go":
+    if phase == "before":
+        target.write_bytes(b"written")
+    print("DONE", flush=True)
+"""
+
+def attempt(directory, name, phase, stop):
+    path = directory / (name + ".txt")
+    path.write_bytes(b"base")
+    p = subprocess.Popen(
+        [sys.executable, "-I", "-c", CHILD, str(path), phase],
+        cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        # The marker is only a synchronization guard, not a save receipt.
+        readable, _, _ = select.select([p.stdout], [], [], 5)
+        assert readable, "Child did not reach the controlled boundary"
+        marker = p.stdout.readline().strip()
+        assert marker == "WAITING"
+        if stop:
+            # Only our own child, created above. No global process matching.
+            p.terminate()
+            p.wait(timeout=5)
+            tail, err = p.communicate(timeout=5)
+        else:
+            tail, err = p.communicate("go\\n", timeout=5)
+        assert err == ""
+        return (p.returncode, marker, tail.strip(), path.read_bytes())
+    finally:
+        # Bound cleanup to this child even if a check fails.
+        if p.poll() is None:
+            p.kill()
+            p.communicate(timeout=5)
+
+with TemporaryDirectory(prefix="stop-training-") as folder:
+    directory = Path(folder)
+    before = attempt(directory, "stopped-before", "before", True)
+    after = attempt(directory, "stopped-after", "after", True)
+    positive = attempt(directory, "finished", "before", False)
+
+    assert before == (-signal.SIGTERM, "WAITING", "", b"base")
+    assert after == (-signal.SIGTERM, "WAITING", "", b"written")
+    assert before[:3] == after[:3]
+    print("stop before: terminated, no DONE, file remains base")
+    print("stop after: terminated, no DONE, file remains written")
+    print("same process evidence, different observed effects")
+    assert positive == (0, "WAITING", "DONE", b"written")
+    print("positive control: exit 0, DONE, exact written file")
+    assert sorted(p.name for p in directory.iterdir()) == [
+        "finished.txt", "stopped-after.txt", "stopped-before.txt"
+    ]
+
+print("Own synthetic child only; agent, network and remote rollback NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين توقف العملية وبقاء الأثر</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+          <li>قبل الكتابة: وصلت WAITING؛ أنهينا العملية الخاصة بالمثال وانتظرنا خروجها، لا DONE. قراءة الملف ترجع base.</li>
+          <li>بعد الكتابة: نفس WAITING ونفس رمز الخروج السالب المرتبط بإشارة SIGTERM ولا DONE، لكن قراءة الملف ترجع written. توقف العملية لا يعني تراجع أثرها.</li>
+          <li>الحالة الضابطة: نرسل go للعملية الجديدة فقط، تنتهي برمز 0 وتطبع DONE، ونقرأ written من الملف المحدد. نتحقق أيضًا من الأسماء الثلاثة. لا نعيد العملية التي أوقفناها ولا نمحو أثرها لإخفاء الفرق.</li>
+          <li>النتيجة تخص child محليًا واحدًا لكل حالة بعد انتظاره، لا جميع العمليات الأخرى أو ديمومة الكتابة في انهيار نظام أو خدمة خارجية. في المشروع الحقيقي لا تفترض أن طلب الوقف أدى إلى توقف خدمة بعيدة أو تراجعها؛ إذا كانت قراءة الأثر مأذونًا بها وممكنة فافحصها، وإلا اذكر «غير مؤكد».</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> التوجيه الأخير، ما توقف بالفعل، ما شوهد من الأثر بالقراءة المستقلة، وما لم يُفحص؛ لا توسّع إذن الكتابة بسبب عدم اليقين. لا وكيل أو HTTP أو GitHub أو نشر أو تراجع بعيد؛ مثال للنسخ فقط، لا تنزيل مستقل. <a href="#agent-stop-inflight-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قرار وقف طلب الرفع الجاري</a> · <a href="#agent-process-evidence-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع دليل رمز الخروج والتقرير</a>.</p>
+      <!-- reader-example-return:agent-stop-effect-proof -->
+    </section>
+
     <!-- Visual Diagram: Permissions and Context Sandbox -->
     <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (12): معمارية صلاحيات وكيل البرمجة وإدارة الأسرار والسياق في مشروع الطالب</h4>
     <p id="ai-coding-agent-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
