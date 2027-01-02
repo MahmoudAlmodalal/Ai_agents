@@ -1386,6 +1386,9 @@ html:has(.learning-reader-header),
 html:has(.topic-authored-html :is(section, h2, h3, h4)[id]:target) { scroll-behavior: auto; }
 /* A long native return from a worksheet must settle at the contents, even without scripts. */
 html:has(#production-lesson-contents) { scroll-behavior: auto; }
+/* Start contains a long, hydrated roadmap. Earlier smooth fragment scrolling can
+   leave a keyboard-focused search suggestion outside the viewport. */
+html:has(#project-path) { scroll-behavior: auto; }
 /* Dashboard fragment links move keyboard focus immediately, so keep scroll in sync. */
 html:has(#dashboard-activity-summary) { scroll-behavior: auto; }
 /* Restoring a filtered prompt result must not fight animated catalog-anchor scrolling. */

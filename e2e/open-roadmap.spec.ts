@@ -349,6 +349,7 @@ test('project map search finds the group containing a lesson without hiding deep
 test('a bare number only suggests a lesson when that exact lesson exists and there is no matching group', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/start#project-path');
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
   await page.locator('#project-group-index').press('Enter');
   const index = page.getByRole('navigation', { name: 'فهرس مجموعات خارطة المشروع', exact: true });
   const query = index.getByRole('searchbox', { name: 'ابحث عن مجموعة في المسار', exact: true });
