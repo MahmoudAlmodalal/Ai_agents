@@ -21,6 +21,33 @@ const base=[
   {reviewer:'R3',bench:'K3',start:540,end:570,confirmed:false},
 ];
 
+// A distinct hypothetical acceptance condition, not a reservation engine.
+const stationCases=[
+  ['10/01',[],[1,1]],['01/10',[],[1,1]],['11/00',['K1'],[1,1]],
+  ['00/11',['K2'],[1,1]],['11/11',['K1','K2'],[2,2]],['10/10',[],[2,0]],
+] as const;
+function evaluateStationPattern(pattern:string){
+  const [a,b]=pattern.split('/');
+  const first=['K1','K2'].filter((_,i)=>[a,b][i][0]==='1');
+  const second=['K1','K2'].filter((_,i)=>[a,b][i][1]==='1');
+  return {first,second,matches:first.filter(id=>second.includes(id))};
+}
+test('fixed two-station model enumerates the two count-only false positives, not product requests',()=>{
+  const bits=['00','01','10','11'];
+  const all=bits.flatMap(a=>bits.map(b=>a+'/'+b));
+  const aggregate=all.filter(p=>{const r=evaluateStationPattern(p);return r.first.length&&r.second.length;});
+  const exact=all.filter(p=>evaluateStationPattern(p).matches.length);
+  expect(all).toHaveLength(16);
+  expect(aggregate).toHaveLength(9);
+  expect(exact).toHaveLength(7);
+  expect(aggregate.filter(p=>!exact.includes(p))).toEqual(['01/10','10/01']);
+  for(const [pattern,ids,counts] of stationCases){
+    const result=evaluateStationPattern(pattern);
+    expect(result.matches).toEqual(ids);
+    expect([result.first.length,result.second.length]).toEqual(counts);
+  }
+});
+
 async function verifyQuestions(section:Locator){
   await expect(section.getByRole('group',{name:'جدول الموعدين الابتدائيين'})).toBeVisible();
   await expect(section.locator('[data-overlap-baseline="A1"]')).toContainText('A1 · CONFIRMED');
@@ -45,6 +72,15 @@ async function verifyQuestions(section:Locator){
     if(id==='C1'||id==='C2')expect(overlapping.some(row=>row.reviewer===reviewer&&row.bench===bench)).toBe(false);
   }
   await expect(section.getByRole('group',{name:'مهمة تطبيق القاعدة في مشروعك'})).toContainText('لم تُفحص بعد');
+  const station=section.getByRole('group',{name:'تدريب فترتين على نفس المحطة'});
+  await expect(station).toBeVisible();
+  await expect(station).toContainText('10:00–10:15 و10:15–10:30');
+  await expect(station).toContainText('ليست 0 قيمة غير معروفة');
+  await expect(station.locator('[data-station-pattern]')).toHaveCount(6);
+  for(const [pattern] of stationCases){
+    const [a,b]=pattern.split('/');
+    await expect(station.locator('[data-station-pattern="'+pattern+'"] bdi')).toHaveText('K1: '+a+' · K2: '+b);
+  }
 }
 
 async function verifyAnswers(section:Locator){
@@ -61,6 +97,27 @@ async function verifyAnswers(section:Locator){
   }
   await expect(details).toContainText('بتفلت الحالتان 1 و2');
   await expect(section).toContainText('لم تُنفّذ على تطبيق أو قاعدة');
+  const station=section.getByRole('group',{name:'تدريب فترتين على نفس المحطة'});
+  const stationSummary=station.locator('summary');
+  expect((await stationSummary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(station.locator('[data-station-result="10/01"]')).toBeHidden();
+  await stationSummary.press('Enter');await expect(stationSummary).toBeFocused();
+  for(const [pattern,ids] of stationCases){
+    const answer=station.locator('[data-station-result="'+pattern+'"]');
+    await expect(answer).toBeVisible();
+    if(ids.length===0){
+      await expect(answer).toContainText('لا محطة مطابقة');
+      await expect(answer).toContainText('دون إضافة أو تعديل أي حجز أو ترك حجز جزئي');
+    }else{
+      expect((await answer.locator('bdi').allTextContents()).join(', ')).toBe(ids.join(', '));
+      if(ids.length===2)await expect(answer).toContainText('لا تحجز المحطتين');
+      else await expect(answer).toContainText('يغطي الفترتين، دون تعديل الحجوزات القديمة');
+    }
+  }
+  await expect(station).toContainText('من 16 ترتيبًا ممكنًا');
+  await expect(station).toContainText('7 فقط');
+  await expect(station).toContainText('لا 16 طلبًا فعليًا');
+  await expect(station).toContainText('نتيجة تنفيذ المشروع: لم تُفحص بعد.');
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -118,6 +175,7 @@ test('both extracted course archives preserve the shared-resource exercise and a
       await expect(section.getByRole('heading',{name:title,exact:true})).toBeFocused();
       await verifyQuestions(section);await verifyAnswers(section);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('المشرف والمحطة موردان مستقلان');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('بين 16 نمطًا ثنائيًا ثابتًا');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await section.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

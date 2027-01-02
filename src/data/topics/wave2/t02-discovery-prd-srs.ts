@@ -975,6 +975,33 @@ for label, rows, activity, expected in scoped_cases:
       <p>ما المورد الذي يظهر في أكثر من شاشة أو رحلة؟ اكتب معرف المتطلب، شرط تعارض لكل مورد مستقل، مثالًا عند الحد، والسجلات التي يجب ألا تتغيّر عند الرفض. إن كان تعريف المورد أو حالته غير محسوم، دوّن السؤال بدل اختراع القاعدة. خانة النتيجة المرصودة: <strong>لم تُفحص بعد</strong>.</p>
     </div>
     <p class="mt-2"><a href="/learn/relational-erd-design#erd-postgres-overlap-proof" class="inline-flex min-h-[44px] items-center font-bold underline">تابع تطبيق شرط الموردين على PostgreSQL المضمّن</a>؛ هذه خطوة تدريبية لاحقة بفحوص متسلسلة، مش تنفيذ تطبيقك.</p>
+    <div class="mt-5 min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3" role="group" aria-label="تدريب فترتين على نفس المحطة">
+      <h5 class="text-base font-black">تدريب إضافي: فترتان متاحتان، لكن هل هما على المحطة نفسها؟</h5>
+      <p class="mt-2 text-sm leading-7">نفترض قرارًا جديدًا مستقلًا في BorrowHub الخيالي: فحص معدّة يحتاج محطّة واحدة دون تبديلها خلال فترتين متجاورتين، 10:00–10:15 و10:15–10:30. المشرف وباقي الشروط مستوفاة في هذه العينة. المتاح في كل فترة لا يعني بالضرورة أن المحطة الواحدة متاحة طوال الموعد؛ لا تجمع توفر محطات مختلفة لتصنع موعدًا واحدًا. هذا ليس امتدادًا تلقائيًا للعقد السابق أو قرارًا معتمدًا لمشروع قائم.</p>
+      <p class="mt-2 text-sm leading-7"><strong>Given:</strong> لقطة ثابتة كاملة لحالتَي المحطتين K1 وK2 في الفترتين. في الرموز التالية <bdi dir="ltr">1</bdi> متاح مؤكد و<bdi dir="ltr">0</bdi> محجوز؛ الرقم الأول للفترة الأولى والثاني للفترة الثانية. ليست 0 قيمة غير معروفة. كل حالة مستقلة، دون طلبات متزامنة أو بيانات ناقصة.</p>
+      <p class="mt-2 text-sm leading-7"><strong>When:</strong> يطلب الطالب موعدًا واحدًا يشمل الفترتين على نفس المحطة، لا حجزين منفصلين. توقّع مجموعة المحطات المطابقة قبل كشف الإجابة.</p>
+      <ol class="mt-2 grid min-w-0 list-none gap-2 sm:grid-cols-2">
+        <li data-station-pattern="10/01" class="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-6"><strong>F1 · توفر موزع</strong><p><bdi dir="ltr">K1: 10 · K2: 01</bdi></p></li>
+        <li data-station-pattern="01/10" class="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-6"><strong>F2 · التوزيع بالعكس</strong><p><bdi dir="ltr">K1: 01 · K2: 10</bdi></p></li>
+        <li data-station-pattern="11/00" class="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-6"><strong>F3 · الأولى متاحة طوال الموعد</strong><p><bdi dir="ltr">K1: 11 · K2: 00</bdi></p></li>
+        <li data-station-pattern="00/11" class="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-6"><strong>F4 · الثانية متاحة طوال الموعد</strong><p><bdi dir="ltr">K1: 00 · K2: 11</bdi></p></li>
+        <li data-station-pattern="11/11" class="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-6"><strong>F5 · الاثنتان متاحتان</strong><p><bdi dir="ltr">K1: 11 · K2: 11</bdi></p></li>
+        <li data-station-pattern="10/10" class="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-6"><strong>F6 · الفترة الثانية ممتلئة</strong><p><bdi dir="ltr">K1: 10 · K2: 10</bdi></p></li>
+      </ol>
+      <details class="mt-3 rounded-lg border border-[var(--border-color)] p-2">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">Then · اكشف المحطات المطابقة وأثر الرفض المتوقع</summary>
+        <ul class="mt-2 list-disc space-y-2 ps-5 text-sm leading-7">
+          <li data-station-result="10/01"><strong>F1:</strong> لا محطة مطابقة. عدد المحطات المتاحة في كل فترة هو 1 و1، لكن لا تقاطع. رفض الموعد، دون إضافة أو تعديل أي حجز أو ترك حجز جزئي.</li>
+          <li data-station-result="01/10"><strong>F2:</strong> لا محطة مطابقة. العدد 1 و1 أيضًا، والنتيجة رفض الموعد دون إضافة أو تعديل أي حجز أو ترك حجز جزئي.</li>
+          <li data-station-result="11/00"><strong>F3:</strong> <bdi dir="ltr">K1</bdi> فقط. العدد 1 و1 نفسه، وهذه المرة توجد محطة واحدة مطابقة؛ توقّع موعدًا واحدًا على K1 يغطي الفترتين، دون تعديل الحجوزات القديمة.</li>
+          <li data-station-result="00/11"><strong>F4:</strong> <bdi dir="ltr">K2</bdi> فقط. العدد 1 و1؛ توقّع موعدًا واحدًا على K2 يغطي الفترتين، دون تعديل الحجوزات القديمة.</li>
+          <li data-station-result="11/11"><strong>F5:</strong> <bdi dir="ltr">K1, K2</bdi> مطابقتان. العدد 2 و2. لا تحجز المحطتين؛ اعرض الخيارين وطبّق اختيار المستخدم أو سياسة تخصيص معتمدة قبل تأكيد موعد واحد.</li>
+          <li data-station-result="10/10"><strong>F6:</strong> لا محطة مطابقة. العدد 2 و0، فترفض الموعد دون إضافة أو تعديل أي حجز أو ترك حجز جزئي.</li>
+        </ul>
+        <p class="mt-2 text-sm leading-7">القاعدة في العينة: تقاطع معرّفات المحطات المتاحة في الفترتين، لا أصغر عدد بينهما. من 16 ترتيبًا ممكنًا للأربع قيم الثنائية، 9 تحقق وجود محطة متاحة في كل فترة، لكن 7 فقط فيها محطة واحدة على الأقل متاحة في الفترتين. الحالتان F1 وF2 هما الخطآن من الاعتماد على العدد وحده. هذه حسبة نموذج ثنائي ثابت، لا 16 طلبًا فعليًا ولا قياس أداء.</p>
+      </details>
+      <p class="mt-3 text-sm leading-7"><strong>دليل مشروعك:</strong> اربط معرف المتطلب بمصفوفة (المحطة، الفترة). للرفض اقرأ سجل الحجوزات قبل وبعد بما فيه أي حجز مؤقت؛ لا تكتفِ برسالة الرفض أو بقاء العدد نفسه. للقبول اقرأ معرّف المحطة ومعرّف الحجز والفترتين. اختر حالة F1 وحالة F3 بنفس العدّ المختلف المعنى. إذا تعذر تأكيد توفر إحدى الخانات، لا تفترض أنها متاحة؛ اطلب عقد الحالة المجهولة. التزامن، انتهاء الحجز المؤقت، ومصدر الوقت اختبارات منفصلة. <strong>نتيجة تنفيذ المشروع: لم تُفحص بعد.</strong></p>
+    </div>
     <!-- reader-example-return:srs-shared-resource-overlap -->
   </section>
 
