@@ -19,20 +19,28 @@ function verify(source:string){
     'parent resets: REQ-A then outside',
     'copied context: mutable list still shared',
     'immutable replacement: child changed, parent unchanged',
-    'Synthetic task context only; HTTP, authentication and database NOT RUN',
+    'to_thread coroutine made at A, awaited at B: REQ-B',
+    'to_thread task scheduled at C, awaited at D: REQ-C',
+    'fresh executor: outside; explicit copy: REQ-D; parent: REQ-E',
+    'Synthetic task and thread context only; HTTP, authentication and database NOT RUN',
   ]);
   for(const [before,after] of [
     ['trace.reset(token)','pass'],
     ['a = asyncio.create_task(worker(gate))','a = asyncio.create_task(worker(gate), context=__import__("contextvars").Context())'],
     ['notes.get().append("child")','notes.set(notes.get() + ["child"])'],
     ['notes.set(notes.get() + ("child",))','notes.set(notes.get())'],
+    ['delayed = asyncio.to_thread(thread_trace)','delayed = asyncio.create_task(asyncio.to_thread(thread_trace))'],
+    ['scheduled = asyncio.create_task(asyncio.to_thread(thread_trace))','scheduled = asyncio.to_thread(thread_trace)'],
+    ['pool, ctx.run, thread_trace)','pool, thread_trace)'],
+    ['await loop.run_in_executor(pool, thread_trace)','await loop.run_in_executor(pool, copy_context().run, thread_trace)'],
+
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
     const bad=run(changed);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain('AssertionError');
-    expect(bad.stdout).not.toContain('Synthetic task context only; HTTP, authentication and database NOT RUN');
+    expect(bad.stdout).not.toContain('Synthetic task and thread context only; HTTP, authentication and database NOT RUN');
   }
 }
 
@@ -52,6 +60,10 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('A تقرأ REQ-A');
       await expect(lab.locator('details')).toContainText('نسخ السياق لا ينسخ القائمة');
       await expect(lab.locator('details')).toContainText('استبدال tuple ذات النصوص الثابتة');
+      await expect(lab.locator('details')).toContainText('حين ننتظرها في REQ-B تقرأ B');
+      await expect(lab.locator('details')).toContainText('فيعطي الخيط REQ-C');
+      await expect(lab.locator('details')).toContainText('run_in_executor المباشر يقرأ outside');
+
       await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>document.documentElement.style.fontSize='16px');
@@ -119,6 +131,7 @@ test('both extracted archives preserve task context source and blank rubric',asy
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('نسخ السياق لا ينسخ القائمة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نسخ السياق لا ينسخ القائمة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('صنع coroutine لـ to_thread في A وانتظارها في B يقرأ B');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

@@ -1225,7 +1225,7 @@ print("In-memory tasks only; HTTP, database and rollback NOT RUN")</code></pre>
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-task-context-proof">
     <h4 id="python-task-context-proof" class="text-lg font-black">مختبر Python: هل سياق المهمة يعزل معرّف التتبع والقيم المتغيرة؟</h4>
     <p class="mt-2 leading-7">في BorrowHub التدريبي نريد إرفاق معرّف تتبع اصطناعي بكل نشاط. إذا بدأ الأب مهمتين ثم غيّر معرّفه قبل أن تكملا، ما القيمة التي تقرؤها كل مهمة؟ <bdi dir="ltr"><code>ContextVar</code></bdi> يربط القيمة بسياق التنفيذ، لكن نسخ السياق لا يعني نسخ الكائنات المتغيرة داخله. معرّف التتبع ليس هوية مستخدم أو تصريح وصول.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>task_context_lab.py</code></bdi> وشغّله باستخدام Python 3.11+ دون حزم إضافية أو -O. توقّع القيم في A وB والأب بعد التغيير والتصفير، ثم توقّع أثر تعديل قائمة مشتركة مقابل استبدال tuple ثابتة. نستخدم Event لضبط الترتيب لا لتقدير الأداء.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>task_context_lab.py</code></bdi> وشغّله باستخدام Python 3.11+ دون حزم إضافية أو -O. توقّع القيم في A وB والأب بعد التغيير والتصفير، ثم توقّع أثر تعديل قائمة مشتركة مقابل استبدال tuple ثابتة. نستخدم Event لضبط ترتيب المهمتين لا لتقدير الأداء. ثم نقارن إنشاء coroutine فقط بـ create_task ونقرأ السياق من خيط عمل حقيقي محلي، دون عمليات إدخال أو إخراج.</p>
     <p class="mt-2 text-sm leading-7">إذا ظهرت Checks not run بسبب -O أو PYTHONOPTIMIZE سجّل «لم يُنفّذ»، لا نجاحًا. المثال كامل للنسخ وليس ملف تنزيل مستقلًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python 3.11+ · task_context_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياق المهام">نسخ الكود</button></div>
@@ -1233,7 +1233,9 @@ print("In-memory tasks only; HTTP, database and rollback NOT RUN")</code></pre>
     raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
 
 import asyncio
-from contextvars import ContextVar
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar, copy_context
+from threading import get_ident
 
 trace = ContextVar("trace", default="outside")
 notes = ContextVar("notes")
@@ -1259,6 +1261,48 @@ async def replace(gate):
     await gate.wait()
     notes.set(notes.get() + ("child",))
     return notes.get()
+
+def thread_trace():
+    return trace.get(), get_ident()
+
+async def thread_context():
+    loop_id = get_ident()
+    token = trace.set("REQ-A")
+    try:
+        # A coroutine object is not yet a scheduled Task.
+        delayed = asyncio.to_thread(thread_trace)
+        trace.set("REQ-B")
+        delayed_value, thread_id = await delayed
+        assert thread_id != loop_id
+        assert delayed_value == "REQ-B"
+        print("to_thread coroutine made at A, awaited at B: REQ-B")
+
+        trace.set("REQ-C")
+        scheduled = asyncio.create_task(asyncio.to_thread(thread_trace))
+        trace.set("REQ-D")
+        scheduled_value, thread_id = await scheduled
+        assert thread_id != loop_id
+        assert scheduled_value == "REQ-C"
+        assert trace.get() == "REQ-D"
+        print("to_thread task scheduled at C, awaited at D: REQ-C")
+
+        # A fresh dedicated executor: no pre-existing thread context.
+        loop = asyncio.get_running_loop()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            direct_value, direct_thread = await loop.run_in_executor(pool, thread_trace)
+            assert direct_thread != loop_id
+            assert direct_value == "outside"
+            ctx = copy_context()  # captures REQ-D now
+            trace.set("REQ-E")
+            explicit_value, explicit_thread = await loop.run_in_executor(
+                pool, ctx.run, thread_trace)
+            assert explicit_thread == direct_thread
+            assert explicit_value == "REQ-D"
+            assert trace.get() == "REQ-E"
+            print("fresh executor: outside; explicit copy: REQ-D; parent: REQ-E")
+    finally:
+        trace.reset(token)
+    assert trace.get() == "outside"
 
 async def main():
     assert trace.get() == "outside"
@@ -1308,9 +1352,10 @@ async def main():
     finally:
         notes.reset(token)
     assert notes.get(None) is None
+    await thread_context()
 
 asyncio.run(asyncio.wait_for(main(), timeout=3))
-print("Synthetic task context only; HTTP, authentication and database NOT RUN")</code></pre>
+print("Synthetic task and thread context only; HTTP, authentication and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة السياق والقيم المشتركة</summary>
@@ -1318,9 +1363,11 @@ print("Synthetic task context only; HTTP, authentication and database NOT RUN")<
         <li><strong>وقت إنشاء المهمة:</strong> create_task يلتقط السياق الحالي افتراضيًا؛ A تقرأ REQ-A وB تقرأ REQ-B بعد فتح الحدث، رغم تغيير الأب إلى parent-later. كل مهمة تستبدل قيمتها مؤقتًا وتستعيدها بـ reset داخل finally بعد الخطأ المصطنع. تغيير الابن لا يغير قيمة الأب.</li>
         <li><strong>استعادة القيمة السابقة:</strong> reset بالرمز الداخلي يعيد REQ-A ثم الرمز الخارجي يعيد outside، لا قيمة ثابتة نفترضها. reset يحتاج الرمز الخاص بالمتغير والسياق نفسه؛ لا تمرره بين المهام.</li>
         <li><strong>حد النسخ:</strong> نسخ السياق لا ينسخ القائمة؛ الابن يضيف child للقائمة ذاتها التي يرى الأب. مقابل ذلك استبدال tuple ذات النصوص الثابتة بقيمة جديدة في الابن يبقي قيمة الأب كما هي. لا تجعل كائنًا متغيرًا مشتركًا افتراضًا للعزل.</li>
+        <li><strong>وقت الانتقال إلى thread:</strong> عند صنع coroutine بـ <bdi dir="ltr"><code>asyncio.to_thread(thread_trace)</code></bdi> في REQ-A فقط، لا يبدأ العمل؛ حين ننتظرها في REQ-B تقرأ B. أما وضعها داخل create_task في REQ-C، ثم تغيير سياق الأب إلى REQ-D قبل انتظارها، فيعطي الخيط REQ-C. نتحقق أن الخيط مختلف فعلًا عن خيط حلقة الأحداث.</li>
+        <li><strong>الانتقال ليس موحّدًا:</strong> في ThreadPoolExecutor جديد مخصص لهذه العينة، run_in_executor المباشر يقرأ outside، لا REQ-D. التقاط <bdi dir="ltr"><code>copy_context()</code></bdi> في D ثم تشغيل الوظيفة عبر <bdi dir="ltr"><code>ctx.run</code></bdi> بعد تغيير الأب إلى E يعطي D في الخيط نفسه؛ الأب يبقى E ثم يستعيد outside. لا تفترض أن كل واجهة تشغيل أو خيط مُعاد استخدامه يبدأ بحالة العينة، ولا تمرر معرّف التتبع بوصفه تفويضًا.</li>
       </ul>
     </details>
-    <p class="mt-3 leading-7">في مشروعك افصل معرّف التتبع عن المصادقة والصلاحيات، ووثّق أين يُضبط السياق وأين يُستعاد، وكيف تمرّر البيانات غير القابلة للتغيير. مهمة طويلة العمر قد تحتفظ بالسياق الذي التقطته عند إنشائها؛ هذا المثال لا يختبر خادم HTTP أو middleware أو انتقال السياق إلى process أو thread أو صلاحيات أو قاعدة بيانات. راجع <a href="/learn/python-backend-foundation#python-async-task-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">حدود إلغاء المهام</a> أيضًا؛ سياق المهمة ليس حدًا للمعاملات.</p>
+    <p class="mt-3 leading-7">في مشروعك افصل معرّف التتبع عن المصادقة والصلاحيات، ووثّق أين يُضبط السياق وأين يُستعاد، وكيف تمرّر البيانات غير القابلة للتغيير. مهمة طويلة العمر قد تحتفظ بالسياق الذي التقطته عند إنشائها؛ قارنّا خيطًا محليًا فعليًا ومسارات محددة في Python، لا كل المكتبات أو إعدادات التنفيذ. لا اختبار لخادم HTTP أو middleware أو انتقال السياق إلى process أو صلاحيات أو قاعدة بيانات أو إلغاء الخيط أو سرعة. راجع <a href="https://docs.python.org/3.12/library/asyncio-task.html#asyncio.to_thread" class="underline">توثيق to_thread</a> و<a href="https://docs.python.org/3.12/library/asyncio-task.html#asyncio.create_task" class="underline">create_task</a> (تحتاج إنترنت). راجع <a href="/learn/python-backend-foundation#python-async-task-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">حدود إلغاء المهام</a> أيضًا؛ سياق المهمة ليس حدًا للمعاملات.</p>
     <!-- reader-example-return:python-task-context-proof -->
   </section>
 
