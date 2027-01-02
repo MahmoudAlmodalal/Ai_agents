@@ -453,14 +453,14 @@ export function PromptCustomizerWidget() {
 
       {/* Prompts Section */}
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <h3 className="text-lg font-bold flex items-center gap-2">
             <Layers className="h-5 w-5 text-emerald-500" />
             <span>برومبتات مشروعك التسعة:</span>
           </h3>
-          <span className="text-xs text-[var(--text-muted)]">
-            مكتملة الحقول: {readyCount} / {prompts.length}
-          </span>
+          <p data-completeness-summary aria-live="polite" aria-atomic="true" className="text-xs leading-6 text-[var(--text-muted)]">
+            مكتملة الحقول والرموز: {readyCount} / {prompts.length}. هذا الفحص لا يثبت صحة البرومبت أو ملاءمته لمشروعك.
+          </p>
         </div>
 
         {waitingForOtherCopy&&<p id={clipboardWaitId} role="status" className="mb-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7 text-[var(--text-muted)]">في عملية نسخ أخرى جارية من صفحات البرومبتات. انتظر انتهاءها ثم اضغط النسخ من جديد.</p>}
@@ -473,6 +473,8 @@ export function PromptCustomizerWidget() {
             const isReady = missingVariables.length === 0 && unreplacedTokens.length === 0;
             const isExpanded = expandedPrompts[template.id] ?? false;
             const panelId = `${fieldPrefix}-${template.id}`;
+            const completenessId = panelId + '-completeness';
+            const copyDescription = [completenessId, waitingForOtherCopy ? clipboardWaitId : null].filter(Boolean).join(' ');
             const filename = `backend-prompt-${String(template.number).padStart(2, '0')}-private.txt`;
             const download = downloadFeedback?.promptId === template.id ? downloadFeedback : null;
 
@@ -487,38 +489,33 @@ export function PromptCustomizerWidget() {
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none hover:bg-[var(--bg-card)] transition"
                   onClick={() => togglePromptExpand(template.id)}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <span className="flex shrink-0 items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs">
                       {template.number}
                     </span>
-                    <div>
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       <h4 className="font-bold text-sm sm:text-base text-[var(--text-main)]">
                         {template.titleAr}
                       </h4>
                       <p className="text-xs text-[var(--text-muted)]">
                         المرحلة: <span className="font-semibold text-emerald-500">{template.stageAr}</span>
                       </p>
+                      <p id={completenessId} data-prompt-completeness className="mt-2 flex items-start gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-2 text-xs leading-6 text-[var(--text-main)]">
+                        {isReady ? (
+                          <><CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /><span>الحقول مكتملة، راجع النص</span></>
+                        ) : (
+                          <><AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" /><span>غير مكتمل{missingVariables.length ? `؛ حقول متبقية: ${missingVariables.length}` : ''}{unreplacedTokens.length ? `؛ رموز غير مستبدلة: ${unreplacedTokens.length}` : ''}</span></>
+                        )}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-auto" onClick={(e) => e.stopPropagation()}>
-                    {isReady ? (
-                      <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>جاهز ومخصص</span>
-                      </span>
-                    ) : (
-                      <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                        <AlertCircle className="h-3 w-3" />
-                        <span>{missingVariables.length ? `حقول متبقية: ${missingVariables.length}` : `رموز غير مستبدلة: ${unreplacedTokens.length}`}</span>
-                      </span>
-                    )}
-
+                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 self-end sm:shrink-0 sm:self-auto" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
                       aria-disabled={!projectReady || pendingPromptId !== null || waitingForOtherCopy || undefined}
-                      aria-describedby={waitingForOtherCopy?clipboardWaitId:undefined}
+                      aria-describedby={copyDescription}
                       className={`flex min-h-[44px] items-center aria-disabled:opacity-60 gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         isCopied
                           ? 'bg-emerald-600 text-white'
@@ -544,6 +541,7 @@ export function PromptCustomizerWidget() {
                       onClick={() => togglePromptExpand(template.id)}
                       className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-card)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       aria-label={isExpanded ? 'إخفاء النص' : 'عرض النص'}
+                      aria-describedby={completenessId}
                       aria-expanded={isExpanded}
                       aria-controls={isExpanded ? panelId : undefined}
                     >
@@ -607,7 +605,7 @@ export function PromptCustomizerWidget() {
                         </button>
                         <button type="button" onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
                           aria-disabled={!projectReady || pendingPromptId !== null || waitingForOtherCopy || undefined}
-                      aria-describedby={waitingForOtherCopy?clipboardWaitId:undefined}
+                      aria-describedby={copyDescription}
                           className="min-h-[44px] rounded-lg px-2 text-[var(--primary)] hover:underline font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">
                           نسخ هذا البرومبت
                         </button>

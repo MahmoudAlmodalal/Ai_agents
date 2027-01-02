@@ -471,7 +471,8 @@ test.describe('Backend prompt generator clipboard', () => {
     await expect(page.getByText('✓ تم النسخ!', { exact: true })).toHaveCount(0);
     await project.fill('');
     await expect(manual).toHaveCount(0);
-    await expect(page.getByText('مكتملة الحقول: 9 / 9')).toHaveCount(0);
+    await expect(page.locator('[data-completeness-summary]')).toBeVisible();
+    await expect(page.locator('[data-completeness-summary]')).not.toContainText('9 / 9');
     await expect(page.getByText('هذا النص قابل للنسخ، لكن أكمل الحقول أو الرموز المتبقية قبل استخدامه.').first()).toBeVisible();
   });
 
@@ -561,7 +562,8 @@ test.describe('Backend prompt generator project storage', () => {
     await expect(name).toHaveValue('');
     await expect(domain).toHaveValue('Inventory for a student lab');
     await expect(page.locator('pre code').first()).toContainText('[PROJECT_NAME]');
-    await expect(page.getByText('مكتملة الحقول: 9 / 9')).toHaveCount(0);
+    await expect(page.locator('[data-completeness-summary]')).toBeVisible();
+    await expect(page.locator('[data-completeness-summary]')).not.toContainText('9 / 9');
   });
 
   test('corrupt local data is untouched by edits and removed only by deliberate reset', async ({ page }) => {
@@ -623,7 +625,7 @@ test('backend generator keeps token-like text in project values literally in pre
   await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill(value);
   const preview = page.locator('#backend-generator pre code').first();
   await expect(preview).toContainText(value);
-  await expect(page.getByText('مكتملة الحقول: 9 / 9', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-completeness-summary]')).toContainText('مكتملة الحقول والرموز: 9 / 9');
   await expect(page.getByText('هذا النص قابل للنسخ، لكن أكمل الحقول أو الرموز المتبقية قبل استخدامه.')).toHaveCount(0);
   await page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).click();
   await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ النص');
