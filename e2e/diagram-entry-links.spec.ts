@@ -848,8 +848,13 @@ test('Back restores a comparison chosen from the plain lab URL; an explicit guid
   await page.setViewportSize({width:320,height:800});
   const route='/learn/diagram-lab';
   await page.goto(route);
-  await page.getByRole('tab',{name:/المقارنة المزدوجة المباشرة/}).press('Enter');
+  const comparisonTab=page.getByRole('tab',{name:/المقارنة المزدوجة المباشرة/});
+  // Native press does not wait for a disabled pre-hydration control.
+  await expect(comparisonTab).toBeEnabled();
+  await comparisonTab.press('Enter');
+  await expect(comparisonTab).toHaveAttribute('aria-selected','true');
   const panel=page.getByRole('tabpanel',{name:/المقارنة المزدوجة/});
+  await expect(panel).toBeVisible();
   await panel.getByRole('button',{name:'Domain Model مقابل Class',exact:true}).press('Enter');
   await panel.getByRole('button',{name:'بدّل ترتيب المخططين',exact:true}).press('Enter');
   const link=panel.getByRole('link',{name:'افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود',exact:true});
