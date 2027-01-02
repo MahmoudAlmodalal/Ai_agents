@@ -534,3 +534,53 @@ test('local reader shortcuts leave composition-signalled Enter and Escape to the
   await expect(input).toHaveValue('mutable_cursor_lab.py');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('local finder Enter and Escape keep keyboard destination visible at enlarged mobile text', async ({page,context})=>{
+  await page.setViewportSize({width:320,height:480});
+  await page.goto(route+'#reader-example-index-open');
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  const outer=page.locator('#reader-example-index').locator('..');
+  await outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true}).press('Enter');
+  const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+  const input=finder.getByRole('searchbox');
+  const local=finder.getByRole('link',{name:'افتح المثال: '+label,exact:true});
+  const global=outer.getByRole('link',{name:'ابحث في جميع أمثلة المسار عند الاتصال',exact:true});
+  const visibleFocus=async(element:typeof input)=>{
+    await expect(element).toBeFocused();
+    await expect(element).toBeInViewport({ratio:1,timeout:1500});
+    await expect.poll(()=>element.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return el.contains(hit) ? 'visible' : 'occluded by '+(hit?.tagName??'none')+' '+(hit?.closest('header,nav')?.tagName??'')+' at y='+Math.round(r.y+r.height/2);
+    }),{timeout:1500}).toBe('visible');
+  };
+  const before=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  const url=page.url();
+  await input.fill('listener_cleanup_lab.mjs');
+  await input.press('Enter');
+  await visibleFocus(local);
+  await page.keyboard.press('Escape');
+  await visibleFocus(input);
+  await expect(input).toHaveValue('listener_cleanup_lab.mjs');
+  await input.fill('mutable_cursor_lab.py');
+  await input.press('Enter');
+  await visibleFocus(global);
+  await page.keyboard.press('Escape');
+  await visibleFocus(input);
+  await context.setOffline(true);
+  await expect(global).toHaveAttribute('aria-disabled','true');
+  await input.press('Enter');
+  await visibleFocus(global);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(url);
+  await page.keyboard.press('Escape');
+  await visibleFocus(input);
+  await expect(input).toHaveValue('mutable_cursor_lab.py');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('');
+  await visibleFocus(input);
+  await expect(page).toHaveURL(url);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(before);
+  await context.setOffline(false);
+});

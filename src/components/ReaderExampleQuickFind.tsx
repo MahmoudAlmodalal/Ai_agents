@@ -11,6 +11,23 @@ const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visibl
 const directoryReturn=createHistoryScopedNavigationReturn<{query:string}>();
 const action='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
+function focusFinderDestination(target:HTMLElement|null|undefined){
+  if(!target)return;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'nearest',behavior:'instant'});
+  // Nearest can align to the viewport's top under the sticky site header.
+  // Check actual visibility after the query/layout change, but keep the
+  // learner's next focus decision if they already moved somewhere else.
+  requestAnimationFrame(()=>{
+    if(!target.isConnected||document.activeElement!==target)return;
+    const rect=target.getBoundingClientRect();
+    const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    if(rect.top<0||rect.bottom>window.innerHeight||!target.contains(hit)){
+      target.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  });
+}
+
 export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entries:readonly ReaderExampleQuickEntry[];files:readonly ReaderQuickFile[];courseDirectoryHref:string}){
   const router=useRouter();
   const [ready,setReady]=useState(false);
@@ -100,8 +117,7 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
   const fileMatch=matchReaderQuickFile(query,files);
   function focusInput(clear=false){
     if(clear)setQuery('');
-    input.current?.focus({preventScroll:true});
-    input.current?.scrollIntoView({block:'nearest',behavior:'instant'});
+    focusFinderDestination(input.current);
   }
   return <details ref={root} className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2"
     onKeyDown={event=>{
@@ -127,7 +143,7 @@ export function ReaderExampleQuickFind({entries,files,courseDirectoryHref}:{entr
               if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
               if(event.key==='Enter'){
                 event.preventDefault();
-                if(!event.repeat){const first=results.current?.querySelector('a')??directoryLink.current;first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});}
+                if(!event.repeat)focusFinderDestination(results.current?.querySelector('a')??directoryLink.current);
               }
               if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusInput(true);}
             }}
