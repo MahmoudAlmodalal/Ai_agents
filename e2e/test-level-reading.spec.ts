@@ -408,3 +408,129 @@ for (const javaScriptEnabled of [true, false]) {
     } finally { await context.close(); }
   });
 }
+
+test('QA related references pause offline while the temporary choices and native worksheet remain usable',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/production/15#qa-proof-stubbed-response');
+  const practice=page.getByRole('region',{name:'أي اختبار يعطيك الدليل اللي بدك إياه؟',exact:true});
+  const choices=practice.getByRole('radiogroup',{name:'نوع الاختبار: قاعدة الاسم',exact:true});
+  await choices.getByRole('radio',{name:'اختبار وحدة',exact:true}).press('Space');
+  const check=practice.getByRole('button',{name:'تحقّق من اختياري قاعدة الاسم',exact:true});
+  await check.press('Enter');
+  const status=check.locator('..').getByRole('status');
+  await expect(status).toContainText('اختيار مناسب');
+  const summary=practice.locator('#qa-proof-stubbed-response');
+  if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+  const refs=[
+    [practice.getByRole('link',{name:'ارجع لمحاكاة الصف المؤقت والتأكيد',exact:true}),'/learn/production/14#save-preview-title'],
+    [practice.getByRole('link',{name:'افتح تعريف الردّ التمثيلي',exact:true}),'/glossary#term-test-stub'],
+  ] as const;
+  const allReferences=practice.locator('a[data-qa-related]');
+  await expect(allReferences).toHaveCount(17);
+  const destinations=await allReferences.evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+  expect(new Set(destinations).size).toBe(17);
+  expect(destinations.every(href=>href?.startsWith('/'))).toBe(true);
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  await expect(practice.locator('a[data-qa-related][aria-disabled="true"]:not([href])')).toHaveCount(17);
+  for(const [reference] of refs){
+    await expect(reference).toHaveAttribute('aria-disabled','true',{timeout:1500});
+    expect(await reference.getAttribute('href')).toBeNull();
+    await reference.press('Enter');
+    await expect(reference).toBeFocused();
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-stubbed-response');
+    await expect(status).toContainText('اختيار مناسب');
+  }
+  await expect(practice.getByRole('link',{name:'افتح قالب توثيق الاختبار بعد التمرين',exact:true})).toHaveAttribute('href','#'+TEST_EVIDENCE_WORKSHEET_ID);
+  await expect(practice.locator('#qa-reference-status')).toContainText('بدون اتصال');
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  for(const [reference,destination] of refs)await expect(reference).toHaveAttribute('href',destination);
+  await expect(practice.locator('a[data-qa-related][href]:not([aria-disabled])')).toHaveCount(17);
+  expect(await allReferences.evaluateAll(links=>links.map(link=>link.getAttribute('href')))).toEqual(destinations);
+  await expect(refs[1][0]).toBeFocused();
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('QA related reference Back restores checked and unchecked answers, reading mode and exact opener; fresh lesson clears',async({page})=>{
+  const route='/learn/production/15#qa-proof-stubbed-response';
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const practice=page.getByRole('region',{name:'أي اختبار يعطيك الدليل اللي بدك إياه؟',exact:true});
+  const rule=practice.getByRole('radiogroup',{name:'نوع الاختبار: قاعدة الاسم',exact:true});
+  const save=practice.getByRole('radiogroup',{name:'نوع الاختبار: الحفظ الفعلي',exact:true});
+  const ruleCheck=practice.getByRole('button',{name:'تحقّق من اختياري قاعدة الاسم',exact:true});
+  const saveCheck=practice.getByRole('button',{name:'تحقّق من اختياري الحفظ الفعلي',exact:true});
+  await rule.getByRole('radio',{name:'اختبار تكامل',exact:true}).press('Space');
+  await ruleCheck.press('Enter');
+  await save.getByRole('radio',{name:'اختبار تكامل',exact:true}).press('Space');
+  const ruleFeedback=ruleCheck.locator('..').getByRole('status');
+  const saveFeedback=saveCheck.locator('..').getByRole('status');
+  await expect(ruleFeedback).toContainText('الأنسب لهدف الحالة');
+  await expect(saveFeedback).toBeEmpty();
+  const summary=practice.locator('#qa-proof-stubbed-response');
+  if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+  const other=practice.locator('#qa-proof-retry');
+  if(await other.locator('..').getAttribute('open')===null)await other.press('Enter');
+  const link=practice.getByRole('link',{name:'افتح تعريف الردّ التمثيلي',exact:true});
+  await link.press('Enter');
+  await expect(page).toHaveURL('/glossary#term-test-stub');
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(link).toBeFocused();
+  await expect(other.locator('..')).toHaveAttribute('open','');
+  await expect(rule.getByRole('radio',{name:'اختبار تكامل',exact:true})).toBeChecked();
+  await expect(ruleFeedback).toContainText('الأنسب لهدف الحالة');
+  await expect(save.getByRole('radio',{name:'اختبار تكامل',exact:true})).toBeChecked();
+  await expect(saveFeedback).toBeEmpty();
+  const mode=practice.getByRole('button',{name:'وضع القراءة بدون تصحيح',exact:true});
+  await mode.press('Enter');
+  const read=practice.getByRole('article').filter({has:page.getByRole('heading',{name:'الحفظ الفعلي',exact:true})}).locator('summary');
+  await read.press('Enter');
+  const simulation=practice.getByRole('link',{name:'ارجع لمحاكاة الصف المؤقت والتأكيد',exact:true});
+  await simulation.press('Enter');
+  await expect(page).toHaveURL('/learn/production/14#save-preview-title');
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(simulation).toBeFocused();
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(read.locator('..')).toHaveAttribute('open','');
+  await mode.press('Enter');
+  await expect(ruleFeedback).toContainText('الأنسب لهدف الحالة');
+  await expect(saveFeedback).toBeEmpty();
+  await simulation.press('Enter');
+  await expect(page).toHaveURL('/learn/production/14#save-preview-title');
+  const fresh=page.locator('a[data-save-preview-related="/learn/production/15#'+TEST_EVIDENCE_WORKSHEET_ID+'"]');
+  const enclosing=fresh.locator('xpath=ancestor::details[1]');
+  if(await enclosing.getAttribute('open')===null)await enclosing.locator(':scope > summary').press('Enter');
+  await fresh.press('Enter');
+  await expect(page).toHaveURL('/learn/production/15#'+TEST_EVIDENCE_WORKSHEET_ID);
+  await expect(ruleCheck).toBeDisabled();
+  await expect(saveCheck).toBeDisabled();
+  await expect(ruleFeedback).toBeEmpty();
+  await page.reload();
+  await expect(ruleCheck).toBeDisabled();
+  await expect(saveCheck).toBeDisabled();
+  await expect(ruleFeedback).toBeEmpty();
+});
+
+
+test('QA written references remain native before scripts, with the exact distinct destinations',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-stubbed-response');
+    const practice=page.getByRole('region',{name:'أي اختبار يعطيك الدليل اللي بدك إياه؟',exact:true});
+    const references=practice.locator('a[data-qa-related]');
+    await expect(references).toHaveCount(17);
+    const destinations=await references.evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+    expect(new Set(destinations).size).toBe(17);
+    expect(await references.evaluateAll(links=>links.every(link=>link.getAttribute('href')===link.getAttribute('data-qa-related')&&!link.hasAttribute('aria-disabled')))).toBe(true);
+    const summary=practice.locator('#qa-proof-stubbed-response');
+    if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+    await practice.getByRole('link',{name:'افتح تعريف الردّ التمثيلي',exact:true}).press('Enter');
+    await expect(page).toHaveURL('/glossary#term-test-stub');
+    await expect(page.locator('#term-test-stub')).toBeFocused();
+  }finally{await context.close();}
+});

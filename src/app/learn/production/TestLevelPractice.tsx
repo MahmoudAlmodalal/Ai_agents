@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { QA_CASE_INDEX_ID as qaExampleIndex, QA_FIRST_CARD_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_CANCEL_RETRY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
 import { PRODUCTION_ASSERTION_LAB_ID } from '@/src/data/productionSupplement';
@@ -95,19 +96,32 @@ function EvidenceScope({ text }: { text: string }) {
   return <span className="mt-1 block"><strong>شو لسه ما ثبت؟</strong> {text}</span>;
 }
 
-function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
-  const [selected, setSelected] = useState<Level | null>(null);
-  const [checked, setChecked] = useState(false);
+type ScenarioId = (typeof scenarios)[number]['id'];
+type Answer = {selected: Level | null; checked: boolean};
+type Answers = Record<ScenarioId, Answer>;
+const emptyAnswers = (): Answers => ({
+  rule: {selected:null,checked:false},
+  save: {selected:null,checked:false},
+  journey: {selected:null,checked:false},
+});
+const qaReturn=createHistoryScopedNavigationReturn<{
+  answers:Answers; reading:boolean; opened:number[]; opener:string;
+}>();
+
+function Scenario({ scenario, answer, update }: {
+  scenario: (typeof scenarios)[number]; answer:Answer; update:(value:Answer)=>void;
+}) {
+  const {selected,checked}=answer;
 
   return (
-    <form className={styles.practiceCard} onSubmit={event => { event.preventDefault(); if (selected) setChecked(true); }}>
+    <form className={styles.practiceCard} onSubmit={event => { event.preventDefault(); if (selected) update({selected,checked:true}); }}>
       <fieldset>
         <legend id={`test-level-${scenario.id}-title`}>{scenario.title}</legend>
         <p id={`test-level-${scenario.id}-goal`}>{scenario.goal}</p>
         <div role="radiogroup" aria-label={`نوع الاختبار: ${scenario.title}`} aria-describedby={`test-level-${scenario.id}-goal`} className={styles.practiceChoices}>
           {(Object.keys(choices) as Level[]).map(level => <label key={level}>
             <input type="radio" name={`test-level-${scenario.id}`} value={level} checked={selected === level}
-              onChange={() => { setSelected(level); setChecked(false); }} />
+              onChange={() => update({selected:level,checked:false})} />
             {choices[level]}
           </label>)}
         </div>
@@ -129,26 +143,86 @@ function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
 export function TestLevelPractice() {
   const [ready, setReady] = useState(false);
   const [reading, setReading] = useState(true);
+  const [answers,setAnswers]=useState<Answers>(emptyAnswers);
+  const [offline,setOffline]=useState(false);
+  const [restored,setRestored]=useState<{from:string;opened:number[];opener:string}|null>(null);
   const readingCards = useRef<HTMLDivElement>(null);
+  const section=useRef<HTMLElement>(null);
+  const router=useRouter();
 
+  useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online',sync);window.addEventListener('offline',sync);
+    return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
+  },[]);
   useEffect(() => {
-    const cards = readingCards.current;
-    const alreadyReading = cards?.querySelector('details[open]') || cards?.contains(document.activeElement);
-    // Preserve a disclosure the learner opened before the scripts arrived.
-    setReady(true);
-    if (!alreadyReading) setReading(false);
+    const from=window.location.href;
+    return qaReturn.takeAfterTraversal(from,previous=>{
+      if(!section.current?.isConnected)return;
+      const cards=readingCards.current;
+      const alreadyReading=cards?.querySelector('details[open]')||cards?.contains(document.activeElement);
+      // A native pre-hydration read remains open; an actual Back can restore
+      // the previous temporary answer/reading state without persisting it.
+      if(previous&&window.location.href===from){
+        setAnswers(previous.answers);
+        setReading(previous.reading);
+        setRestored({from,opened:previous.opened,opener:previous.opener});
+      }else if(!alreadyReading)setReading(false);
+      setReady(true);
+    });
   }, []);
+  useEffect(()=>{
+    if(!restored)return;
+    const frame=requestAnimationFrame(()=>{
+      if(window.location.href===restored.from&&section.current){
+        const opened=new Set(restored.opened);
+        section.current.querySelectorAll('details').forEach((element,index)=>{
+          if(opened.has(index))element.open=true;
+        });
+        const opener=Array.from(section.current.querySelectorAll<HTMLAnchorElement>('a[data-qa-related]'))
+          .find(link=>link.dataset.qaRelated===restored.opener);
+        if(opener?.isConnected)restoreResultFocus(opener,document.getElementById(window.location.hash.slice(1)));
+      }
+      setRestored(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[restored]);
+
+  function guardReference(event:MouseEvent<HTMLAnchorElement>){
+    if(offline||!navigator.onLine){
+      event.preventDefault();
+      if(!navigator.onLine)setOffline(true);
+      return false;
+    }
+    return true;
+  }
+  function related(destination:string,children:ReactNode,className:string){
+    return <a className={className+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}
+      data-qa-related={destination} href={offline?undefined:destination}
+      role={offline?'link':undefined} tabIndex={offline?0:undefined} aria-disabled={offline||undefined}
+      aria-describedby="qa-reference-status" onAuxClick={guardReference}
+      onClick={event=>{
+        if(!guardReference(event)||!ready||!internalSameTabLink(event))return;
+        event.preventDefault();
+        const opened=Array.from(section.current?.querySelectorAll('details')||[])
+          .flatMap((details,index)=>details.open?[index]:[]);
+        qaReturn.remember(window.location.href,{answers,reading,opened,opener:destination});
+        router.push(destination);
+      }}>{children}</a>;
+  }
 
   return (
-    <section className={styles.workedTrace} aria-labelledby="test-level-title">
+    <section ref={section} className={styles.workedTrace} aria-labelledby="test-level-title">
       <p className={styles.eyebrow}>تمرين قصير</p>
       <h2 id="test-level-title" tabIndex={-1} className={styles.jumpTarget}>أي اختبار يعطيك الدليل اللي بدك إياه؟</h2>
       <p>نفس ميزة الواجبات، لكن كل حالة بدها تثبت إشي مختلف. اختَر أقل مستوى يكفي لإثبات المطلوب، واقرأ السبب. التمرين للتعلّم وما بحفظ إجاباتك.</p>
+      <p id="qa-reference-status" className="no-print mt-2 text-xs leading-6" aria-live="polite">{offline?'المتصفح بدون اتصال؛ روابط المراجع تنتظر الاتصال. خيارات التمرين والحالات المكتوبة والقالب داخل الصفحة متاحة.':'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد فتح مرجع يعيد خيارات هذا التمرين ووضع القراءة في نفس التصفح؛ تحديث الصفحة أو فتحها من جديد يبدأ دون إجابات.'}</p>
       {ready && <button type="button" aria-pressed={reading} onClick={() => setReading(value => !value)}
         className={`${styles.secondary} mt-3 aria-pressed:underline aria-pressed:underline-offset-4`}>وضع القراءة بدون تصحيح</button>}
       {ready && <div hidden={reading}>
         <div className={styles.practiceCards}>
-          {scenarios.map(scenario => <Scenario key={scenario.id} scenario={scenario} />)}
+          {scenarios.map(scenario => <Scenario key={scenario.id} scenario={scenario} answer={answers[scenario.id]} update={value=>setAnswers(previous=>({...previous,[scenario.id]:value}))} />)}
         </div>
       </div>}
       <div hidden={!reading} ref={readingCards}>
@@ -193,8 +267,8 @@ export function TestLevelPractice() {
           <div><dt>الدليل المتاح</dt><dd>الواجهة استقبلت الردّ التمثيلي وحدثّت القائمة. اكتب إن الاختبار استخدم ردًا تمثيليًا، وما تسمّيه إثباتًا للرحلة الكاملة.</dd></div>
           <div><dt>اللي لسه ما ثبت</dt><dd>خدمة الحفظ الحقيقية وقاعدة البيانات ما انجرّبوا بهذا الفحص. لحتى تثبت الحفظ، اختبر الخدمة مع قاعدة اختبار معزولة واقرأ نفس الواجب بمعرّفه؛ ولإثبات الرحلة كاملة اختبر المسار المتصل من المتصفح أيضًا.</dd></div>
         </dl>
-        <div className={styles.traceTakeaways}><p><Link href="/learn/production/14#save-preview-title" className="underline">ارجع لمحاكاة الصف المؤقت والتأكيد</Link> لتشوف سلوك الواجهة نفسه. المحاكاة ما بتتصل بقاعدة بيانات.</p></div>
-        <a href={`/glossary#${QA_STUB_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف الردّ التمثيلي</a>
+        <div className={styles.traceTakeaways}><p>{related("/learn/production/14#save-preview-title",'ارجع لمحاكاة الصف المؤقت والتأكيد',"underline")} لتشوف سلوك الواجهة نفسه. المحاكاة ما بتتصل بقاعدة بيانات.</p></div>
+        {related(`/glossary#${QA_STUB_GLOSSARY_ID}`,'افتح تعريف الردّ التمثيلي',`${styles.secondary} mt-3`)}
         <BackToQaExamples id={QA_STUB_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
@@ -251,7 +325,7 @@ export function TestLevelPractice() {
           <p>بعد التبديل ظلّ العرض <bdi dir="ltr"><code>06/04</code></bdi>. قراءة نفس الواجب بعد الحفظ رجّعت <bdi dir="ltr"><code>2026-04-06</code></bdi> بدل <bdi dir="ltr"><code>2026-06-04</code></bdi>. تغيّر اليوم المحفوظ، مش بس شكل الأرقام. أما لو فحصت النص على الشاشة فقط، ما بتقدر تحكم شو انحفظ.</p>
           <p>بفحصك، سجّل اليوم والشهر بالاسم قبل التبديل، والعرض بعده، واليوم المقروء من نفس السجل بعد الحفظ. لا تعد للحقل وتختار التاريخ مرة ثانية، عشان ما تخفي المشكلة اللي جاي تفحصها. إذا قراءة السجل ما انعملت، اكتب «الحفظ لم يُفحص». الأرقام للتدريب والفحص ما انعمل فعليًا.</p>
           <p>هذا فحص لليوم المحفوظ بعد تبديل اللغة. حتى لو نجح، فحص أي واجب يدخل في تقرير يومي يظلّ منفصل: هناك بتراجع حدود الفترة والتوقيت وملف التصدير.</p>
-          <a href={RELEASE_EXPORT_DAY_PATH} className={styles.secondary}>افتح مثال توقيت يوم التقرير</a>
+          {related(RELEASE_EXPORT_DAY_PATH,'افتح مثال توقيت يوم التقرير',styles.secondary)}
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="qa-proof-typed-date">
           <h3 id="qa-proof-typed-date">اختيار اليوم من التقويم اشتغل. هل كتابة الموعد اشتغلت؟</h3>
@@ -279,7 +353,7 @@ export function TestLevelPractice() {
             <div><dt>إذا فشل الفحص الضابط</dt><dd>لو قراءة HW-A من مالكه أعادت 404 كمان، وما قدرت تثبت وجود السجل أو صحة الجلسة والمسار، لا تعتبر 404 عند غير المالك نجاحًا لاختبار ملكية السجل. سجّل عائق التجهيز أو فشل المسار المسموح حسب الدليل، وخلي فحص المنع غير مؤكّد.</dd></div>
           </dl>
           <p>تماثل رمز وجسم الردّين لا يثبت عدم كشف الوجود من كل الطرق، مثل اختلاف التوقيت، ولا يثبت منع التعديل أو الحذف. اختَر سياسة مشروعك قبل الفحص؛ مش مطلوب دائمًا 404. هاي خطوات فحص متوقّعة، وليست طلبات أرسلناها لخدمة حقيقية. لا تختبر حسابات غير مأذونة أو موارد إنتاج.</p>
-          <a href="/learn/auth-permissions#auth-scoped-pages-proof" className={styles.secondary}>راجع مختبر نطاق السجلات والردود في درس الصلاحيات</a>
+          {related("/learn/auth-permissions#auth-scoped-pages-proof",'راجع مختبر نطاق السجلات والردود في درس الصلاحيات',styles.secondary)}
           <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق رفض قراءة سجل موجود</a>
         </section>
         <BackToQaExamples id="qa-proof-expected-rejection" />
@@ -294,9 +368,9 @@ export function TestLevelPractice() {
           <div><dt>قرار الإصدار</dt><dd>ما بنعتبر شرط إصدار التطبيق ناجحًا من دليل القيد والواجهة التمثيلية وحدهما. اطلب الدليل الناقص في بيئة اختبار معزولة. هذه قراءة لسجل افتراضي، لا تشغيل لتطبيق BorrowHub أو لقاعدة خارجية.</dd></div>
         </dl>
         <p>في مشروعك سجّل معرّف الحالة والنسخة والدور وبيانات البداية، ثم المتوقع من العقد والرد المرصود والقراءة المستقلة وحدود كل دليل. اترك أي نتيجة ما نفذتها «لم يُنفّذ» بدل نسخ النتيجة التعليمية.</p>
-        <a href="/learn/srs#srs-shared-resource-overlap" className={styles.secondary}>راجع عقد قبول تعارض الموارد</a>
-        <a href="/learn/relational-erd-design#erd-postgres-overlap-proof" className={styles.secondary}>راجع مختبر قيد الموردين في التخزين</a>
-        <a href="/learn/services-selectors#postgres-conflict-mapping-proof" className={styles.secondary}>افتح مختبر تصنيف التعارض بعد التراجع</a>
+        {related("/learn/srs#srs-shared-resource-overlap",'راجع عقد قبول تعارض الموارد',styles.secondary)}
+        {related("/learn/relational-erd-design#erd-postgres-overlap-proof",'راجع مختبر قيد الموردين في التخزين',styles.secondary)}
+        {related("/learn/services-selectors#postgres-conflict-mapping-proof",'افتح مختبر تصنيف التعارض بعد التراجع',styles.secondary)}
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود دليل التعارض</a>
         <section className={styles.traceTakeaways} aria-labelledby="qa-proof-active-membership-paths">
           <h3 id="qa-proof-active-membership-paths" tabIndex={-1} className={styles.jumpTarget}>فحصنا إنشاء عضوية ثانية. هل فحصنا تفعيل عضوية مؤرشفة؟</h3>
@@ -308,7 +382,7 @@ export function TestLevelPractice() {
           </dl>
           <p>مختبر الفهرس الجزئي في الموضوع 39 يتيح التحقق فعليًا من رفض الإدخال والتعديل داخل المحرك المضمّن. هذا لا يثبت أن مساري التطبيق أعادا الرد المتفق عليه، أو أن الواجهة تعاملت معه، أو أن الحماية متوفرة مع التزامن في قاعدة المشروع. افحص كل مسار من نقطة بداية مضبوطة ومن ثم اقرأ الحالات بالمعرّفات. لا تعرض خطأ SQL الخام للمستخدم.</p>
           <p>نتيجتا الخدمة في هذه القصة مفترضتان لتوضيح التقرير؛ لم نرسل طلبات API أو نغيّر عضويات حقيقية، وفحص مسار القبول والتزامن لم يُنفّذ.</p>
-          <a href="/learn/postgresql-database-setup#postgres-active-unique-proof" className={styles.secondary}>شغّل مختبر التفرد الجزئي للعضويات</a>
+          {related("/learn/postgresql-database-setup#postgres-active-unique-proof",'شغّل مختبر التفرد الجزئي للعضويات',styles.secondary)}
           <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق دليل كل مسار يغيّر حالة التفرد</a>
         </section>
         <BackToQaExamples id="qa-proof-shared-resource-scope" />
@@ -380,12 +454,12 @@ export function TestLevelPractice() {
           </dl>
           <p>النتيجة المكتوبة افتراضية وليست تشغيلًا لخدمة أو قاعدة بيانات. أعد الفحص من نقطة بداية تحققت منها، وسجّل مصدر القراءة وحكم كل حقل، وما لم يُنفّذ. لا تغيّر بيانات حقيقية لتجهيز الحالة.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/frontend-backend-integration#integration-field-update-check" className={styles.secondary}>راجع فحص تغيير حقل وبقاء الحقل الآخر</a>
+            {related("/learn/frontend-backend-integration#integration-field-update-check",'راجع فحص تغيير حقل وبقاء الحقل الآخر',styles.secondary)}
             <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق قيمة البداية والانتقال المطلوب في القالب الفارغ</a>
           </div>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بيانات البداية</a>
-        <a href="/glossary#term-synthetic-test-data" className={`${styles.secondary} mt-2`}>افتح تعريف بيانات الاختبار الاصطناعية</a>
+        {related("/glossary#term-synthetic-test-data",'افتح تعريف بيانات الاختبار الاصطناعية',`${styles.secondary} mt-2`)}
         <BackToQaExamples id="qa-proof-existing-record" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -428,7 +502,7 @@ export function TestLevelPractice() {
           <p>احتفظ بالتقرير الأول، وشغّل الحالات المتبقية بتجهيز مستقل إذا ممكن. سجّل النتائج الجديدة تحت تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول. إعادة الحالات لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
-        <a href="/learn/production/18#release-exercise-excluded-journey" className={`${styles.secondary} no-print mt-2`}>طبّق نتيجة الاختبار المستبعَد على قرار الإصدار</a>
+        {related("/learn/production/18#release-exercise-excluded-journey",'طبّق نتيجة الاختبار المستبعَد على قرار الإصدار',`${styles.secondary} no-print mt-2`)}
         <BackToQaExamples id="qa-proof-test-not-run" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -461,7 +535,7 @@ export function TestLevelPractice() {
         <p><strong>لو نفس المعرّف فشل مرتين؟</strong> قارن نقطة التوقّف والنتيجة المشاهَدة. لو المرشّحة وقفت بخطوة أبكر، لا تقل إن نفس الفشل تكرّر؛ الخطوة الأصلية ممكن ما انشغّلت عليها. ولو رصدت نفس الفشل على النسختين، اذكر إنه كان موجود قبل التعديل ضمن نفس الفحص، مش إنه انحل أو صار آمن تتجاهله.</p>
         <p>التقارير والنتائج هون للتعلّم؛ ما انشغّل فحص على مشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب المقارنة لكل حالة اختبار</a>
-        <a href="/learn/production#portfolio-retest-evidence" className={`${styles.secondary} no-print mt-2`}>شوف كيف توثّق نتيجة قبل وبعد الإصلاح في ملف الإنجاز</a>
+        {related("/learn/production#portfolio-retest-evidence",'شوف كيف توثّق نتيجة قبل وبعد الإصلاح في ملف الإنجاز',`${styles.secondary} no-print mt-2`)}
         <BackToQaExamples id="qa-proof-baseline-failures" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -495,14 +569,14 @@ export function TestLevelPractice() {
           </dl>
           <p>انتظار جميع الوعود مفيد لرؤية النتائج، لكنه مش تقرير نجاح لحاله. إذا الوعود ترجع قيمة تدلّ على الفشل بدل رفضها، لازم تفحص القيمة نفسها حسب العقد. هاي الحالة للتوضيح، لم نشغّل اختبار مشروع أو خدمة فعلية، والإعادة المقترحة لم تُنفّذ.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/full-stack-journey-testing#test-async-boundary-proof" className={styles.secondary}>جرّب مختبر حدود التأكيد غير المتزامن في الدرس</a>
+            {related("/learn/full-stack-journey-testing#test-async-boundary-proof",'جرّب مختبر حدود التأكيد غير المتزامن في الدرس',styles.secondary)}
             <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق نتيجة الوعود وحكم المشغّل في القالب الفارغ</a>
           </div>
         </section>
         <p>احتفظ بالتقرير الأول وحدوده. أعد تشغيل الحالة بعد إصلاح الاختبار، واطلب دليلًا على تنفيذ خطوة الحفظ والتحقّق من السجل نفسه. الإعادة في هذا المثال لم تُنفّذ.</p>
         <a href={`#${PRODUCTION_ASSERTION_LAB_ID}`} className={`${styles.secondary} mt-2`}>جرّب مختبر Python: متى لا ينفّذ الاختبار شرطه؟</a>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل التحقّق الذي نُفّذ</a>
-        <Link href={`/glossary#${QA_ASSERTION_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>ارجع لتعريف شرط التحقّق</Link>
+        {related(`/glossary#${QA_ASSERTION_GLOSSARY_ID}`,'ارجع لتعريف شرط التحقّق',`${styles.secondary} mt-2`)}
         <BackToQaExamples id={QA_ASSERTION_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
@@ -551,7 +625,7 @@ export function TestLevelPractice() {
           <p>في اختبار معزول، خلّي المفتاح مضغوطًا بعد انتقال التركيز: المتوقّع تظل المراجعة مفتوحة بلا طلب حفظ. بعد رفع الإصبع وضغطة جديدة، افحص إن التطبيق أرسل طلبًا واحدًا للواجب المحدّد. ولإثبات الحفظ، اربط الطلب بالسجل الاصطناعي واقرأه؛ عدّ الطلبات ما بيثبت الكتابة. سجّل المتوقع والمشاهد لكل خطوة. هاي خطة فحص، مش نتيجة تشغيل.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مسار الكيبورد</a>
-        <a href="/learn/production/18#release-keyboard-save" className={`${styles.secondary} mt-2`}>شوف أثر فشل رحلة الكيبورد على قرار الإصدار</a>
+        {related("/learn/production/18#release-keyboard-save",'شوف أثر فشل رحلة الكيبورد على قرار الإصدار',`${styles.secondary} mt-2`)}
         <BackToQaExamples id="qa-proof-keyboard-path" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -665,7 +739,7 @@ export function TestLevelPractice() {
         <p>الإلغاء في الواجهة لا يثبت إن المعالجة بالخادم توقّفت، ولا يعني حذف ملف سبق تنزيله. هاي خطة اختبار ونتائج افتراضية للشرح، مش نتيجة تشغيل لمشروعك.</p>
         <CancelRetryComparison />
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>وثّق ترتيب الإلغاء والإعادة في قالب الاختبار</a>
-        <a href="/learn/production/16#draft-case-cancelled" className={`${styles.secondary} mt-2`}>قارن مع رد اقتراح الذكاء بعد الإلغاء</a>
+        {related("/learn/production/16#draft-case-cancelled",'قارن مع رد اقتراح الذكاء بعد الإلغاء',`${styles.secondary} mt-2`)}
         <BackToQaExamples id={QA_CANCEL_RETRY_ID} />
       </details>
       <details className={styles.releaseAnswer}>
@@ -763,7 +837,7 @@ export function TestLevelPractice() {
           </dl>
           <p><strong>كيف تفحصها بمشروعك؟</strong> ثبّت هويات وحالات البداية الثلاث في بيئة اختبار معزولة. افحص المعاينة، وما أُرسل بعد التأكيد الصريح، ثم اقرأ حالة كل معرّف، بما فيه B خارج الفلتر. إذا تغيّر التحديد أو الفلتر بعد المعاينة، لازم تتّبع قاعدة إعادة المراجعة المعتمدة قبل الإجراء؛ اختبرها في حالة منفصلة. اختبار واجهة بردّ تمثيلي يمكن يفحص المعرّفات المرسلة لكنه لا يثبت تغيّر الحالة في قاعدة البيانات. لم نُنفّذ أرشفة أو قراءة حقيقية في هذا المثال.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/frontend-incremental-implementation#frontend-visible-selection-proof" className={styles.secondary}>جرّب معاينة نطاق التحديد المرئي في الدرس الأساسي</a>
+            {related("/learn/frontend-incremental-implementation#frontend-visible-selection-proof",'جرّب معاينة نطاق التحديد المرئي في الدرس الأساسي',styles.secondary)}
             <a href="#qa-evidence-blank" className={styles.secondary}>وثّق هويات المعاينة والطلب والقراءة في القالب الفارغ</a>
           </div>
         </section>
