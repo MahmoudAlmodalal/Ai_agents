@@ -405,6 +405,26 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const responseCount = content.quiz.questions.length - unansweredNumbers.length;
   const firstUnansweredNumber = unansweredNumbers[0];
 
+  function focusQuizAnswer(question: HTMLElement | null | undefined) {
+    const input = question?.querySelector<HTMLInputElement>('input[type="radio"]');
+    if (!question || !input) return;
+    input.focus({ preventScroll: true });
+    question.scrollIntoView({ block: 'start', behavior: 'instant' });
+    // At large text sizes a long legend or sticky header can leave the
+    // focused radio off-screen even when the fieldset itself is visible.
+    // Preserve the question-first view when it fits; otherwise reveal
+    // the actual answer after any draft/feedback layout has settled.
+    requestAnimationFrame(() => {
+      if (!input.isConnected || document.activeElement !== input) return;
+      const rect = input.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      if (rect.top < 0 || rect.bottom > window.innerHeight || hit !== input) {
+        input.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+  }
+
+
   function beginQuizEdit(questionIndex: number) {
     // Editing a displayed result starts an unsent draft. The old result
     // and its review shortcut disappear; provide the matching draft return
@@ -700,8 +720,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               <button type="button" onClick={() => {
                 const question = document.getElementById(quizQuestionId(firstUnansweredNumber - 1));
                 setPreSubmitQuestion(firstUnansweredNumber);
-                question?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
-                question?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                focusQuizAnswer(question);
               }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 {responseCount === 0 ? 'ابدأ من السؤال الأول' : `انتقل للسؤال ${firstUnansweredNumber} بلا إجابة`}
               </button>
@@ -709,8 +728,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             {(displayedAttempt || submittedAttemptId) && <>
               <button type="button" aria-describedby={`${instanceId}-retry-help`} onClick={(event) => {
                 const firstQuestion = event.currentTarget.form?.querySelector('fieldset');
-                firstQuestion?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
-                firstQuestion?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                focusQuizAnswer(firstQuestion);
                 setAnswers({});
                 setPreSubmitQuestion(null);
                 quizReviewReturn.current = null;
