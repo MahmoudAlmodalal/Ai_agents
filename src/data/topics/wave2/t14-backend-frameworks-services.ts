@@ -1320,7 +1320,7 @@ finally:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>إنشاء أو قراءة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>get_or_create</code></bdi> يبحث بالحقول الممرّرة خارج defaults؛ إذا وجد السجل لا يطبق defaults عليه.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>تحديث صريح</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>update_or_create</code></bdi> يحدّث الحقول في defaults للسجل الموجود. لا تستبدل الأولى بالثانية إذا العقد يرفض تغيير البيانات عند التكرار.</p></div>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع:</strong> أول طلب A/R1 كميته 2. طلب ثانٍ بنفس الهوية ولكن كمية 3. هل <bdi dir="ltr"><code>created=False</code></bdi> يعني وصول القيمة الجديدة؟ وماذا إذا جعلنا الكمية جزءًا من البحث بدل defaults، مع أن القيد الفريد لا يشملها؟</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> أول طلب A/R1 كميته 2. طلب ثانٍ بنفس الهوية ولكن كمية 3. هل <bdi dir="ltr"><code>created=False</code></bdi> يعني وصول القيمة الجديدة؟ وماذا إذا جعلنا الكمية جزءًا من البحث بدل defaults، مع أن القيد الفريد لا يشملها؟ وهل استدعاء دالة تحسب القيمة الافتراضية داخل معاملة يثبت أن الصف التزم؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_create_or_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_create_or_compare_lab.py</code></bdi> في بيئة تدريب منفصلة فيها Django 5.2 ودون <bdi dir="ltr">-O</bdi>. قاعدة SQLite جديدة بالذاكرة، لا تشغّل الكود في shell مشروعك. نقارن القراءة الفعلية لكل صف بعد العمليات المتسلسلة، لا قيمة created فقط.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1416,6 +1416,77 @@ try:
     assert not created and obj.pk == first
     assert rows() == [("A", "R1", 3), ("B", "R1", 5)]
     print("explicit update: created=False, A/R1=3; B/R1 unchanged")
+    # Record when a callable runs; only local in-memory markers.
+    called = []
+    committed = []
+    def record(label, quantity):
+        def evaluate():
+            called.append(label)
+            return quantity
+        return evaluate
+
+    obj, created = Entry.objects.get_or_create(
+        team="A", ref="R1", defaults={"quantity": record("unused", 99)}
+    )
+    assert not created and obj.quantity == 3 and called == []
+    obj, created = Entry.objects.get_or_create(
+        team="C", ref="R2", defaults={"quantity": record("get-create", 6)}
+    )
+    assert created and obj.quantity == 6 and called == ["get-create"]
+    obj, created = Entry.objects.get_or_create(
+        team="C", ref="R2", defaults={"quantity": record("get-repeat", 8)}
+    )
+    assert not created and obj.quantity == 6 and called == ["get-create"]
+    print("callable defaults: existing skipped; C/R2 created=6; replay skipped")
+
+    # This is a distinct, explicitly chosen create/update contract.
+    def create_or_update():
+        return Entry.objects.update_or_create(
+            team="D", ref="R3",
+            defaults={"quantity": record("update", 9)},
+            create_defaults={"quantity": record("create", 4)}
+        )
+    obj, created = create_or_update()
+    assert created and obj.quantity == 4
+    d_id = obj.pk
+    assert called == ["get-create", "create"]
+    obj, created = create_or_update()
+    assert not created and obj.pk == d_id and obj.quantity == 9
+    assert called == ["get-create", "create", "update"]
+    baseline = [("A","R1",3), ("B","R1",5), ("C","R2",6), ("D","R3",9)]
+    assert rows() == baseline
+    print("create_defaults and defaults: D/R3 created=4, updated=9; separate calls")
+
+    try:
+        with transaction.atomic():
+            obj, created = Entry.objects.get_or_create(
+                team="E", ref="R4", defaults={"quantity": record("rolled", 7)}
+            )
+            assert created and obj.quantity == 7
+            assert rows() == baseline + [("E","R4",7)]
+            transaction.on_commit(lambda: committed.append("rolled"))
+            assert committed == []
+            raise ValueError("synthetic rollback")
+    except ValueError as exc:
+        assert str(exc) == "synthetic rollback"
+    else:
+        raise AssertionError("expected rollback")
+    assert rows() == baseline
+    assert called == ["get-create", "create", "update", "rolled"]
+    assert committed == []
+    print("outer rollback: callable ran; created row absent; on_commit not called")
+
+    with transaction.atomic():
+        obj, created = Entry.objects.get_or_create(
+            team="E", ref="R4", defaults={"quantity": record("retry-create", 8)}
+        )
+        assert created and obj.quantity == 8
+        transaction.on_commit(lambda: committed.append("E/R4"))
+        assert committed == []
+    assert rows() == baseline + [("E","R4",8)]
+    assert called == ["get-create", "create", "update", "rolled", "retry-create"]
+    assert committed == ["E/R4"]
+    print("outer commit: E/R4=8; five exact rows; one on_commit marker")
     print("SQLite fixture; permissions, concurrency, API and PostgreSQL NOT RUN")
 finally:
     connection.close()</code></pre>
@@ -1427,9 +1498,11 @@ finally:
         <li>استدعاء get_or_create مباشرةً مع defaults لكمية 3 يعيد created=False وكمية 2 من السجل. created=False لا يثبت توافق البيانات الجديدة مع المخزّنة. وضع الكمية في شروط البحث يجعل محاولة الإنشاء تتعارض مع القيد الفريد؛ لا نعتبر الخطأ تحديثًا، ونلتقطه خارج المعاملة.</li>
         <li>نفس المرجع R1 للفريق B مسموح في هذا العقد ويعطي صفًا منفصلًا بقيمة 5. إزالة team من نطاق المقارنة تكسر هذا السلوك. وجود القيد هنا لا يثبت أن طالبًا مخوّل بالكتابة للفريق.</li>
         <li>في مسار تحديث صريح منفصل، update_or_create يعيد created=False أيضًا، لكن قراءة A/R1 تعطي 3، وB/R1 تبقى 5. نفس العلامة تحمل معنى مختلفًا بحسب العملية واختبار القيمة الفعلية.</li>
+        <li><strong>قيمة افتراضية قابلة للاستدعاء:</strong> عند وجود A/R1 أو إعادة قراءة C/R2 لا تُستدعى دالة defaults في get_or_create حسب هذه الحالات؛ عند إنشاء C/R2 تُستدعى مرة وتخزن 6. في Django 5.2، عند تمرير create_defaults وdefaults منفصلين في update_or_create، ينشأ D/R3 بكمية 4 من الأولى، ثم يتغير إلى 9 من الثانية بنفس المعرّف. نقرأ الصفوف الأربعة ونقارن سجل استدعاء الدوال أيضًا.</li>
+        <li><strong>استدعاء الدالة ليس التزامًا:</strong> ننشئ E/R4 بكمية 7 داخل atomic، فتعمل دالة القيمة ويظهر created=True، لكن رفع الاستثناء داخل atomic والتقاطه خارجها يلغي الصف؛ علامة الدالة في قائمة Python تبقى، وon_commit لا يعمل. في محاولة تدريبية جديدة صريحة بكمية 8 يلتزم الصف، ثم تظهر علامة on_commit واحدة بعد الالتزام، ونقرأ خمسة صفوف بالقيم الصحيحة. القائمة في الذاكرة ليست إرسالًا أو ضمان تنفيذ مرة واحدة؛ لا تضع آثارًا خارجية غير قابلة للعكس داخل دالة defaults. on_commit ليس طابورًا دائمًا ولا دليلًا على وصول إشعار.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> قارن created وحده بدل مقارنة الكمية، أو استبدل get_or_create في دالة الإنشاء بـ update_or_create، أو احذف القيد الفريد، أو احذف team من نطاق البحث. افحص أن التأكيدات تكشف التعارض أو الكتابة غير المطلوبة. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الهوية والحقول التي تُقارن وحدود التفرد ونتيجة القراءة، وحدّد إذا المطلوب إنشاء أو تعديل معتمد. هذه تجربة ORM متسلسلة على مدخلات صحيحة الشكل، لا قفل أو اختبار تزامن أو صلاحيات أو ترحيل PostgreSQL أو API. لا تعتمدها كضمان إعادة محاولة عملية لها آثار جانبية. <a href="/learn/backend-architecture-api-contracts#api-replay-body-meaning-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مقارنة معنى مدخل إعادة المحاولة في عقد API</a>. مثال للنسخ، لا ملف تنزيل مستقل.</p>
+    <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> قارن created وحده بدل مقارنة الكمية، أو استبدل get_or_create في دالة الإنشاء بـ update_or_create، أو احذف القيد الفريد، أو احذف team من نطاق البحث. افحص أن التأكيدات تكشف التعارض أو الكتابة غير المطلوبة. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الهوية والحقول التي تُقارن وحدود التفرد ونتيجة القراءة، وحدّد إذا المطلوب إنشاء أو تعديل معتمد. هذه تجربة ORM متسلسلة على مدخلات صحيحة الشكل، لا قفل أو اختبار تزامن أو صلاحيات أو ترحيل PostgreSQL أو API. لا تعتمدها كضمان إعادة محاولة عملية لها آثار جانبية. <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update-or-create" class="underline">توثيق update_or_create في Django 5.2</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">توثيق on_commit</a> (تحتاج إنترنت). <a href="/learn/backend-architecture-api-contracts#api-replay-body-meaning-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مقارنة معنى مدخل إعادة المحاولة في عقد API</a>. مثال للنسخ، لا ملف تنزيل مستقل.</p>
     <!-- reader-example-return:django-create-or-compare-proof -->
   </section>
 

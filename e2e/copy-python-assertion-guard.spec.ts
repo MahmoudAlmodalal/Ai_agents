@@ -62,7 +62,7 @@ const cases=[
   ["mcp-protocol","mcp-rpc-correlation-proof","mcp_rpc_correlation_lab.py","93ebab730ff66349c9b29254354bd098005eb747465eb3842931c47a32cb9d75"],
   ["backend-architecture-api-contracts","api-file-byte-contract-proof","file_contract_lab.py","8bece23b40a2a633183faf0b16ef07df0e506181e2710a06d9ee4d81d70fd7bc"],
   ["django-backend","django-f-expression-proof","django_f_expression_lab.py","ca7fd246ff83947b4f6284fc020dad3174616b4039fe586a26792c445e067c21"],
-  ["django-backend","django-create-or-compare-proof","django_create_or_compare_lab.py","14d098ada4be5cc19d6a2ba121bff7be0b7413bb65eeb24bdfe8dfec917a968a"],
+  ["django-backend","django-create-or-compare-proof","django_create_or_compare_lab.py","45c4485826a9fddc692b53802625df2ec76430004b1b10ff10de130dafa110ac"],
   ["django-backend","django-queryset-cache-proof","django_queryset_cache_lab.py","aede9259a1ff10957b377f316564de0acff0c9d383a43682f91335b126757e04"],
   ["django-backend","django-update-invariant-proof","django_update_invariant_lab.py","99d77c9069751911e81c66449628bb39dd784dc1cab91c35a03553f7889e4a3d"],
   ["django-backend","django-bulk-conflicts-proof","django_bulk_conflicts_lab.py","d86814c739c3e4f80e860bca49da1b628eff5c73422fda3def19ba5f0c3908fe"],

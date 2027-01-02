@@ -26,6 +26,10 @@ function verify(source:string){
     'quantity in lookup: duplicate rejected; original remains',
     'same ref in another team: new row, B/R1=5',
     'explicit update: created=False, A/R1=3; B/R1 unchanged',
+    'callable defaults: existing skipped; C/R2 created=6; replay skipped',
+    'create_defaults and defaults: D/R3 created=4, updated=9; separate calls',
+    'outer rollback: callable ran; created row absent; on_commit not called',
+    'outer commit: E/R4=8; five exact rows; one on_commit marker',
     'SQLite fixture; permissions, concurrency, API and PostgreSQL NOT RUN',
   ]);
   for(const mutated of [
@@ -34,6 +38,11 @@ function verify(source:string){
     source.replace('constraints = [\n            models.UniqueConstraint(\n                fields=["team", "ref"], name="unique_team_ref"\n            )\n        ]','constraints = []'),
     source.replace('team=team, ref=ref, defaults={"quantity": quantity}', 'ref=ref, defaults={"team": team, "quantity": quantity}'),
     source.replace('obj, created = Entry.objects.update_or_create(\n        team="A"', 'obj, created = Entry.objects.get_or_create(\n        team="A"'),
+    source.replace('team="C", ref="R2", defaults={"quantity": record("get-repeat", 8)}','team="C", ref="R2", defaults={"quantity": record("get-repeat", 8)()}'),
+    source.replace('create_defaults={"quantity": record("create", 4)}','create_defaults={"quantity": record("wrong-create", 9)}'),
+    source.replace('transaction.on_commit(lambda: committed.append("rolled"))','committed.append("rolled")'),
+    source.replace('transaction.on_commit(lambda: committed.append("E/R4"))','pass'),
+
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -56,9 +65,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(6);
       await expect(lab.locator('details')).toContainText('created=False لا يثبت توافق البيانات الجديدة');
       await expect(lab.locator('details')).toContainText('نفس العلامة تحمل معنى مختلفًا');
+      await expect(lab.locator('details')).toContainText('استدعاء الدالة ليس التزامًا');
+      await expect(lab.locator('details')).toContainText('علامة الدالة في قائمة Python تبقى');
       await expect(lab).toContainText('أو ترحيل PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -131,6 +142,7 @@ test('both extracted archives preserve exact Django create or compare source and
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('نفس العلامة تحمل معنى مختلفًا');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('الإنشاء أو القراءة لا يحدّث defaults');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('سجل قائمة Python لا يرجع');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
