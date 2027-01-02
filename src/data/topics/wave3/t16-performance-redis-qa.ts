@@ -541,7 +541,67 @@ with closing(sqlite3.connect(":memory:")) as db:
     print("pre-aggregate:", correct)
     assert naive == [('A',4,8,4), ('B',1,1,0), ('C',0,0,0)]
     assert distinct == [('A',2,2,2), ('B',1,1,0), ('C',0,0,0)]
-    assert correct == [('A',2,4,2), ('B',1,1,0), ('C',0,0,0)]</code></pre>
+    assert correct == [('A',2,4,2), ('B',1,1,0), ('C',0,0,0)]
+    # Add one synthetic loan with another quantity for A.
+    db.execute("INSERT INTO loans VALUES ('L4','A',3)")
+    # This breakdown is valid for one row per item AND quantity,
+    # but it is not one row per item.
+    breakdown = """
+      WITH by_quantity AS (
+        SELECT item_id, qty, COUNT(*) AS n, SUM(qty) AS total_qty
+        FROM loans GROUP BY item_id, qty
+      ), maintenance_totals AS (
+        SELECT item_id, COUNT(*) AS n FROM maintenance GROUP BY item_id
+      )
+    """
+    mixed_grain = breakdown + """
+      SELECT e.id, l.qty, COALESCE(l.n,0),
+             COALESCE(l.total_qty,0), COALESCE(m.n,0)
+      FROM equipment e LEFT JOIN by_quantity l ON l.item_id=e.id
+      LEFT JOIN maintenance_totals m ON m.item_id=e.id
+      ORDER BY e.id, l.qty
+    """
+    fine = db.execute(mixed_grain).fetchall()
+    assert fine == [
+        ("A",2,2,4,2), ("A",3,1,3,2), ("B",1,1,1,0), ("C",None,0,0,0)
+    ]
+    print("mixed grain:", fine)
+
+    # Grouping after the join restores row count but repeats maintenance.
+    late = db.execute("""
+      SELECT id, SUM(n), SUM(qty_sum), SUM(maintenance_count) FROM (
+    """ + breakdown + """
+      SELECT e.id AS id, COALESCE(l.n,0) AS n,
+             COALESCE(l.total_qty,0) AS qty_sum,
+             COALESCE(m.n,0) AS maintenance_count
+      FROM equipment e LEFT JOIN by_quantity l ON l.item_id=e.id
+      LEFT JOIN maintenance_totals m ON m.item_id=e.id
+    ) GROUP BY id ORDER BY id
+    """).fetchall()
+    assert late == [("A",3,7,4), ("B",1,1,0), ("C",0,0,0)]
+    print("late regroup:", late)
+
+    # Roll the breakdown up independently to one row per item first.
+    rolled = db.execute(breakdown + """,
+      loan_by_item AS (
+        SELECT item_id, SUM(n) AS n, SUM(total_qty) AS total_qty
+        FROM by_quantity GROUP BY item_id
+      )
+      SELECT e.id, COALESCE(l.n,0), COALESCE(l.total_qty,0),
+             COALESCE(m.n,0)
+      FROM equipment e LEFT JOIN loan_by_item l ON l.item_id=e.id
+      LEFT JOIN maintenance_totals m ON m.item_id=e.id
+      ORDER BY e.id
+    """).fetchall()
+    assert len(late) == len(rolled) == 3
+    assert rolled == [("A",3,7,2), ("B",1,1,0), ("C",0,0,0)]
+    assert db.execute("SELECT id,item_id,qty FROM loans ORDER BY id").fetchall() == [
+        ("L1","A",2), ("L2","A",2), ("L3","B",1), ("L4","A",3)
+    ]
+    assert db.execute("SELECT id,item_id FROM maintenance ORDER BY id").fetchall() == [
+        ("M1","A"), ("M2","A")
+    ]
+    print("roll up before join:", rolled)</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الأعداد والمجموع الفعلي المتوقع</summary>
@@ -552,6 +612,12 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تجميع قبل الربط</strong><bdi dir="ltr" class="block">A: (2, 4, 2)</bdi> يطابق البيانات الأصلية.</li>
       </ol>
       <p class="mt-3 leading-7">في الثلاثة تبقى B <bdi dir="ltr">(1, 1, 0)</bdi> وC <bdi dir="ltr">(0, 0, 0)</bdi>. بقاء عدد الصفوف النهائية صحيحًا أو صحة B وحدها لا يثبت صحة A. استخدام COALESCE للصفر هنا قرار لأن السجلات كاملة ولا سجلات مرتبطة تعني صفرًا في المثال؛ ليس بديلًا عن تمييز المجهول من الصفر.</p>
+      <p class="mt-3 leading-7"><strong>انتبه لمستوى التجميع:</strong> نضيف إعارة L4 للمعدّة A بكمية 3، فتصير إعاراتها 3 ومجموعها 7، والصيانتان كما هما. تجميع الإعارات حسب (المعدّة، الكمية) يعطي مجموعتين صحيحتين لـ A: كميتا 2 (إعارتان، 4 وحدات) وكمية 3 (إعارة واحدة). لكن ربطهما بتجميع الصيانة حسب المعدّة فقط يعطي صفين لـ A، وكل صف يحمل عدد الصيانات 2. إعادة GROUP BY بعد الربط تعيد تقريرًا من ثلاثة صفوف، لكن A فيها (3،7،4) بدل (3،7،2). التجميع المسبق وحده مش ضمان: هل كل علاقة صارت صفًا واحدًا لكل مفتاح ربط؟</p>
+      <p class="mt-2 leading-7">نجمّع نتيجة الإعارات الدقيقة مرة أخرى حسب المعدّة قبل الربط باستخدام SUM للأعداد والمجاميع؛ COUNT(*) على نتيجة التجميع الأول يعدّ مجموعتي كمية فقط وليس ثلاث إعارات. نقرأ المعرّفات الفعلية ونثبت عدم إضافة صيانة أو حذف إعارة، ثم نقارن:</p>
+      <pre dir="ltr" class="mt-2 overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6">late regroup: A (3, 7, 4)
+roll up before join: A (3, 7, 2)
+B (1, 1, 0), C (0, 0, 0) in both</pre>
+      <p class="mt-2 text-sm leading-7">الجدولان النهائيان لهما العدد نفسه من الصفوف والمجموع نفسه للإعارات. الخلل فقط في عدد الصيانة. قبل القياس اكتب ما يمثّله الصف الواحد واحصر مفتاح الربط والتعددية المطلوبة، ولا تجمع القياسات غير القابلة للجمع بالطريقة نفسها.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> قارن المعرّفات والأعداد والمجاميع قبل تحسين الاستعلام وبعده، بما فيها حالتان متعددتان وقيمتان متساويتان وصف بلا علاقات. لا تعتمد تحسينًا إذا اختلفت النتيجة المطلوبة. هذا المختبر يثبت قيم استعلامات SQLite على البيانات المعطاة فقط، لا يقيس الزمن أو يختبر PostgreSQL أو يثبت أن التجميع هو الأسرع. هذه أعداد سجلات وكميات إعارة في تقرير تدريبي، لا رصيد المخزون الحالي.</p>
     <!-- reader-example-return:db-join-aggregate-proof -->

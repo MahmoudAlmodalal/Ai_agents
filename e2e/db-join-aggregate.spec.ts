@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
+import { observeWorkerReadiness } from './support/worker-readiness';
 
 const route = '/learn/database-performance-engineering';
 const id = 'db-join-aggregate-proof';
@@ -16,7 +18,23 @@ function run(source: string) {
     "naive: [('A', 4, 8, 4), ('B', 1, 1, 0), ('C', 0, 0, 0)]",
     "distinct: [('A', 2, 2, 2), ('B', 1, 1, 0), ('C', 0, 0, 0)]",
     "pre-aggregate: [('A', 2, 4, 2), ('B', 1, 1, 0), ('C', 0, 0, 0)]",
+    "mixed grain: [('A', 2, 2, 4, 2), ('A', 3, 1, 3, 2), ('B', 1, 1, 1, 0), ('C', None, 0, 0, 0)]",
+    "late regroup: [('A', 3, 7, 4), ('B', 1, 1, 0), ('C', 0, 0, 0)]",
+    "roll up before join: [('A', 3, 7, 2), ('B', 1, 1, 0), ('C', 0, 0, 0)]",
   ]);
+  for(const [before,after] of [
+    ['SUM(DISTINCT l.qty)','SUM(l.qty)'],
+    ['FROM loans GROUP BY item_id, qty','FROM loans GROUP BY item_id'],
+    ['SUM(n) AS n, SUM(total_qty) AS total_qty','COUNT(*) AS n, SUM(total_qty) AS total_qty'],
+    ['LEFT JOIN loan_by_item l ON l.item_id=e.id','LEFT JOIN by_quantity l ON l.item_id=e.id'],
+  ]){
+    expect(source.split(before)).toHaveLength(2);
+    const bad=spawnSync('python3',['-I','-c',source.replace(before,after)],{
+      env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000,
+    });
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError');
+  }
 }
 
 for (const javaScriptEnabled of [true,false]) {
@@ -37,6 +55,8 @@ for (const javaScriptEnabled of [true,false]) {
       await expect(lab.locator('details')).toContainText('A: (2, 2, 2)');
       await expect(lab.locator('details')).toContainText('A: (2, 4, 2)');
       await expect(lab.locator('details')).toContainText('ليس بديلًا عن تمييز المجهول من الصفر');
+      await expect(lab.locator('details')).toContainText('late regroup: A (3, 7, 4)');
+      await expect(lab.locator('details')).toContainText('roll up before join: A (3, 7, 2)');
       await expect(lab).toContainText('لا يقيس الزمن أو يختبر PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -69,9 +89,40 @@ test('actual materials and personal ZIPs retain the same JOIN aggregate exercise
       run((await lab.locator('pre code').textContent())!);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('A: (2, 4, 2)');
+      await expect(lab).toContainText('roll up before join: A (3, 7, 2)');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   } finally { await context.close(); }
+});
+
+test('saved report lesson preserves the exact grain example and current version', async ({page,context,baseURL})=>{
+  await page.setViewportSize({width:320,height:800});
+  const readiness=observeWorkerReadiness(page,new URL(baseURL!).origin);
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await readiness.wait();
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  expect(await lab.locator('pre code').textContent()).toBe(source);
+  run(source);
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('roll up before join: A (3, 7, 2)');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('database-performance-engineering')!.contentVersion));
+  await fresh.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

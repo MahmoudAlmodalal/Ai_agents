@@ -31,7 +31,7 @@ const cases=[
   ["services-selectors","services-replay-atomicity-proof","replay_atomicity_lab.py","77a1420ab87f4553c4faa895311ab581219375297959283d96ed9ff81dacba97"],
   ["services-selectors","services-read-failure-proof","selector_read_failure_lab.py","2b6eeff82a77568be9a21f7829ce660f5decbcacfb64cabd1f251cded0eaaa85"],
   ["database-performance-engineering","db-union-event-identity-proof","union_event_identity_lab.py","fbe15a208f252cbc60309ce077970f5f70c5bcd89ebe8c29a3f95bd3879c2639"],
-  ["database-performance-engineering","db-join-aggregate-proof","join_aggregate_lab.py","e8f2837b8e297bfb42e6d1b493fed913da15b03bd2ba5decdd9819d3dcb4e2d1"],
+  ["database-performance-engineering","db-join-aggregate-proof","join_aggregate_lab.py","75e25533d2e1f712a41859c65e71dd745a5b771ea7b27f6bf4088c7e45caa5d3"],
   ["database-performance-engineering","db-weighted-mean-proof","weighted_mean_lab.py","6f16452f34fa985c98291d3985d6a014475aa2a0db733e70e1ca28b1ba9ac27c"],
   ["database-performance-engineering","db-null-exclusion-proof","null_exclusion_lab.py","ff5e0023e511ccb13a54c8627581ee3f2a92d2b1401b362f9da81a8e5c652edd"],
   ["database-performance-engineering","db-left-join-filter-proof","outer_join_lab.py","dc5b297a1ebb9814bce2d054d64846d830251f1cc618e2ab5fd417eaa5a91b50"],
