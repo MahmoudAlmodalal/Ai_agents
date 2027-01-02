@@ -55,7 +55,7 @@ for(const javaScriptEnabled of [true,false]){
       const page=await context.newPage();
       await page.goto(route+'#'+id);
       const lab=page.getByRole('region',{name:title,exact:true});
-      await expect(lab.getByRole('heading')).toBeFocused();
+      await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;
       verify(code);
       const summary=lab.locator('summary');
@@ -84,10 +84,43 @@ test('Django F expression source executes with the exact installed runtime',asyn
   verify((await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!);
 });
 
+test('the exact version comparison snippet distinguishes Django 5.2.20 from 6.0 in SQLite',async({page})=>{
+  test.skip(!process.env.AI_DJANGO_TEST_PATH||!process.env.AI_DJANGO60_TEST_PATH,'Requires separate Django 5.2 and 6.0 package directories.');
+  await page.goto(route+'#'+id);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const main=(await lab.locator('pre code').textContent())!;
+  const probe=(await lab.locator('[data-django-f-version-probe]').textContent())!;
+  const boundary=main.indexOf('def increment(obj):');
+  expect(boundary).toBeGreaterThan(0);
+  const prefix=main.slice(0,boundary).replace('assert django.VERSION[:2] == (5, 2), "Use Django 5.2 for this fixture"','assert django.VERSION[:2] in ((5, 2), (6, 0))');
+  expect(prefix).not.toContain('Use Django 5.2 for this fixture');
+  for(const [path,version,expected] of [
+    [process.env.AI_DJANGO_TEST_PATH!,'5.2.20','instance F: expression 12'],
+    [process.env.AI_DJANGO60_TEST_PATH!,'6.0','instance F: number 11'],
+  ]){
+    const runProbe=(body:string)=>spawnSync('python3',['-s','-c',`import django; assert django.get_version() == "${version}"\n`+prefix+body],{
+      env:{NODE_ENV:'test',PATH:process.env.PATH!,PYTHONPATH:path},encoding:'utf8',timeout:15000,
+    });
+    const result=runProbe(probe);
+    expect(result.status,result.stderr).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(result.stdout.trim().split('\n')).toEqual([expected,'separate stale object: 10']);
+    const changed=probe.replace('b.save()','b.save(update_fields=["title"])');
+    expect(changed).not.toBe(probe);
+    const rejected=runProbe(changed);
+    expect(rejected.status).not.toBe(0);
+    expect(rejected.stderr).toContain('AssertionError');
+  }
+  await expect(lab.getByRole('link',{name:'توثيق Django 6.0 الرسمي'})).toHaveAttribute('href','https://docs.djangoproject.com/en/6.0/ref/models/expressions/#f-assignments-are-refreshed-after-model-save');
+  await expect(lab).toContainText('محركات قواعد البيانات الأخرى مذكورة حسب التوثيق فقط ولم تُشغّل هنا');
+});
+
 test('Django F expression is preserved by genuine saved lesson navigation',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const code=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const probe=await page.locator('[data-django-f-version-probe]').textContent();
+  expect(probe).toContain('separate stale object:');
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
@@ -103,8 +136,9 @@ test('Django F expression is preserved by genuine saved lesson navigation',async
   await context.setOffline(true);
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
-  await expect(lab.getByRole('heading')).toBeFocused();
+  await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(code);
+  expect(await lab.locator('[data-django-f-version-probe]').textContent()).toBe(probe);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('حفظ عام لاحق يعيد تطبيقه');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -114,6 +148,8 @@ test('Django F expression is preserved by genuine saved lesson navigation',async
 test('both extracted archives preserve exact Django F expression source and blank rubric',async({page,browser},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const probe=await page.locator('[data-django-f-version-probe]').textContent();
+  expect(probe).toContain('separate stale object:');
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -130,9 +166,10 @@ test('both extracted archives preserve exact Django F expression source and blan
       const entry=reader.locator('#archive-example-link-'+id);
       await entry.press('Enter');
       const lab=reader.getByRole('region',{name:title,exact:true});
-      await expect(lab.getByRole('heading')).toBeFocused();
+      await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
+      expect(await lab.locator('[data-django-f-version-probe]').textContent()).toBe(probe);
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('حفظ عام لاحق يعيد تطبيقه');

@@ -1574,6 +1574,42 @@ finally:
         <li>G: تحديث QuerySet يغيّر الكمية إلى 11، لكن الكائن السابق يحمل العدد القديم 10 (ليس تعبيرًا). حفظه العام لتعديل العنوان يعيد الكمية إلى 10 رغم نجاح الزيادة السابقة. قارِن D مع G؛ المشكلة هنا كتابة قيمة قديمة لا تكرار F. لا نستنتج من هذا المثال المتسلسل منع فقد التحديثات عند التزامن.</li>
       </ol>
     </details>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <h5 class="font-black">ليش النتيجة ممكن تختلف في Django 6.0؟</h5>
+      <p class="mt-2 text-sm leading-7">بحسب <a href="https://docs.djangoproject.com/en/6.0/ref/models/expressions/#f-assignments-are-refreshed-after-model-save" class="underline">توثيق Django 6.0 الرسمي</a>، تغيّر سلوك الحقل الذي حُفظ بتعبير F: في SQLite وPostgreSQL وOracle يسترجع Django قيمة الحقل بعد الحفظ، بينما يؤجّل قراءتها في MySQL وMariaDB. لذلك لا تتوقع تكرار الزيادة من نفس الكائن بنفس الطريقة في 6.0. لكن هذا لا يجعل كائنًا قديمًا آخر حديثًا بعد QuerySet.update.</p>
+      <p class="mt-2 text-sm leading-7"><strong>مقارنة منفصلة على SQLite:</strong> في نسختين تدريبيتين معزولتين من الملف أعلاه، استخدم 5.2 في واحدة و6.0 في الأخرى، بدون تغيير اعتماد مشروعك. غيّر تأكيد النسخة فقط إلى <bdi dir="ltr"><code>assert django.VERSION[:2] in ((5, 2), (6, 0))</code></bdi>، وأبقِ الإعداد وتعريفي new وread. استبدل كل شيء بدءًا من <bdi dir="ltr"><code>def increment</code></bdi> إلى نهاية الملف بالمقطع التالي. ليس ملف تنزيل مستقلًا.</p>
+      <pre data-django-f-version-probe dir="ltr" aria-label="مقطع مقارنة إصدار Django" class="mt-2 max-w-full overflow-x-auto whitespace-pre text-left text-xs leading-6">try:
+    a = new("A")
+    a.quantity = F("quantity") + 1
+    a.save(update_fields=["quantity"])
+    is_six = django.VERSION[:2] == (6, 0)
+    assert read("A") == ("old", 11)
+    assert isinstance(a.quantity, int) == is_six
+    if is_six:
+        assert a.quantity == 11
+    a.title = "new"
+    a.save()
+    expected = 11 if is_six else 12
+    assert read("A") == ("new", expected)
+    print("instance F:", "number" if is_six else "expression", expected)
+
+    b = new("B")
+    assert b.quantity == 10
+    affected = Item.objects.filter(pk=b.pk).update(quantity=F("quantity") + 1)
+    assert affected == 1 and read("B") == ("old", 11)
+    assert b.quantity == 10
+    b.title = "new"
+    b.save()
+    assert read("B") == ("new", 10)
+    print("separate stale object:", read("B")[1])
+finally:
+    connection.close()</pre>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <p class="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><strong>Django 5.2.20 + SQLite:</strong> حقل الكائن A يبقى تعبيرًا، وبعد حفظ العنوان يصل المخزّن إلى 12. كائن B القديم يعيد الكمية إلى 10.</p>
+        <p class="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><strong>Django 6.0 + SQLite:</strong> حقل A يرجع عددًا 11 بعد الحفظ، وحفظ العنوان يبقي 11. كائن B القديم يعيد الكمية إلى 10 أيضًا.</p>
+      </div>
+      <p class="mt-2 text-xs leading-6 text-[var(--text-muted)]">المشاهدات لحالتين متسلسلتين في كل بيئة تدريبية مع SQLite بالذاكرة. محركات قواعد البيانات الأخرى مذكورة حسب التوثيق فقط ولم تُشغّل هنا. لا فحص API أو تزامن أو مشروع حقيقي.</p>
+    </div>
     <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> احذف إعادة القراءة في B، أو اجعل حفظ العنوان في C عامًا، أو احذف update_fields في حفظ D. راقب التأكيد الذي يكشف قيمة مغايرة. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل إصدار Django، الحقل المُراد تغييره، القيم المقروءة بعد كل كتابة وما بقي في الكائن. تحديد الحقول وإعادة القراءة ليسا حلًا عامًا للتزامن أو إعادة طلب مكرر. هذه عينة متسلسلة على Django 5.2 وSQLite فقط، بلا API أو قفل أو PostgreSQL أو مخزون حقيقي. <a href="/learn/django-backend#django-queryset-cache-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الكائن والمجموعة المقروءة سابقًا</a>. مثال للنسخ، لا تنزيل مستقل.</p>
     <!-- reader-example-return:django-f-expression-proof -->
   </section>
