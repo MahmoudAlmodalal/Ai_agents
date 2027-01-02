@@ -809,14 +809,29 @@ try {
   assert.equal(writes, 1);
   console.log("Missing If-Match: 428; read still r2");
 
-  // Explicit reviewed action in the exercise, not an automatic retry.
-  const confirmed = { ...changed, due: "Tuesday" };
+  // A third client reads r2 and saves a different title before B confirms.
+  const c = await read();
+  assert.deepEqual(c, reviewed);
+  const newer = { ...changed, title: "Newer reviewed title" };
+  assert.deepEqual(await patch({ title: newer.title }, c.tag),
+                   { status: 200, tag: '"r3"', body: newer });
+  // B's explicit confirmation was for r2, not for the newer r3.
   assert.deepEqual(await patch(draftB, reviewed.tag),
-                   { status: 200, tag: '"r3"', body: confirmed });
-  assert.deepEqual(await read(), { status: 200, tag: '"r3"', body: confirmed });
-  assert.deepEqual([reads, patches, writes], [5, 4, 2]);
-  console.log("Explicit reapply: 200 r3; both fields kept");
-  console.log("GET=5; PATCH=4; applied writes=2; no automatic retry");
+                   { status: 412, tag: null, body: { error: "stale_revision" } });
+  const reReviewed = await read();
+  assert.deepEqual(reReviewed, { status: 200, tag: '"r3"', body: newer });
+  assert.deepEqual(draftB, { due: "Tuesday" });
+  assert.equal(writes, 2);
+  console.log("C: 200 r3; B reviewed r2: 412; newer title kept, due Monday");
+
+  // A separate new review and explicit confirmation, not an automatic retry.
+  const confirmed = { ...newer, due: "Tuesday" };
+  assert.deepEqual(await patch(draftB, reReviewed.tag),
+                   { status: 200, tag: '"r4"', body: confirmed });
+  assert.deepEqual(await read(), { status: 200, tag: '"r4"', body: confirmed });
+  assert.deepEqual([reads, patches, writes], [7, 6, 3]);
+  console.log("New explicit reapply: 200 r4; newer title and due Tuesday kept");
+  console.log("GET=7; PATCH=6; applied writes=3; no automatic retry");
 } finally {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
@@ -1872,7 +1887,7 @@ Date required</pre>
     <h4 id="integration-conditional-write-proof" class="text-lg font-black">مختبر HTTP: نسختي قديمة، كيف أحمي تعديل زميلي؟</h4>
     <p class="mt-2 leading-7">في مثال تدريبي، التبويبان A وB يقرآن نفس سجل مهمة وهمي: العنوان القديم والموعد Monday. الخادم يرسل مع رد القراءة علامة النسخة <bdi dir="ltr"><code>ETag: "r1"</code></bdi>. عقد هذه العينة يطلب الشرط <bdi dir="ltr"><code>If-Match</code></bdi> مع كل PATCH، ويقبل علامة النسخة القوية المطابقة فقط. نسخ الحقول التي تغيّرت مفيد، لكنه لا يحل وحده سياسة التعارض.</p>
     <p class="mt-2 leading-7">قبل التشغيل توقّع: A عدّل العنوان، ثم B أرسل الموعد بناءً على النسخة r1. هل يحق للواجهة إرسال B مرة ثانية تلقائيًا بعد الرفض؟ ماذا لو حاولت إرسال التعديل دون شرط النسخة؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conditional_write_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node conditional_write_lab.mjs</code></bdi> على Node.js 22+. ينشئ خادمًا تدريبيًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، يتحقق من خمسة طلبات قراءة وأربع محاولات تعديل متسلسلة ثم يغلقه. سجل واحد في الذاكرة، لا خادم إنتاج أو اتصال خارجي أو قاعدة بيانات. الكود يختبر علامة واحدة محددة وليس محللًا عامًا لجميع صيغ If-Match.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conditional_write_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node conditional_write_lab.mjs</code></bdi> على Node.js 22+. ينشئ خادمًا تدريبيًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، يتحقق من سبعة طلبات قراءة وست محاولات تعديل متسلسلة ثم يغلقه. سجل واحد في الذاكرة، لا خادم إنتاج أو اتصال خارجي أو قاعدة بيانات. الكود يختبر علامة واحدة محددة وليس محللًا عامًا لجميع صيغ If-Match.</p>
     ${copyableCode(conditionalWriteLab, 'نسخ مختبر شرط نسخة السجل', 'JavaScript · conditional_write_lab.mjs · HTTP محلي')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة قبل المراجعة وبعدها</summary>
@@ -1880,7 +1895,8 @@ Date required</pre>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>A:</strong> يحفظ العنوان بالنسخة r1، ويستلم 200 والنسخة r2 مع العنوان الجديد والموعد Monday.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>B بالنسخة القديمة:</strong> يرجع 412. القراءة التالية تؤكد بقاء r2 والعنوان المعدّل والموعد الأصلي. مسودة B ما زالت Tuesday؛ لا تُعرض كمحفوظة.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بدون If-Match:</strong> يرجع 428 حسب عقد المثال. ما صار تغيير ولا تُعاد المحاولة بإزالة الشرط؛ قراءة جديدة تؤكد نفس r2.</li>
-        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد مراجعة مقصودة:</strong> B يقرأ النسخة الحالية ويراجع التغيير ثم يؤكد تطبيق مسودته على r2. النتيجة 200 والنسخة r3. قراءة جديدة تطابق معرّف السجل والحقلين معًا؛ محاولات PATCH الأربع نتج عنها تعديلان فقط، دون إعادة إرسال تلقائية.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>النسخة تتغير أثناء المراجعة:</strong> B قرأ r2 وراجعها، لكن تبويب C مستقل يقرأ r2 ثم يحفظ عنوانًا أحدث ويحصل على r3. عندما يؤكد B تطبيق مسودته على r2، يرد الخادم 412 مجددًا. نقرأ r3 ونثبت العنوان الأحدث والموعد Monday، ومسودة Tuesday تبقى محلية؛ موافقة B على r2 ليست موافقة على r3.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد مراجعة جديدة مقصودة:</strong> B يراجع r3 ثم يؤكد تطبيق مسودته مرة أخرى على هذه النسخة. النتيجة 200 والنسخة r4. قراءة مستقلة تطابق معرّف السجل والعنوان الأحدث والموعد Tuesday؛ محاولات PATCH الست نتج عنها ثلاثة تعديلات فقط، دون إعادة إرسال تلقائية.</li>
       </ol>
       <p class="mt-3 leading-7">لو تغيّرت النسخة بعد المراجعة وقبل الحفظ الجديد، يجب فحص الشرط من جديد. اختَر في مشروعك سياسة التعارض من العقد، وحافظ على المسودة، ولا تستبدل نسخة أحدث دون موافقة مقصودة. العلامة وحدها ليست إذنًا ولا مفتاح منع تكرار.</p>
     </details>

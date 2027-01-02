@@ -33,7 +33,8 @@ for (const javaScriptEnabled of [true, false]) {
 
       if (javaScriptEnabled) {
         await expect(replace).toBeEnabled();
-        const status = example.getByRole('status');
+        // The surrounding offline notice is also a status, independent from this simulation.
+        const status = example.getByRole('status').filter({hasText:/^(لم تبدأ المحاكاة المحلية بعد|محاكاة محلية:)/});
         await expect(status).toHaveText('لم تبدأ المحاكاة المحلية بعد.');
         for (const control of [replace, patch]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
