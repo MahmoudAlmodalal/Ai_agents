@@ -1099,3 +1099,34 @@ test('held Enter after dismissing a term definition does not reopen it', async (
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('keyboard term activation reveals a trigger obscured by the sticky header before opening its definition',async({page})=>{
+  await page.setViewportSize({width:320,height:480});
+  await page.goto('/');
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  const term=page.locator('.home-lesson-card').getByRole('button',{name:'MVP',exact:true}).first();
+  const dialog=page.getByRole('dialog',{name:/MVP/});
+  await expect(term).toHaveAttribute('aria-expanded','false');
+  await term.evaluate(element=>{
+    const header=document.querySelector('.site-header-main')!;
+    const r=element.getBoundingClientRect(),h=header.getBoundingClientRect();
+    window.scrollBy({top:r.top+r.height/2-(h.top+h.height/2),behavior:'instant'});
+    (element as HTMLElement).focus({preventScroll:true});
+  });
+  const unobstructed=()=>term.evaluate(element=>{
+    const r=element.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return Boolean(hit&&element.contains(hit));
+  });
+  await expect(term).toBeFocused();
+  await expect(term).toBeInViewport();
+  expect(await unobstructed()).toBe(false);
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toBeFocused();
+  await expect.poll(unobstructed,{timeout:2000}).toBe(true);
+  await expect(term).toBeInViewport({ratio:1});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

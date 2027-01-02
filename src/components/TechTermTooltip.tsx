@@ -165,9 +165,14 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
             // Focus can be restored without scrolling. Bring the trigger into
             // view before anchoring the panel, but never undo user scrolling
             // while the definition is already open.
-            if (anchor.bottom <= 0 || anchor.top >= window.innerHeight ||
-                anchor.right <= 0 || anchor.left >= document.documentElement.clientWidth) {
-              event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+            const hit = document.elementFromPoint(anchor.left + anchor.width / 2, anchor.top + anchor.height / 2);
+            if (anchor.top < 0 || anchor.bottom > window.innerHeight ||
+                anchor.left < 0 || anchor.right > document.documentElement.clientWidth ||
+                !event.currentTarget.contains(hit)) {
+              // A term can be inside the viewport but behind the sticky
+              // header. Center the explicitly activated reading position,
+              // so Escape returns to an actually visible trigger.
+              event.currentTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
             }
           }
           setMode(current => current === 'open' ? 'closed' : 'open');
