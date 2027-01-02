@@ -25,6 +25,9 @@ const output=[
   'mic finished first: 2 Mic, camera pending, 1 read per key',
   'camera failed: 2 errors, mic cache intact',
   'explicit camera retry: Camera; Mic hit; reads 2/1',
+  'waiter deadline: A TimeoutError; B/C Camera; next hit; 1 read',
+  'source deadline: A/B TimeoutError; no cache; 1 read',
+  'explicit retry after source deadline: Camera; 2 reads',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -49,6 +52,10 @@ function run(source:string){
     ['async def get_key(key, name):\n        if key in cache:\n            return cache[key]\n        work = pending.get(key)','async def get_key(key, name):\n        if key in cache:\n            return cache[key]\n        work = next(iter(pending.values()), None)','different keys have separate tasks'],
     ['cache[key] = values[key]','cache[key] = values["camera"]','AssertionError'],
     ['if key == "camera" and fail_camera:','if fail_camera:','camera read failed'],
+    ['joined.put_nowait(name)\n            return await asyncio.shield(work)','joined.put_nowait(name)\n            return await work','waiter timeout left source alive'],
+    ['waiter_limit.reschedule(past)','source_limit.reschedule(past)','waiter timeout left source alive'],
+    ['                source_limits.put_nowait(limit)\n                await release.wait()\n                cache[key] = "Camera"\n                return cache[key]\n        finally:','                source_limits.put_nowait(limit)\n                await release.wait()\n                cache[key] = "Camera"\n                return cache[key]\n        except TimeoutError:\n            cache[key] = "Camera"\n            return cache[key]\n        finally:','AssertionError'],
+
 
   ]){
     const changed=source.replace(before,after);
@@ -87,6 +94,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('سجّل مراقب اكتمال المهمة الاستثناء');
       await expect(lab).toContainText('C ينضم لنفس المهمة');
       await expect(lab).toContainText('مشاركة المهمة محصورة بالمفتاح نفسه');
+      await expect(lab).toContainText('مهلة الطالب غير مهلة المصدر');
+      await expect(lab).toContainText('نفس اسم الخطأ لا يحدد وحده موضع المهلة');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر دمج قراءة المخبأ'}).press('Enter');
@@ -162,6 +171,7 @@ test('saved lesson exposes shared waiter cancellation proof in genuine offline r
   expect(await offline.getByLabel('مخرجات دمج قراءة المخبأ المتوقعة').textContent()).toBe(output);
   await expect(offline).toContainText('لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر');
   await expect(offline).toContainText('سجّل مراقب اكتمال المهمة الاستثناء');
+  await expect(offline).toContainText('مهلة الطالب غير مهلة المصدر');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await fresh.evaluate(()=>{document.documentElement.style.fontSize='32px';});
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

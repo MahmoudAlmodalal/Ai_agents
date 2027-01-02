@@ -2413,6 +2413,87 @@ async def separate_keys():
     print("explicit camera retry: Camera; Mic hit; reads 2/1")
 
 
+async def timed_reads(expire_source):
+    cache, pending = {}, {}
+    key = "public-category"
+    joined = asyncio.Queue()
+    waiter_limits, source_limits = asyncio.Queue(), asyncio.Queue()
+    release = asyncio.Event()
+    reads = 0
+
+    async def fill():
+        nonlocal reads
+        reads += 1
+        try:
+            async with asyncio.timeout(None) as limit:
+                source_limits.put_nowait(limit)
+                await release.wait()
+                cache[key] = "Camera"
+                return cache[key]
+        finally:
+            if pending.get(key) is asyncio.current_task():
+                pending.pop(key)
+
+    async def get_timed(name):
+        if key in cache:
+            return cache[key]
+        work = pending.get(key)
+        if work is None:
+            work = asyncio.create_task(fill())
+            pending[key] = work
+        async with asyncio.timeout(None) as limit:
+            waiter_limits.put_nowait(limit)
+            joined.put_nowait(name)
+            return await asyncio.shield(work)
+
+    a = asyncio.create_task(get_timed("A"))
+    arrived = await joined.get()
+    assert arrived == "A"
+    waiter_limit = await waiter_limits.get()
+    source_limit = await source_limits.get()
+    b = asyncio.create_task(get_timed("B"))
+    arrived = await joined.get()
+    assert arrived == "B"
+    await waiter_limits.get()
+    shared = pending[key]
+    assert reads == 1 and not cache and not shared.done()
+
+    # Trigger an actual deadline at a controlled point, not a sleep race.
+    past = asyncio.get_running_loop().time() - 1
+    if expire_source:
+        source_limit.reschedule(past)
+        outcomes = await asyncio.gather(a, b, return_exceptions=True)
+        assert all(type(result) is TimeoutError for result in outcomes)
+        assert shared.done() and not shared.cancelled()
+        assert type(shared.exception()) is TimeoutError
+        assert not cache and not pending and reads == 1
+        print("source deadline: A/B TimeoutError; no cache; 1 read")
+        # A new call after the failed shared task is a separate source read.
+        release.set()
+        recovered = await get_timed("retry")
+        assert recovered == "Camera" and cache == {key: "Camera"}
+        assert reads == 2 and not pending
+        print("explicit retry after source deadline: Camera; 2 reads")
+    else:
+        waiter_limit.reschedule(past)
+        result, = await asyncio.gather(a, return_exceptions=True)
+        assert type(result) is TimeoutError, "waiter sees own deadline"
+        assert pending.get(key) is shared and not shared.done(), "waiter timeout left source alive"
+        assert not b.done() and not cache and reads == 1
+        c = asyncio.create_task(get_timed("C"))
+        arrived = await joined.get()
+        assert arrived == "C"
+        await waiter_limits.get()
+        assert pending.get(key) is shared and reads == 1
+        release.set()
+        results = await asyncio.gather(b, c)
+        assert results == ["Camera", "Camera"] and cache == {key: "Camera"}
+        assert reads == 1 and not pending
+        hit = await get_timed("hit")
+        assert hit == "Camera" and reads == 1
+        print("waiter deadline: A TimeoutError; B/C Camera; next hit; 1 read")
+
+
 async def main():
     await experiment(shared=False)
     await experiment(shared=True)
@@ -2422,6 +2503,8 @@ async def main():
     await cancel_all_waiters(fail=False)
     await cancel_all_waiters(fail=True)
     await separate_keys()
+    await timed_reads(expire_source=False)
+    await timed_reads(expire_source=True)
 
 async def bounded():
     await asyncio.wait_for(main(), timeout=5)
@@ -2446,13 +2529,17 @@ all canceled/failure: observed error; no cached value; 1 read
 explicit new call after failure: Camera; 2 reads total
 mic finished first: 2 Mic, camera pending, 1 read per key
 camera failed: 2 errors, mic cache intact
-explicit camera retry: Camera; Mic hit; reads 2/1</pre>
+explicit camera retry: Camera; Mic hit; reads 2/1
+waiter deadline: A TimeoutError; B/C Camera; next hit; 1 read
+source deadline: A/B TimeoutError; no cache; 1 read
+explicit retry after source deadline: Camera; 2 reads</pre>
       <p class="mt-2 leading-7">في الحالتين الناجحتين وصل نفس الاسم لكل طالب، لكن قراءة المصدر كانت 3 مقابل 1. عند فشل المهمة المشتركة تلقى الثلاثة خطأ من قراءة واحدة، ولم تبقَ قيمة أو مهمة فاشلة في المخبأ. بعد تعافي المصدر، طلب جديد صريح جلب القيمة؛ لم نكرر الطلبات السابقة آليًا. الإصابة التالية لم تضف قراءة.</p>
       <p class="mt-2 leading-7"><strong>إلغاء منتظر واحد:</strong> في التجربتين الإضافيتين A وB تنتظران نفس القراءة قبل أن نلغي A. مع await مباشر، ينتقل الإلغاء للمهمة المشتركة فيتأثر B أيضًا، ثم يبدأ C قراءة جديدة (قراءتان). مع <bdi dir="ltr"><code>asyncio.shield(task)</code></bdi>، تلغى A وحدها؛ B تبقى منتظرة، وC ينضم لنفس المهمة قبل إطلاق المصدر (قراءة واحدة). المهمة نفسها تنظّف مرجعها بعد الاكتمال؛ إذا حذف منتظر ملغى المرجع مبكرًا، فقد تبدأ قراءة أخرى رغم بقاء المهمة الأصلية. نفحص المرجع والنتائج وعدد القراءات، لا مجرد وجود القيمة.</p>
       <p class="mt-2 leading-7"><strong>إذا ألغى الجميع الانتظار:</strong> ألغينا A وB مع shield قبل إطلاق المصدر في تجربة جديدة، واخترنا سياسة استمرار القراءة العامة الثابتة حتى اكتمالها. عند النجاح تم ملء المخبأ رغم غياب المنتظرين؛ الطلب الجديد أصاب المخبأ. عند فشل المصدر لم تبقَ قيمة، وسجّل مراقب اكتمال المهمة الاستثناء حتى لو ما في منتظر يتلقاه. الطلب الجديد الصريح بعد التعافي أنشأ قراءة ثانية. لا تعني سياسة الاستمرار أنها مناسبة لكل مهمة؛ حدّد متى توقف عملًا لم يعد مطلوبًا، والمهلة والموارد وتغير المصدر. لم نفحص سياسة إلغاء المصدر عند آخر منتظر.</p>
       <p class="mt-2 leading-7"><strong>مفتاحان مستقلان:</strong> في العينة الجديدة A وC ينتظران camera، وB وD ينتظران mic. نثبت وجود مهمتين مختلفتين وقراءة واحدة لكل مفتاح. نطلق mic أولًا، فيرجع Mic للاثنين بينما camera لسه معلّقة. نفشل قراءة camera عمدًا، فيتلقى منتظراها الخطأ وتبقى Mic مخزّنة. طلب camera جديد صريح بعد التعافي يرجع Camera؛ قراءة mic التالية تصيب المخبأ. العدد 2 لقراءات camera و1 لـmic. مشاركة المهمة محصورة بالمفتاح نفسه، مش بمجرّد أنه في قراءة جارية.</p>
+      <p class="mt-2 leading-7"><strong>مهلة الطالب غير مهلة المصدر:</strong> في تجربتين منفصلتين نستخدم <bdi dir="ltr"><code>asyncio.timeout(None)</code></bdi> ثم نفعّل المهلة بـ <bdi dir="ltr"><code>reschedule</code></bdi> بعد التأكد أن A وB تنتظران نفس المهمة وأن المصدر لم يرد. لو انتهت مهلة A وحدها، يصلها <code dir="ltr">TimeoutError</code> لكن المصدر المحمي بـ shield لا يزال يعمل؛ B تنتظر وC تنضم لنفس المرجع. عند السماح للمصدر بالرد يصل الاسم لـB وC ثم يصيب الطلب التالي المخبأ: قراءة واحدة. لو انتهت مهلة المصدر نفسه بدل A، ينتقل خطأ المصدر للمنتظرين A وB رغم shield، ولا تبقى قيمة أو مهمة في المخبأ؛ الطلب الجديد الصريح بعد زوال العائق يسترجع الاسم بقراءة ثانية. لذلك نفس اسم الخطأ لا يحدد وحده موضع المهلة أو هل بقيت المهمة. المهلة هنا تُفعّل عمدًا بعد حاجز، لا نقيس مدة تنفيذ أو نعدّها سياسة مهلة إنتاجية.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. اختبرنا إلغاء منتظر واحد ثم إلغاء الجميع مع سياسة استمرار المهمة؛ لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر أو حد الانتظار لكل طلب أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. اختبرنا إلغاء منتظر واحد ثم إلغاء الجميع مع سياسة استمرار المهمة؛ اختبرنا كذلك انتهاء مهلة منتظر منفرد مقابل مهلة المصدر، لكن لم نختبر سياسة إلغاء المهمة عند خروج آخر منتظر أو اختيار مدة الانتظار الفعلية أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
     <!-- reader-example-return:cache-shared-miss-proof -->
   </section>
 
