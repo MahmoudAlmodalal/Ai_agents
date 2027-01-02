@@ -25,7 +25,12 @@ function verify(source:string){
     "refresh new object: row does not exist; discard it",
     "refresh existing object: pending; rejected attempt, no new audit",
     "separate success: approved, exact audit present, unrelated request unchanged",
-    "SQLite memory; external database, API and concurrency NOT RUN",
+    "upload rollback: row absent, exact orphan bytes remain",
+    "immediate delete rollback: row restored, referenced file missing",
+    "deferred delete rollback: row and exact bytes both remain",
+    "deferred delete commit: row absent, file removed after commit",
+    "callback failure: row already committed absent, file remains",
+    "SQLite memory and temporary local files; external database, API and concurrency NOT RUN",
   ]);
   for(const mutated of [
     source.replace('raise TrainingAbort("simulated internal failure")','pass'),
@@ -39,6 +44,20 @@ function verify(source:string){
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain('AssertionError');
     expect(bad.stdout).not.toContain('separate success');
+  }
+  for(const [before,after,diagnostic] of [
+    ['raise TrainingAbort("file row rollback")','pass','new row rollback'],
+    ['immediate.blob.delete(save=False)','pass','missing referenced file'],
+    ['transaction.on_commit(lambda: storage.delete(name))','storage.delete(name)','deleted before commit'],
+    ['transaction.on_commit(lambda: storage.delete(name))','pass','committed deletion callback'],
+    ['transaction.on_commit(failed_delete)','failed_delete()','callback row committed'],
+  ]){
+    const mutated=source.replace(before,after);
+    expect(mutated).not.toBe(source);
+    const bad=run(mutated);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError: '+diagnostic);
+    expect(bad.stdout).not.toContain('SQLite memory and temporary local files');
   }
 }
 
@@ -55,9 +74,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('رقم المعرّف في الكائن ليس دليل حفظ');
       await expect(lab.locator('details')).toContainText('إعادة قراءة item الموجود تعيد pending');
+      await expect(lab.locator('details')).toContainText('رفع ملف ثم تراجع الصف');
+      await expect(lab.locator('details')).toContainText('فشل الاستدعاء بعد الالتزام');
       await expect(lab).toContainText('لم نفحص PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -100,6 +121,7 @@ test('Django rollback instance is preserved by genuine saved lesson navigation',
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا نفترض أن معرّفًا رقميًا غير ملتزم لا يمكن إعادة استخدامه');
+  await expect(lab.locator('details')).toContainText('يرجع الصف باسم الملف نفسه لكن الملف مفقود');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -130,6 +152,8 @@ test('both extracted archives preserve exact Django rollback instance source and
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا نفترض أن معرّفًا رقميًا غير ملتزم لا يمكن إعادة استخدامه');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر كائن Django بعد التراجع');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('لا ضمان ذري بين التخزين والقاعدة');
+      await expect(lab).toContainText('رفع ملف ثم تراجع الصف');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

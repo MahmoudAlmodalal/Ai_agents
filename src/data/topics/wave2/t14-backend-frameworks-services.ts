@@ -4881,8 +4881,8 @@ with TemporaryDirectory(prefix="wal-snapshot-training-") as folder:
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-rollback-instance-proof">
     <h4 id="services-rollback-instance-proof" class="text-lg font-black">مختبر Django: تراجعت المعاملة، لكن الكائن لسه approved!</h4>
     <p class="mt-2 leading-7">في مثال تدريبي، اعتماد طلب يحتاج تغيير حالته وإضافة سجل تدقيق ضمن معاملة واحدة. لو حدث فشل داخلي بعد الكتابتين، تراجع قاعدة البيانات عنهما لا يعيد بالضرورة قيم كائنات Python التي حملناها أثناء المعاملة. حتى كائن السجل الجديد قد يحتفظ بمعرّف حصل عليه قبل التراجع رغم أن صفه لم يعد موجودًا.</p>
-    <p class="mt-2 leading-7">نفترض R-A بحالة pending وR-B بحالة approved وسجل تدقيق قديم له. نجرب تغيير R-A إلى approved وإنشاء تدقيق مؤقت ثم نثير فشلًا داخليًا مصطنعًا. نلتقطه خارج atomic؛ نقرأ حالة السجل الفعلية من قاعدة البيانات ونقارن بالكائن القديم قبل تصحيحه. لا توجد هنا مصادقة أو شروط قبول منتج حقيقي، ولا أثر خارجي.</p>
-    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>django_rollback_instance_lab.py</code></bdi> في مجلد تدريب مستقل مع Django 5.2 وSQLite بالذاكرة وشغّل <code dir="ltr">python django_rollback_instance_lab.py</code> دون <code dir="ltr">-O</code>. لا تستخدم shell مشروعك؛ الإعداد لا يقرأ قاعدة خارجية.</p>
+    <p class="mt-2 leading-7">نفترض R-A بحالة pending وR-B بحالة approved وسجل تدقيق قديم له. نجرب تغيير R-A إلى approved وإنشاء تدقيق مؤقت ثم نثير فشلًا داخليًا مصطنعًا. نلتقطه خارج atomic؛ نقرأ حالة السجل الفعلية من قاعدة البيانات ونقارن بالكائن القديم قبل تصحيحه. لا توجد هنا مصادقة أو شروط قبول منتج حقيقي. في الجزء الثاني، نختبر أيضًا ملفًا اصطناعيًا محفوظًا عبر FileField في مجلد مؤقت مستقل: هل تراجع قاعدة البيانات يحذف ملفًا أُنشئ أثناء المعاملة، أو يعيد ملفًا حُذف قبل التراجع؟</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>django_rollback_instance_lab.py</code></bdi> في مجلد تدريب مستقل مع Django 5.2 وSQLite بالذاكرة وشغّل <code dir="ltr">python django_rollback_instance_lab.py</code> دون <code dir="ltr">-O</code>. لا تستخدم shell مشروعك؛ الإعداد لا يقرأ قاعدة خارجية. الجزء الثاني يستخدم <bdi dir="ltr"><code>FileSystemStorage</code></bdi> في مجلد تدريب مؤقت خاص به، لا مجلد MEDIA لمشروعك ولا خدمة تخزين بعيدة، ويحذف سياق المجلد المؤقت آثاره عند الخروج.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_rollback_instance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر كائن Django بعد التراجع">نسخ الكود</button></div>
@@ -4981,7 +4981,122 @@ try:
     assert events() == [("R-A", "approved"), ("R-B", "previous")]
     assert Audit.objects.get(pk=accepted.pk).event == "approved"
     print("separate success: approved, exact audit present, unrelated request unchanged")
-    print("SQLite memory; external database, API and concurrency NOT RUN")
+    # A separate FileField fixture, with real local bytes in a temporary
+    # directory only. A database transaction does not own the filesystem.
+    from tempfile import TemporaryDirectory
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import FileSystemStorage
+
+    with TemporaryDirectory(prefix="attachment-training-") as folder:
+        storage = FileSystemStorage(location=folder, base_url="/training/")
+
+        class Attachment(models.Model):
+            code = models.CharField(max_length=20, primary_key=True)
+            blob = models.FileField(storage=storage, upload_to="attachments")
+
+            class Meta:
+                app_label = "training"
+
+        with connection.schema_editor() as schema:
+            schema.create_model(Attachment)
+
+        def attach(code, name, body):
+            return Attachment.objects.create(
+                code=code, blob=ContentFile(body, name=name))
+
+        def read_bytes(name):
+            with storage.open(name, "rb") as handle:
+                return handle.read()
+
+        # FileField writes the file before the insertion commits.
+        try:
+            with transaction.atomic():
+                created = attach("NEW", "new.txt", b"new training bytes")
+                orphan = created.blob.name
+                assert orphan == "attachments/new.txt"
+                assert Attachment.objects.get(pk="NEW").blob.name == orphan
+                assert read_bytes(orphan) == b"new training bytes"
+                raise TrainingAbort("file row rollback")
+        except TrainingAbort:
+            pass
+        assert not Attachment.objects.filter(pk="NEW").exists(), "new row rollback"
+        assert read_bytes(orphan) == b"new training bytes", "orphan file still exists"
+        print("upload rollback: row absent, exact orphan bytes remain")
+        # Explicit cleanup only of the known synthetic orphan from this fixture.
+        storage.delete(orphan)
+        assert not storage.exists(orphan)
+
+        immediate = attach("DELETE", "old.txt", b"old training bytes")
+        old_name = immediate.blob.name
+        try:
+            with transaction.atomic():
+                # Deliberately broken: deleting the file is not a SQL operation.
+                immediate.blob.delete(save=False)
+                Attachment.objects.filter(pk="DELETE").delete()
+                raise TrainingAbort("immediate deletion rollback")
+        except TrainingAbort:
+            pass
+        assert Attachment.objects.get(pk="DELETE").blob.name == old_name
+        assert not storage.exists(old_name), "missing referenced file"
+        print("immediate delete rollback: row restored, referenced file missing")
+
+        deferred = attach("DEFER", "defer.txt", b"deferred training bytes")
+        deferred_name = deferred.blob.name
+
+        def schedule_delete(name):
+            # Capture the exact name from the fixture, not an arbitrary path.
+            transaction.on_commit(lambda: storage.delete(name))
+
+        try:
+            with transaction.atomic():
+                Attachment.objects.filter(pk="DEFER").delete()
+                schedule_delete(deferred_name)
+                assert storage.exists(deferred_name), "deleted before commit"
+                assert read_bytes(deferred_name) == b"deferred training bytes"
+                raise TrainingAbort("deferred deletion rollback")
+        except TrainingAbort:
+            pass
+        assert Attachment.objects.get(pk="DEFER").blob.name == deferred_name
+        assert read_bytes(deferred_name) == b"deferred training bytes"
+        print("deferred delete rollback: row and exact bytes both remain")
+
+        # Separate, deliberate committed deletion, not an automatic retry.
+        with transaction.atomic():
+            Attachment.objects.filter(pk="DEFER").delete()
+            schedule_delete(deferred_name)
+            assert read_bytes(deferred_name) == b"deferred training bytes"
+        assert not Attachment.objects.filter(pk="DEFER").exists()
+        assert not storage.exists(deferred_name), "committed deletion callback"
+        print("deferred delete commit: row absent, file removed after commit")
+
+        failed = attach("FAIL", "failure.txt", b"retained training bytes")
+        failure_name = failed.blob.name
+
+        def failed_delete():
+            raise OSError("synthetic storage callback failure")
+
+        try:
+            with transaction.atomic():
+                Attachment.objects.filter(pk="FAIL").delete()
+                transaction.on_commit(failed_delete)
+        except OSError as exc:
+            assert str(exc) == "synthetic storage callback failure"
+        else:
+            raise AssertionError("expected storage callback failure")
+        assert not connection.in_atomic_block
+        assert not Attachment.objects.filter(pk="FAIL").exists(), "callback row committed"
+        assert read_bytes(failure_name) == b"retained training bytes"
+        print("callback failure: row already committed absent, file remains")
+        # No scanning or deletion outside this explicit temporary fixture.
+        storage.delete(failure_name)
+        assert storage.listdir("attachments") == ([], []), "fixture files cleaned"
+        assert list(Attachment.objects.values_list("code", "blob")) == [
+            ("DELETE", old_name)
+        ], "exact remaining broken row"
+        with connection.schema_editor() as schema:
+            schema.delete_model(Attachment)
+
+    print("SQLite memory and temporary local files; external database, API and concurrency NOT RUN")
 finally:
     connection.close()</code></pre>
     </div>
@@ -4992,9 +5107,12 @@ finally:
         <li>بعد التراجع: قراءة قاعدة البيانات تعيد R-A pending وتدقيق R-B الأصلي فقط، بينما كائن item يبقى approved ومعرّف الكائن المؤقت موجود في Python. قراءة الصف بحسب المعرّف لا تجده؛ رقم المعرّف في الكائن ليس دليل حفظ.</li>
         <li><code dir="ltr">refresh_from_db()</code> للكائن الجديد المرفوض يثير DoesNotExist؛ نتخلى عنه. إعادة قراءة item الموجود تعيد pending. لا نحول رفض المحاولة إلى نجاح ولا نُخزّن حالة approved القديمة في الرد.</li>
         <li>قرار تدريب منفصل ومقصود بالاعتماد: معاملة جديدة تنجح، والقراءة الجديدة تثبت R-A approved وتدقيق approved الحقيقي وR-B وتدقيقه السابق كما هما. لا نفترض أن معرّفًا رقميًا غير ملتزم لا يمكن إعادة استخدامه.</li>
+        <li><strong>رفع ملف ثم تراجع الصف:</strong> داخل المعاملة نقرأ صف NEW وبايتات new.txt. بعدها لا يوجد الصف، لكن بايتات الملف الأصلية ما زالت موجودة فعلًا. التراجع لم يحذف الملف اليتيم؛ نظّفنا فقط اسم الملف الاصطناعي الذي أنشأناه في مجلد التدريب.</li>
+        <li><strong>حذف الملف قبل الالتزام:</strong> في مسار خاطئ متعمد نحذف ملف DELETE ثم صفه قبل فشل المعاملة؛ يرجع الصف باسم الملف نفسه لكن الملف مفقود. في مسار مؤجل مستقل لـ DEFER، <code dir="ltr">on_commit</code> لا يحذف الملف إذا تراجعت المعاملة، ونقرأ الصف وبايتاته الأصلية. في قرار حذف جديد ملتزم، يكون الملف موجودًا أثناء المعاملة ثم ينفّذ الاستدعاء الحذف بعد الالتزام. هذه سياسة تدريبية لملف مملوك حصريًا، لا تحذف ملفًا مشتركًا أو فعليًا من المثال.</li>
+        <li><strong>فشل الاستدعاء بعد الالتزام:</strong> في حالة FAIL نرفع OSError اصطناعيًا بدل حذف الملف. الصف صار غائبًا بالفعل وبايتات الملف باقية. نجاح الالتزام لا يضمن تنظيف التخزين؛ افصل متابعة الأثر وإعادة المحاولة المصرح بها عن حالة الصف. لا تستخدم on_commit كضمان ذري بين قاعدة البيانات والملفات أو ضمان تسليم دائم. في مشروعك وثّق ملكية الملف وسياسة استعادة أو تنظيف الأثر؛ لا تنفّذ حذفًا عامًا على التخزين.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7">في طبقة service حدد ماذا يُعاد عند إخفاق المعاملة وكيف تُزال الحالة المؤقتة قبل استخدام كائن قديم. اكتب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> حالة الكائن والصف وسجل التدقيق بعد الفشل، ثم افحص القرار والرد من قراءة مؤكدة. إعادة قراءة القيم لا تعني إعادة محاولة الكتابة تلقائيًا، ولا تُراجع اعتماد طلب حقيقي من هذا المثال. لم نفحص PostgreSQL أو أقفال أو API أو تزامن أو cache موزع؛ ولا تدّعي المعاملة التراجع عن بريد أو تنبيه أو أثر خارجي. <a href="#services-on-commit-proof" class="inline-flex min-h-[44px] items-center underline">راجع متى نطلق التنبيه بعد الالتزام</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">مرجع Django: حالة كائنات التطبيق بعد rollback</a>. سجّل «لم يُنفّذ» عند غياب الفحص الفعلي.</p>
+    <p class="mt-3 leading-7">في طبقة service حدد ماذا يُعاد عند إخفاق المعاملة وكيف تُزال الحالة المؤقتة قبل استخدام كائن قديم. اكتب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> حالة الكائن والصف وسجل التدقيق بعد الفشل، ثم افحص القرار والرد من قراءة مؤكدة. إعادة قراءة القيم لا تعني إعادة محاولة الكتابة تلقائيًا، ولا تُراجع اعتماد طلب حقيقي من هذا المثال. لم نفحص PostgreSQL أو أقفال أو API أو تزامن أو cache موزع؛ ولا تدّعي المعاملة التراجع عن بريد أو تنبيه أو أثر خارجي. فحوص الملف الفعلية تخص مجلدًا مؤقتًا محليًا لملفات مملوكة حصريًا فقط؛ لا خدمة تخزين خارجية أو صلاحيات ملفات أو انقطاع عملية أو تزامن أو فقد بيانات فعلي. <a href="#services-on-commit-proof" class="inline-flex min-h-[44px] items-center underline">راجع متى نطلق التنبيه بعد الالتزام</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">مرجع Django: حالة كائنات التطبيق بعد rollback</a>. سجّل «لم يُنفّذ» عند غياب الفحص الفعلي.</p>
     <!-- reader-example-return:services-rollback-instance-proof -->
   </section>
 
