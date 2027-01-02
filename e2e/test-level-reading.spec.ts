@@ -46,7 +46,7 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
-      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-shared-resource-scope', 'qa-proof-early-absence', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-field-error-reader', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-cancel-retry-pending', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-shared-resource-scope', 'qa-proof-early-absence', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-field-error-reader', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-cancel-retry-pending', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-two-view-window', 'qa-proof-paged-list'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       if (!javaScriptEnabled) await expect(navigation.getByRole('button', { name: 'طيّ الأمثلة المفتوحة' })).toHaveCount(0);
       const groups = [
@@ -534,3 +534,47 @@ test('QA written references remain native before scripts, with the exact distinc
     await expect(page.locator('#term-test-stub')).toBeFocused();
   }finally{await context.close();}
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`two-view QA deadline and observation window remain separate with scripts ${javaScriptEnabled}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#qa-evidence-example-index');
+      const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار', exact: true });
+      const jump = index.getByRole('link', { name: 'واجهتان التزمتا بالمهلة ثم وصل إصدار قديم', exact: true });
+      await jump.press('Enter');
+      const summary = page.locator('summary#qa-proof-two-view-window');
+      await expect(summary).toBeFocused();
+      const example = summary.locator('..');
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example.locator('dt')).toHaveText(['+2 ث و+4 ث: أول ظهور صحيح', '+8 ث: إصدار قديم وصل للمسؤول', 'حالة ضابطة منفصلة: إصدار أحدث مسموح']);
+      await expect(example.locator('dd').nth(0)).toContainText('عند +6 ث، القائمتان تعرضان 2؛ شرط مهلة التحديث نجح');
+      await expect(example.locator('dd').nth(1)).toContainText('عند +10 ث، الأولى تعرض 2 والثانية 1. شرط عدم الرجوع فشل رغم نجاح المهلة');
+      await expect(example.locator('dd').nth(2)).toContainText('تعرض القائمتان 3 ضمن 6 ثوانٍ من قبول التحديث الجديد');
+      await expect(example.locator('dd').nth(2)).toContainText('نتيجة تشغيل الحالة الضابطة لم تُنفّذ');
+      await expect(example).toContainText('نافذة محدودة لا تثبت الثبات للأبد');
+      await expect(example).toContainText('لا تعتبر شرط عدم الرجوع ناجحًا');
+      const back = example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الاختبار' });
+      await back.press('Enter');
+      await expect(jump).toBeFocused();
+      await jump.press('Enter');
+      const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق مهلة الواجهات والإصدار المتأخر' });
+      expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheetLink.press('Enter');
+      const sheet = page.locator('summary#qa-evidence-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel = sheet.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await sheet.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/مهلة كل واجهة ونافذة الرصد.*حكم المهلة وعدم الرجوع منفصلين.*إصدار أحدث معتمد أو لم يُفحص/);
+      await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+      await expect(field).not.toHaveValue(/CAM-T1|\+8 ث|\+10 ث/);
+      const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter')]);
+      expect(await readFile(await file.path(), 'utf8')).toBe(await field.inputValue());
+      await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await context.close(); }
+  });
+}
