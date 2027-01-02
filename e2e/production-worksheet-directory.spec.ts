@@ -597,7 +597,18 @@ test('the blank template finder shows real file examples before the first search
   await expect(files).toHaveAccessibleDescription(/ما بيفتحه ولا بنزّله لحاله/);
   await expect(files.getByRole('button')).toHaveCount(5);
   await expect(files.getByRole('button', { name: /^نسخة الطباعة: rubric-evidence-.*-print\.html$/ })).toBeVisible();
-  await field.press('Enter');
+  const firstFile = files.getByRole('button', { name: 'مسودة مشروع: docs/TEST_RESULTS.md', exact: true });
+  await field.focus();
+  await page.keyboard.down('Enter');
+  await expect(firstFile).toBeFocused();
+  // An existing key held down must not choose the suggestion.
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(firstFile).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(page).toHaveURL('/templates');
+  expect(downloads).toBe(0);
+  await page.keyboard.press('Escape');
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('');
   const example = files.getByRole('button', { name: 'قالب محاضرة: runbook.md', exact: true });
