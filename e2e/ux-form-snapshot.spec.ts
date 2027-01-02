@@ -74,6 +74,51 @@ async function runFixture(browser:Browser,source:string){
     await expect(allowed).toHaveText('{"title":"Recovered"}');
     await expect(page.locator('#status')).toHaveText('Previewed, not submitted.');
 
+    const restore=page.getByRole('button',{name:'Restore form defaults',exact:true});
+    const changeDefault=page.getByRole('button',{name:'Change synthetic default',exact:true});
+    const baseline=page.getByLabel('Default title',{exact:true});
+    for(const control of [restore,changeDefault]){
+      await expect(control).toBeEnabled();
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(baseline).toHaveText('Draft');
+    const inputEvents=await field.evaluate(el=>{
+      const trace:string[]=[];
+      el.addEventListener('input',()=>trace.push('input'));
+      el.addEventListener('change',()=>trace.push('change'));
+      (window as Window & {trainingResetEvents?:string[]}).trainingResetEvents=trace;
+      return trace.length;
+    });
+    expect(inputEvents).toBe(0);
+    await restore.press('Enter');
+    await expect(field).toHaveValue('Draft');
+    await expect(record).toHaveAttribute('readonly','');
+    await expect(owner).toBeDisabled();
+    for(const output of [before,whileLocked,allowed])await expect(output).toHaveText('Not measured');
+    await expect(page.locator('#status')).toHaveText('Reset requested. Compare again. No submission.');
+    // No input/change event was emitted just for the restored title.
+    expect(await page.evaluate(()=>(window as Window & {trainingResetEvents?:string[]}).trainingResetEvents)).toEqual([]);
+    await compare.press('Enter');
+    await expect(allowed).toHaveText('{"title":"Draft"}');
+    await field.fill('Local draft');
+    await compare.press('Enter');
+    await expect(allowed).toHaveText('{"title":"Local draft"}');
+    await changeDefault.press('Enter');
+    await expect(baseline).toHaveText('Baseline B');
+    await expect(field).toHaveValue('Local draft');
+    for(const output of [before,whileLocked,allowed])await expect(output).toHaveText('Not measured');
+    await compare.press('Enter');
+    await expect(allowed).toHaveText('{"title":"Local draft"}');
+    await restore.press('Enter');
+    await expect(field).toHaveValue('Baseline B');
+    await expect(record).toHaveValue('R-1');
+    await expect(owner).toBeDisabled();
+    for(const output of [before,whileLocked,allowed])await expect(output).toHaveText('Not measured');
+    await compare.press('Enter');
+    await expect(before).toHaveText('{"title":"Baseline B","recordId":"R-1"}');
+    await expect(whileLocked).toHaveText('{}');
+    await expect(allowed).toHaveText('{"title":"Baseline B"}');
+
     const keep=page.getByRole('checkbox',{name:'Keep view',exact:true});
     const note=page.getByLabel('Note (locked)',{exact:true});
     const view=page.getByLabel('View (outside form)',{exact:true});
@@ -114,6 +159,25 @@ async function runFixture(browser:Browser,source:string){
     await expect(stalePage.getByLabel('Allowed preview',{exact:true})).toHaveText('{"title":"Draft"}');
     await expect(stalePage.locator('#status')).toHaveText('Previewed, not submitted.');
     await stalePage.close();
+    const noResetListener=source.replace(/  form\.addEventListener\("reset", \(\) => \{[\s\S]*?\n  \}\);/,'');
+    expect(noResetListener).not.toBe(source);
+    const staleReset=await context.newPage();
+    await staleReset.setContent(noResetListener);
+    await staleReset.getByLabel('Title',{exact:true}).fill('Edited');
+    await staleReset.getByRole('button',{name:'Compare snapshots'}).press('Enter');
+    await staleReset.getByRole('button',{name:'Restore form defaults'}).press('Enter');
+    await expect(staleReset.getByLabel('Title',{exact:true})).toHaveValue('Draft');
+    await expect(staleReset.getByLabel('Allowed preview',{exact:true})).toHaveText('{"title":"Edited"}');
+    await staleReset.close();
+    const wrongDefault=source.replace('byId("title").defaultValue = "Baseline B";','byId("title").value = "Baseline B";');
+    expect(wrongDefault).not.toBe(source);
+    const overwritten=await context.newPage();
+    await overwritten.setContent(wrongDefault);
+    await overwritten.getByLabel('Title',{exact:true}).fill('Local draft');
+    await overwritten.getByRole('button',{name:'Change synthetic default'}).press('Enter');
+    await expect(overwritten.getByLabel('Title',{exact:true})).toHaveValue('Baseline B');
+    await expect(overwritten.getByLabel('Default title',{exact:true})).toHaveText('Draft');
+    await overwritten.close();
     for(const [before,after,wrong] of [
       ['<legend><label><input type="checkbox" name="keep" value="yes" checked> Keep view</label></legend>','<legend>Locked group</legend><label><input type="checkbox" name="keep" value="yes" checked> Keep view</label>',[['view','compact']]],
       ['name="view" form="exceptions"','name="view"',[['keep','yes']]],
@@ -157,6 +221,8 @@ for(const javaScriptEnabled of [true,false]){
       await lab.locator('details').screenshot({path:testInfo.outputPath('form-snapshot-320.png')});
       await expect(lab).toContainText('لا تستخدم readonly أو disabled كحماية صلاحيات');
       await expect(lab).toContainText('حدث input يزيل مخرجات اللقطة الثلاث');
+      await expect(lab).toContainText('إعادة الافتراضي ليست مسحًا أو حفظًا');
+      await expect(lab).toContainText('القيمة الافتراضية منفصلة عن المسودة');
       await expect(lab).toContainText('حتى تقارن مجددًا');
       expect(JSON.parse((await lab.getByLabel('بيانات المجموعة مع الاختيار').textContent())!)).toEqual([['keep','yes'],['view','compact']]);
       expect(JSON.parse((await lab.getByLabel('بيانات المجموعة بعد التعديل').textContent())!)).toEqual([['view','wide']]);
@@ -206,6 +272,8 @@ test('both extracted archives preserve the native field snapshot example',async(
       await expect(lab.getByLabel('بيانات النموذج أثناء القفل')).toHaveText('{}');
       await expect(lab.getByLabel('بيانات المجموعة بعد التعديل')).toHaveText('[["view","wide"]]');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('التقط الحقول المسموحة حسب العقد قبل تجميد المجموعة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('حدث reset قبل الاستعادة');
+      await expect(lab).toContainText('إعادة الافتراضي ليست مسحًا أو حفظًا');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
       await expect(entry).toBeFocused();
@@ -226,6 +294,8 @@ test('copied form snapshot honestly disables both measurement actions without Ja
     writeFileSync(filename,source,'utf8');
     await reader.goto(pathToFileURL(filename).href);
     await expect(reader.getByRole('button',{name:'Compare snapshots'})).toBeDisabled();
+    await expect(reader.getByRole('button',{name:'Restore form defaults'})).toBeDisabled();
+    await expect(reader.getByRole('button',{name:'Change synthetic default'})).toBeDisabled();
     await expect(reader.getByRole('button',{name:'Compare locked group'})).toBeDisabled();
     await expect(reader.getByLabel('Locked group entries')).toHaveText('Not measured');
     for(const name of ['Before lock','While locked','Allowed preview']){
@@ -265,6 +335,7 @@ test('the genuine saved UX lesson retains both form snapshots and runnable sourc
   await runFixture(browser,source);
   await lab.locator('summary').press('Enter');
   await expect(lab.getByLabel('بيانات المجموعة بعد التعديل')).toHaveText('[["view","wide"]]');
+  await expect(lab).toContainText('إعادة الافتراضي ليست مسحًا أو حفظًا');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
