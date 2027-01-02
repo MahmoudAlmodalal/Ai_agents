@@ -414,7 +414,7 @@ for (const javaScriptEnabled of [true, false]) {
 
       const nav = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة', exact: true });
       const links = nav.getByRole('link');
-      const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost', 'model-trial-reply-timing', 'model-trial-required-check'];
+      const targets = ['model-trial-extracted-text', 'model-trial-repeated-runs', 'model-trial-hidden-names', 'model-trial-settings', 'model-trial-two-changes', 'model-trial-unconfirmed-version', 'model-trial-conflicting-sources', 'model-trial-accepted-cost', 'model-trial-reply-timing', 'model-trial-required-check', 'model-trial-simpler-rule'];
       await expect(links).toHaveCount(targets.length);
       for (const [position, id] of targets.entries()) {
         const link = links.nth(position);
@@ -703,6 +703,50 @@ for(const javaScriptEnabled of [true,false]){
       if(!javaScriptEnabled&&await returned.locator('..').getAttribute('open')===null)await returned.press('Enter');
       else await expect(returned.locator('..')).toHaveAttribute('open','');
       await expect(page.getByRole('complementary',{name:'مدخل تدريبي موحّد للمقارنة'})).toBeVisible();
+    }finally{await context.close();}
+  });
+}
+
+
+for(const javaScriptEnabled of [true,false]){
+  test('new model example shortcuts reveal the exact case on a fresh deep entry at enlarged mobile text, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:480}});
+    try{
+      const examples=[
+        ['model-trial-repeated-runs','سجّل ٢ من ٣ لكل خيار'],
+        ['model-trial-settings','هو نفسه أصلًا'],
+        ['model-trial-two-changes','تغيّر عاملان'],
+        ['model-trial-conflicting-sources','المدة المعتمدة غير محسومة'],
+        ['model-trial-simpler-rule','ولا واحد من الخيارين شغّلناه'],
+      ];
+      const downloads:string[]=[];
+      for(const [id,evidence] of examples){
+        const page=await context.newPage();
+        page.on('download',file=>downloads.push(file.suggestedFilename()));
+        await page.goto('/models#'+id);
+        await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+        const summary=page.locator('summary#'+id);
+        await expect(summary).toBeFocused();
+        const details=summary.locator('..');
+        if(!javaScriptEnabled&&!await details.evaluate(node=>(node as HTMLDetailsElement).open))await summary.press('Enter');
+        await expect(details).toHaveAttribute('open','');
+        await expect(details).toContainText(evidence);
+        const back=details.getByRole('link',{name:'ارجع لنفس المثال في الفهرس',exact:true});
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        const link=page.locator('#model-example-link-'+id);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        await expect.poll(()=>link.evaluate(node=>{
+          const r=node.getBoundingClientRect();
+          const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return node.contains(hit);
+        })).toBe(true);
+        await expect(page).toHaveURL('/models#model-example-link-'+id);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+        await page.close();
+      }
+      expect(downloads).toEqual([]);
     }finally{await context.close();}
   });
 }

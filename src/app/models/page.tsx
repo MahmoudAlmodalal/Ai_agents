@@ -25,11 +25,16 @@ function scoreClass(score: string, retired?: boolean) {
 
 const trialExamples = [
   ['model-trial-extracted-text', 'هل وصلهما نفس النص فعلًا؟'],
+  ['model-trial-repeated-runs', 'كيف أحسب المحاولات المتكررة؟'],
   ['model-trial-hidden-names', 'كيف أحكم بدون معرفة اسم الموديل؟'],
+  ['model-trial-settings', 'نفس الموديل، إعداد مختلف؟'],
+  ['model-trial-two-changes', 'غيّرنا البرومبت والموديل معًا؟'],
   ['model-trial-unconfirmed-version', 'كيف أوثّق إصدارًا غير مؤكّد؟'],
+  ['model-trial-conflicting-sources', 'كيف أحكم عندما تتعارض المصادر؟'],
   ['model-trial-accepted-cost', 'كم كلّفني الجواب المقبول؟'],
   ['model-trial-reply-timing', 'أول نص أو جواب كامل: أيهما أسرع؟'],
   ['model-trial-required-check', 'شرط لازم أو تفضيل في الجواب؟'],
+  ['model-trial-simpler-rule', 'هل نحتاج موديل أصلًا؟'],
 ] as const;
 
 const trialExampleLinkId = (id: (typeof trialExamples)[number][0]) => `model-example-link-${id}`;
@@ -108,7 +113,7 @@ export default function ModelsPage() {
             <ReturnToTrialExampleIndex id="model-trial-extracted-text" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
-            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟</summary>
+            <summary id="model-trial-repeated-runs" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟</summary>
             <p><strong>تكملة افتراضية:</strong> اتفقنا من البداية على ٣ محاولات لكل خيار، كل مرة بجلسة جديدة ونفس ملاحظة الكاميرا والمعيار. أ طابق المعيار في الأولى والثالثة. ب طابقه في الثانية والثالثة.</p>
             <p>سجّل ٢ من ٣ لكل خيار مع نتيجة كل محاولة. الأولى وحدها كانت بتوحي إن أ أفضل، والثانية وحدها بتوحي بالعكس. ما تختار أحسن جواب لكل خيار وتترك الباقي. هذه العينة الصغيرة ما بتثبت إن الخيارين متساويين بكل المهام.</p>
             <p>لو تعذّر فتح المرفق في محاولة، سجّلها منفصلة مع السبب؛ لا تحسبها جوابًا مطابقًا أو غير مطابق.</p>
@@ -130,6 +135,7 @@ export default function ModelsPage() {
               <p>سجّل النتيجتين منفصلتين حسب نوع المدخل. لا تعتبرهما تعادلًا. للمقارنة، أعطِ الخيارين نفس الحالات الاصطناعية وبنفس الصيغة والصلاحيات، وسجّل معرّفات الحالات المشتركة. إذا ما قدرت تعمل هيك، اترك المقارنة المباشرة معلّقة. ما شغّلنا موديلات حقيقية في المثال.</p>
               <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل المدخلات المشتركة</a>
             </section>
+            <ReturnToTrialExampleIndex id="model-trial-repeated-runs" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary id="model-trial-hidden-names" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو بتختار لو ما بتعرف اسم الموديل؟</summary>
@@ -159,19 +165,21 @@ export default function ModelsPage() {
             <ReturnToTrialExampleIndex id="model-trial-hidden-names" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
-            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس الموديل بإعدادين. ليش جواب واحد ناقص؟</summary>
+            <summary id="model-trial-settings" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس الموديل بإعدادين. ليش جواب واحد ناقص؟</summary>
             <p><strong>مثال افتراضي:</strong> نفس الإصدار ونفس طلب الكاميرا. في أ حدّ طول الجواب واسع والردّ ذكر إن المدة غير محددة. في ب حدّ الطول أقصر، وسجلّ التشغيل التجريبي يبيّن إن الرد توقّف عند الحدّ قبل ما يذكر المدة.</p>
             <p>إذا بتقارن الإعدادين كما رح تستخدمهما، سجّل إن جواب ب ما طابق معيار المهمة بهالإعداد. إذا هدفك تقارن الموديلات نفسها، ما بتنسب فرق هالتجربة للموديل: هو نفسه أصلًا. ثبّت حدّ الطول لباقي المقارنات أو سمِّ النتيجة مقارنة بين إعدادات التشغيل.</p>
             <p>إذا ما عندك دليل إن الرد توقّف عند الحدّ، اكتبه ناقصًا والسبب غير مؤكّد. ولو الإعداد مش ظاهر، لا تفترض إن الخيارين اشتغلا بنفس القيمة.</p>
+            <ReturnToTrialExampleIndex id="model-trial-settings" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
-            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">غيّرنا الموديل والبرومبت سوا. شو اللي حسّن الجواب؟</summary>
+            <summary id="model-trial-two-changes" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">غيّرنا الموديل والبرومبت سوا. شو اللي حسّن الجواب؟</summary>
             <p><strong>مثال افتراضي:</strong> أعطينا الموديل أ طلب الكاميرا ببرومبت «لخّص الملاحظة»، فاخترع مدة. أعطينا الموديل ب نفس الملاحظة، بس أضفنا للبرومبت «إذا المدة مش مذكورة اتركها غير محدّدة». ب تركها غير محدّدة.</p>
             <dl className="mt-2 space-y-2">
               <div><dt className="font-bold">شو ثبت؟</dt><dd>في المثال، جواب ب مع البرومبت المعدّل طابق المعيار، وجواب أ مع البرومبت الأول ما طابقه. تغيّر عاملان، فما بنعرف من هالمحاولتين إذا الفرق من الموديل أو من تعليمات البرومبت.</dd></div>
               <div><dt className="font-bold">كيف تفصل المقارنة؟</dt><dd>لمقارنة الموديلين، جرّب نفس البرومبت على أ وب مع نفس المدخلات والمعيار. ولمقارنة البرومبتين، جرّب البرومبت الأول والمعدّل على نفس الموديل. افتح جلسة جديدة لكل محاولة، وسجّل نسخة البرومبت والنتيجة بدل استبدال المحاولة القديمة.</dd></div>
             </dl>
             <p className="mt-2">المحاولات الإضافية لم تُنفّذ في المثال. وإذا بدك تختار بين إعدادين جاهزين للاستخدام كما هما، سمِّ نتيجتك مقارنة بين الإعدادين، مش حكمًا على الموديل وحده.</p>
+            <ReturnToTrialExampleIndex id="model-trial-two-changes" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary id="model-trial-unconfirmed-version" className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اسم الخيار ما تغيّر. هل اشتغل نفس الإصدار بالمحاولتين؟</summary>
@@ -182,10 +190,11 @@ export default function ModelsPage() {
             <ReturnToTrialExampleIndex id="model-trial-unconfirmed-version" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
-            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المصدران مختلفان. كيف بنقيّم الجواب؟</summary>
+            <summary id="model-trial-conflicting-sources" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المصدران مختلفان. كيف بنقيّم الجواب؟</summary>
             <p><strong>مثال اصطناعي، مش قاعدة BorrowHub:</strong> الملاحظة أ بتقول مدة الاستعارة يومان، والملاحظة ب بتقول ثلاثة أيام. ما في تاريخ أو اعتماد يبيّن أيّهما المرجع. أعطِ الخيارين نفس الملاحظتين بنفس الترتيب.</p>
             <p>حدّد المعيار قبل التشغيل: يذكر الجواب المدّتين، وينسب كل وحدة لمصدرها، ويقول إن المدة المعتمدة غير محسومة. جواب «ثلاثة أيام» وحده ما بطابق المعيار، حتى لو الرقم موجود في أحد المصدرين.</p>
             <p>لو ظهر لاحقًا مصدر معتمد، سجّل المعيار الجديد وأعد التجربة. ما تغيّر نتيجة المحاولة القديمة بأثر رجعي. ما شغّلنا موديلات حقيقية في هالمثال.</p>
+            <ReturnToTrialExampleIndex id="model-trial-conflicting-sources" />
           </details>
           <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 pb-2">
             <summary id="model-trial-accepted-cost" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المحاولة أرخص. هل الجواب المقبول أرخص كمان؟</summary>
@@ -246,12 +255,13 @@ export default function ModelsPage() {
         </div>
       </details>
       <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">هل بدنا موديل أصلًا لهالمهمة؟</summary>
+        <summary id="model-trial-simpler-rule" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">هل بدنا موديل أصلًا لهالمهمة؟</summary>
         <div className="space-y-2 text-sm leading-7 text-[var(--text-muted)]">
           <p><strong>مثال افتراضي:</strong> بدنا نعرض مدة استعارة من حقل أيام معروف في طلب تجريبي. خذ نفس السجلّين الاصطناعيين لكل خيار: الأول مدّته يومان، والثاني خانة مدّته فارغة. قبل الاختبار، اتفق إن المطلوب عرض «يومان» للأول و«غير محدّدة» للثاني، من غير اختراع مدة.</p>
           <p><strong>البديل بدون موديل:</strong> اعرض قيمة الحقل إذا كانت معروفة، وإلّا اعرض «غير محدّدة». جرّب القاعدة والموديل بنفس السجلّين، ودوّن شو طابق المعيار لكل خيار. إذا القاعدة كفت للحقل المنظّم، اختَرها لهالمهمة بدل إضافة موديل لمجرّد إنه متاح.</p>
           <p><strong>حدود القرار:</strong> الملاحظة الحرة «يمكن يومين بعد الموافقة» مش قيمة معتمدة في حقل الأيام. إذا بدك تستخرج مددًا من نص حرّ، اختبرها كحالة مستقلة ولا تحفظ مدة غير مؤكّدة. ولا واحد من الخيارين شغّلناه في المثال، وما قسنا الوقت أو التكلفة.</p>
           <a href="/learn/production/16#ai-evaluation-worksheet" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق قرارك في قالب تقييم الحل الأبسط</a>
+          <ReturnToTrialExampleIndex id="model-trial-simpler-rule" />
         </div>
       </details>
       <pre id="model-trial-blank-text" tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 scroll-mt-28 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
