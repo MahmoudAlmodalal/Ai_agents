@@ -2563,7 +2563,7 @@ print("10 PATCH + 10 GET; in-memory ASGI only; database NOT RUN")</code></pre>
     <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
     <p class="mt-2 leading-7">توقّع ترتيب الأحداث: فتح المورد، دخول دالّة الطلب (إذا وصلت إليها)، ثم الإغلاق. إذا فشل إعداد المورد بعد إنشائه وقبل yield، ضَع التجهيز داخل منطقة try المحمية أيضًا. لا تبتلع الخطأ لتظهر استجابة ناجحة؛ الإغلاق شيء ونتيجة الطلب أو المعاملة شيء آخر.</p>
     <p class="mt-2 leading-7">الجزء الثاني فيه مستهلكان لنفس التبعية في الطلب الواحد. استخدام المورد نفسه يعني أن قراءة المستهلك الأول تقدّم مؤشر BytesIO للمستهلك الثاني؛ توقّع النص الذي يرجعه كل واحد. نقارن التبعية الافتراضية مع <bdi dir="ltr"><code>use_cache=False</code></bdi> للمستهلك الثاني تحديدًا، ثم نرفض طلبًا بعد فتح الموردين ونعيد طلبًا جديدًا. ثم اعكس ترتيب use_cache=False، وجرّب ثلاثة مستهلكين بينهم واحد لا يعيد استخدام القيمة المخزنة. هل يمنع الخيار مشاركة القيمة مع كل المستهلكين؟ هذه قراءة محلية للهوية والقيم والإغلاق، مش نصيحة بفتح اتصال قاعدة مستقل لكل تبعية.</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON وقراءات StreamingResponse صغيرة متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إغلاق تبعيات FastAPI">نسخ الكود</button></div>
@@ -2575,6 +2575,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 app = FastAPI()
@@ -2697,6 +2698,58 @@ async def nested(
 ):
     return read_pair(child, tail)
 
+def lazy_stream(resource):
+    number, handle = resource
+    assert not handle.closed
+    events.append(("handler", number))
+
+    async def chunks():
+        try:
+            contents = handle.read()
+        except ValueError:
+            assert handle.closed
+            events.append(("stream-read-closed", number))
+            # Diagnostic fixture only. Do not send 200 for a failed export.
+            yield b"fixture-closed"
+        else:
+            assert not handle.closed
+            assert handle.tell() == len(contents) == 7
+            events.append(("stream-read-open", number))
+            yield contents
+
+    return StreamingResponse(chunks(), media_type="text/plain")
+
+@app.get("/stream-request")
+async def stream_request(
+    resource: Annotated[tuple[int, BytesIO], Depends(open_resource, scope="request")],
+):
+    return lazy_stream(resource)
+
+@app.get("/stream-function")
+async def stream_function(
+    resource: Annotated[tuple[int, BytesIO], Depends(open_resource, scope="function")],
+):
+    return lazy_stream(resource)
+
+@app.get("/stream-copied")
+async def stream_copied(
+    resource: Annotated[tuple[int, BytesIO], Depends(open_resource, scope="function")],
+):
+    number, handle = resource
+    assert not handle.closed
+    events.append(("handler", number))
+    contents = handle.read()  # small fixture only, not general buffering advice
+    assert handle.tell() == len(contents) == 7
+    events.append(("materialized", number))
+
+    async def chunks():
+        assert handle.closed
+        events.append(("stream-copied", number))
+        yield contents
+
+    return StreamingResponse(chunks(), media_type="text/plain")
+
+
 # TestClient converts the deliberately unhandled exception to HTTP 500.
 cases = [
     ("ok", "", {"quantity": 1}, 200, ["open", "handler", "close"]),
@@ -2775,7 +2828,29 @@ with TestClient(app, raise_server_exceptions=False) as client:
         assert len({id(h) for h in resources}) == count, path
         print(path, status, reply.json())
         print("events:", events[before:])
-print("20 distinct memory resources closed; failed child did not open tail")</code></pre>
+    print("20 distinct memory resources closed; failed child did not open tail")
+    stream_cases = [
+        ("/stream-request", b"fixture",
+         [("open", 21), ("handler", 21), ("stream-read-open", 21), ("close", 21)], 21),
+        ("/stream-function", b"fixture-closed",
+         [("open", 22), ("handler", 22), ("close", 22), ("stream-read-closed", 22)], 22),
+        ("/stream-copied", b"fixture",
+         [("open", 23), ("handler", 23), ("materialized", 23), ("close", 23),
+          ("stream-copied", 23)], 23),
+    ]
+    for path, expected_bytes, trace, count in stream_cases:
+        before = len(events)
+        reply = client.get(path)
+        # The diagnostic path deliberately returns a readable error marker
+        # with 200 to demonstrate that status alone is not enough.
+        assert reply.status_code == 200 and reply.content == expected_bytes, path
+        assert reply.headers["content-type"].split(";")[0] == "text/plain", path
+        assert events[before:] == trace, path
+        assert len(resources) == count and all(h.closed for h in resources), path
+        assert len({id(h) for h in resources}) == count, path
+        print(path, reply.status_code, reply.content)
+        print("events:", events[before:])
+print("23 distinct memory resources closed; response bytes and lifecycle checked")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الأحداث وحالة المورد بعد الطلب</summary>
@@ -2796,8 +2871,13 @@ print("20 distinct memory resources closed; failed child did not open tail")</co
         <p>في <bdi dir="ltr">/nested?fail_child=true</bdi> تُفتح التبعية الأب 16 ثم الطفل 17، لكن تجهيز الطفل يفشل قبل yield. يفحص finally إغلاق 17 بينما الأب ما زال مفتوحًا، ثم يغلق إطار العمل 16. التبعية التالية tail لم تُفتح أصلًا؛ ولا دخلنا دالة الطلب أو قرأنا الموردين. الرد 503 وليس نجاحًا.</p>
         <p>في الطلب التالي الناجح تُفتح موارد جديدة 18 و19 و20؛ يقرأ المعالج 19 و20، ثم يغلق 20 فالطفل 19 بينما الأب 18 لا يزال مفتوحًا، ثم يغلق الأب. فحصنا عشرين كائن ذاكرة مميزًا ووجدناها مغلقة بعد الطلبات. سجل الإغلاق وحده أو رمز الرد وحده لا يثبت ترتيب الإغلاق أو أن المورد الذي لم يُكتسب قد أُغلق.</p>
       </div>
+      <div class="mt-3 min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
+        <h5 class="font-bold">هل القراءة المؤجلة تتم قبل إغلاق المورد؟</h5>
+        <p>في ثلاث قراءات إضافية بنفس FastAPI 0.141.1، نُرجع <code dir="ltr">StreamingResponse</code> من دالة الطلب. مع <code dir="ltr">scope="request"</code> يقرأ المولّد المؤجل المورد 21 وهو مفتوح ويرجع بايتات fixture، ثم يغلق finally المورد. مع <code dir="ltr">scope="function"</code> يغلق المورد 22 عند انتهاء الدالة وقبل أن يحاول المولّد قراءة البايتات. القراءة من BytesIO مغلق ترفع ValueError؛ هذه العينة وحدها تلتقطه لتُرجع علامة تشخيصية fixture-closed مع 200 حتى لا نخلط رمز HTTP بصحة محتوى الرد. لا ترجع 200 لفشل تصدير فعلي.</p>
+        <p>في الطلب الثالث نقرأ السبعة بايتات الصغيرة من المورد 23 داخل دالة الطلب ونحتفظ بنسخة مستقلة؛ ثم يغلق المورد ويستخدم المولّد النسخة لا المورد، ويرجع fixture. نجح فحص الهوية والإغلاق الفعلي للموارد الـ23 والبايتات وترتيب الأحداث، لكن لا يعني ذلك تخزين كل ملف ضخم في الذاكرة أو اختيار scope واحد لكل مورد. TestClient يجمّع الرد داخل العملية؛ لم نختبر الشبكة أو انقطاع العميل أو سرعة أو ضغط streaming أو ذاكرة كبيرة.</p>
+      </div>
     </details>
-    <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>
+    <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming على شبكة فعلية أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>
     <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
   </section>
 

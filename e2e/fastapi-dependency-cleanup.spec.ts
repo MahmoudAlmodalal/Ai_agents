@@ -42,6 +42,14 @@ function verify(source:string){
     "/nested 200 {'ids': [19, 20], 'same': False, 'first': 'fixture', 'second': 'fixture'}",
     "events: [('open', 18), ('open-child', 19), ('open', 20), ('read-left', 19), ('read-right', 20), ('close', 20), ('close-child', 19), ('parent-still-open', 18), ('close', 18)]",
     "20 distinct memory resources closed; failed child did not open tail",
+    "/stream-request 200 b'fixture'",
+    "events: [('open', 21), ('handler', 21), ('stream-read-open', 21), ('close', 21)]",
+    "/stream-function 200 b'fixture-closed'",
+    "events: [('open', 22), ('handler', 22), ('close', 22), ('stream-read-closed', 22)]",
+    "/stream-copied 200 b'fixture'",
+    "events: [('open', 23), ('handler', 23), ('materialized', 23), ('close', 23), ('stream-copied', 23)]",
+    "23 distinct memory resources closed; response bytes and lifecycle checked",
+
   ]);
   for(const mutated of [
     source.replace('handle.close()','pass  # falsely log closure'),
@@ -82,6 +90,18 @@ function verify(source:string){
     expect(bad.stderr).toContain('AssertionError: '+diagnostic);
     expect(bad.stdout).not.toContain('20 distinct memory resources closed');
   }
+  for(const [before,after,diagnostic] of [
+    ['Depends(open_resource, scope="request")','Depends(open_resource, scope="function")','/stream-request'],
+    ['async def stream_function(\n    resource: Annotated[tuple[int, BytesIO], Depends(open_resource, scope="function")],','async def stream_function(\n    resource: Annotated[tuple[int, BytesIO], Depends(open_resource, scope="request")],','/stream-function'],
+    ['contents = handle.read()  # small fixture only, not general buffering advice','contents = b"fixture"','/stream-copied'],
+    ['yield b"fixture-closed"','yield b"fixture"','/stream-function'],
+  ]){
+    expect(source.split(before)).toHaveLength(2);
+    const bad=run(source.replace(before,after));
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError: '+diagnostic);
+    expect(bad.stdout).not.toContain('23 distinct memory resources closed');
+  }
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -110,6 +130,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('التبعية التالية tail لم تُفتح أصلًا');
       await expect(lab.locator('details')).toContainText('يغلق 20 فالطفل 19 بينما الأب 18 لا يزال مفتوحًا');
       await expect(lab.locator('details')).toContainText('عشرين كائن ذاكرة مميزًا');
+      await expect(lab.locator('details')).toContainText('هل القراءة المؤجلة تتم قبل إغلاق المورد؟');
+      await expect(lab.locator('details')).toContainText('الإغلاق الفعلي للموارد الـ23 والبايتات وترتيب الأحداث');
+      await expect(lab.locator('details')).toContainText('لا ترجع 200 لفشل تصدير فعلي');
       await expect(lab).toContainText('لم نستعمل SQLAlchemy أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -156,6 +179,7 @@ test('FastAPI dependency cleanup is preserved by genuine saved lesson navigation
   verify(cached);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('كل الموارد الستة المغلقة فُحصت فعليًا');
+  await expect(lab.locator('details')).toContainText('هل القراءة المؤجلة تتم قبل إغلاق المورد؟');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -188,6 +212,7 @@ test('both extracted archives preserve exact FastAPI dependency cleanup source a
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فتح وإغلاق ستة موارد ذاكرة منفصلة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('القراءة الثانية فارغة بعد تقدّم المؤشر');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فشل إعداد الطفل 17 يغلقه بينما الأب 16 مفتوح');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('scope=function يغلق 22 قبل القراءة المؤجلة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
