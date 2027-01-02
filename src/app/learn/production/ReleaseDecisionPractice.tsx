@@ -1,7 +1,7 @@
 import { ProductionCaseFinder } from './ProductionCaseFinder';
 import {PRODUCTION_CSV_ID_SAMPLE,PRODUCTION_CSV_LF_SAMPLE,PRODUCTION_CSV_MULTILINE_SAMPLE,PRODUCTION_CSV_SAMPLE_PREFIX,PRODUCTION_CSV_NULL_RELEASE_CASE,productionCsvSampleAnchor} from '@/src/data/productionCsvSamples';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
-import Link from 'next/link';
+import { ReleaseReadingScope, ReleaseReference, ReleaseReferenceStatus } from './ReleaseReadingScope';
 import { PRODUCTION_ROLLBACK_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_FIRST_DECISION_ID, RELEASE_BLANK_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH, RELEASE_MISSING_INTERVAL_ID, INCIDENT_COVERAGE_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
@@ -106,10 +106,11 @@ function ReleaseExampleReturn({ caseId }: { caseId: string }) {
 
 export function ReleaseDecisionPractice() {
   return (
-    <section className={styles.workedTrace} aria-labelledby="release-practice-title">
+    <ReleaseReadingScope>
       <p className={styles.eyebrow}>تمرين قرار · حالات افتراضية</p>
       <h2 id="release-practice-title" tabIndex={-1} className={styles.jumpTarget}>ننشر النسخة ولا نوقف؟</h2>
       <p>في تطبيق الواجبات، نجاح الرحلة يعني إن الطالب يضيف واجبًا تجريبيًا ويشوفه فورًا بالقائمة. اقرأ الدليل بكل حالة وخذ قرارك قبل ما تفتح الإجابة.</p>
+      <ReleaseReferenceStatus />
       <nav className={`${styles.lessonContents} no-print`} aria-label="اختصارات حالات تمرين الإصدار">
         <ul>
           {cases.map((item, index) => <li key={item.id}>
@@ -127,7 +128,7 @@ export function ReleaseDecisionPractice() {
             <summary aria-label={`راجع القرار: ${item.title}`}>راجع القرار</summary>
             <p><strong>{item.decision}</strong> {item.reasoning}</p>
             {item.id === 'release-exercise-excluded-journey' && <>
-              <a href="/learn/production/15#qa-proof-test-not-run" className={`${styles.secondary} no-print mt-2`}>راجع كيف توثّق اختبارًا ما انشغّل</a>
+              <ReleaseReference referenceKey="excluded-qa" href="/learn/production/15#qa-proof-test-not-run" className={`${styles.secondary} no-print mt-2`}>راجع كيف توثّق اختبارًا ما انشغّل</ReleaseReference>
               <a href={`#${RELEASE_FIRST_DECISION_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف كيف توثّق قرار النشر المعلّق</a>
             </>}
           </details>
@@ -138,8 +139,8 @@ export function ReleaseDecisionPractice() {
         <p><strong>طبّقها على مشروعك:</strong> اكتب في <code dir="ltr">release-checklist.md</code> رقم النسخة، البيئة، الرحلة اللي جرّبتها، النتيجة الفعلية، ومتى توقف أو ترجع لنسخة سابقة.</p>
         <a href={`#${RELEASE_FIRST_DECISION_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف أول بطاقة قرار إصدار</a>
         <a href={`#${RELEASE_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>تخطّ الأمثلة وافتح قالب الإصدار الفارغ</a>
-        <p>إذا دليل النجاح من نسخة أقدم، ما تحسبه للنسخة المرشّحة. <Link href={QA_RETEST_EXAMPLE_PATH} className={styles.secondary}>افتح مثال توثيق إعادة الاختبار</Link></p>
-        <p>إذا الإصدار يغيّر قاعدة البيانات، <Link href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</Link> قبل كتابة خطة الرجوع.</p>
+        <p>إذا دليل النجاح من نسخة أقدم، ما تحسبه للنسخة المرشّحة. <ReleaseReference referenceKey="retest" href={QA_RETEST_EXAMPLE_PATH} className={styles.secondary}>افتح مثال توثيق إعادة الاختبار</ReleaseReference></p>
+        <p>إذا الإصدار يغيّر قاعدة البيانات، <ReleaseReference referenceKey="column-plan" href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</ReleaseReference> قبل كتابة خطة الرجوع.</p>
       </div>
       <OpenDetailsFragment prefix="release-" openBeforeNavigation />
       <OpenDetailsFragment prefix={PRODUCTION_CSV_SAMPLE_PREFIX} allowNestedTarget />
@@ -164,7 +165,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>القرار</dt><dd>أجّل النشر إذا كانت خطة الرجوع شرطًا وما ثبتت. اختبر القديم والجديد على مخطط بيئة اختبار مماثل، أو اختر ترحيلًا يحافظ على التوافق. ما تعتبر استرجاع نسخة احتياطية حلًا فوريًا: افحصه منفصلًا، وراجع أثره على البيانات اللي انكتبت بعدها.</dd></div>
         </dl>
         <a href={`#${PRODUCTION_ROLLBACK_LAB_ID}`} className={`${styles.secondary} mt-2`}>جرّب مختبر SQLite لتوافق القراءة والرجوع</a>
-        <a href={`/glossary#${CODE_ROLLBACK_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>اقرأ تعريف الرجوع عن إصدار الكود</a>
+        <ReleaseReference referenceKey="rollback-glossary" href={`/glossary#${CODE_ROLLBACK_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>اقرأ تعريف الرجوع عن إصدار الكود</ReleaseReference>
         {' '}
         <ReleaseExampleReturn caseId={RELEASE_CODE_ROLLBACK_ID} />
       </details>
@@ -204,7 +205,7 @@ export function ReleaseDecisionPractice() {
         </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فحص التعديل بعد الرجوع</a>
-          <a href="/learn/backend-database-deployment#compatible-column-rename" className={styles.secondary}>شوف كيف نختبر توافق النسختين وقت تغيير عمود</a>
+          <ReleaseReference referenceKey="column-compatibility" href="/learn/backend-database-deployment#compatible-column-rename" className={styles.secondary}>شوف كيف نختبر توافق النسختين وقت تغيير عمود</ReleaseReference>
           <ReleaseExampleReturn caseId="release-rollback-new-write" />
         </div>
       </details>
@@ -242,7 +243,7 @@ export function ReleaseDecisionPractice() {
 
         <p><strong>لا. فحص التوافق فشل.</strong> الواجهة القديمة ما زالت مدعومة، وغياب الموعد نتيجة شفناها، مش حالة «لم تُفحص». أوقف النشر، راجع اسم الحقل في العقد، وأعد نفس الفحص على النسختين مع API المصحّحة. سجّل النتيجتين في خانة توافق الواجهة، مش في خانة ترحيل القاعدة.</p>
         <p><strong>خانة ترحيل القاعدة:</strong> اكتب «لا ينطبق» مع السبب: هذا الإصدار لا يتضمن ترحيلًا. لو فيه ترحيل مطلوب لكن ما جرّبته، اكتب «لم يُفحص» مع السبب. ولا وحدة تعني إن الفحص نجح.</p>
-        <p><Link href="/learn/backend-architecture-api-contracts#api-old-client-example">شوف كيف تغيير اسم حقل JSON يكسر واجهة أقدم</Link>.</p>
+        <p><ReleaseReference referenceKey="old-json" href="/learn/backend-architecture-api-contracts#api-old-client-example">شوف كيف تغيير اسم حقل JSON يكسر واجهة أقدم</ReleaseReference>.</p>
         <ReleaseExampleReturn caseId={RELEASE_COMPATIBILITY_STATUS_ID} />
       </details>
       <details className={styles.releaseAnswer}>
@@ -339,7 +340,7 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>إذا الملف طلع بصف واحد لكن فيه <bdi dir="ltr"><code>DAY-END</code></bdi> بدل <bdi dir="ltr"><code>DAY-START</code></bdi>، العدد طابق وعضوية الصفوف خالفت الشرط. هذا ما بيثبت سبب الخلل. في مشروعك سجّل أي وقت اعتمدت (وقت الحفظ هون، مش وقت آخر تعديل) وحدود الفترة بأوقاتها، وقارن المعرّفات في الملف الفعلي. إذا التوقيت أو حقل الوقت غير محسوم، وثّق السؤال قبل الحكم على الملف.</p>
           <p>مطابقة التقرير للفترة ما بتثبت إن الطالب حفظ نفس يوم التسليم لما غيّر اللغة قبل الحفظ. هداك فحص للمسودة وقراءة نفس السجل، مش لمحتوى التقرير.</p>
-          <a href={QA_LOCALE_SWITCH_PATH} className={styles.secondary}>راجع مثال تبديل اللغة قبل حفظ الموعد</a>
+          <ReleaseReference referenceKey="locale" href={QA_LOCALE_SWITCH_PATH} className={styles.secondary}>راجع مثال تبديل اللغة قبل حفظ الموعد</ReleaseReference>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="release-report-summary-total">
           <h3 id="release-report-summary-total">كل الصفوف صحيحة. هل ملخّص التقرير صحيح كمان؟</h3>
@@ -380,7 +381,7 @@ export function ReleaseDecisionPractice() {
         <p>هون شفنا مخالفة في الملف نفسه. لو اللي ناقص هو نتائج المحاولات بعد عطل، ما بتقدر تحكم إنها فشلت أو نجحت. هناك بتوثّق حدود القياس قبل ما تقرّر إغلاق الحادث.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فجوات التقرير</a>
-          <a href={INCIDENT_COVERAGE_EXAMPLE_PATH} className={styles.secondary}>راجع مثال نتائج الحادث الناقصة</a>
+          <ReleaseReference referenceKey="incident-coverage" href={INCIDENT_COVERAGE_EXAMPLE_PATH} className={styles.secondary}>راجع مثال نتائج الحادث الناقصة</ReleaseReference>
           <ReleaseExampleReturn caseId={RELEASE_MISSING_INTERVAL_ID} />
         </div>
       </details>
@@ -426,7 +427,7 @@ export function ReleaseDecisionPractice() {
           <div className={styles.evidenceSheetActions}>
             <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download={PRODUCTION_CSV_ID_SAMPLE.filename} id={productionCsvSampleAnchor(PRODUCTION_CSV_ID_SAMPLE.filename)} className={`${styles.secondary} ${styles.jumpTarget}`}>نزّل عينة CSV للتجربة</a>
             <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(lfSampleCsv)}`} download={PRODUCTION_CSV_LF_SAMPLE.filename} id={productionCsvSampleAnchor(PRODUCTION_CSV_LF_SAMPLE.filename)} className={`${styles.secondary} ${styles.jumpTarget}`}>نزّل العينة بنهايات LF</a>
-            <a href="/learn/python-backend-foundation#python-csv-roundtrip-proof" className={styles.secondary}>افتح مختبر Python لقراءة CSV في الموضوع 38</a>
+            <ReleaseReference referenceKey="csv-id" href="/learn/python-backend-foundation#python-csv-roundtrip-proof" className={styles.secondary}>افتح مختبر Python لقراءة CSV في الموضوع 38</ReleaseReference>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مقارنة الملف والقيم</a>
           </div>
         </section>
@@ -438,7 +439,7 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>{PRODUCTION_CSV_NULL_RELEASE_CASE.evidence}</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/python-backend-foundation#python-csv-null-contract-proof" className={styles.secondary}>افتح مختبر Python للقيم المجهولة والفارغة</a>
+            <ReleaseReference referenceKey="csv-null" href="/learn/python-backend-foundation#python-csv-null-contract-proof" className={styles.secondary}>افتح مختبر Python للقيم المجهولة والفارغة</ReleaseReference>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق استعادة معنى القيم</a>
           </div>
         </section>
@@ -500,7 +501,7 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>في اختبار مشروعك، جهّز بيانات اصطناعية مميزة لكل حساب اختبار مصرح به. حدّد مجموعة المعرّفات المتوقعة لكل حساب قبل التشغيل، ثم قارن القائمة والملف لكل واحد مع مجموعته. لا تستخدم سجلات طلاب حقيقيين أو توسّع صلاحية الحساب لتجاوز الفحص. هاي حالة تعليمية، ما شغّلنا خدمة تصدير أو قرأنا بيانات حسابات حقيقية.</p>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نطاق بيانات الحساب</a>
-          <a href="/learn/auth-permissions" className={`${styles.secondary} ms-2`}>راجع درس المصادقة والصلاحيات</a>
+          <ReleaseReference referenceKey="auth-scope" href="/learn/auth-permissions" className={`${styles.secondary} ms-2`}>راجع درس المصادقة والصلاحيات</ReleaseReference>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="release-report-access-after-change">
           <h3 id="release-report-access-after-change" tabIndex={-1} className={styles.jumpTarget}>التقرير تولّد قبل تغيير الصلاحية. هل لسه مسموح تنزيله؟</h3>
@@ -512,7 +513,7 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>منع الطلبات الجديدة مش وعد بمسح نسخة سبق تنزيلها على جهاز المستخدم. إذا ما قدرت تميّز بين الرد الجديد والملف المحلي، سجّل «دليل منع التنزيل الجديد غير مؤكّد». هذه حالة تعليمية، لا تغيير صلاحية أو تنزيل فعلي؛ إعادة الفحص لم تُنفّذ.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/auth-permissions#auth-action-scope-proof" className={styles.secondary}>راجع مختبر فصل الإذن حسب الإجراء في درس الصلاحيات</a>
+            <ReleaseReference referenceKey="auth-action" href="/learn/auth-permissions#auth-action-scope-proof" className={styles.secondary}>راجع مختبر فصل الإذن حسب الإجراء في درس الصلاحيات</ReleaseReference>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الإذن وقت التنزيل</a>
           </div>
         </section>
@@ -550,7 +551,7 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>خلّي التوسيع معلّق إذا حدود العرض شرط. سجّل مجموعة كل حساب اصطناعي والإعداد المطبّق وما ظهر، وافحص بقاء المسار الفردي بشكل منفصل. الإعادة مقترحة؛ ما فعّلنا ميزة حقيقية أو جرّبنا حفظًا على خدمة فعلية.</p>
         </section>
-        <a href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</a>
+        <ReleaseReference referenceKey="flag-glossary" href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</ReleaseReference>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>سجّل الدور والإعداد مع نتيجة الفحص</a>
         <ReleaseExampleReturn caseId={RELEASE_FLAG_EXAMPLE_ID} />
       </details>
@@ -583,8 +584,8 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>في مشروعك استخدم مهامًا اصطناعية في طابور منفصل، وثّق معرّف كل مهمة ونسخة المنتج (اللي وضعها في الطابور) والعامل (اللي نفّذها) وصيغة البيانات، ودليل الحالة النهائية ومحتوى الملف. سجّل «غير مؤكّد» لو تعذّر ربط الحالة بالمعرّف. ما نفّذنا نشرًا أو رجوعًا أو معالجة طابور حقيقيًا في هذا المثال؛ إعادة الفحص لم تُنفّذ.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/backend-architecture-api-contracts#api-old-client-example" className={styles.secondary}>راجع أثر تغيير اسم حقل على عميل قديم</a>
-            <a href="/learn/frontend-backend-integration#api-accepted-job-proof" className={styles.secondary}>جرّب الفرق بين قبول الطلب وجاهزية التقرير</a>
+            <ReleaseReference referenceKey="old-json-job" href="/learn/backend-architecture-api-contracts#api-old-client-example" className={styles.secondary}>راجع أثر تغيير اسم حقل على عميل قديم</ReleaseReference>
+            <ReleaseReference referenceKey="accepted-job" href="/learn/frontend-backend-integration#api-accepted-job-proof" className={styles.secondary}>جرّب الفرق بين قبول الطلب وجاهزية التقرير</ReleaseReference>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق توافق المهام المعلّقة</a>
           </div>
         </section>
@@ -611,7 +612,7 @@ export function ReleaseDecisionPractice() {
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق صلاحية قرار النشر</a>
         </section>
         <p className="mt-2">تحقّق من شيئين منفصلين: إن الطلب راح لبيئة التجربة المقصودة، وإن النسخة اللي ردّت هي المرشّحة. حتى على <bdi dir="ltr">Staging</bdi> الصحيحة، ممكن تكون النسخة اللي بتخدم الطلب أقدم.</p>
-        <a href="/glossary#term-staging" className={`${styles.secondary} mt-2`}>اقرأ تعريف بيئة التجربة قبل الإنتاج <bdi dir="ltr">(Staging)</bdi></a>
+        <ReleaseReference referenceKey="staging-glossary" href="/glossary#term-staging" className={`${styles.secondary} mt-2`}>اقرأ تعريف بيئة التجربة قبل الإنتاج <bdi dir="ltr">(Staging)</bdi></ReleaseReference>
         <p><strong>ولو فحصنا B فعلًا، وبعدها تغيّر زر التأكيد؟</strong> نجاح رحلة الحفظ على <bdi dir="ltr">B</bdi> بضل موثّق لها. سجّل فحص الرحلة المعدّلة على <bdi dir="ltr">C</bdi> «لم يُفحص بعد». راجع أثر تغيير الزر وأعد رحلة التأكيد والحفظ على المرشّحة الجديدة. لا تنقل نتيجة <bdi dir="ltr">B</bdi> إلى <bdi dir="ltr">C</bdi>، ولا تعتبر <bdi dir="ltr">C</bdi> فاشلة قبل تجربتها.</p>
         <section className={styles.traceTakeaways} aria-labelledby="release-mixed-versions">
           <h3 id="release-mixed-versions">ولو الواجهة والخدمة إلهم نسختان منفصلتان؟</h3>
@@ -711,7 +712,7 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>في مشروعك خطّط حالات التدريب باعتمادات وحسابات اختبار اصطناعية فقط، قبل وبعد حدّ الانتقال المتفق عليه. تأكّد من نفس الخدمة ونطاق الوصول، وجلسة جديدة لكل محاولة حتى ما تعتمد على جلسة قديمة، وردّ خدمة غير مخزّن بدل نسخة تقرير سابقة. سجّل معرّف نسخة الاعتماد غير الحسّاس، معرّف المحاولة ونتيجة الخدمة لكل حالة؛ لا تطبع الاعتماد أو تجلبه من تاريخ Git أو تختبر مفاتيح مسرّبة على خدمة حقيقية. لو صار تسريب فعلي، عالج الإبطال والتدوير مع المسؤول وفق إجراء الحوادث. المثال لم ينفّذ تدويرًا أو اتصالًا بخدمة حقيقية.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/git-project-docs#git-ignore-history-local-lab" className={styles.secondary}>راجع مختبر الفرق بين تجاهل الملف ووجوده في التاريخ</a>
+            <ReleaseReference referenceKey="ignore-history" href="/learn/git-project-docs#git-ignore-history-local-lab" className={styles.secondary}>راجع مختبر الفرق بين تجاهل الملف ووجوده في التاريخ</ReleaseReference>
             <a href={`#${RELEASE_BLANK_ID}`} className={styles.secondary}>وثّق قبول الاعتماد الجديد ورفض القديم في القالب الفارغ</a>
           </div>
         </section>
@@ -807,7 +808,7 @@ export function ReleaseDecisionPractice() {
         </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود الاستعادة</a>
-          <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>راجع مثال قياس هدف الاستعادة</a>
+          <ReleaseReference referenceKey="restore-drill" href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>راجع مثال قياس هدف الاستعادة</ReleaseReference>
           <ReleaseExampleReturn caseId="release-restore-missing-write" />
         </div>
       </details>
@@ -855,6 +856,6 @@ export function ReleaseDecisionPractice() {
           <a href="#release-queued-job-version" className={styles.secondary}>راجع توافق المهام المعلّقة بين الإصدارات</a>
         </div>
       </details>
-    </section>
+    </ReleaseReadingScope>
   );
 }
