@@ -25,6 +25,11 @@ function verify(source:string){
     'failed json(): bodyUsed=true; text() and late clone reject',
     'early clone: second consumer sees the same invalid text, no extra GET',
     'read once: captured text survives parse failure; 11 GET total',
+    'exact byte budget: READY 64 bytes',
+    'chunked no Content-Length: 40 + 25 bytes, TOO_LARGE',
+    'Unicode characters below budget, UTF-8 bytes above: TOO_LARGE',
+    'gzip Content-Length below budget, decoded bytes above: TOO_LARGE',
+    '15 GET total; bounded reads do not retry',
     'Actual loopback reads only; project API and storage NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -38,6 +43,11 @@ function verify(source:string){
     ['await assert.rejects(consumed.text(), { name: "TypeError" });','assert.equal(await consumed.text(), "{");','TypeError'],
     ['assert.throws(() => consumed.clone(), { name: "TypeError" });','assert.doesNotThrow(() => consumed.clone());','AssertionError'],
     ['const capturedText = new TextDecoder("utf-8", { fatal: true }).decode(capturedBytes);','const capturedText = await readOnce.text();','TypeError'],
+    ['total + value.byteLength > budget','total + value.byteLength >= budget','AssertionError'],
+    ['total + value.byteLength > budget','value.byteLength > budget','AssertionError'],
+    ['total + value.byteLength > budget','Number(headerLength) > budget','AssertionError'],
+    ['total + value.byteLength > budget','total + value.byteLength > budget && coding !== "gzip"','AssertionError'],
+
 
   ]){
     const changed=source.replace(before,after);
@@ -69,6 +79,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('جسم يُستهلك مرة واحدة');
       await expect(lab.locator('details')).toContainText('بلا GET إضافي');
       await expect(lab.locator('details')).toContainText('إجمالي 11 GET');
+      await expect(lab.locator('details')).toContainText('إجمالي 15 GET');
+      await expect(lab.locator('details')).toContainText('السقف يحد ما نجمعه نحن');
       await expect(lab).toContainText('لا نستنتج هذا السبب من كل خطأ');
       await expect(lab).toContainText('لا API فعلي أو CORS أو مصادقة أو تخزين');
       if(javaScriptEnabled){
@@ -111,6 +123,7 @@ test('a genuine cached integration reader preserves the body completion source, 
   await expect(lab.locator('details')).toContainText('BODY_FAILED · 200');
   await expect(lab.locator('details')).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
   await expect(lab.locator('details')).toContainText('جسم يُستهلك مرة واحدة');
+  await expect(lab.locator('details')).toContainText('إجمالي 15 GET');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -143,6 +156,7 @@ test('both extracted ZIPs retain exact response body source and blank evidence, 
       await expect(lab).toContainText('BODY_FAILED · 200');
       await expect(lab).toContainText('لا توجد نتيجة كمية مؤكدة رغم 200');
       await expect(lab).toContainText('إجمالي 11 GET');
+      await expect(lab).toContainText('إجمالي 15 GET');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('استهلاك جسم Response مرة واحدة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

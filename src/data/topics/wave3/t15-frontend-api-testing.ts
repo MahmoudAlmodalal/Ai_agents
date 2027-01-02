@@ -1429,6 +1429,7 @@ try {
 const responseBodyLab = `import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { gzipSync } from "node:zlib";
 
 const body = '{"id":"BH-01","availableCount":0}';
 const replacementNote = "A" + String.fromCodePoint(0xfffd) + "B";
@@ -1440,7 +1441,15 @@ const malformedBytes = Buffer.concat([
 const literalBytes = Buffer.from(JSON.stringify({
   id: "BH-01", availableCount: 0, note: replacementNote
 }));
-let pending;
+const budget = 64; // tiny synthetic example, not a production limit
+const exactBody = body.padEnd(budget, " ");
+const overBody = body.padEnd(budget + 1, " ");
+const unicodeBody = JSON.stringify({
+  id: "BH-01", availableCount: 0, note: "ك".repeat(20)
+});
+const expandedBody = body.padEnd(256, " ");
+const gzipBody = gzipSync(expandedBody);
+let pending, boundedPending;
 const seen = [];
 const server = createServer((req, res) => {
   seen.push(req.url);
@@ -1458,6 +1467,27 @@ const server = createServer((req, res) => {
     pending = res;
     res.write(body);
     return;
+  }
+  if (req.url === "/bound-exact") {
+    res.writeHead(200, { "Content-Type": "application/json", "Content-Length": budget });
+    return res.end(exactBody);
+  }
+  if (req.url === "/bound-chunked") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    // Hold the second part until the fixture client has retained the first 40.
+    // The client still does not assume a one-to-one write/read chunk mapping.
+    boundedPending = res;
+    res.write(overBody.slice(0, 40));
+    return;
+  }
+  if (req.url === "/bound-unicode") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(unicodeBody);
+  }
+  if (req.url === "/bound-gzip") {
+    res.writeHead(200, { "Content-Type": "application/json",
+      "Content-Encoding": "gzip", "Content-Length": gzipBody.byteLength });
+    return res.end(gzipBody);
   }
   const raw = req.url === "/invalid" ? "{" :
     req.url === "/invalid-utf8" ? malformedBytes :
@@ -1582,9 +1612,66 @@ try {
   assert.deepEqual(seen, ["/invalid-utf8", "/literal-replacement",
     ...cases.map(([path]) => path), "/invalid", "/invalid", "/invalid"]);
   console.log("read once: captured text survives parse failure; 11 GET total");
+  // Retain only up to the agreed decoded-body budget, not an unlimited
+  // arrayBuffer. This is an application limit, not a total memory guarantee.
+  async function boundedRead(path) {
+    const reply = await fetch(origin + path, { signal: AbortSignal.timeout(5000) });
+    const headerLength = reply.headers.get("content-length");
+    const coding = reply.headers.get("content-encoding");
+    assert.equal(reply.status, 200);
+    const reader = reply.body.getReader();
+    let total = 0;
+    const chunks = [];
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (total + value.byteLength > budget) {
+          await reader.cancel("decoded body budget exceeded");
+          return { stage: "TOO_LARGE", headerLength, coding };
+        }
+        chunks.push(value);
+        total += value.byteLength;
+        // Fixture barrier only: both parts are smaller than the budget.
+        if (path === "/bound-chunked" && total === 40 && boundedPending) {
+          boundedPending.end(overBody.slice(40));
+          boundedPending = undefined;
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = Buffer.concat(chunks, total);
+    const item = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    assert.equal(item.id, "BH-01");
+    assert.equal(item.availableCount, 0);
+    return { stage: "READY", headerLength, coding, bytes: total };
+  }
+
+  assert.equal(Buffer.byteLength(exactBody), budget);
+  assert.equal(Buffer.byteLength(overBody), budget + 1);
+  assert.ok(unicodeBody.length < budget);
+  assert.ok(Buffer.byteLength(unicodeBody) > budget);
+  assert.ok(gzipBody.byteLength < budget && Buffer.byteLength(expandedBody) > budget);
+  const exact = await boundedRead("/bound-exact");
+  assert.deepEqual(exact, { stage: "READY", headerLength: String(budget), coding: null, bytes: budget });
+  console.log("exact byte budget: READY 64 bytes");
+  const over = await boundedRead("/bound-chunked");
+  assert.deepEqual(over, { stage: "TOO_LARGE", headerLength: null, coding: null });
+  console.log("chunked no Content-Length: 40 + 25 bytes, TOO_LARGE");
+  const unicode = await boundedRead("/bound-unicode");
+  assert.deepEqual(unicode, { stage: "TOO_LARGE", headerLength: null, coding: null });
+  console.log("Unicode characters below budget, UTF-8 bytes above: TOO_LARGE");
+  const compressed = await boundedRead("/bound-gzip");
+  assert.deepEqual(compressed, { stage: "TOO_LARGE", headerLength: String(gzipBody.byteLength), coding: "gzip" });
+  console.log("gzip Content-Length below budget, decoded bytes above: TOO_LARGE");
+  assert.deepEqual(seen.slice(11), ["/bound-exact", "/bound-chunked", "/bound-unicode", "/bound-gzip"]);
+  assert.equal(seen.length, 15);
+  console.log("15 GET total; bounded reads do not retry");
   console.log("Actual loopback reads only; project API and storage NOT RUN");
 } finally {
   pending?.destroy();
+  boundedPending?.destroy();
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
 }`;
@@ -1726,6 +1813,7 @@ Date required</pre>
         <li><bdi dir="ltr">/invalid-utf8 → ENCODING_FAILED · 200</bdi>: الجسم مكتمل لكن بايت UTF-8 تالف داخل ملاحظة. القراءة المتسامحة text() تستبدله بـ U+FFFD ويصبح JSON قابلًا للتحليل، مثل الرد الثاني الذي يرسل U+FFFD حرفًا مقصودًا بترميز صحيح. نفحص البايتات بترميز UTF-8 صارم قبل JSON.parse؛ الرد التالف يُرفض، أما <bdi dir="ltr">/literal-replacement → READY · 200</bdi> فيحافظ على الملاحظة الفعلية A ثم U+FFFD ثم B. لا نحكم على تلف الترميز بمجرد رؤية هذا المحرف.</li>
         <li><strong>جسم يُستهلك مرة واحدة:</strong> في قراءة /invalid المكتملة نحاول json() عمدًا. يفشل التحليل بـ SyntaxError لكن <bdi dir="ltr"><code>bodyUsed</code></bdi> صار true. محاولة text() على نفس الرد ترفض بـ TypeError، وclone() بعد الاستهلاك يرفض أيضًا. لا تخلط بين استعمال الجسم ونجاح التحليل.</li>
         <li><strong>نسخة قبل الاستهلاك أو قراءة واحدة:</strong> في طلب جديد ننشئ clone قبل القراءة؛ json() للأصل يفشل، لكن text() للنسخة يرجع النص غير الصالح «{» من نفس الطلب، بلا GET إضافي. في قراءة مستقلة ثالثة نحتفظ بالبايتات ونفك ترميزها بصرامة؛ يفشل JSON.parse مع بقاء النص المحلي، دون قراءة الجسم مرة ثانية. سجل الخادم يثبت إجمالي 11 GET. clone ليس إصلاحًا للـJSON، وقد يستهلك ذاكرة إضافية؛ المثال صغير عمدًا. لا تطبع أجسام ردود تحتوي بيانات خاصة، وحدد حد الحجم قبل تخزينها.</li>
+        <li><strong>حد القراءة بعد فك الضغط، مش رقم Content-Length:</strong> في أربع قراءات جديدة اخترنا سقفًا تدريبيًا صغيرًا (64 بايت). جسم بحجم 64 يُقبل، و65 بايت عبر رد بلا Content-Length يُرفض: نحتفظ بأول 40 بايت قبل السماح للخادم التدريبي بإكمال الـ25 التالية. كل جزء وحده أصغر من السقف، لكن المجموع يتجاوزه. نص عربي عدد محارفه أقل من 64 لكن بايتاته أكثر يُرفض، وكذلك رد gzip طول جسمه المرمّز أقل من السقف لكن بايتات الرد بعد فك الضغط في fetch تتجاوزه. نفحص مجموع <code dir="ltr">value.byteLength</code> قبل إضافة كل جزء إلى قائمة البايتات؛ عند التجاوز نلغي القارئ ولا نحلّل البادئة كأنها نتيجة. إجمالي 15 GET ولا إعادة تلقائية. لا نفترض أن كل كتابة من الخادم تقابل جزءًا واحدًا عند العميل، ولا أن الإلغاء يمنع وصول كل بقية بايتات الشبكة. السقف يحد ما نجمعه نحن في هذا المثال، لا ذاكرة Fetch أو فك الضغط أو الشبكة كلها. اختر حدًّا فعليًا وفق عقدك واختبره مستقلًا.</li>
       </ul>
       <p class="mt-2 leading-7">نفصل اكتمال الجسم وفك الترميز وتحليل JSON للتعلّم. إذا اشترط عقدك UTF-8 سليمًا فاختبر البايتات قبل أن يستبدلها قارئ متسامح. قراءة arrayBuffer هنا لحزم محلية صغيرة ومعروفة الحجم؛ في التطبيق حدّد حدود القراءة الفعلية ولا تقرأ جسمًا غير محدود. نجاح JSON وحده لا يثبت سلامة الترميز. لا تحوّل الأخطاء إلى كمية صفر. لو بدك تعرض بياناتًا قديمة، حافظ على وسمها كمعلومات غير محدّثة وفق عقدك. إلغاء انتظار القراءة لا يثبت تلف بيانات الخادم، وفي الكتابة انقطاع التأكيد لا يثبت أن الحفظ فشل.</p>
     </details>
