@@ -19,7 +19,7 @@ const cases=[
   ["agent-skills","skill-reference-fingerprint-proof","skill_package_lab.py","20507730f595cd179a2889f08fb944ba0ab7c784126c38ff0deb848d0c36d6d3"],
   ["agent-skills","skill-trigger-matrix-proof","skill_trigger_matrix_lab.py","ba571c654c8b7f9784e5d0a3d8b523b3b7f12947c5e2b7415b214d2b66c06e0a"],
   ["mcp-protocol","mcp-result-authority-proof","mcp_authority_lab.py","b3a9d59abb1cd8728fcd3da542c85bcb77ce56559b10d8ac6c9725fefd305224"],
-  ["mcp-protocol","mcp-page-coverage-proof","mcp_page_review_lab.py","80f56bdebaaafbfb68bf709239ebb504c84a5c4a7154b1277ac15e5a488da6b9"],
+  ["mcp-protocol","mcp-page-coverage-proof","mcp_page_review_lab.py","900d904f96ce556607c7ab607d829b95e6a4a6b8a7918cf49fc141f1ff80396c"],
   ["mcp-protocol","mcp-trace-scope-proof","mcp_trace_scope_lab.py","45fed541193c9418aca6683d1ddc1b44cd15d26e15ba6f2c46196b55394e468b"],
   ["mcp-protocol","mcp-tool-binding-proof","mcp_tool_binding_lab.py","9ab9e92b0e7309148713faaaa2536040825dd0da64cedfeaf31b4aac4528f941"],
   ["frontend-architecture-planning","frontend-task-dependency-proof","task_dependency_lab.py","65a691c0b44835df3383bfe677e178fd0c7142715deb85da308b513d39e7284a"],

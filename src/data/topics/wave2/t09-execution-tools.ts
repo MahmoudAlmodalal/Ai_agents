@@ -3062,7 +3062,7 @@ A=reviewed B=pending</pre>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة تالية</strong><p dir="ltr" class="font-mono text-left">cursor=k2 · [C] · next=null</p><p>نراجع أنها لنفس المشروع والإصدار وسياق القراءة والفلتر وللمؤشر المتوقع. في عقد العينة فقط null الصريح يعني نهاية القائمة.</p></div>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟ ولو وصل النص <bdi dir="ltr"><code>"C"</code></bdi> بدل قائمة المعرّفات <bdi dir="ltr"><code>["C"]</code></bdi>، هل يجوز اعتبار الشاشة موجودة؟</p>
-    <p class="mt-2 leading-7"><strong>عقد العينة:</strong> كل صفحة قاموس، و<code dir="ltr">ids</code> قائمة (قد تكون فارغة) من نصوص غير فارغة وليست مسافات فقط. مؤشر المتابعة إما <code dir="ltr">null</code> الصريح أو نص غير فارغ وليس مسافات فقط. لا نطبّع هوية المعرّف أو المؤشر؛ نقارن النص الأصلي. النص المفرد، الأرقام، الكائنات وغياب القائمة لا تُحوّل تلقائيًا إلى بيانات صحيحة. نفحص شكل الصفحة قبل إضافة معرّفاتها، ولا نعمّم هذا العقد على أدوات MCP الحقيقية.</p>
+    <p class="mt-2 leading-7"><strong>عقد العينة:</strong> كل صفحة قاموس، و<code dir="ltr">ids</code> قائمة (قد تكون فارغة) من نصوص غير فارغة وليست مسافات فقط. مؤشر المتابعة إما <code dir="ltr">null</code> الصريح أو نص غير فارغ وليس مسافات فقط. لا نطبّع هوية المعرّف أو المؤشر؛ نقارن النص الأصلي. النص المفرد، الأرقام، الكائنات وغياب القائمة لا تُحوّل تلقائيًا إلى بيانات صحيحة. نفحص شكل الصفحة قبل إضافة معرّفاتها، ونضع حدًا تدريبيًا أقصاه ثلاث صفحات وخمسة معرّفات مقبولة. بلوغ الحد بصفحة أخيرة صريحة يختلف عن بلوغه مع مؤشر متابعة. لا نعمّم هذا العقد على أدوات MCP الحقيقية.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>mcp_page_review_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_page_review_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا اتصال بالأدوات أو بالشبكة؛ نفحص سجلات معدّة يدويًا داخل الذاكرة، ولا نطلب صلاحيات إضافية أو نتبع مؤشرًا من مصدر حقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -3076,6 +3076,8 @@ SCOPE = ("training-project-A", "revision-2", "reader-A", "review=pending")
 OTHER_READER = ("training-project-A", "revision-2", "reader-B", "review=pending")
 OTHER_FILTER = ("training-project-A", "revision-2", "reader-A", "review=approved")
 TARGET = "C"
+MAX_PAGES = 3
+MAX_IDS = 5
 
 def page(cursor, next_cursor, ids, scope=SCOPE, error=False):
     return dict(cursor=cursor, next_cursor=next_cursor,
@@ -3114,6 +3116,8 @@ def assess(pages):
             return finish("invalid-continuation")
         if len(set(ids)) != len(ids) or set(ids).intersection(observed):
             return finish("duplicate-id")
+        if len(observed) + len(ids) > MAX_IDS:
+            return finish("item-budget")
         observed.extend(ids)
         if nxt is None:
             return finish("complete" if position == len(pages) - 1
@@ -3121,6 +3125,8 @@ def assess(pages):
         if nxt in visited_cursors:
             return finish("cursor-loop")
         visited_cursors.add(nxt)
+        if position + 1 >= MAX_PAGES:
+            return finish("page-budget")
         wanted = nxt
 
     return finish("incomplete")
@@ -3180,6 +3186,20 @@ cases = [
      ("invalid-record", ["A", "B"], "unknown")),
     ("empty final list", [first, page("k2", None, [])],
      ("complete", ["A", "B"], "not-in-completed-scope")),
+    ("exact both limits", [first, page("k2", "k3", ["D", "E"]),
+     page("k3", None, ["F"])],
+     ("complete", ["A", "B", "D", "E", "F"], "not-in-completed-scope")),
+    ("distinct cursors exceed page budget", [first, page("k2", "k3", ["D"]),
+     page("k3", "k4", ["E"]), page("k4", None, ["C"])],
+     ("page-budget", ["A", "B", "D", "E"], "unknown")),
+    ("observed within page budget", [page(None, "k2", []),
+     page("k2", "k3", ["C"]), page("k3", "k4", [])],
+     ("page-budget", ["C"], "observed")),
+    ("too many ids in next page", [first, page("k2", None, ["C", "D", "E", "F"])],
+     ("item-budget", ["A", "B"], "unknown")),
+    ("five ids then empty final page", [first, page("k2", "k3", ["C", "D", "E"]),
+     page("k3", None, [])], ("complete", ["A", "B", "C", "D", "E"], "observed")),
+
 ]
 for label, pages, expected in cases:
     actual = assess(pages)
@@ -3196,6 +3216,7 @@ print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></p
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة غير مطابقة:</strong> المؤشر الخطأ، تبدل الإصدار، الخطأ أو تكرار معرّف: توقف المراجعة، احتفظ بالمعرّفات المقبولة السابقة، ولا تدمج محتوى الصفحة المخالفة.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نفس المشروع والإصدار، نطاق آخر:</strong> لو وصلت C من reader-B لا ندمجها في سجل reader-A، ولو انتهت صفحة من فلتر review=approved فارغة لا نعلن غياب C عن review=pending. حتى الصفحة الأولى ذات سياق مختلف أو سجل النطاق الناقص بلا فلتر تُرفض. النهاية المقبولة ضمن الفلتر والسياق المحددين لا تعني غياب العنصر عن المشروع كله. هذه مقارنة لهوية نطاق يراجعها المضيف في سجل اصطناعي، وليست إثباتًا لهوية حساب أو تفويض وصول فعلي.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>شكل غير صالح:</strong> النص المفرد "C" كان يمكن أن يُقرأ كحروف؛ الآن يرفض كقائمة غير صالحة. معرّف غير نصي أو فارغ، أو مؤشر غير صالح (حتى النص الفارغ) يجعل النتيجة غير مكتملة قبل دمج أي معرّف من الصفحة. لا نعدّ <bdi dir="ltr">invalid-ids</bdi> أو <bdi dir="ltr">invalid-continuation</bdi> غيابًا مؤكدًا لـ C. القائمة الفارغة الصحيحة مع null الصريح يمكن أن تنهي النطاق.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>حدود القراءة:</strong> نهاية صريحة في الصفحة الثالثة مع خمسة معرّفات مقبولة تسمح بحسم الغياب ضمن النطاق. أما مؤشرات k2 وk3 وk4 المختلفة فلا تعني أن القراءة محدودة؛ إذا بقي مؤشر بعد الصفحة الثالثة، النتيجة page-budget، ولا نقيّم الصفحة الرابعة ولو ظهر فيها C. ولو ظهرت C في الصفحات المقبولة، نسجّل ظهورها مع بقاء التغطية ناقصة. الصفحة الثانية التي تجعل العدد ستة تُرفض كاملة بـitem-budget دون إضافة C منها. بلوغ خمسة معرّفات ليس نهاية بحد ذاته؛ قد تنهي صفحة ثالثة فارغة التسلسل بنجاح. هذه حدود قبول سجلات مصطنعة، وليست حدّ ذاكرة أو إثبات أن طلبًا فعليًا لم يُرسل.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مؤشر مكرر:</strong> لا تكرر الاستدعاء بلا نهاية. في العينة C ظهرت في صفحة مقبولة لكن المؤشر عاد لنفسه؛ نسجّل ظهورها مع بقاء القائمة غير مكتملة. غياب حقل المتابعة ليس null صريحًا.</li>
       </ul>
       <p class="mt-3 leading-7">هذه نتائج تصنيف سجلات معروفة، لا ضمان لقطة ثابتة من خدمة حقيقية. حتى لو كانت القائمة مكتملة، لازم نعرف نطاق الحساب والفلاتر ومصدر البيانات وهل تتغير بين الطلبات.</p>

@@ -37,6 +37,11 @@ function verify(source:string){
     "blank continuation | invalid-continuation ['A', 'B'] unknown",
     "malformed page | invalid-record ['A', 'B'] unknown",
     "empty final list | complete ['A', 'B'] not-in-completed-scope",
+    "exact both limits | complete ['A', 'B', 'D', 'E', 'F'] not-in-completed-scope",
+    "distinct cursors exceed page budget | page-budget ['A', 'B', 'D', 'E'] unknown",
+    "observed within page budget | page-budget ['C'] observed",
+    "too many ids in next page | item-budget ['A', 'B'] unknown",
+    "five ids then empty final page | complete ['A', 'B', 'C', 'D', 'E'] observed",
     "Synthetic transcript only; live MCP and access checks NOT RUN",
   ]);
   for(const [from,to,label] of [
@@ -51,6 +56,10 @@ function verify(source:string){
     ['or not value.strip() for value in ids', 'for value in ids', 'blank id'],
     ['or not nxt.strip()', 'or False', 'empty continuation'],
     ['if not isinstance(item, dict):', 'if False:', 'malformed page'],
+    ['if position + 1 >= MAX_PAGES:', 'if False:', 'distinct cursors exceed page budget'],
+    ['if len(observed) + len(ids) > MAX_IDS:', 'if False:', 'too many ids in next page'],
+    ['if len(observed) + len(ids) > MAX_IDS:', 'if len(observed) + len(ids) >= MAX_IDS:', 'exact both limits'],
+
   ]){
     const mutation=source.replace(from,to);
     expect(mutation).not.toBe(source);
@@ -83,6 +92,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('invalid-continuation');
       await expect(lab.locator('details')).toContainText('قبل دمج أي معرّف من الصفحة');
       await expect(lab.locator('details')).toContainText('نفس المشروع والإصدار، نطاق آخر');
+      await expect(lab.locator('details')).toContainText('بلوغ خمسة معرّفات ليس نهاية بحد ذاته');
       await expect(lab).toContainText('ليس شكل رسائل MCP المعياري');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
