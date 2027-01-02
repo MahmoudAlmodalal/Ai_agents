@@ -23,6 +23,10 @@ const expected=[
   'registry C {"kind":"unregistered","id":"C"}',
   'registry A {"kind":"found","id":"A","quantity":0}',
   'registry B {"kind":"found","id":"B","quantity":3}',
+  'direct Map JSON {}',
+  'object JSON keys A,B; U omitted',
+  'entries JSON U ["U",null]',
+  'tagged JSON [{"kind":"found","id":"A","quantity":0},{"kind":"found","id":"B","quantity":3},{"kind":"registered-unread","id":"U"}]',
   'registry filled U {"kind":"found","id":"U","quantity":0}',
   'registry removed U {"kind":"unregistered","id":"U"}',
   'Local objects only; API NOT RUN',
@@ -65,6 +69,11 @@ for(const javaScriptEnabled of [true,false]){
       await expect(example.locator('details')).toContainText('الغياب في قاموس العينة ليس 404 من خادم');
       await expect(example.locator('details')).toContainText('Object.hasOwn يرجع false');
       await expect(example.locator('details')).toContainText('كلاهما يرجع undefined مع Map.get');
+      await expect(example.locator('details')).toContainText('JSON.stringify(registry) يرجع {}');
+      await expect(example.locator('details')).toContainText('تختفي الخاصية ذات undefined وتبقى A وB فقط');
+      await expect(example.locator('details')).toContainText('["U",null]');
+      await expect(example.locator('details')).toContainText('لا تصدير Card كاملاً أو استيراد عام');
+
       await expect(example).toContainText('لا يثبت حق المستخدم');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -103,6 +112,10 @@ test('exact TypeScript indexed lookup checks compiler flags and runtime zero/mis
     ['get-is-membership','if (!registry.has(id))','if (registry.get(id) === undefined)','Error: registry U: {"kind":"unregistered"'],
     ['undefined-is-missing','if (row === undefined) return { kind: "registered-unread", id };','if (row === undefined) return { kind: "unregistered", id };','Error: registry U: {"kind":"unregistered"'],
     ['retain-key','registry.delete("U");','registry.set("U", undefined);','Error: registry removed U: {"kind":"registered-unread"'],
+    ['lost-unread','[...registry.keys()].map(readRegistry)','[...registry.keys()].filter(id => registry.get(id) !== undefined).map(readRegistry)','Error: tagged status export'],
+    ['invent-zero','[...registry.keys()].map(readRegistry)','[...registry.keys()].map(id => ({...readRegistry(id),quantity:0}))','Error: tagged status export'],
+    ['bad-entries','JSON.stringify([...registry])','JSON.stringify(registry)','Error: entries wire meaning'],
+
   ] as const){
     const variant=source.replace(from,to);expect(variant).not.toBe(source);
     const bad=compile(variant,root+'/'+name);

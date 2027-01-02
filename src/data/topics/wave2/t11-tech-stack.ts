@@ -692,6 +692,50 @@ checkRegistry("registry U", "U", { kind: "registered-unread", id: "U" });
 checkRegistry("registry C", "C", { kind: "unregistered", id: "C" });
 checkRegistry("registry A", "A", { kind: "found", id: "A", quantity: 0 });
 checkRegistry("registry B", "B", { kind: "found", id: "B", quantity: 3 });
+// Serialize the same known in-memory registry before loading U.
+// These are local JSON snapshots, not a generic import/restore function.
+const direct = JSON.stringify(registry);
+if (direct !== "{}") throw new Error("direct map wire");
+console.log("direct Map JSON", direct);
+
+// Object.fromEntries retains U as an own undefined property in memory,
+// but default JSON serialization drops that property.
+const objectRegistry = Object.fromEntries(registry);
+if (!Object.hasOwn(objectRegistry, "U") || Object.hasOwn(objectRegistry, "C")) {
+  throw new Error("object membership before JSON");
+}
+const objectWire = JSON.stringify(objectRegistry);
+const objectRead: unknown = JSON.parse(objectWire);
+if (objectRead === null || typeof objectRead !== "object" ||
+    Array.isArray(objectRead) || Object.hasOwn(objectRead, "U") ||
+    JSON.stringify(Object.keys(objectRead)) !== '["A","B"]') {
+  throw new Error("object wire membership");
+}
+console.log("object JSON keys A,B; U omitted");
+
+// An entries array retains the position, but undefined becomes null.
+const entriesWire = JSON.stringify([...registry]);
+const entriesRead: unknown = JSON.parse(entriesWire);
+if (!Array.isArray(entriesRead) || entriesRead.length !== 3 ||
+    JSON.stringify(entriesRead[2]) !== '["U",null]') {
+  throw new Error("entries wire meaning");
+}
+console.log("entries JSON U", JSON.stringify(entriesRead[2]));
+
+// Explicit display-status projection: no claim to restore full Cards.
+const statusWire = JSON.stringify([...registry.keys()].map(readRegistry));
+const statusRead: unknown = JSON.parse(statusWire);
+const expectedStatus: RegistryLookup[] = [
+  { kind: "found", id: "A", quantity: 0 },
+  { kind: "found", id: "B", quantity: 3 },
+  { kind: "registered-unread", id: "U" },
+];
+if (JSON.stringify(statusRead) !== JSON.stringify(expectedStatus)) {
+  throw new Error("tagged status export");
+}
+if (!registry.has("U") || registry.get("U") !== undefined ||
+    registry.has("C")) throw new Error("wire export changed registry");
+console.log("tagged JSON", JSON.stringify(statusRead));
 registry.set("U", { id: "U", name: "Microphone", quantity: 0 });
 checkRegistry("registry filled U", "U", { kind: "found", id: "U", quantity: 0 });
 registry.delete("U");
@@ -706,6 +750,8 @@ console.log("Local objects only; API NOT RUN");</code></pre>
         <li>في نفس الكائن، <bdi dir="ltr">toString</bdi> و<bdi dir="ltr">constructor</bdi> ليسا سجلين، لكن in يرجع true والقراءة الخاطئة تسترجع اسم الدالة الموروثة toString أو Object بدل أن تفشل. Object.hasOwn يرجع false، وفحص الملكية مع undefined يعطي نفس نتيجة Map لجميع المفاتيح المختبرة.</li>
         <li>في كائن تدريبي مستقل أضفنا سجلًا بمعرّف toString وكمية 7 كخاصية يملكها الكائن نفسه، فيجده الفحص وMap. لا تضع قائمة منع عشوائية للأسماء؛ اتبع عقد المعرّفات. Object.hasOwn لا يتحقق من نوع محتوى السجل أو صلاحيته؛ قيم العينة مؤلفة ومعروفة مسبقًا.</li>
         <li>عقد مستقل للتدريب: سجلنا المفتاح U بقيمة undefined عمدًا ولم نسجل C. كلاهما يرجع undefined مع Map.get، لكن Map.has يميّز الموجود من غير المسجل. U تعطي <bdi dir="ltr">registered-unread</bdi> أي مفتاح مسجل بلا بطاقة مقروءة، وC تعطي <bdi dir="ltr">unregistered</bdi> أي لم يدخل القاموس. فحص القيمة يبقى ضروريًا بعد فحص المفتاح. A كمية صفر موجودة، وبعد وضع بطاقة U بكمية صفر تصبح found؛ حذف المفتاح U محليًا يجعلها unregistered. هذه سياسة عينة ذاكرة وليست إثبات تحميل أو حذف على خادم. لو كان undefined غير مسموح كقيمة في عقدك، لا تحتاج هذا التقسيم الإضافي.</li>
+        <li><strong>التصدير ليس القاموس نفسه:</strong> قبل تحميل U، في العينة الحالية <bdi dir="ltr"><code>JSON.stringify(registry)</code></bdi> يرجع <code dir="ltr">{}</code> رغم وجود ثلاثة مفاتيح. تحويل Map إلى كائن بـ Object.fromEntries يحفظ ملكية U في الذاكرة، لكن عند JSON تختفي الخاصية ذات undefined وتبقى A وB فقط. تحويلها إلى مصفوفة أزواج يحفظ موضع U لكنه يحول القيمة إلى <bdi dir="ltr"><code>["U",null]</code></bdi>؛ لا تستنتج أن null كانت القيمة الأصلية.</li>
+        <li>لإخراج حالة العرض في العقد التدريبي، نصدّر قائمة حالات معلّمة صراحة: A موجودة بكمية صفر، B بكمية 3، وU مسجل بلا قراءة. C غير مسجل فلا يظهر في القائمة. نقرأ JSON الناتج ونقارنه بتوقع معروف مستقل، ونتحقق من بقاء القاموس كما هو. هذه لقطة حالات عرض محلية، لا تصدير Card كاملاً أو استيراد عام أو تحقق من ملف أرسله المستخدم. راجع <a href="https://tc39.es/ecma262/multipage/structured-data.html#sec-serializejsonobject" class="underline">تسلسل خصائص الكائن</a> و<a href="https://tc39.es/ecma262/multipage/structured-data.html#sec-serializejsonarray" class="underline">تسلسل عناصر المصفوفة</a> (تحتاج إنترنت).</li>
         <li>البحث الآمن: A تعطي <bdi dir="ltr">found</bdi> وكمية 0، B تعطي found وكمية 3، C وtoString تعطيان missing. لا نتيجة كمية عند الغياب؛ الغياب في قاموس العينة ليس 404 من خادم.</li>
       </ul>
       <p class="mt-2 leading-7">غيّر شرط الغياب بحيث يعامل كمية صفر كأنها سجل ناقص، أو ارجع found بكمية صفر عند الغياب؛ الترجمة وحدها لا تكشف هذين الخطأين السلوكيين، لكن حالات التشغيل تكشفهما. استعد الكود الأصلي.</p>
