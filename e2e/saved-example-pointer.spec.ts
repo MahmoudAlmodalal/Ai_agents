@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {observeWorkerReadiness} from './support/worker-readiness';
 
 const slug='frontend-backend-integration';
 const anchor='api-read-revalidation-proof';
@@ -10,8 +11,9 @@ const journeys=[
   {route:'/learn/training-files',search:'بحث أسماء ملفات التدريب',exact:'a[data-training-code-exact-saved-result]',card:'a[data-training-code-saved-result]'},
 ] as const;
 
-test('direct saved example search from both directories uses public address and keeps the lesson card option',async({page,context})=>{
+test('direct saved example search from both directories uses public address and keeps the lesson card option',async({page,context,baseURL})=>{
   test.setTimeout(120000);
+  const readiness=observeWorkerReadiness(page,new URL(baseURL!).origin);
   await page.setViewportSize({width:320,height:800});
   let downloads=0;page.on('download',()=>downloads++);
   const savedSearch=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
@@ -45,7 +47,7 @@ test('direct saved example search from both directories uses public address and 
   }
 
   await page.goto('/learn/'+slug);
-  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await readiness.wait();
   const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
   await expect(save).toBeEnabled();await save.press('Enter');
   await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:90000});
