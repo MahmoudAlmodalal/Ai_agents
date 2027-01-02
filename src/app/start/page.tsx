@@ -262,6 +262,11 @@ export default function StartPage() {
                   <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">لو أول زيارة فيها شاشة إعداد، جرّبها بملف متصفح اختبار منفصل. فتح القائمة مباشرة ما بيفحص هالخطوة.</p>
                   <a href={productionWorksheetPath(17, 'clean-start-first-browser-visit')} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال أول زيارة بالمتصفح</a>
                 </li>
+                <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:col-span-2">
+                  <p className="text-sm font-bold">القائمة ظاهرة، بس مصدر بياناتها مش معروف</p>
+                  <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">حدّد إذا العرض ببيانات تمثيلية أو من خدمة اختبار معزولة، أو اكتب «غير متحقق». فتح القائمة مش دليل إن الربط أو الحفظ اشتغل؛ لا تستعمل بيانات الإنتاج للتحقّق.</p>
+                  <a href={productionWorksheetPath(17, 'clean-start-demo-data-source')} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال التحقّق من مصدر البيانات</a>
+                </li>
               </ul>
               <div className="flex flex-wrap gap-x-2">
                 <a href={productionWorksheetPath(17, CLEAN_START_WORKSHEET_ID)} aria-describedby="start-existing-code-output" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب أول محاولة تشغيل</a>
