@@ -568,7 +568,45 @@ print("chain shared: not_ready 5000ms; queue cap 1500")
 print("chain edge: ready 5000ms; queue cap 1500")
 print("chain denied: access_denied 100ms; queue NOT RUN")
 assert shared_zero[:2] == ("not_ready", 5000) and len(shared_zero[2]) == 1, "chain no budget"
-print("chain exhausted: not_ready 5000ms; queue NOT RUN")</code></pre>
+print("chain exhausted: not_ready 5000ms; queue NOT RUN")
+
+# A separate hypothetical policy: the last observed response from
+# each dependency must be no more than 1000ms old at the decision.
+# Response age is NOT the age of its source measurement.
+def recent_evidence(chain_result, max_age=1000):
+    status, elapsed, rows = chain_result
+    if elapsed &gt; BUDGET:
+        return "deadline_exceeded", []
+    if status != "ready":
+        return status, []
+    if [name for name, _, _, _, _ in rows] != ["db", "queue"]:
+        return "incomplete_evidence", []
+    ages = [(name, elapsed - end) for name, _, _, end, _ in rows]
+    if any(age &lt; 0 for _, age in ages):
+        return "invalid_observation", ages
+    if any(age &gt; max_age for _, age in ages):
+        return "stale_observation", ages
+    return "recent_observations", ages
+
+def short_chain(queue_delay):
+    return chain([("db", [(100, "ready", True)]),
+                  ("queue", [(queue_delay, "ready", True)])], True)
+
+freshness_cases = [
+    ("fresh within", short_chain(999), ("recent_observations", [("db", 999), ("queue", 0)])),
+    ("fresh boundary", short_chain(1000), ("recent_observations", [("db", 1000), ("queue", 0)])),
+    ("fresh expired", short_chain(1001), ("stale_observation", [("db", 1001), ("queue", 0)])),
+    ("old at deadline", shared_edge, ("stale_observation", [("db", 1500), ("queue", 0)])),
+    ("reset exceeded", reset_each, ("deadline_exceeded", [])),
+    ("queue timeout", shared_late, ("not_ready", [])),
+    ("queue never checked", shared_denied, ("access_denied", [])),
+]
+for label, result, expected in freshness_cases:
+    actual = recent_evidence(result)
+    assert actual == expected, (label, actual)
+    print(label + ": " + actual[0] + "; ages " +
+          (", ".join(name + "=" + str(age) for name, age in actual[1]) or "NOT EVALUATED"))
+</code></pre>
     </div>
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف بدايات المحاولات وحدودها والنتيجة</summary>
@@ -608,10 +646,18 @@ chain reset: ready 5300ms; queue cap 2000
 chain shared: not_ready 5000ms; queue cap 1500
 chain edge: ready 5000ms; queue cap 1500
 chain denied: access_denied 100ms; queue NOT RUN
-chain exhausted: not_ready 5000ms; queue NOT RUN</pre>
+chain exhausted: not_ready 5000ms; queue NOT RUN
+fresh within: recent_observations; ages db=999, queue=0
+fresh boundary: recent_observations; ages db=1000, queue=0
+fresh expired: stale_observation; ages db=1001, queue=0
+old at deadline: stale_observation; ages db=1500, queue=0
+reset exceeded: deadline_exceeded; ages NOT EVALUATED
+queue timeout: not_ready; ages NOT EVALUATED
+queue never checked: access_denied; ages NOT EVALUATED</pre>
       <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. عند بداية التدريب، ready عند 2000ms بالضبط مقبول. أما إذا تجاهل المصدر سقف المحاولة ورجع ready عند 2500ms، فالميزانية الإجمالية لم تنتهِ بعد لكن المحاولة تجاوزت عقدها؛ نسجل attempt_late مع الرد الفعلي، ونوقف الفحص في هذه العينة. حتى لو رجع not_ready عند 2500ms فالتجاوز حدث. وإذا تجاهل السقف ووصل ready عند 5500ms، نسجل late للموعد الإجمالي؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
       <p class="mt-2 leading-7"><strong>نوع الرد يغيّر قرار الإعادة:</strong> access_denied عند 200ms يوقف الفحص رغم توفر وقت ورد ready لاحق في جدول العينة. unexpected عند 100ms يرجع invalid_reply وليس not_ready. وبعد timeout ثم رفض الوصول عند 3250ms نتوقف بعد محاولتين، لا نقرأ الثالثة. وفي الرفض المتأخر عند 2500ms نسجل attempt_late مع الاحتفاظ بالرد access_denied في الأثر؛ لا نخفي تجاوز المهلة. هذه سياسة عقد تدريبي بغض النظر عن رموز HTTP، ولا نفترض أن إعادة المحاولة تصلح الصلاحيات. لا تغيّر بيانات اعتماد أو إذنًا تلقائيًا.</p>
       <p class="mt-2 leading-7"><strong>ميزانية واحدة لخدمتين:</strong> في جزء مستقل من نفس الساعة المصطنعة نقرأ جاهزية القاعدة أولًا (تتحقق عند 3500ms) ثم الطابور. إعطاء الطابور خمس ثوانٍ جديدة يسمح بقراءة مدتها 1800ms وينتهي عند 5300ms؛ تجاوز عقد بدء التشغيل كله رغم قبول كل تبعية لوحدها. نقل الباقي 1500ms يسبب timeout عند 5000، أما رد ready بعد 1500 بالضبط فيقبله العقد. إذا رفضت القاعدة الوصول عند 100ms فلا نقرأ الطابور أصلًا. وإذا استنفدت القاعدة الميزانية عند 5000ms حتى مع رد ready، ما بنبدأ فحص الطابور بلا وقت متبقٍ. فحص تبعيتين بالتسلسل لا يثبت أنهما بقيتا جاهزتين في اللحظة نفسها أو أن رحلة المستخدم نجحت.</p>
+      <p class="mt-2 leading-7"><strong>الوقت الإجمالي مقابل حداثة دليل الجاهزية:</strong> نضيف قرارًا تدريبيًا مستقلًا: عمر كل رد مرصود عند اتخاذ القرار لا يتجاوز 1000ms، مع بقاء ميزانية 5000ms نفسها. قراءة القاعدة تكتمل عند 100ms؛ قراءة الطابور بعد 999 أو 1000ms تقبل الدليل الحديث (recent_observations)، وبعد 1001ms يبقى رد القاعدة ready في الأثر لكنه قديم حسب العقد (stale_observation)، لا ندّعي أن القاعدة أصبحت غير جاهزة. عند تحقق الطابور عند 5000 بعد القاعدة عند 3500، عمر رد القاعدة 1500؛ الالتزام بالميزانية لم يحقق شرط الحداثة. نعطي تجاوز الميزانية ورفض الوصول/عدم الجاهزية أولوية على فحص العمر ولا نخترع عمر فحص لم يُنفّذ. سبع حالات من نفس النموذج الاصطناعي، دون إعادة فحص تلقائية أو ساعة جديدة. عمر الرد منذ استلامه لا يثبت عمر القياس عند المصدر؛ ولا تعني recent_observations جاهزية متزامنة أو نجاح رحلة المستخدم. ضع عقد حداثة حقيقيًا إذا احتجته، وسجّل وقت القياس ووقت الاستلام منفصلين إذا كان المصدر يوفرهما.</p>
     </details>
     <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، وقرارك عند عدم احترام المهلة (هذا المختبر يتوقف عند تجاوزها)، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
     <!-- reader-example-return:docker-readiness-budget-proof -->

@@ -45,6 +45,13 @@ const output=[
   'chain edge: ready 5000ms; queue cap 1500',
   'chain denied: access_denied 100ms; queue NOT RUN',
   'chain exhausted: not_ready 5000ms; queue NOT RUN',
+  'fresh within: recent_observations; ages db=999, queue=0',
+  'fresh boundary: recent_observations; ages db=1000, queue=0',
+  'fresh expired: stale_observation; ages db=1001, queue=0',
+  'old at deadline: stale_observation; ages db=1500, queue=0',
+  'reset exceeded: deadline_exceeded; ages NOT EVALUATED',
+  'queue timeout: not_ready; ages NOT EVALUATED',
+  'queue never checked: access_denied; ages NOT EVALUATED',
 ].join('\n');
 function run(source:string){
   const execute=(code:string)=>spawnSync('python3',['-I','-c',code],{
@@ -65,6 +72,11 @@ function run(source:string){
     ['left = BUDGET - elapsed if shared else BUDGET','left = BUDGET','chain limit'],
     ['if status != "ready":','if False:','chain limit'],
     ['if left <= 0:','if left < 0:','chain no budget'],
+    ['if any(age > max_age for _, age in ages):','if any(age >= max_age for _, age in ages):','fresh boundary'],
+    ['if any(age > max_age for _, age in ages):','if False:','fresh expired'],
+    ['elapsed - end','0','fresh within'],
+    ['if elapsed > BUDGET:','if False:','reset exceeded'],
+    ['if status != "ready":\n        return status, []','if False: pass','queue timeout'],
   ]){
     const wrong=source.replace(before,after);
     expect(wrong).not.toBe(source);
@@ -98,6 +110,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms');
       await expect(lab).toContainText('المحاولة تجاوزت عقدها');
       await expect(lab).toContainText('حتى لو رجع not_ready عند 2500ms فالتجاوز حدث');
+      await expect(lab).toContainText('الالتزام بالميزانية لم يحقق شرط الحداثة');
+      await expect(lab).toContainText('عمر الرد منذ استلامه لا يثبت عمر القياس عند المصدر');
       await expect(lab).toContainText('لا يشغّل Docker أو HTTP أو قاعدة بيانات');
       await expect(lab).toContainText('لا نفترض أن إعادة المحاولة تصلح الصلاحيات');
       await expect(lab).toContainText('لا يثبت أنهما بقيتا جاهزتين في اللحظة نفسها');

@@ -42,7 +42,7 @@ const cases=[
   ["docker-container-workflow","docker-layer-removal-proof","oci_layer_lab.py","693519b7c12a5f60e505e0d3bee355f7bf57bf2fb27c785fa453b22ce6562ce9"],
   ["docker-container-workflow","docker-compose-config-proof","compose_config_lab.py",null],
   ["docker-container-workflow","docker-compose-network-proof","compose_network_lab.py",null],
-  ["docker-container-workflow","docker-readiness-budget-proof","readiness_budget_lab.py","37364f1268e625a88cc049de2760f9602728182696133ba32e93866a1fb971f2"],
+  ["docker-container-workflow","docker-readiness-budget-proof","readiness_budget_lab.py","07624a0c6c002149ec643ec0bc686d3c995c4cdb92df81928b0f173370964cee"],
   ["linux-server-operations","linux-parent-traversal-proof","path_permission_lab.py","c19e7b4b66ee5d033fb0d9c208c15bc45d0420a4fec112849695be21d556fb06"],
   ["linux-server-operations","linux-working-directory-proof","working_directory_lab.py","1d675e852e41a8533120d98e57f509cf766b7d8883e6f463a6ef37d37534d8cd"],
   ["linux-server-operations","linux-resolved-path-proof","path_identity.py","38fb102740938b15ff59c8714ba5dee5233917bc1e23ba6e9e08f3bb6a04e661"],
