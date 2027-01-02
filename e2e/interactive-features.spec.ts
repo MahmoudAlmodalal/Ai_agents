@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { getAllTopics } from '../src/lib/topicRegistry';
+import { applicationChecklistItemKey } from '../src/lib/applicationChecklist';
 
 test.describe('Interactive Mini-Example & Learner Progress Bar', () => {
   test('HomePage displays interactive mini-example and allows step navigation', async ({ page }) => {
@@ -582,4 +584,58 @@ test('workflow reading reference restores the exact duplicate link and keeps the
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   await demo.getByRole('tabpanel').getByRole('button',{name:'أعد حالة المهام'}).press('Enter');
   await expect(third).toHaveAttribute('aria-pressed','false');
+});
+
+test('home checklist retry keeps the real updated status visible at enlarged text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  const first = getAllTopics().find(topic => topic.slug === 'project-idea-mvp')!;
+  const seeded = JSON.stringify({ [first.slug]: first.checklist.map(applicationChecklistItemKey) });
+  await page.addInitScript(saved => {
+    Reflect.set(window, 'checklistReadsDenied', true);
+    Reflect.set(window, 'checklistWrites', 0);
+    const originalRead = Storage.prototype.getItem;
+    const originalWrite = Storage.prototype.setItem;
+    originalWrite.call(localStorage, 'application-checklists-v1', saved);
+    Storage.prototype.getItem = function (key: string) {
+      if (key === 'application-checklists-v1' && Reflect.get(window, 'checklistReadsDenied')) {
+        throw new DOMException('Storage denied', 'SecurityError');
+      }
+      return originalRead.call(this, key);
+    };
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'application-checklists-v1') Reflect.set(window, 'checklistWrites', Number(Reflect.get(window, 'checklistWrites')) + 1);
+      return originalWrite.call(this, key, value);
+    };
+  }, seeded);
+  await page.goto('/');
+  await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
+  const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+  const status = summary.getByRole('status');
+  const retry = summary.getByRole('button', { name: 'أعد قراءة الاختيارات' });
+  const progress = summary.getByRole('progressbar');
+  async function activateRetry() {
+    await retry.focus();
+    await retry.evaluate(button => {
+      button.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy({ top: -100, behavior: 'instant' });
+    });
+    await expect(retry).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(status).toBeFocused();
+    await expect(status).toBeInViewport({ ratio: .5, timeout: 2000 });
+  }
+  await expect(status).toContainText('هذا لا يعني أنها فارغة');
+  await expect(progress).toHaveCount(0);
+  await activateRetry();
+  await expect(status).toContainText('هذا لا يعني أنها فارغة');
+  await expect(retry).toBeVisible();
+  await expect(progress).toHaveCount(0);
+  await page.evaluate(() => Reflect.set(window, 'checklistReadsDenied', false));
+  await activateRetry();
+  await expect(status).toContainText('قوائم محدّدة بالكامل: 1 من 6');
+  await expect(retry).toHaveCount(0);
+  await expect(progress).toHaveAttribute('aria-valuetext', '5 من 34 بندًا مختارًا');
+  expect(await page.evaluate(() => Reflect.get(window, 'checklistWrites'))).toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem('application-checklists-v1'))).toBe(seeded);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

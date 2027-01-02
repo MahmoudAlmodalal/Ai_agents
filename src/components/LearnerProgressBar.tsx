@@ -69,6 +69,18 @@ export function LearnerProgressBar({
           ? `قوائم محدّدة بالكامل: ${summary.completedTopics} من ${summary.checklistTopics} في ${scopeLabel}`
           : 'ما في قوائم تحقق في هذا القسم.';
 
+  function retrySummary(){
+    readSummary();
+    const target=statusText.current;
+    if(!target)return;
+    target.focus({preventScroll:true});
+    // The warning can become a shorter count and remove the retry button.
+    // Align the updated message only while it remains the intended focus.
+    requestAnimationFrame(()=>{
+      if(target.isConnected&&document.activeElement===target)target.scrollIntoView({behavior:'instant',block:'center'});
+    });
+  }
+
   const options: ReadonlyArray<readonly [Scope, string]> = [
     ['foundations', CATEGORY_NAMES.foundations],
     ...(canShowCurrent ? [['current', 'القسم الحالي'] as const] : []),
@@ -101,7 +113,7 @@ export function LearnerProgressBar({
         </div>
         <p className="text-xs text-[var(--text-muted)]">{summary.completedChecklistItems} من {summary.totalChecklistItems} بندًا مختارًا</p>
       </div>}
-      {hasProblem && <button type="button" onClick={() => { readSummary(); statusText.current?.focus({ preventScroll: true }); }}
+      {hasProblem && <button type="button" onClick={retrySummary}
         className={`mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>أعد قراءة الاختيارات</button>}
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-color)] pt-3">
