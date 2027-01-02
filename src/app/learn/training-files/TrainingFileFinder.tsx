@@ -28,6 +28,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
   const codeList=useRef<HTMLUListElement>(null);
   const recoveryLink=useRef<HTMLAnchorElement>(null);
   const firstReadmeChoice=useRef<HTMLButtonElement>(null);
+  const firstStarter=useRef<HTMLButtonElement>(null);
   useEffect(()=>navigationReturn.takeAfterTraversal(window.location.href,previous=>{
     if(previous){setQuery(previous.query);setReturnPath(previous.path);setRestoredExpanded(previous.expanded);setShowOtherCode(previous.showOtherCode===true);}
     setReady(true);
@@ -61,10 +62,24 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
     });
   }
   function updateQuery(value:string){setRestoredExpanded(null);setShowOtherCode(false);setPendingCode(null);setQuery(value);}
+  function focusDestination(target:HTMLElement|null|undefined){
+    if(!target)return;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({behavior:'instant',block:'center'});
+    // Query changes can move the focus destination after rendering. Keep
+    // the learner's next choice, and correct only a still-focused obscured target.
+    requestAnimationFrame(()=>{
+      if(!target.isConnected||document.activeElement!==target)return;
+      const rect=target.getBoundingClientRect();
+      const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+      if(rect.top<0||rect.bottom>window.innerHeight||!target.contains(hit)){
+        target.scrollIntoView({behavior:'instant',block:'center'});
+      }
+    });
+  }
   function focusSearch(clear=false){
     if(clear)updateQuery('');
-    field.current?.focus({preventScroll:true});
-    field.current?.scrollIntoView({behavior:'instant',block:'center'});
+    focusDestination(field.current);
   }
   if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">الفهرس الكامل متاح بالأسفل حتى بدون JavaScript. استخدم «بحث في الصفحة» باسم الملف.</p>;
   return <div role="search" aria-label="بحث أسماء ملفات التدريب" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
@@ -86,15 +101,15 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
           if(event.key==='Enter'){
             event.preventDefault();
             if(!event.repeat){
-              const first=list.current?.querySelector('a')??codeList.current?.querySelector('a')??firstReadmeChoice.current??recoveryLink.current;
-              first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});
+              const first=list.current?.querySelector('a')??codeList.current?.querySelector('a')??firstReadmeChoice.current??recoveryLink.current??firstStarter.current;
+              focusDestination(first);
             }
           }
         }}
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
     </div>
-    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، أو خيار مسار تعليمات README عند كتابة الاسم المشترك، أو لرابط فهرس الأمثلة عند عدم المطابقة، دون فتحه؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. افتح مسار النتيجة لتنسخه حرفيًا بعد فك الحزمة. النسخ لا ينزّل أو يشغّل شيئًا. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. فتح الفهرس من القائمة يبدأ بحثًا جديدًا، بدون نتائج النسخ أو المسارات المفتوحة من البحث السابق. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات ومسودات BorrowHub ومواد مقارنة الموديلات تظهر بأنواع منفصلة.</p>
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، أو خيار مسار تعليمات README عند كتابة الاسم المشترك، أو لرابط فهرس الأمثلة عند عدم المطابقة، أو لأول اسم مقترح إذا كان البحث فارغًا. الانتقال لا يختار الاسم أو يفتح الرابط؛ اضغط Enter من جديد للاختيار. <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. افتح مسار النتيجة لتنسخه حرفيًا بعد فك الحزمة. النسخ لا ينزّل أو يشغّل شيئًا. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. فتح الفهرس من القائمة يبدأ بحثًا جديدًا، بدون نتائج النسخ أو المسارات المفتوحة من البحث السابق. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات ومسودات BorrowHub ومواد مقارنة الموديلات تظهر بأنواع منفصلة.</p>
     <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?(codeMatches.length?<>لا يوجد ملف تنزيل مطابق في الفهرس. أسماء رؤوس الكود المطابقة: <bdi dir="ltr">{codeMatches.length}</bdi></>:readmeChoices.length?<><bdi dir="ltr">README.md</bdi> اسم تعليمات مشترك بين <bdi dir="ltr">{readmeChoices.length}</bdi> حزم مصادر؛ لا يوجد اسم تنزيل مطابق بذاته.</>:'ما لقينا اسم ملف مطابق في فهرس التدريب.'):<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}{caseCount>0&&<> · منها <bdi dir="ltr">{caseCount}</bdi> ملف مسودات دراسة الحالة</>}{comparisonCount>0&&<> · منها <bdi dir="ltr">{comparisonCount}</bdi> من مواد مقارنة الموديلات</>}{mixed&&<> · أمثلة كود إضافية مطابقة للنسخ: <bdi dir="ltr">{matchingCode.length}</bdi> (مش ملفات تنزيل).</>}</>}</p>
     {readmeChoices.length>0&&<div role="group" aria-label="اختَر تعليمات حزمة المصادر" className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
       <p className="text-xs leading-6 text-[var(--text-muted)]">اختَر الحزمة حسب اسم ZIP واسم الموضوع. كل خيار يضع مسار README المنشور كاملًا في البحث لتمييز الحزمة، ولا يفتح التعليمات أو ينزّل ZIP أو يقرأ ملفات جهازك.</p>
@@ -110,7 +125,7 @@ export function TrainingFileFinder({entries,codeReferences,exactSources}:{entrie
     </div>}
     {result.mode==='none'&&codeMatches.length===0&&readmeChoices.length===0&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك. إذا كان الاسم أو المسار التدريبي المطابق مكتوبًا في رأس كود مثال للنسخ، جرّب <Link ref={recoveryLink} href="/learn/examples" prefetch={false} onClick={rememberExamplesDirectory} className={action}>فهرس أمثلة الشرح</Link> وابحث بنفس الاسم.</p>}
     {(result.mode==='idle'||(result.mode==='none'&&codeMatches.length===0&&readmeChoices.length===0))&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
-      {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{updateQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
+      {examples.map((name,index)=><button key={name} ref={index===0?firstStarter:undefined} type="button" dir="ltr" onClick={()=>{updateQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
     </div>}
     {result.files.some(file=>savedTrainingFileLessonSlug(file))&&<><p id="training-download-saved-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فحص نسخة الدرس المحفوظة يفتح بطاقة الموضوع في هذا المتصفح فقط؛ لا يؤكد وجود الملف ولا ينزّله. هناك ابحث باسم الملف الكامل بدون بادئة «كود:» لتفحص رابط التنزيل الموجود في نسختك.</p>
       <p id="training-download-exact-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختصار اسم الملف يملأ البحث عن رابط التنزيل في نسخ هذا المتصفح فقط؛ لا يؤكد وجود الملف ولا ينزّل شيئًا تلقائيًا.</p></>}

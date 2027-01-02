@@ -1,0 +1,77 @@
+import {expect,test,type Locator} from '@playwright/test';
+
+async function visibleFocus(target:Locator){
+  await expect(target).toBeFocused();
+  await expect.poll(()=>target.evaluate(node=>{
+    const r=node.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return {inside:r.top>=0 && r.bottom<=innerHeight,hit:node.contains(hit)};
+  })).toEqual({inside:true,hit:true});
+}
+
+test('empty and whitespace filename searches offer a starter without selecting it at enlarged mobile text',async({page})=>{
+  await page.setViewportSize({width:320,height:480});
+  await page.goto('/learn/training-files');
+  const search=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
+  const field=search.getByRole('searchbox');
+  const starter=search.getByRole('button',{name:'quantity_lab.py',exact:true});
+  await expect(field).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>history.state!==null)).toBe(true);
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  const before=await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]));
+  let downloads=0;page.on('download',()=>downloads++);
+  await field.press('Enter');
+  await visibleFocus(starter);
+  await expect(field).toHaveValue('');
+  await expect(search.locator('a[data-file-result]')).toHaveCount(0);
+  await starter.press('Escape');
+  await visibleFocus(field);
+  const raw='   ';
+  await field.fill(raw);
+  await field.press('Enter');
+  await visibleFocus(starter);
+  await expect(field).toHaveValue(raw);
+  await starter.press('Escape');
+  await visibleFocus(field);
+  await expect(field).toHaveValue(raw);
+  await field.press('Enter');
+  await visibleFocus(starter);
+  await starter.press('Enter');
+  await visibleFocus(field);
+  await expect(field).toHaveValue('quantity_lab.py');
+  await expect(search.getByRole('status')).toHaveText('مطابقة اسم الملف: 1');
+  await field.press('Escape');
+  await visibleFocus(field);
+  await expect(field).toHaveValue('');
+  await field.focus();
+  await page.keyboard.down('Enter');
+  await visibleFocus(starter);
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await visibleFocus(starter);
+  await expect(field).toHaveValue('');
+  await starter.press('Enter');
+  await visibleFocus(field);
+  await expect(field).toHaveValue('quantity_lab.py');
+  const match=search.locator('a[data-file-result]');
+  await field.press('Enter');
+  await visibleFocus(match);
+  await match.press('Escape');
+  await visibleFocus(field);
+  await expect(field).toHaveValue('quantity_lab.py');
+  const privateQuery='/tmp/private-training-example-239/';
+  await field.fill(privateQuery);
+  await field.press('Enter');
+  const fallback=search.getByRole('link',{name:'فهرس أمثلة الشرح',exact:true});
+  await visibleFocus(fallback);
+  await fallback.press('Escape');
+  await visibleFocus(field);
+  await expect(field).toHaveValue(privateQuery);
+  await field.press('Escape');
+  await visibleFocus(field);
+  await expect(field).toHaveValue('');
+  expect(downloads).toBe(0);
+  await expect(page).toHaveURL('/learn/training-files');
+  expect(await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).toBe(before);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

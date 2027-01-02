@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 const route='/learn/training-files';
+const expectedCodes=['fastapi_response_boundary_lab.py','fastapi_patch_lab.py','fastapi_merged_invariant_lab.py','fastapi_dependency_lab.py','fastapi_lifespan_lab.py','fastapi_alias_contract_lab.py','fastapi_background_lab.py','fastapi_query_cardinality_lab.py','fastapi_route_order_lab.py'];
 function controls(page:Page){
   const search=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
   return {search,field:search.getByRole('searchbox'),files:search.locator('a[data-file-result]'),code:search.locator('a[data-training-code-result]')};
@@ -10,7 +11,8 @@ async function prepareMixed(page:Page,query='fastapi'){
   await expect(files).toHaveCount(1);
   await files.first().locator('..').locator('summary').press('Enter');
   await search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/}).press('Enter');
-  await expect(code).toHaveCount(6);
+  await expect(code).toHaveCount(expectedCodes.length);
+  expect(await code.evaluateAll(links=>links.map(link=>link.parentElement!.querySelector('bdi[dir=ltr].font-mono')!.textContent))).toEqual(expectedCodes);
   await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();
 }
 for(const entryKeysAvailable of [true,false]){
@@ -58,7 +60,8 @@ for(const entryKeysAvailable of [true,false]){
     await expect(field).toHaveValue(query);
     await expect(files).toHaveCount(1);
     await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();
-    await expect(code).toHaveCount(6);
+    await expect(code).toHaveCount(expectedCodes.length);
+    expect(await code.evaluateAll(links=>links.map(link=>link.parentElement!.querySelector('bdi[dir=ltr].font-mono')!.textContent))).toEqual(expectedCodes);
     await expect(search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/})).toHaveAttribute('aria-expanded','true');
     await expect(chosen).toBeFocused();
     await expect(chosen).toBeInViewport();
