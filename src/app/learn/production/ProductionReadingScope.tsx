@@ -12,6 +12,11 @@ const configs={
     attribute:'data-release-reference',statusId:'release-reference-status',
     tag:'section',headingId:'release-practice-title',offlineText:'أمثلة القرار والقالب داخل الصفحة متاحان.',
   },
+  cleanStart:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-clean-start-reference',statusId:'clean-start-reference-status',
+    tag:'section',headingId:'clean-start-title',offlineText:'حالات التشغيل وقالب الدليل داخل الصفحة متاحة.',
+  },
   draft:{
     history:createHistoryScopedNavigationReturn<ReadingReturn>(),
     attribute:'data-draft-reference',statusId:'draft-reference-status',
@@ -126,7 +131,7 @@ export function ProductionReferenceStatus(){
   const config=configs[scope?.kind??'release'];
   return <p id={config.statusId} className="no-print mt-2 text-xs leading-6" aria-live="polite">
     {scope?.offline?'المتصفح بدون اتصال؛ روابط المراجع تنتظر الاتصال. '+config.offlineText:
-      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':scope.kind==='incidentRunbook'?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
+      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع'+(scope.kind==='cleanStart'?' داخل المسار':'')+' يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':scope.kind==='incidentRunbook'?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
   </p>;
 }
 

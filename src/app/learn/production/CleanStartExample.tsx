@@ -3,6 +3,7 @@ import { PRODUCTION_CLEAN_START_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CLEAN_START_CASE_INDEX_ID, CLEAN_START_WORKSHEET_ID, CLEAN_START_FIRST_REPORT_ID, CLEAN_START_BLANK_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import styles from './production.module.css';
 
 
@@ -51,11 +52,12 @@ function ReturnToCleanStartCase({ id }: { id: CleanStartCaseId }) {
 
 export function CleanStartExample() {
   return (
-    <section className={styles.workedTrace} aria-labelledby="clean-start-title">
+    <ProductionReadingScope kind="cleanStart">
       <OpenDetailsFragment prefix="clean-start-" openBeforeNavigation />
       <p className={styles.eyebrow}>تمرين تسليم · مثال افتراضي</p>
       <h2 id="clean-start-title" tabIndex={-1} className={styles.jumpTarget}>هل يشتغل المشروع على جهاز زميلك؟</h2>
       <p>لو تطبيق الواجبات اشتغل عندك بس ما اشتغل عند زميلك، خلّيه يحكي لك عند أي خطوة وقف. هاي طريقة لتوثّق التجربة بدون افتراض إنه عنده نفس إعداداتك.</p>
+      <ProductionReferenceStatus />
       <ol className={styles.starterCards}>
         {handoffSteps.map(step => <li key={step.title}><h3>{step.title}</h3><p>{step.text}</p></li>)}
       </ol>
@@ -121,7 +123,7 @@ export function CleanStartExample() {
             <div><dt>مسار الترقية</dt><dd>تطبيق تغيير المخطط ونقل مواعيد السجلات القديمة «لم يُفحصا». إذا التسليم لمشروع شغّال من قبل، لا تعتبر فحص القاعدة الفارغة كافيًا للترقية.</dd></div>
           </dl>
           <p>جهّز قاعدة اختبار منفصلة بمخطط النسخة القديمة وسجلات اصطناعية مع مواعيد معروفة. اتّبع خطة الترقية المعتمدة، واقرأ نفس السجلات بعد التغيير، ثم جرّب حفظًا جديدًا. سجّل النتيجتين منفصلتين. الترقية مقترحة وما تنفّذت هون؛ ما في حاجة تلمس قاعدة شغّالة.</p>
-          <a href="/learn/production/18#release-migration-preview" className={styles.secondary}>راجع دليل فحص تطبيق الترحيل قبل الإصدار</a>
+          <ProductionReference referenceKey="migration-preview" href="/learn/production/18#release-migration-preview" className={styles.secondary}>راجع دليل فحص تطبيق الترحيل قبل الإصدار</ProductionReference>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فصل التهيئة عن الترقية</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="clean-start-relative-database">
@@ -134,7 +136,7 @@ export function CleanStartExample() {
           </dl>
           <p>لو ما قدرت تحدد ملف القاعدة الذي استُخدم، سجّل «هوية التخزين غير مؤكّدة» بدل اعتبار البيانات محذوفة. ما شغّلنا التطبيق أو غيّرنا قاعدة فعلية في هذا المثال؛ إعادة التجربة مش منفّذة.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/linux-server-operations#linux-working-directory-proof" className={styles.secondary}>جرّب أثر مجلد العمل على مسار ملف في درس Linux</a>
+            <ProductionReference referenceKey="working-directory" href="/learn/linux-server-operations#linux-working-directory-proof" className={styles.secondary}>جرّب أثر مجلد العمل على مسار ملف في درس Linux</ProductionReference>
             <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>وثّق ملف التخزين الفعلي في القالب الفارغ</a>
           </div>
         </section>
@@ -148,7 +150,7 @@ export function CleanStartExample() {
           <div><dt>البصمة دليل على الصورة</dt><dd>سجّل بصمة الصورة التي شغّلها كل طرف فعلًا (<bdi dir="ltr">digest</bdi> إن كانت من سجل الصور)، مش بصمة الوسم اليوم. لو المرجع يدعم أكثر من معمارية، قارن نفس المنصة وبصمة صورتها.</dd></div>
           <div><dt>حد الدليل</dt><dd>حتى لو تطابقت الصورة، الإعدادات والتخزين ممكن يختلفوا. افحص رحلة الحفظ ببيانات تجريبية في بيئة معزولة. إذا ما قدرت تحدد الصورة التي اشتغلت، اكتب «غير متحقق».</dd></div>
         </dl>
-        <p><a className="underline" href="https://docs.docker.com/dhi/explore/security-concepts/digests/">مرجع Docker لوسوم الصور وبصماتها</a></p>
+        <p><ProductionReference referenceKey="docker-digest-docs" className="underline" href="https://docs.docker.com/dhi/explore/security-concepts/digests/">مرجع Docker لوسوم الصور وبصماتها</ProductionReference></p>
         <section className={styles.traceTakeaways} aria-labelledby="clean-start-emulated-platform">
           <h3 id="clean-start-emulated-platform" tabIndex={-1} className={styles.jumpTarget}>اشتغل على جهاز ARM. هل شغّلنا نسخة ARM الأصلية؟</h3>
           <p><strong>مثال افتراضي مستقل:</strong> الكمبيوتر معماريته <bdi dir="ltr"><code>ARM64</code></bdi>، لكن سجلّ التشغيل بيبيّن إن الحاوية اللي اشتغلت فيها نسخة <bdi dir="ltr"><code>x86-64</code></bdi> عبر محاكاة. الزميل حفظ واجبًا اصطناعيًا وقرأه بنفس المعرّف.</p>
@@ -167,7 +169,7 @@ export function CleanStartExample() {
             <div><dt>شو ثبت عن رحلة الحفظ؟</dt><dd>إذا الحفظ نجح عند المطوّر باستخدام مجلد التطوير المربوط، سجّل هذا المسار. تشغيل الحزمة المسلّمة بدون ربط كود التطوير والحفظ فيها «لم يُفحص». توافق بصمة الصورة وحدها ما بيغطي فرق ملفات التشغيل الفعلية.</dd></div>
             <div><dt>شو تفحص بدون تغيير بيانات؟</dt><dd>في بيئة اختبار معزولة، وثّق بصمة الصورة، نوع الربط ووجهته ومصدره المنقّح، وعلامة النسخة اللي قرأتها فعليًا. جرّب حاوية اختبار جديدة على طريقة التسليم المعتمدة، بدون ربط كود التطوير إذا لم يكن مطلوبًا، واقرأ العلامة وافحص الحفظ والقراءة. لو الربط مطلوب، افحص مصدره أيضًا. لا تمسح مجلد المضيف أو مجلدات بيانات التشغيل عشان تكشف الملفات المغطّاة.</dd></div>
           </dl>
-          <p>لو ما تحقّقت من إعداد الربط الفعلي أو مصدر الملفات، سجّل مصدر الكود «غير مؤكّد». ما شغّلنا Docker أو حفظنا واجبًا في المثال. اقرأ <a href="https://docs.docker.com/engine/storage/bind-mounts/" className="underline">مرجع Docker لربط المجلدات</a> وراجع <a href="/learn/docker-container-workflow#docker-build-vs-running" className="underline">الفرق بين بناء الصورة وتشغيل الحاوية</a>.</p>
+          <p>لو ما تحقّقت من إعداد الربط الفعلي أو مصدر الملفات، سجّل مصدر الكود «غير مؤكّد». ما شغّلنا Docker أو حفظنا واجبًا في المثال. اقرأ <ProductionReference referenceKey="docker-mount-docs" href="https://docs.docker.com/engine/storage/bind-mounts/" className="underline">مرجع Docker لربط المجلدات</ProductionReference> وراجع <ProductionReference referenceKey="docker-build" href="/learn/docker-container-workflow#docker-build-vs-running" className="underline">الفرق بين بناء الصورة وتشغيل الحاوية</ProductionReference>.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مصدر ملفات الحاوية</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="clean-start-runtime-account">
@@ -180,7 +182,7 @@ export function CleanStartExample() {
           </dl>
           <p>سجّل المحاولة الأولى وسبب الفشل المرصود، والمعالجة المعتمدة ونتيجة إعادة التجربة. إذا كانت الهوية أو المسار غير مؤكّدين، اكتب ذلك بدل تغيير الإذن بالتخمين. لم نُشغّل خدمة أو نغيّر أذونات ملفات في هذا المثال، وإعادة التجربة لم تُنفّذ.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/linux-server-operations#linux-parent-traversal-proof" className={styles.secondary}>جرّب مختبر عبور المجلّدات في درس Linux</a>
+            <ProductionReference referenceKey="linux-parent-traversal" href="/learn/linux-server-operations#linux-parent-traversal-proof" className={styles.secondary}>جرّب مختبر عبور المجلّدات في درس Linux</ProductionReference>
             <a href={`#${CLEAN_START_BLANK_ID}`} className={styles.secondary}>وثّق حساب التشغيل ومجلد الكتابة في القالب الفارغ</a>
           </div>
         </section>
@@ -204,7 +206,7 @@ export function CleanStartExample() {
         <div className={`${styles.evidenceSheetActions} no-print`}>
           <a href={`#${PRODUCTION_CLEAN_START_LAB_ID}`} className={styles.secondary}>جرّب مختبر Python من دليلين ومجلدين نظيفين</a>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
-          <a href="/start#start-local-handoff" className={styles.secondary}>ارجع لخيار تجربة التسليم في صفحة البداية</a>
+          <ProductionReference referenceKey="handoff-start" href="/start#start-local-handoff" className={styles.secondary}>ارجع لخيار تجربة التسليم في صفحة البداية</ProductionReference>
         </div>
         <ReturnToCleanStartCase id="clean-start-assisted" />
       </details>
@@ -250,7 +252,7 @@ export function CleanStartExample() {
           <p>أضف خطوة التجهيز المعتمدة للدليل وحدّد كيف يعرف الزميل إن الخدمة جاهزة. في محاولة جديدة ومعزولة، خلّيه يتّبع الدليل ويطلب تقريرًا اصطناعيًا واحدًا، ويتحقّق من ملف نفس الطلب ومحتواه. لا تعِد إرسال الطلب القديم حتى تعرف حالته. إعادة التجربة لم تُنفّذ في المثال.</p>
           <div className={styles.evidenceSheetActions}>
             <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق جاهزية خدمة التقارير</a>
-            <a href="/learn/production/18#release-report-queued" className={styles.secondary}>راجع الفرق بين قبول التقرير وجاهزية الملف</a>
+            <ProductionReference referenceKey="report-readiness" href="/learn/production/18#release-report-queued" className={styles.secondary}>راجع الفرق بين قبول التقرير وجاهزية الملف</ProductionReference>
           </div>
         </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق أول حفظ وإعادته</a>
@@ -303,8 +305,8 @@ export function CleanStartExample() {
           </dl>
           <p>الإعادة وفحص الحفظ على حزمة B المكتملة لم يُنفّذا هنا؛ المثال للتدريب على فصل نتيجة البناء عن ظهور الصفحة، مش نتيجة مشروع فعلي.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/full-stack-journey-testing#test-pipeline-status-proof" className={styles.secondary}>جرّب كيف يخفي حفظ السجل رمز خروج فاشل</a>
-            <a href="/learn/project-handoff-package#handoff-independent-digest-proof" className={styles.secondary}>جرّب التحقق من بصمة مرجع مستقل</a>
+            <ProductionReference referenceKey="pipeline-exit" href="/learn/full-stack-journey-testing#test-pipeline-status-proof" className={styles.secondary}>جرّب كيف يخفي حفظ السجل رمز خروج فاشل</ProductionReference>
+            <ProductionReference referenceKey="independent-digest" href="/learn/project-handoff-package#handoff-independent-digest-proof" className={styles.secondary}>جرّب التحقق من بصمة مرجع مستقل</ProductionReference>
             <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق البناء الجزئي</a>
           </div>
         </section>
@@ -491,7 +493,7 @@ export function CleanStartExample() {
             <p>«تعذّر تحميل الواجبات المؤرشفة. أعد المحاولة». عدد المؤرشف غير معروف. الثلاثة من فلتر «النشط»، وما بنحسبهم ضمن الفلتر الجديد.</p>
           </details>
           <p><strong>طبّقها على مشروعك:</strong> في بيئة اختبار، خلّي أول تحميل لفلتر محدّد يتعذّر، وبعدين أعد المحاولة بنفس الفلتر. سجّل الرسالة الأولى، وبشكل منفصل شو ظهر فعلًا بعد الإعادة. إذا الإعادة ما انعملت، اكتب «لم تُنفّذ» بدل ما تتوقّع نتيجتها.</p>
-          <a href="/learn/production/15#qa-evidence-worksheet" className={`${styles.secondary} mt-2`}>افتح قالب توثيق المحاولة وإعادتها</a>
+          <ProductionReference referenceKey="qa-worksheet" href="/learn/production/15#qa-evidence-worksheet" className={`${styles.secondary} mt-2`}>افتح قالب توثيق المحاولة وإعادتها</ProductionReference>
           <ReturnToCleanStartCase id="clean-start-filter-practice" />
         </div>
         <p>هاي طريقة لتصميم الفحص، مش تجربة منفّذة.</p>
@@ -583,6 +585,6 @@ export function CleanStartExample() {
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
         {' '}<a href="#clean-start-calendar-zone" className={`${styles.secondary} no-print mt-3`}>راجع مثال اختلاف يوم العرض</a>
       </details>
-    </section>
+    </ProductionReadingScope>
   );
 }

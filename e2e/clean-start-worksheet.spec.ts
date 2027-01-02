@@ -381,7 +381,7 @@ test('a local fixture outside the delivered revision is a setup blocker rather t
     if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/مصدر بيانات البداية.*ضمن أي نسخة.*لم يُفحص/);
-    await expect(template).toHaveValue(/الحالات المطلوبة.*الحالات المشاهدة فعليًا أو لم يُفحص/);
+    await expect(template).toHaveValue(/مطابقة بيانات البداية قبل اختبار الميزة:.*مرجع مستقل للمدخلات المعتمدة ونسخته، الحالات والقيم المطلوبة.*مصدر المدخل الفعلي والحالات والقيم المشاهدة أو غير متحقق.*الإجراء إذا لم تطابق ونتيجة الحفظ والقراءة أو لم تُنفّذ/);
     await expect(template).not.toHaveValue(/الاثنين نشطين/);
     await expect(template).not.toHaveValue(/demo-assignments\.json/);
     const [download] = await Promise.all([
