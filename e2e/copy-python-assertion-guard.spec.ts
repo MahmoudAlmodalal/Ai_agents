@@ -56,7 +56,7 @@ const cases=[
   ["google-ai-studio","mock-atomic-artifact-proof","atomic_artifact_lab.py","957b08861d0bcfb5a640152b095de076886ff7132c420e4cdd82ebebd161a306"],
   ["project-handoff-package","handoff-archive-preflight-proof","handoff_archive_preflight_lab.py","2a12e2b25621ec92f86079ef15a3e59b721d93fb0f01847da018f94e5b08ab0e"],
   ["backend-architecture-api-contracts","api-request-contract-proof","request_contract_lab.py","762eee2d084860afbcb88bf756e7174a76c7b57d6a0719ba541b1009c478ab05"],
-  ["backend-architecture-api-contracts","api-replay-body-meaning-proof","replay_body_meaning_lab.py","b2d38112114afe829396073538355ebb9badfff6bd0c4b3d2c4859a5d7c001fe"],
+  ["backend-architecture-api-contracts","api-replay-body-meaning-proof","replay_body_meaning_lab.py","7c7760ec4114f934a086e0d7e4f7d2020ed77476dca00ca21514b6dd2d188fbf"],
   ["backend-architecture-api-contracts","api-list-duplicate-proof","list_contract_lab.py","1fd7526e96c2e2d6a15d800fe482d471877531aa936a63199b7e751ee9a179ee"],
   ["backend-architecture-api-contracts","api-batch-result-proof","batch_result_lab.py","b7846acfbf7e81a90b85e3df7613435d2c9cebda0fddd23a07258aa82592df9f"],
   ["mcp-protocol","mcp-rpc-correlation-proof","mcp_rpc_correlation_lab.py","93ebab730ff66349c9b29254354bd098005eb747465eb3842931c47a32cb9d75"],

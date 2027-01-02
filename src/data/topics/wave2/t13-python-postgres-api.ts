@@ -3395,6 +3395,12 @@ def classify(scope, raw):
 
 reordered = '{ "quantity": 1, "equipmentId": "BH-01" }'
 boolean = '{"equipmentId":"BH-01","quantity":true}'
+escaped_same = r'{"equipmentId":"\\u0042H-01","\\u0071uantity":1}'
+escaped_duplicate = r'{"equipmentId":"BH-01","quantity":2,"\\u0071uantity":1}'
+assert escaped_same != ORIGINAL
+assert meaning(escaped_same) == meaning(ORIGINAL)
+assert json.loads(escaped_duplicate) == json.loads(ORIGINAL)
+print("decoded escape spellings equal; duplicate hidden by default parser")
 assert reordered != ORIGINAL
 assert meaning(reordered) == meaning(ORIGINAL)
 assert json.loads(boolean) == json.loads(ORIGINAL)
@@ -3404,13 +3410,17 @@ print("unvalidated bool equals int:", json.loads(boolean) == json.loads(ORIGINAL
 cases = [
     ("same text", SCOPE, ORIGINAL, ("REPLAY", "R-101")),
     ("same meaning", SCOPE, reordered, ("REPLAY", "R-101")),
+    ("same escapes", SCOPE, escaped_same, ("REPLAY", "R-101")),
     ("changed quantity", SCOPE, ORIGINAL.replace(":1", ":2"), ("CONFLICT", None)),
     ("changed item", SCOPE, ORIGINAL.replace("BH-01", "BH-02"), ("CONFLICT", None)),
     ("other key", ("student-A", "create-loan", "K-02"), ORIGINAL, ("NEW_CANDIDATE", None)),
     ("other actor", ("student-B", "create-loan", "K-01"), ORIGINAL, ("NEW_CANDIDATE", None)),
     ("other action", ("student-A", "preview-loan", "K-01"), ORIGINAL, ("NEW_CANDIDATE", None)),
     ("boolean", SCOPE, boolean, ("INVALID", None)),
+    ("exponent", SCOPE, ORIGINAL.replace(":1", ":1e0"), ("INVALID", None)),
     ("float", SCOPE, ORIGINAL.replace(":1", ":1.0"), ("INVALID", None)),
+    ("escaped duplicate", SCOPE, escaped_duplicate, ("INVALID", None)),
+    ("changed key case", SCOPE, ORIGINAL.replace("quantity", "Quantity"), ("INVALID", None)),
     ("duplicate", SCOPE, '{"equipmentId":"BH-01","quantity":2,"quantity":1}', ("INVALID", None)),
     ("extra field", SCOPE, ORIGINAL[:-1] + ',"status":"approved"}', ("INVALID", None)),
     ("missing field", SCOPE, '{"equipmentId":"BH-01"}', ("INVALID", None)),
@@ -3423,23 +3433,28 @@ for name, scope, raw, expected in cases:
 assert stored == {SCOPE: (("BH-01", 1), "R-101")}
 print("stored entries: 1; writes: 0")</code></pre></div>
       <details class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
-        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 12 حالة متوقعة</summary>
-        <pre dir="ltr" aria-label="مخرجات مقارنة معنى طلب الإعادة المتوقعة" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6">raw text equal: False
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 16 حالة متوقعة</summary>
+        <pre dir="ltr" aria-label="مخرجات مقارنة معنى طلب الإعادة المتوقعة" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6">decoded escape spellings equal; duplicate hidden by default parser
+raw text equal: False
 unvalidated bool equals int: True
 same text: REPLAY R-101
 same meaning: REPLAY R-101
+same escapes: REPLAY R-101
 changed quantity: CONFLICT -
 changed item: CONFLICT -
 other key: NEW_CANDIDATE -
 other actor: NEW_CANDIDATE -
 other action: NEW_CANDIDATE -
 boolean: INVALID -
+exponent: INVALID -
 float: INVALID -
+escaped duplicate: INVALID -
+changed key case: INVALID -
 duplicate: INVALID -
 extra field: INVALID -
 missing field: INVALID -
 stored entries: 1; writes: 0</pre>
-        <ul class="mt-2 list-disc space-y-1 ps-5 text-sm leading-7"><li>إعادة نفس القيم بنص مختلف تعيد R-101؛ تغيير قيمة يعطي CONFLICT بلا نتيجة جديدة.</li><li>اختلاف الهوية أو الإجراء أو المفتاح يعطي NEW_CANDIDATE وليس إذنًا بالحفظ أو نجاحًا.</li><li>الحقل المكرر مرفوض ولو كانت قيمته الأخيرة تطابق السجل. True و1.0 مرفوضان في هذا العقد الذي يشترط عددًا صحيحًا.</li></ul>
+        <ul class="mt-2 list-disc space-y-1 ps-5 text-sm leading-7"><li>إعادة نفس القيم بنص مختلف تعيد R-101؛ تغيير قيمة يعطي CONFLICT بلا نتيجة جديدة.</li><li>اختلاف الهوية أو الإجراء أو المفتاح يعطي NEW_CANDIDATE وليس إذنًا بالحفظ أو نجاحًا.</li><li>الحقل المكرر مرفوض ولو كانت قيمته الأخيرة تطابق السجل. تمثيل B أو q بتسلسل Unicode escape يعطي نفس المحرف بعد التحليل؛ الطلب المكافئ يعود لنفس R-101، لكن <bdi dir="ltr"><code>quantity</code></bdi> و<bdi dir="ltr"><code>\\u0071uantity</code></bdi> اسمان متطابقان بعد التحليل، فيُرفض تكرارهما. Quantity بحرف كبير ليس الاسم المعتمد. True و1.0 و1e0 مرفوضة في هذا العقد الذي يشترط عددًا صحيحًا من نوع int بعد التحليل؛ لا يعني رفض 1e0 أن صيغة JSON نفسها غير صالحة.</li></ul>
       </details>
       <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> استبدل مقارنة الزوج بتحقق تطابق النص الأصلي؛ ستفشل حالة same meaning. تجاهل نوع العدد أو سياسة تكرار المفاتيح أو أحد أجزاء النطاق، وشاهد أي توقع يفشل. هذا فحص قرار قراءة فقط، لا يثبت حفظ المفتاح والعملية في معاملة واحدة أو منع التزامن أو انتهاء صلاحية المفتاح أو HTTP أو تأثيرًا خارجيًا. في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى الحقول المُعتمدة ونطاق المفتاح ومدة صلاحيته وسياسة التعارض، ثم اختبر المعاملة والصلاحيات والقراءة المستقلة في بيئة معزولة. لا تستخدم NEW_CANDIDATE كإذن للكتابة أو إعادة الإرسال. سجّل المتوقع والمرصود أو «لم يُنفّذ». مثال للنسخ فقط، لا تنزيل مستقل.</p>
       <div class="mt-2 flex flex-wrap gap-2"><a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص JSON الخام</a><a href="/learn/services-selectors#services-replay-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">افحص حفظ الطلب والمفتاح معًا</a></div>
