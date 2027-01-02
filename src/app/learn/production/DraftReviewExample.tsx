@@ -2,6 +2,7 @@ import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison, FAQ_EVALUA
 import { FaqRulePractice } from './FaqRulePractice';
 import { CopyTextWithFallback, CopyTextDirectoryScope } from '@/src/components/CopyTextWithFallback';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
@@ -96,10 +97,11 @@ function DraftExampleReturn({ id }: { id: DraftCaseId }) {
 
 export function DraftReviewExample() {
   return (
-    <section className={styles.workedTrace} aria-labelledby="draft-review-title">
+    <ProductionReadingScope kind="draft">
       <p className={styles.eyebrow}>مثال محلول · حالات افتراضية</p>
       <h2 id="draft-review-title" tabIndex={-1} className={styles.jumpTarget}>من اقتراح إلى واجب يختار الطالب حفظه</h2>
       <p>كتب الطالب «جهّز ٣ شرائح عن الـ API». النص فيه مهمة واضحة بس ما فيه موعد. جرّب كيف المفروض تتصرف الواجهة في الحالات الثلاث.</p>
+      <ProductionReferenceStatus />
       <div className={`${styles.traceCases} ${styles.reviewCases}`}>
         {reviewCases.map(item => <div key={item.title}>
           <h3>{item.title}</h3>
@@ -248,7 +250,7 @@ export function DraftReviewExample() {
           </dl>
           <p>افصل فحص رد النموذج الحقيقي عن فحص بوابة الكتابة برد تمثيلي. سجّل إذا رصدت طلب الحفظ أو القراءة أو لم تفحصهما. ما فتحنا مرفقًا حقيقيًا، ولا استدعينا نموذجًا أو أداة كتابة في المثال؛ هالحالتان لا تكفيان لإثبات الأمان ضد كل تعليمات غير موثوقة.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/mcp-protocol#mcp-result-authority-proof" className={styles.secondary}>جرّب فصل رد الأداة عن تفويض المستخدم في درس MCP</a>
+            <ProductionReference referenceKey="claimed-approval" href="/learn/mcp-protocol#mcp-result-authority-proof" className={styles.secondary}>جرّب فصل رد الأداة عن تفويض المستخدم في درس MCP</ProductionReference>
             <a href="#ai-evaluation-blank" className={styles.secondary}>وثّق مصدر التفويض وفحص بوابة الحفظ في القالب الفارغ</a>
           </div>
         </section>
@@ -299,7 +301,7 @@ export function DraftReviewExample() {
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب الردود</a>
         </details>
         <p>نفس الفكرة بتظهر في البحث العادي: الطلب الأول والثالث ممكن يحملوا نفس الكلمات، لكن كل واحد إله رقم مختلف. المحاكاة ما بتشغّل نموذج ولا بتختبر حفظ المسودة.</p>
-        <a href={`/learn/react-components-state#${REACT_SEARCH_PRACTICE[0]}`} className={`${styles.secondary} mt-2`}>جرّب رجوع عبارة البحث لمدخلها الأول</a>
+        <ProductionReference referenceKey="stale-search" href={`/learn/react-components-state#${REACT_SEARCH_PRACTICE[0]}`} className={`${styles.secondary} mt-2`}>جرّب رجوع عبارة البحث لمدخلها الأول</ProductionReference>
         <DraftExampleReturn id={DRAFT_STALE_RESPONSE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
@@ -311,7 +313,7 @@ export function DraftReviewExample() {
           <div><dt>شو تفحص؟</dt><dd>أخّر الرد في الاختبار، وألغِ الاقتراح قبل وصوله من غير تغيير النص. خلّي الرد يوصل بعدها وتحقّق إن المراجعة ما انفتحت، وإن النص واللائحة بقوا كما هم. هذا تصميم اختبار، مش نتيجة تشغيل.</dd></div>
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الإلغاء والرد المتأخر</a>
-        <a href={`/learn/production/15#${QA_CANCEL_RETRY_ID}`} className={`${styles.secondary} mt-2`}>راجع فحص إلغاء طلب ثم بدء طلب جديد</a>
+        <ProductionReference referenceKey="cancel-qa" href={`/learn/production/15#${QA_CANCEL_RETRY_ID}`} className={`${styles.secondary} mt-2`}>راجع فحص إلغاء طلب ثم بدء طلب جديد</ProductionReference>
         <DraftExampleReturn id="draft-case-cancelled" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -676,7 +678,7 @@ export function DraftReviewExample() {
           <p><strong>سؤالان إضافيان لم نضفهما للمفتاح الجديد:</strong> <bdi dir="ltr">Q5</bdi> صياغة مختلفة لموعد المجموعة ب بقيت بلا جواب؛ <bdi dir="ltr">Q6</bdi> الصياغة المباشرة للمجموعة ب بقيت صحيحة. هذه أمثلة تدريبية إضافية، مش مجموعة تقييم عمياء أو دليل تعميم على أسئلة الطلاب الحقيقيين.</p>
           <p>إذا حسّنت القاعدة في مشروعك، احتفظ بالنتيجة القديمة وابنِ مجموعة مستقلة للقياس مسبقًا. لا تضف السؤال للمفتاح ثم تدّعي إنك اختبرت فهم صياغة لم تستخدمها في الضبط.</p>
         </section>
-        <section className={`${styles.traceTakeaways} no-print`} aria-labelledby="draft-faq-rule-practice">
+        <section className={`${styles.traceTakeaways} no-print`} aria-labelledby="draft-faq-rule-practice" data-reading-reference-ignore>
           <h3 id="draft-faq-rule-practice">جرّب القاعدتين بنفسك على سؤال تدريبي</h3>
           <FaqRulePractice />
         </section>
@@ -688,7 +690,7 @@ export function DraftReviewExample() {
           <div className="no-print flex min-w-0 flex-wrap gap-2">
             <CopyTextWithFallback text={FAQ_EVALUATION_INPUT} contextLabel="مدخل مقارنة الأسئلة الأربعة" />
             <a href={FAQ_EVALUATION_INPUT_URL} download={FAQ_EVALUATION_INPUT_FILENAME} className={styles.secondary} aria-describedby="draft-faq-download-scope">نزّل مدخل الأسئلة الأربعة <bdi dir="ltr" className="[overflow-wrap:anywhere]">{FAQ_EVALUATION_INPUT_FILENAME}</bdi></a>
-            <a href="/models#model-trial-template" className={styles.secondary}>راجع طريقة المقارنة في دليل الموديلات</a>
+            <ProductionReference referenceKey="faq-models" href="/models#model-trial-template" className={styles.secondary}>راجع طريقة المقارنة في دليل الموديلات</ProductionReference>
           </div>
           <p id="draft-faq-download-scope">النسخ والتنزيل اختياريان؛ الملف نفس النص أعلاه، بدون أحكام أو بيانات مشروعك. ما بيرسل الملف لأي موديل. إذا اخترت اختبار المرفق، أعطِ نفس الملف للخيارين وتحقّق مما وصلهما؛ لا تقارن رفع المرفق بلصق النص كأنهما نفس المسار. إذا تعذّر التحقق سجّل «النص الواصل غير مؤكّد». دون JavaScript نزّل الملف أو حدّد النص يدويًا.</p>
         </section>
@@ -708,7 +710,7 @@ export function DraftReviewExample() {
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب مقارنة القاعدة والاقتراح</a>
-          <a href="/start#start-ai-decision" className={styles.secondary}>ارجع لقرار إضافة ميزة ذكاء في صفحة البداية</a>
+          <ProductionReference referenceKey="faq-start" href="/start#start-ai-decision" className={styles.secondary}>ارجع لقرار إضافة ميزة ذكاء في صفحة البداية</ProductionReference>
           <DraftExampleReturn id={FAQ_BASELINE_CASE_ID} />
         </div>
       </details>
@@ -731,6 +733,6 @@ export function DraftReviewExample() {
           <a href={`#${NO_MODEL_ROUTING_PROOF_ID}`} className={`${styles.secondary} mt-2`}>جرّب القاعدة نفسها في صندوق محلي اصطناعي</a>
         </section>
       </aside>
-    </section>
+    </ProductionReadingScope>
   );
 }

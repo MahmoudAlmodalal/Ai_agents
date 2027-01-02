@@ -1,0 +1,120 @@
+'use client';
+
+import {createContext,useContext,useEffect,useRef,useState,type MouseEvent,type ReactNode} from 'react';
+import {useRouter} from 'next/navigation';
+import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import styles from './production.module.css';
+
+type ReadingReturn={opened:number[];opener:string};
+type ReadingKind='release'|'draft';
+const configs={
+  release:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-release-reference',statusId:'release-reference-status',
+    headingId:'release-practice-title',offlineText:'أمثلة القرار والقالب داخل الصفحة متاحان.',
+  },
+  draft:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-draft-reference',statusId:'draft-reference-status',
+    headingId:'draft-review-title',offlineText:'أمثلة المراجعة والقالب داخل الصفحة متاحان.',
+  },
+} as const;
+type ContextValue={
+  ready:boolean;
+  offline:boolean;
+  kind:ReadingKind;
+  guard:(event:MouseEvent<HTMLAnchorElement>)=>boolean;
+  navigate:(event:MouseEvent<HTMLAnchorElement>,key:string,destination:string)=>void;
+};
+const ReferenceContext=createContext<ContextValue|null>(null);
+function readingDetails(section:HTMLElement|null){
+  // Interactive exercise results can add/remove disclosures. Do not address
+  // later authored details by indices that include such temporary elements.
+  return Array.from(section?.querySelectorAll('details')||[])
+    .filter(details=>!details.closest('[data-reading-reference-ignore]'));
+}
+
+export function ProductionReadingScope({kind,children}:{kind:ReadingKind;children:ReactNode}){
+  const config=configs[kind];
+  const [ready,setReady]=useState(false);
+  const [offline,setOffline]=useState(false);
+  const [restored,setRestored]=useState<(ReadingReturn&{from:string})|null>(null);
+  const section=useRef<HTMLElement>(null);
+  const router=useRouter();
+  useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online',sync);
+    window.addEventListener('offline',sync);
+    return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
+  },[]);
+  useEffect(()=>{
+    const from=window.location.href;
+    return config.history.takeAfterTraversal(from,previous=>{
+      if(!section.current?.isConnected)return;
+      if(previous&&window.location.href===from)setRestored({...previous,from});
+      setReady(true);
+    });
+  },[config]);
+  useEffect(()=>{
+    if(!restored)return;
+    const frame=requestAnimationFrame(()=>{
+      if(window.location.href===restored.from&&section.current){
+        const opened=new Set(restored.opened);
+        readingDetails(section.current).forEach((details,index)=>{
+          if(opened.has(index))details.open=true;
+        });
+        // The same destination may be linked from several distinct cases.
+        const match=Array.from(section.current.querySelectorAll<HTMLAnchorElement>('a['+config.attribute+']'))
+          .filter(link=>link.getAttribute(config.attribute)===restored.opener);
+        if(match.length===1)restoreResultFocus(match[0],document.getElementById(window.location.hash.slice(1)));
+      }
+      setRestored(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[restored,config]);
+
+  function guard(event:MouseEvent<HTMLAnchorElement>){
+    if(offline||!navigator.onLine){
+      event.preventDefault();
+      if(!navigator.onLine)setOffline(true);
+      return false;
+    }
+    return true;
+  }
+  function navigate(event:MouseEvent<HTMLAnchorElement>,key:string,destination:string){
+    if(!guard(event)||!ready||!internalSameTabLink(event))return;
+    event.preventDefault();
+    const opened=readingDetails(section.current)
+      .flatMap((details,index)=>details.open?[index]:[]);
+    config.history.remember(window.location.href,{opened,opener:key});
+    router.push(destination);
+  }
+
+  return <ReferenceContext.Provider value={{ready,offline,kind,guard,navigate}}>
+    <section ref={section} className={styles.workedTrace} aria-labelledby={config.headingId}>{children}</section>
+  </ReferenceContext.Provider>;
+}
+
+export function ProductionReferenceStatus(){
+  const scope=useContext(ReferenceContext);
+  const config=configs[scope?.kind??'release'];
+  return <p id={config.statusId} className="no-print mt-2 text-xs leading-6" aria-live="polite">
+    {scope?.offline?'المتصفح بدون اتصال؛ روابط المراجع تنتظر الاتصال. '+config.offlineText:
+      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
+  </p>;
+}
+
+export function ProductionReference({referenceKey,href,className,children}:{
+  referenceKey:string;href:string;className?:string;children:ReactNode;
+}){
+  const scope=useContext(ReferenceContext);
+  const offline=scope?.offline??false;
+  const config=configs[scope?.kind??'release'];
+  return <a {...{[config.attribute]:referenceKey}} href={offline?undefined:href}
+    className={(className??'')+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}
+    role={offline?'link':undefined} tabIndex={offline?0:undefined} aria-disabled={offline||undefined}
+    aria-describedby={config.statusId}
+    onAuxClick={event=>scope?.guard(event)}
+    onClick={event=>scope?.navigate(event,referenceKey,href)}>{children}</a>;
+}
