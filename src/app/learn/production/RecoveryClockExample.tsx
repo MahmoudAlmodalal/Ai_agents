@@ -1,6 +1,7 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { RESTORE_CLOCK_EXAMPLE as clock, restoreClockResult } from '@/src/data/recoveryClockExample';
 import { INCIDENT_BLANK_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_RESTORE_POINT_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import styles from './production.module.css';
 
 function time(minutes: number) {
@@ -11,9 +12,10 @@ const result = restoreClockResult(clock.outage,clock.fileRestored,clock.confirme
 const unknown = restoreClockResult(clock.outage,clock.fileRestored,null,clock.targetMinutes)!;
 
 export function RecoveryClockExample(){
-  return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
+  return <ProductionReadingScope kind="recoveryClock">
     <summary id={INCIDENT_RESTORE_CLOCK_ID} className={styles.jumpTarget}>خلصت استعادة الملف. إمتى بنحسب رجوع الخدمة؟</summary>
     <OpenDetailsFragment prefix={INCIDENT_RESTORE_CLOCK_ID} openBeforeNavigation/>
+    <ProductionReferenceStatus />
     <section aria-labelledby="incident-restore-clock-title">
       <p className={styles.eyebrow}>حالة افتراضية · تمرين معزول</p>
       <h3 id="incident-restore-clock-title">لا توقف ساعة التعافي قبل التحقق من الهدف والرحلة</h3>
@@ -43,11 +45,11 @@ export function RecoveryClockExample(){
         </div>
       </details>
       <div className={styles.evidenceSheetActions}>
-        <a href="/learn/project-operations-runbook#restore-target-probe-proof" className={styles.secondary}>جرّب مثال هوية اتصال الاستعادة (الموضوع 55)</a>
+        <ProductionReference referenceKey="target-probe" href="/learn/project-operations-runbook#restore-target-probe-proof" className={styles.secondary}>جرّب مثال هوية اتصال الاستعادة (الموضوع 55)</ProductionReference>
         <a href={`#${INCIDENT_RESTORE_POINT_ID}`} className={styles.secondary}>قارن مع حالة فقد بيانات داخل الفترة</a>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>انتقل لقالب سجل المراقبة</a>
         <a href={`#${INCIDENT_BLANK_ID}`} className={styles.secondary}>افتح النص الفارغ لتسجيل دليلك</a>
       </div>
     </section>
-  </details>;
+  </ProductionReadingScope>;
 }

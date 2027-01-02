@@ -2,17 +2,19 @@ import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_RESTORE_POINT_ID, INCIDENT_RESTORE_WRITE_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import styles from './production.module.css';
 
 
 export function IncidentRunbookTemplate() {
-  return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
+  return <ProductionReadingScope kind="incidentRunbook">
     <summary id={INCIDENT_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق نسبة الفشل</summary>
     <OpenDetailsFragment prefix={INCIDENT_WORKSHEET_ID} openBeforeNavigation />
+    <ProductionReferenceStatus />
     <p>انسخه إلى <code dir="ltr">runbook.md</code>. اكتب ما رصدته، واترك السبب غير مؤكّد إلى أن تفحص فرضيتك. المثال ما قاس خدمة حقيقية.</p>
     <div className={styles.traceTakeaways}>
       <p><strong>إذا مشروعك بحاجة لاستعادة بيانات:</strong> وجود نسخة احتياطية ما بثبت إنها ترجع. جرّب ببيانات اصطناعية في بيئة معزولة، وسجّل إمتى رجعت الرحلة وكم من البيانات ممكن يضيع. إذا ما جرّبت، اكتب «لم يُشغّل» والسبب. وإذا عندك تقرير للتمرين، اربطه بدل ما تكرر النتيجة.</p>
-      <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>افتح المثال المحلول لاستعادة البيانات</a>
+      <ProductionReference referenceKey="restore-drill" href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>افتح المثال المحلول لاستعادة البيانات</ProductionReference>
       <a href={`#${INCIDENT_RESTORE_CLOCK_ID}`} className={styles.secondary}>راجع متى يتوقف حساب زمن التعافي</a>
       <a href={`#${INCIDENT_RESTORE_POINT_ID}`} className={styles.secondary}>راجع تغطية السجلات ونقطة فقد البيانات</a>
       <a href={`#${INCIDENT_RESTORE_WRITE_ID}`} className={styles.secondary}>راجع فحص إنشاء سجل جديد بعد الاستعادة</a>
@@ -56,5 +58,5 @@ export function IncidentRunbookTemplate() {
         <a href="#incident-oldest-pending-age" className={styles.secondary}>راجع مثال عمر أقدم طلب معلّق</a>
       </div>
     </section>
-  </details>;
+  </ProductionReadingScope>;
 }

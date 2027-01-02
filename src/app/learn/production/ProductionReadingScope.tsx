@@ -6,19 +6,39 @@ import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFoc
 import styles from './production.module.css';
 
 type ReadingReturn={opened:number[];opener:string};
-type ReadingKind='release'|'draft';
 const configs={
   release:{
     history:createHistoryScopedNavigationReturn<ReadingReturn>(),
     attribute:'data-release-reference',statusId:'release-reference-status',
-    headingId:'release-practice-title',offlineText:'أمثلة القرار والقالب داخل الصفحة متاحان.',
+    tag:'section',headingId:'release-practice-title',offlineText:'أمثلة القرار والقالب داخل الصفحة متاحان.',
   },
   draft:{
     history:createHistoryScopedNavigationReturn<ReadingReturn>(),
     attribute:'data-draft-reference',statusId:'draft-reference-status',
-    headingId:'draft-review-title',offlineText:'أمثلة المراجعة والقالب داخل الصفحة متاحان.',
+    tag:'section',headingId:'draft-review-title',offlineText:'أمثلة المراجعة والقالب داخل الصفحة متاحان.',
+  },
+  incident:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-incident-reference',statusId:'incident-reference-status',
+    tag:'section',headingId:'incident-rate-title',offlineText:'أمثلة القراءة والقالب داخل الصفحة متاحان.',
+  },
+  recoveryClock:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-recovery-clock-reference',statusId:'recovery-clock-reference-status',
+    tag:'details',headingId:'incident-restore-clock',offlineText:'حساب التعافي والقالب داخل الصفحة متاحان.',
+  },
+  recoveryWrite:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-recovery-write-reference',statusId:'recovery-write-reference-status',
+    tag:'details',headingId:'incident-restore-new-write',offlineText:'مثال الكتابة والقالب داخل الصفحة متاحان.',
+  },
+  incidentRunbook:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-incident-runbook-reference',statusId:'incident-runbook-reference-status',
+    tag:'details',headingId:'incident-runbook-worksheet',offlineText:'سجل المراقبة والقالب داخل الصفحة متاحان.',
   },
 } as const;
+type ReadingKind=keyof typeof configs;
 type ContextValue={
   ready:boolean;
   offline:boolean;
@@ -30,8 +50,11 @@ const ReferenceContext=createContext<ContextValue|null>(null);
 function readingDetails(section:HTMLElement|null){
   // Interactive exercise results can add/remove disclosures. Do not address
   // later authored details by indices that include such temporary elements.
-  return Array.from(section?.querySelectorAll('details')||[])
+  const nested=Array.from(section?.querySelectorAll('details')||[])
     .filter(details=>!details.closest('[data-reading-reference-ignore]'));
+  // Recovery worksheets are native root disclosures, not nested sections.
+  if(section instanceof HTMLDetailsElement)nested.unshift(section);
+  return nested;
 }
 
 export function ProductionReadingScope({kind,children}:{kind:ReadingKind;children:ReactNode}){
@@ -92,7 +115,9 @@ export function ProductionReadingScope({kind,children}:{kind:ReadingKind;childre
   }
 
   return <ReferenceContext.Provider value={{ready,offline,kind,guard,navigate}}>
-    <section ref={section} className={styles.workedTrace} aria-labelledby={config.headingId}>{children}</section>
+     {config.tag==='details'?
+      <details ref={element=>{section.current=element;}} className={`${styles.workshopHelp} ${styles.workedTrace}`}>{children}</details>:
+      <section ref={section} className={styles.workedTrace} aria-labelledby={config.headingId}>{children}</section>}
   </ReferenceContext.Provider>;
 }
 
@@ -101,7 +126,7 @@ export function ProductionReferenceStatus(){
   const config=configs[scope?.kind??'release'];
   return <p id={config.statusId} className="no-print mt-2 text-xs leading-6" aria-live="polite">
     {scope?.offline?'المتصفح بدون اتصال؛ روابط المراجع تنتظر الاتصال. '+config.offlineText:
-      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
+      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':scope.kind==='incidentRunbook'?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
   </p>;
 }
 

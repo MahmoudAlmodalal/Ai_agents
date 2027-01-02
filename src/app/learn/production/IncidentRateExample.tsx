@@ -2,6 +2,7 @@ import { PRODUCTION_INCIDENT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { INCIDENT_CASE_INDEX_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, RELEASE_MISSING_INTERVAL_PATH } from '@/src/lib/productionAnchors';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import styles from './production.module.css';
 
 const deviceMix = [
@@ -57,10 +58,11 @@ function IncidentExampleReturn({ id }: { id: IncidentExampleId }) {
 
 export function IncidentRateExample() {
   return (
-    <section className={styles.workedTrace} aria-labelledby="incident-rate-title">
+    <ProductionReadingScope kind="incident">
       <p className={styles.eyebrow}>قراءة إشارة · أرقام افتراضية</p>
       <h2 id="incident-rate-title" tabIndex={-1} className={styles.jumpTarget}>أخطاء أقل، بس نسبة الفشل أعلى؟</h2>
       <p>قارن محاولات حفظ الواجب خلال فترتين مدة كل وحدة ساعة، واحدة قبل إصدار تجريبي والثانية بعده. نسبة الفشل هي عدد المحاولات الفاشلة مقسومًا على كل محاولات الحفظ.</p>
+      <ProductionReferenceStatus />
       <figure className={styles.rateFigure} aria-labelledby="save-rate-chart">
         <figcaption id="save-rate-chart">نسبة فشل الحفظ لكل فترة</figcaption>
         <dl className={styles.rateRows}>
@@ -147,7 +149,7 @@ export function IncidentRateExample() {
           <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>افتح قالب سجل الحادث الفارغ</a>
         </div>
         <p>المحاولات اللي ما وصلت نتائجها بتضلّ مجهولة. أما لو التقرير كتب صفر مكان فجوة معروفة، عندك مخالفة قابلة للفحص في التقرير، حتى لو السبب لسه مش معروف.</p>
-        <a className={styles.secondary} href={RELEASE_MISSING_INTERVAL_PATH}>ارجع لمثال فجوة القياس في ملف التصدير</a>
+        <ProductionReference referenceKey="report-gap" className={styles.secondary} href={RELEASE_MISSING_INTERVAL_PATH}>ارجع لمثال فجوة القياس في ملف التصدير</ProductionReference>
         <IncidentExampleReturn id={INCIDENT_COVERAGE_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
@@ -381,7 +383,7 @@ export function IncidentRateExample() {
           </dl>
           <p>قبل الإغلاق، افحص في بيئة معزولة معرّفات الطلبات من مصدر القبول والنتيجة، وحدّد أي حالات تدخل في عدّاد المعلّقات. سجّل وقت كل لقطة وعمر أقدم طلب فيها والمهلة المتّفق عليها. افصل عمر طلب لم يكتمل عن مدة طلب مكتمل؛ إذا وقت قبوله أو حالة الطلبات ناقصة، سجّل الحدّ أو الحكم «غير مؤكّد» عندما لا يكفي الدليل. تابع الطلب القديم دون إعادة إرساله بلا تحقق. ما قسنا طابورًا حقيقيًا أو عرفنا نتيجة نهائية له في المثال.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href="/learn/production/18#release-queued-job-version" className={styles.secondary}>راجع توافق الطلبات المعلّقة عند تغيير الإصدار</a>
+            <ProductionReference referenceKey="queued-version" href="/learn/production/18#release-queued-job-version" className={styles.secondary}>راجع توافق الطلبات المعلّقة عند تغيير الإصدار</ProductionReference>
             <a href={`#${INCIDENT_BLANK_ID}`} className={styles.secondary}>وثّق عدد الطلبات وعمر أقدمها في القالب الفارغ</a>
           </div>
         </section>
@@ -656,6 +658,6 @@ export function IncidentRateExample() {
         <p><strong>شو لاحظنا؟</strong> عدد المحاولات الفاشلة نزل، بس احتمال فشل الحفظ في العيّنة صار ثلاثة أضعاف. عدد المحاولات الكلي تغيّر، فلا تقارن الأعداد لوحدها.</p>
         <p><strong>شو لسه ما بنعرف؟</strong> التغيّر صار بعد الإصدار، بس التوقيت ما بثبت السبب. قبل ما تقرر تتراجع، سجّل في <code dir="ltr">runbook.md</code> الفترتين، الإصدار، ومعرّف طلب تجريبي فشل، وقارن سجلّه مع طلب نجح بدون نسخ بيانات شخصية.</p>
       </div>
-    </section>
+    </ProductionReadingScope>
   );
 }
