@@ -3,6 +3,7 @@
 import {createContext,useContext,useEffect,useRef,useState,type MouseEvent,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import {PORTFOLIO_EVIDENCE_ID} from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 type ReadingReturn={opened:number[];opener:string};
@@ -11,6 +12,11 @@ const configs={
     history:createHistoryScopedNavigationReturn<ReadingReturn>(),
     attribute:'data-release-reference',statusId:'release-reference-status',
     tag:'section',headingId:'release-practice-title',offlineText:'أمثلة القرار والقالب داخل الصفحة متاحان.',
+  },
+  portfolio:{
+    history:createHistoryScopedNavigationReturn<ReadingReturn>(),
+    attribute:'data-portfolio-reference',statusId:'portfolio-reference-status',
+    tag:'section',headingId:'portfolio-evidence-title',offlineText:'الأمثلة وقالب أدلة ملف الإنجاز داخل الصفحة متاحان.',
   },
   cleanStart:{
     history:createHistoryScopedNavigationReturn<ReadingReturn>(),
@@ -122,7 +128,8 @@ export function ProductionReadingScope({kind,children}:{kind:ReadingKind;childre
   return <ReferenceContext.Provider value={{ready,offline,kind,guard,navigate}}>
      {config.tag==='details'?
       <details ref={element=>{section.current=element;}} className={`${styles.workshopHelp} ${styles.workedTrace}`}>{children}</details>:
-      <section ref={section} className={styles.workedTrace} aria-labelledby={config.headingId}>{children}</section>}
+      <section ref={section} id={kind==='portfolio'?PORTFOLIO_EVIDENCE_ID:undefined} tabIndex={kind==='portfolio'?-1:undefined}
+        className={kind==='portfolio'?styles.workedTrace+' '+styles.jumpTarget:styles.workedTrace} aria-labelledby={config.headingId}>{children}</section>}
   </ReferenceContext.Provider>;
 }
 
@@ -131,12 +138,12 @@ export function ProductionReferenceStatus(){
   const config=configs[scope?.kind??'release'];
   return <p id={config.statusId} className="no-print mt-2 text-xs leading-6" aria-live="polite">
     {scope?.offline?'المتصفح بدون اتصال؛ روابط المراجع تنتظر الاتصال. '+config.offlineText:
-      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع'+(scope.kind==='cleanStart'?' داخل المسار':'')+' يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':scope.kind==='incidentRunbook'?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
+      scope?.ready?'روابط المراجع تحتاج اتصالًا. الرجوع بزر المتصفح بعد مرجع'+(scope.kind==='cleanStart'?' داخل المسار':'')+' يعيد فتح الحالات السابقة ويرجعك للرابط نفسه في نفس التصفح، دون حفظ على الجهاز.'+(scope.kind==='draft'?' لا يعيد إجابات المحاكاة أو حالة النسخ.':(scope.kind==='incidentRunbook'||scope.kind==='portfolio')?' لا يعيد حالة النسخ.':''):'روابط المراجع تحتاج اتصالًا.'}
   </p>;
 }
 
-export function ProductionReference({referenceKey,href,className,children}:{
-  referenceKey:string;href:string;className?:string;children:ReactNode;
+export function ProductionReference({referenceKey,href,className,ariaLabel,children}:{
+  referenceKey:string;href:string;className?:string;ariaLabel?:string;children:ReactNode;
 }){
   const scope=useContext(ReferenceContext);
   const offline=scope?.offline??false;
@@ -144,7 +151,7 @@ export function ProductionReference({referenceKey,href,className,children}:{
   return <a {...{[config.attribute]:referenceKey}} href={offline?undefined:href}
     className={(className??'')+(offline?' cursor-not-allowed !text-[var(--text-muted)]':'')}
     role={offline?'link':undefined} tabIndex={offline?0:undefined} aria-disabled={offline||undefined}
-    aria-describedby={config.statusId}
+    aria-label={ariaLabel} aria-describedby={config.statusId}
     onAuxClick={event=>scope?.guard(event)}
     onClick={event=>scope?.navigate(event,referenceKey,href)}>{children}</a>;
 }

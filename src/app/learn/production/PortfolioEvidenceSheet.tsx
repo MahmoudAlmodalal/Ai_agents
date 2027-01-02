@@ -1,8 +1,9 @@
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
-import { PORTFOLIO_EVIDENCE_ID, PORTFOLIO_SHEET_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
+import { ProductionReadingScope, ProductionReference, ProductionReferenceStatus } from './ProductionReadingScope';
 import styles from './production.module.css';
 
 const lessonNumber = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
@@ -13,10 +14,11 @@ function ApplyToPortfolio({ label }: { label: string }) {
 
 export function PortfolioEvidenceSheet({ template }: { template: string }) {
   return (
-    <section id={PORTFOLIO_EVIDENCE_ID} className={`${styles.workedTrace} ${styles.jumpTarget}`} tabIndex={-1} aria-labelledby="portfolio-evidence-title">
+    <ProductionReadingScope kind="portfolio">
       <p className={styles.eyebrow}>قالب اختياري</p>
       <h2 id="portfolio-evidence-title">اجمع أدلة مشروعك لملف الإنجاز</h2>
       <p>نزّل ملف <code dir="ltr">{PORTFOLIO_SHEET_FILENAME}</code> أو انسخ القالب لمستودع مشروعك. هو فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها ورابط الدليل. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
+      <ProductionReferenceStatus />
       <OpenDetailsFragment prefix={PORTFOLIO_SHEET_ID} />
       <details className={styles.workshopHelp}>
         <summary id={PORTFOLIO_SHEET_ID} className={styles.jumpTarget}>افتح قالب أدلة ملف الإنجاز</summary>
@@ -36,7 +38,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <div><dt>المتوقّع والمشاهَد في المثال</dt><dd>المتوقّع ظهور واجب واحد بعد الحفظ. في المثال ظهر واجب واحد بالقائمة.</dd></div>
             <div><dt>الدليل وحدّه</dt><dd>اربط السطر بتقرير الفحص الذي تملكه. الحالة ما اختبرت الحفظ بعد انقطاع الاتصال. إذا ما عندك تقرير، لا تحط رابطًا وهميًا.</dd></div>
           </dl>
-          <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق الاختبار نفسه</a>
+          <ProductionReference referenceKey="test-worksheet" href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق الاختبار نفسه</ProductionReference>
         </div>
         <section className={styles.traceTakeaways} aria-labelledby="portfolio-exact-evidence">
           <h3 id="portfolio-exact-evidence" tabIndex={-1} className={styles.jumpTarget}>تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟</h3>
@@ -50,7 +52,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p><strong>ولو صدّرنا التقرير بعد الاختبار بأيام؟</strong> في مثال افتراضي، فحصنا النسخة «أ» يوم الاثنين، وصدّرنا نفس نتيجة التشغيل إلى <bdi dir="ltr">PDF</bdi> يوم الخميس بعد تجهيز النسخة «ب». تاريخ تصدير الملف مش تاريخ تشغيل الاختبار، وما بيثبت إن «ب» انجرّبت.</p>
             <p>خلي وقت التشغيل ومعرّف النسخة مرتبطين بالنتيجة. إذا تاريخ الفحص مش موجود، اكتب «وقت الفحص غير مؤكّد» بدل ما تنقل تاريخ الملف. لو جرّبت «ب» لاحقًا، أضف سطرًا جديدًا بدليله وما تستبدل نتيجة «أ».</p>
           </details>
-          <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={styles.secondary}>افتح مسودة لتوثيق كل حالة في تقرير الاختبار</a>
+          <ProductionReference referenceKey="test-report" href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={styles.secondary}>افتح مسودة لتوثيق كل حالة في تقرير الاختبار</ProductionReference>
           <ApplyToPortfolio label="دوّن مكان دليلك في القالب الفارغ" />
           <a href="#portfolio-shortcut-exact-evidence" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار مكان الدليل</a>
         </section>
@@ -85,7 +87,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p><strong>مثال افتراضي:</strong> لقطة لقائمة الواجبات في النسخة «أ» بتبيّن فلتر «الواجبات المفتوحة»، الصفحة ١، وثلاثة صفوف. الفريق ما فتح صفحة ثانية وما نزّل ملف التصدير. وما في عدّ مستقل لكل الواجبات.</p>
             <p><strong>الصياغة المناسبة:</strong> «ظهر ثلاثة صفوف في الصفحة الأولى مع فلتر الواجبات المفتوحة». ما تقول «هاي كل الواجبات» أو «التصدير فيه نفس الصفوف». عدد الصفوف اللي شفناها مش عدد كل السجلات، والتصدير لم يُفحص.</p>
             <p>سجّل الفلتر والصفحة الظاهرين. إذا قصّيت اللقطة وخفيت هالسياق، أضفه بالنص فقط إذا توثّق وقت الفحص. بدون دليل عليه، اكتب إن الفلتر أو الصفحة غير مؤكّدَين. لو مطلوب إثبات التصدير، قارنه بمصدر مستقل من نفس البيانات والفلتر.</p>
-            <a href={productionWorksheetPath(18, 'release-report-row-scope')} className={styles.secondary}>راجع فحص صفوف التصدير في محاضرة ١٨</a>
+            <ProductionReference referenceKey="row-scope" href={productionWorksheetPath(18, 'release-report-row-scope')} className={styles.secondary}>راجع فحص صفوف التصدير في محاضرة ١٨</ProductionReference>
           </details>
           <details className={styles.workshopHelp}>
             <summary id="portfolio-retest-evidence" className={styles.jumpTarget}>أعدت الفحص بعد الإصلاح. شو أعرض عن النتيجتين؟</summary>
@@ -95,9 +97,9 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
               <div><dt>بعد الإصلاح · <bdi dir="ltr"><code>FOCUS-01-B</code></bdi></dt><dd>الوصول للزر نجح على النسخة «ب» ضمن نفس الشروط. التفعيل والحفظ لم يُفحصا في الإعادة.</dd></div>
             </dl>
             <p>في العرض قل «أعدنا فحص الوصول للزر ونجح على ب». ما تقول «الحفظ بالكيبورد صار ناجحًا». نتيجة الإعادة ما بتمسح الفشل الأول، ولا بتعوّض اختبار الخطوات اللي ما جرّبتها.</p>
-            <a href={productionWorksheetPath(15, 'qa-proof-keyboard-path')} className={styles.secondary}>راجع الفرق بين الوصول للزر وتفعيله</a>
+            <ProductionReference referenceKey="keyboard-path" href={productionWorksheetPath(15, 'qa-proof-keyboard-path')} className={styles.secondary}>راجع الفرق بين الوصول للزر وتفعيله</ProductionReference>
           </details>
-          <a href={productionWorksheetPath(15, 'qa-proof-partial-journey')} className={styles.secondary}>راجع مثال خطوة نجحت وخطوة لم تُفحص</a>
+          <ProductionReference referenceKey="partial-journey" href={productionWorksheetPath(15, 'qa-proof-partial-journey')} className={styles.secondary}>راجع مثال خطوة نجحت وخطوة لم تُفحص</ProductionReference>
           <ApplyToPortfolio label="اكتب حدود دليلك في القالب الفارغ" />
           <a href="#portfolio-shortcut-claim-scope" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار حدود الدليل</a>
         </section>
@@ -123,7 +125,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p><strong>مثال افتراضي:</strong> المراجع المصرّح له فتح نتيجة الحالة <bdi dir="ltr"><code>REVIEW-21</code></bdi> في التقرير الخاص. نسخة ملف الإنجاز العامة جمهورها مختلف. فتح التقرير بحساب المراجع يثبت وصوله هو، مش صلاحية الرابط للنشر أو وصول زائر بلا حساب.</p>
             <p>خلّي مرجع التقرير الخاص في تسليم المراجع فقط. بالنسخة العامة، إذا مسموح، استخدم ملخّصًا منقّحًا يدعم نفس الجملة وافحص الموضع النهائي بصلاحيات الزائر. إذا ما جهّزت بديلًا، اكتب «الدليل التفصيلي غير متاح للنشر» بدون الرابط الخاص. فحص الزائر لم يُنفّذ في المثال، وما انغيّرت أي صلاحية.</p>
           </details>
-          <a href={productionWorksheetPath(20, 'demo-sharing-check')} className={styles.secondary}>شوف مثال فحص الرابط بصلاحيات المشاهد</a>
+          <ProductionReference referenceKey="sharing-check" href={productionWorksheetPath(20, 'demo-sharing-check')} className={styles.secondary}>شوف مثال فحص الرابط بصلاحيات المشاهد</ProductionReference>
           <ApplyToPortfolio label="دوّن شو متاح للمراجع في القالب الفارغ" />
           <a href="#portfolio-shortcut-reviewer-access" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار إتاحة الدليل</a>
         </aside>
@@ -140,16 +142,16 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <li key={lesson} className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
               <p className="mb-1 break-words text-sm font-bold">المحاضرة {lessonNumber.format(lesson)}: <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{artifact}</bdi></code></p>
               <div className="flex flex-wrap gap-2">
-                <a href={productionWorksheetPath(lesson, PRODUCTION_OUTPUT_ID)} className={styles.secondary} aria-label={`راجع المخرج المطلوب: ${artifact}`}>راجع المخرج المطلوب</a>
-                <a href={productionWorksheetPath(lesson, id)} className={styles.secondary} aria-label={`افتح قالب المحاضرة الفارغ: ${artifact}`}>افتح قالب المحاضرة الفارغ</a>
+                <ProductionReference referenceKey={`output-${lesson}`} href={productionWorksheetPath(lesson, PRODUCTION_OUTPUT_ID)} className={styles.secondary} ariaLabel={`راجع المخرج المطلوب: ${artifact}`}>راجع المخرج المطلوب</ProductionReference>
+                <ProductionReference referenceKey={`worksheet-${lesson}`} href={productionWorksheetPath(lesson, id)} className={styles.secondary} ariaLabel={`افتح قالب المحاضرة الفارغ: ${artifact}`}>افتح قالب المحاضرة الفارغ</ProductionReference>
               </div>
             </li>
           ))}
         </ul>
       </nav>
       <p className="mt-3 text-sm">
-        <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline underline-offset-4`}>افتح قائمة قوالب الإنتاج</a>
+        <ProductionReference referenceKey="worksheet-directory" href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline underline-offset-4`}>افتح قائمة قوالب الإنتاج</ProductionReference>
       </p>
-    </section>
+    </ProductionReadingScope>
   );
 }
