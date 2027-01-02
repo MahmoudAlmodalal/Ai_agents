@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {expectFastapiCopyOnlyResults,fastapiCopyOnlyFiles} from './support/training-code-inventory';
 
 const route='/learn/training-files';
 const name='read_revalidation_lab.mjs';
@@ -73,12 +74,11 @@ test('mixed partial filename search exposes separate copy-only matches without h
   const show=search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/});
   const hide=search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/});
   const nativeCount=await page.locator('[data-training-kind]').count();
-  const expectedCodes=['fastapi_response_boundary_lab.py','fastapi_patch_lab.py','fastapi_merged_invariant_lab.py','fastapi_dependency_lab.py','fastapi_lifespan_lab.py','fastapi_alias_contract_lab.py','fastapi_background_lab.py','fastapi_query_cardinality_lab.py','fastapi_route_order_lab.py'];
   await field.fill('fastapi');
   await expect(files).toHaveCount(1);
   await expect(files.first()).toContainText('fastapi_contract_lab.py');
   await expect(status).toContainText('أسماء ملفات مطابقة: 1');
-  await expect(status).toContainText('أمثلة كود إضافية مطابقة للنسخ: 9');
+  await expect(status).toContainText('أمثلة كود إضافية مطابقة للنسخ: '+fastapiCopyOnlyFiles.length);
   await expect(show).toHaveAttribute('aria-expanded','false');
   await expect(show).toHaveAttribute('aria-controls','training-code-results-panel');
   await expect(panel).toBeHidden();
@@ -91,8 +91,7 @@ test('mixed partial filename search exposes separate copy-only matches without h
   await expect(hide).toBeFocused();
   await expect(hide).toHaveAttribute('aria-expanded','true');
   await expect(panel).toBeVisible();
-  await expect(code).toHaveCount(expectedCodes.length);
-  expect(await code.evaluateAll(links=>links.map(link=>link.parentElement!.querySelector('bdi[dir=ltr].font-mono')!.textContent))).toEqual(expectedCodes);
+  await expectFastapiCopyOnlyResults(code);
   await expect(files).toHaveCount(1);
   await expect(extracted).toBeVisible();
   await expect(page.locator('[data-training-kind]')).toHaveCount(nativeCount);
@@ -181,7 +180,7 @@ test('the code result directory link restores the search, open paths and visible
       await expect(files).toHaveCount(1);
       await files.first().locator('..').locator('summary').press('Enter');
       await search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/}).press('Enter');
-      await expect(code).toHaveCount(9);
+      await expectFastapiCopyOnlyResults(code);
       await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();
     }else{
       await expect(files).toHaveCount(0);
@@ -197,7 +196,7 @@ test('the code result directory link restores the search, open paths and visible
     await expect(field).toHaveValue(query);
     await expect(directory).toBeFocused();
     await expect(directory).toBeInViewport();
-    await expect(code).toHaveCount(mixed?9:1);
+    if(mixed)await expectFastapiCopyOnlyResults(code);else await expect(code).toHaveCount(1);
     if(mixed){
       await expect(search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/})).toHaveAttribute('aria-expanded','true');
       await expect(files.first().locator('..').locator('[data-extracted-path]')).toBeVisible();

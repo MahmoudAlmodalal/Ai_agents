@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import {expectFastapiCopyOnlyResults} from './support/training-code-inventory';
 
 const directory = '/learn/training-files';
 const query = 'FaStApI';
@@ -36,7 +37,7 @@ test('a held copy-only code transition offers the direct reader while preserving
     await files.first().locator('..').locator('summary').press('Enter');
     await expect(path).toBeVisible();
     await search.getByRole('button', { name: /^اعرض أمثلة الكود المطابقة أيضًا/ }).press('Enter');
-    await expect(code).toHaveCount(6);
+    await expectFastapiCopyOnlyResults(code);
     const link = code.filter({ hasText: 'response_model' }).first();
     await expect(link).toHaveAttribute('href', reader);
     await expect(link).not.toHaveAttribute('download');
@@ -59,7 +60,7 @@ test('a held copy-only code transition offers the direct reader while preserving
     await expect(page).toHaveURL(directory);
     await expect(field).toHaveValue(query);
     await expect(path).toBeVisible();
-    await expect(code).toHaveCount(6);
+    await expectFastapiCopyOnlyResults(code);
     await fresh.close();
     await link.focus();
     release();
@@ -70,6 +71,7 @@ test('a held copy-only code transition offers the direct reader while preserving
     await expect(path).toBeVisible();
     await expect(search.getByRole('button', { name: /^أخفِ أمثلة الكود المطابقة/ })).toHaveAttribute('aria-expanded', 'true');
     await expect(link).toBeFocused();
+    await expectFastapiCopyOnlyResults(code);
     await expect(pending).toHaveCount(0);
     expect(downloads).toBe(0);
     expect(await page.evaluate(() => JSON.stringify([history.state, {...sessionStorage},{...localStorage}]))).not.toContain(query);
