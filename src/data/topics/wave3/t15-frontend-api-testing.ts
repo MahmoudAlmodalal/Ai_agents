@@ -1113,6 +1113,20 @@ const server = createServer((req, res) => {
   if (req.method !== "GET" || !req.url?.startsWith("/jobs/") ||
       !jobs.has(jobId)) return reply(res, 404, {});
   if (fault === "unavailable") return reply(res, 503, {});
+  if (fault === "wrong-media") return reply(res, 200,
+    { jobId, status: "ready" }, { "Content-Type": "text/plain" });
+  if (fault === "array-status") return reply(res, 200, { jobId, status: ["ready"] });
+  if (fault === "null-body") return reply(res, 200, null);
+  if (fault === "malformed-json") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end("{");
+  }
+  if (fault === "missing-status") return reply(res, 200, { jobId });
+  if (fault === "unknown-status") return reply(res, 200, { jobId, status: "finished" });
+  if (fault === "inherited-key") return reply(res, 200, { jobId, status: "toString" });
+  if (fault === "json-charset") return reply(res, 200,
+    { jobId, status: jobs.get(jobId) },
+    { "Content-Type": "application/json; charset=utf-8" });
   const returnedId = fault === "wrong-id" ? "J2" : jobId;
   return reply(res, 200, { jobId: returnedId, status: jobs.get(returnedId) });
 });
@@ -1140,8 +1154,13 @@ async function readStatus(jobId) {
   try {
     const response = await request("/jobs/" + jobId, "GET");
     if (response.status !== 200) return unknown;
+    // Fixed training contract: only JSON media type; not a full HTTP parser.
+    const media = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    if (media !== "application/json") return unknown;
     const body = await response.json();
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return unknown;
     if (body.jobId !== jobId) return unknown;
+    if (typeof body.status !== "string") return unknown;
     const states = { queued: "PENDING", ready: "READY", failed: "FAILED" };
     if (!Object.hasOwn(states, body.status)) return unknown;
     return { jobId, state: states[body.status] };
@@ -1174,18 +1193,27 @@ try {
   fault = "wrong-id";
   assert.deepEqual(await readStatus(third.jobId), { jobId: "J3", state: "UNKNOWN" });
   printState("J3", "200 wrong job ID; outcome unknown");
-  fault = null;
+  for (const invalid of ["wrong-media", "array-status", "null-body",
+    "malformed-json", "missing-status", "unknown-status", "inherited-key"]) {
+    fault = invalid;
+    assert.deepEqual(await readStatus(third.jobId), { jobId: "J3", state: "UNKNOWN" },
+      invalid + " must stay unknown");
+    printState("J3", "200 " + invalid + "; outcome unknown");
+  }
+  fault = "json-charset";
   jobs.set("J3", "ready");
   assert.deepEqual(await readStatus(third.jobId), { jobId: "J3", state: "READY" });
-  printState("J3", "same job read again: 200 ready status; file not checked");
+  printState("J3", "same job read again: 200 JSON with charset, ready status; file not checked");
 
   assert.deepEqual(requests, [
     "POST /jobs", "GET /jobs/J1", "GET /jobs/J1",
     "POST /jobs", "GET /jobs/J2", "POST /jobs",
-    "GET /jobs/J3", "GET /jobs/J3", "GET /jobs/J3"
+    "GET /jobs/J3", "GET /jobs/J3", "GET /jobs/J3", "GET /jobs/J3",
+    "GET /jobs/J3", "GET /jobs/J3", "GET /jobs/J3", "GET /jobs/J3",
+    "GET /jobs/J3", "GET /jobs/J3"
   ]);
   assert.deepEqual([...jobs], [["J1","ready"],["J2","failed"],["J3","ready"]]);
-  console.log("POST=3, GET=6; no automatic resubmission");
+  console.log("POST=3, GET=13; no automatic resubmission");
 } finally {
   await new Promise(resolve => server.close(resolve));
 }
@@ -1939,7 +1967,7 @@ Date required</pre>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>نتيجة</strong><p class="mt-1 text-sm leading-7">ready / failed من قراءة الحالة، أو غير مؤكدة إذا تعذّر التحقق؛ ملف التقرير يحتاج فحصًا مستقلًا.</p></div>
     </div>
     <p class="mt-3 leading-7"><strong>توقّع:</strong> إذا وصل 200 لكن status=failed، ماذا نعرض؟ ولو فشل طلب قراءة الحالة بـ503 أو رجع معرّف مهمة أخرى، هل نعتبر التقرير فشلًا مؤكدًا أو نبدأ توليدًا جديدًا؟</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>accepted_job_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node accepted_job_lab.mjs</code></bdi> (Node.js 22+). خادم HTTP تدريبي على 127.0.0.1 فقط، بمنفذ يختاره النظام، وثلاث مهام مصطنعة في الذاكرة. نغيّر حالة العامل يدويًا بين القراءات، لا من داخل GET. لا يوجد عامل حقيقي أو ملف تقرير أو إعادة محاولة تلقائية.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>accepted_job_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node accepted_job_lab.mjs</code></bdi> (Node.js 22+). خادم HTTP تدريبي على 127.0.0.1 فقط، بمنفذ يختاره النظام، وثلاث مهام مصطنعة في الذاكرة. نغيّر حالة العامل يدويًا بين القراءات، لا من داخل GET. لا يوجد عامل حقيقي أو ملف تقرير أو إعادة محاولة تلقائية. توقّع أيضًا ماذا تعرض الواجهة إذا كانت الحالة مصفوفة بدل نص أو وصل محتوى غير متفق عليه في رد 200.</p>
     ${copyableCode(acceptedJobLab, 'نسخ مختبر قبول المهمة ومتابعة حالتها', 'JavaScript · accepted_job_lab.mjs · HTTP محلي')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين قبول الطلب ونتيجة المهمة</summary>
@@ -1947,10 +1975,11 @@ Date required</pre>
         <li>J1: 202 يعني ACCEPTED فقط، و200 مع queued يعني PENDING. بعد تغيير حالة العامل الاصطناعي، 200 مع ready يؤكد أن مصدر الحالة يعلن الجاهزية، وليس دليلًا على أن بايتات الملف قابلة للقراءة أو مطابقة.</li>
         <li>J2: 202 ثم قراءة 200 مع failed. فشل المهمة معلوم من قيمة الحالة المطابقة للمعرّف، رغم نجاح طلب القراءة نفسه.</li>
         <li>J3: قراءة الحالة 503، ثم 200 يحمل J2 بدل J3؛ في الحالتين النتيجة UNKNOWN. احتفظ بمعرّف J3 واذكر أن الحالة غير مؤكدة، لا تحول فشل القراءة لفشل توليد مؤكد.</li>
-        <li>بعد إزالة الخطأ التدريبي وقراءة J3 نفسه، يعلن المصدر ready. سجل الطلبات يؤكد ثلاثة POST مستقلة وستة GET فقط، بدون إعادة إرسال POST بسبب فشل قراءة الحالة.</li>
+        <li>سبعة ردود 200 إضافية لنفس J3: JSON بهيئة <code dir="ltr">text/plain</code> خارج عقدنا، حالة من نوع مصفوفة <bdi dir="ltr"><code>["ready"]</code></bdi>، جسم null، JSON ناقص، حالة غائبة، finished غير متفق عليها، واسم toString الموروث. كلها UNKNOWN، ولا نعتبر مصفوفة ready نصًا صالحًا؛ JavaScript قد يحولها إلى مفتاح نصي عند البحث في كائن. نتحقق من نوع الحالة ومن كونها قيمة معروفة في العقد بعد فحص شكل الجسم والهوية. هذا فحص مبسط لنوع الوسائط الأساسي، لا محلل HTTP أو JSON Schema كاملًا.</li>
+        <li>بعد إزالة أخطاء التدريب وقراءة J3 نفسه، يصل <bdi dir="ltr"><code>application/json; charset=utf-8</code></bdi> ويعلن المصدر ready. سجل الطلبات يؤكد ثلاثة POST مستقلة وثلاث عشرة GET فقط، بدون إعادة إرسال POST بسبب فشل قراءة الحالة. الجاهزية المعلنة ليست فحص ملف.</li>
       </ol>
     </details>
-    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> سجّل المعرّف، رد القبول، حالة القراءة وقيمة الحالة المرصودة، والمهلة القصوى لانتظار أو متابعة مأذونة؛ عند تعذّر التحقق لا تُعِد توليدًا تلقائيًا، ولا تعد بنجاح التنزيل حتى تفحص الملف. عقد العينة يتحقق من مسار Location النسبي المتفق عليه ولا يتبعه كرابط عشوائي. لم نفحص طابورًا أو عاملًا أو تخزينًا دائمًا أو صلاحيات أو إلغاء أو زمنًا أو مزودًا فعليًا؛ الحالة الجاهزة مجرد قيمة في ذاكرة التدريب. <a href="#api-rate-retry-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حدود إعادة القراءة والمهلة</a>. مثال للنسخ لا ملف تنزيل مستقل.</p>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> سجّل المعرّف، رد القبول، حالة القراءة وقيمة الحالة المرصودة، والمهلة القصوى لانتظار أو متابعة مأذونة؛ عند تعذّر التحقق لا تُعِد توليدًا تلقائيًا، ولا تعد بنجاح التنزيل حتى تفحص الملف. عقد العينة يتحقق من مسار Location النسبي المتفق عليه ولا يتبعه كرابط عشوائي. لم نفحص طابورًا أو عاملًا أو تخزينًا دائمًا أو صلاحيات أو إلغاء أو زمنًا أو مزودًا فعليًا؛ الحالة الجاهزة مجرد قيمة في ذاكرة التدريب. <a href="#api-rate-retry-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حدود إعادة القراءة والمهلة</a>. مثال للنسخ لا ملف تنزيل مستقل. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3" class="underline">مرجع 202 Accepted</a>.</p>
     ${integrationDecisionReturn('api-accepted-job-proof')}
     <!-- reader-example-return:api-accepted-job-proof -->
   </section>

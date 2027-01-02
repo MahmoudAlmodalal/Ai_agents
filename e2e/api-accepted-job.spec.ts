@@ -24,8 +24,15 @@ function verify(source: string) {
     'J2: 202 accepted, 200 failed status',
     'J3: 503 status unavailable; outcome unknown',
     'J3: 200 wrong job ID; outcome unknown',
-    'J3: same job read again: 200 ready status; file not checked',
-    'POST=3, GET=6; no automatic resubmission',
+    'J3: 200 wrong-media; outcome unknown',
+    'J3: 200 array-status; outcome unknown',
+    'J3: 200 null-body; outcome unknown',
+    'J3: 200 malformed-json; outcome unknown',
+    'J3: 200 missing-status; outcome unknown',
+    'J3: 200 unknown-status; outcome unknown',
+    'J3: 200 inherited-key; outcome unknown',
+    'J3: same job read again: 200 JSON with charset, ready status; file not checked',
+    'POST=3, GET=13; no automatic resubmission',
   ]);
   for (const mutated of [
     source.replace('state: "ACCEPTED" };','state: "READY" };'),
@@ -33,12 +40,17 @@ function verify(source: string) {
     source.replace('failed: "FAILED"','failed: "READY"'),
     source.replace('if (response.status !== 200) return unknown;','if (response.status !== 200) return { jobId, state: "FAILED" };'),
     source.replace('if (body.jobId !== jobId) return unknown;','if (false) return unknown;'),
+    source.replace('if (media !== "application/json") return unknown;', 'if (false) return unknown;'),
+    source.replace('if (typeof body.status !== "string") return unknown;', 'if (false) return unknown;'),
+    source.replace('if (!Object.hasOwn(states, body.status)) return unknown;', 'if (!(body.status in states)) return unknown;'),
+    source.replace('if (!Object.hasOwn(states, body.status)) return unknown;', 'if (!Object.hasOwn(states, body.status)) return { jobId, state: "FAILED" };'),
+
   ]) {
     expect(mutated).not.toBe(source);
     const failed = run(mutated);
     expect(failed.status).not.toBe(0);
     expect(failed.stderr).toContain('AssertionError');
-    expect(failed.stdout).not.toContain('POST=3, GET=6');
+    expect(failed.stdout).not.toContain('POST=3, GET=13');
   }
 }
 
@@ -55,9 +67,12 @@ for (const javaScriptEnabled of [true, false]) {
       const summary = lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('فشل المهمة معلوم من قيمة الحالة المطابقة للمعرّف');
       await expect(lab.locator('details')).toContainText('بدون إعادة إرسال POST بسبب فشل قراءة الحالة');
+      await expect(lab.locator('details')).toContainText('سبعة ردود 200 إضافية');
+      await expect(lab.locator('details')).toContainText('لا نعتبر مصفوفة ready نصًا صالحًا');
+      await expect(lab.locator('details')).toContainText('ثلاث عشرة GET');
       await expect(lab).toContainText('لم نفحص طابورًا أو عاملًا');
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -94,6 +109,7 @@ test('a saved integration lesson preserves the actual 202 example and version of
   const lab = fresh.getByRole('region', { name: title, exact: true });
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('في الحالتين النتيجة UNKNOWN');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
@@ -126,6 +142,7 @@ test('both extracted archives preserve the same 202 example, source and blank ru
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('في الحالتين النتيجة UNKNOWN');
       expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('قبول المهمة لا يعني اكتمالها');
+      expect(readFileSync(folder + 'learning-summary.md', 'utf8')).toContain('سبعة ردود 200 إضافية تبقى UNKNOWN');
       expect(readFileSync(folder + 'rubric-evidence-' + slug + '.md', 'utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف' }).press('Enter');
       await expect(entry).toBeFocused();
