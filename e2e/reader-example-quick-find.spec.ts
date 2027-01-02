@@ -147,7 +147,7 @@ async function expectedNativeExampleLinks(page:Page,slug:string){
   },topic.htmlContent);
   if(slug==='react-components-state'){
     for(const id of ['react-search-practice','react-row-key-practice','react-state-queue-practice',
-      'react-nested-state-practice','react-derived-selection-practice']){
+      'react-nested-state-practice','react-derived-selection-practice','react-subscription-practice']){
       if(!authored.includes(id))authored.push(id);
     }
   }

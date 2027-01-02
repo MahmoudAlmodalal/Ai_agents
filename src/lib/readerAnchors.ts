@@ -31,6 +31,7 @@ export const REACT_SEARCH_PRACTICE = ['react-search-practice', 'جرّب توص�
 export const REACT_STATE_QUEUE_PRACTICE = ['react-state-queue-practice', 'جرّب تحديث الحالة مرتين في نفس الحدث'] as const;
 export const REACT_NESTED_STATE_PRACTICE = ['react-nested-state-practice', 'جرّب أثر النسخ السطحي على اللقطة السابقة'] as const;
 export const REACT_DERIVED_SELECTION_PRACTICE = ['react-derived-selection-practice', 'جرّب الاختيار مع تحديث بيانات القائمة'] as const;
+export const REACT_SUBSCRIPTION_PRACTICE = ['react-subscription-practice', 'جرّب تنظيف الاشتراك داخل useEffect'] as const;
 export const REACT_ROW_KEY_PRACTICE = ['react-row-key-practice', 'جرّب تبديل الصفوف مع مفتاح React مختلف'] as const;
 export const FRONTEND_CATALOG_PRACTICE = ['frontend-catalog-practice', 'جرّب حالات تحميل الكتالوج وإعادة المحاولة'] as const;
 

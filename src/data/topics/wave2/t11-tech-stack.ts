@@ -2504,6 +2504,7 @@ console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></
     </details>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> حدّد المصدر ووقت الاشتراك وتغيّر السياق والتنظيف. افحص فعليًا في مكوّنك أن الحدث بعد التبديل يحدّث المجموعة الحالية فقط، وأن المكوّن الذي أُزيل لا يعالج حدثًا جديدًا، واختبر على حدة ما بدأ قبل التنظيف وكيف تمنع تحديثًا متأخرًا من دورة قديمة. اكتب «لم يُنفّذ» إن لم تجرّب المكوّن؛ المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API.</p>
     <a href="#react-search-response-order" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين تنظيف اشتراك ووصول رد بحث قديم</a>
+    <a href="/learn/react-components-state#react-subscription-practice" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">جرّب دورة useEffect الحقيقية داخل التدريب</a>
     <!-- reader-example-return:react-listener-cleanup-proof -->
   </section>
 

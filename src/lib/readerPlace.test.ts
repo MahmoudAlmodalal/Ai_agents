@@ -65,6 +65,9 @@ test('the separately rendered React exercise is offered only for its own lesson'
   assert.ok(sections('react-components-state').some(([id]) => id === 'react-derived-selection-practice'));
   assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === 'react-derived-selection-practice'));
   assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === 'react-derived-selection-practice'));
+  assert.ok(sections('react-components-state').some(([id]) => id === 'react-subscription-practice'));
+  assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === 'react-subscription-practice'));
+  assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === 'react-subscription-practice'));
   assert.ok(sections('react-components-state').some(([id]) => id === 'react-nested-state-practice'));
   assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === 'react-nested-state-practice'));
   assert.ok(!sections('typescript-types').some(([id]) => id === 'react-nested-state-practice'));
