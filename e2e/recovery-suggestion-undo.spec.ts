@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 
-test('recovery suggestion is reached without activation and remains reversible after Back',async({page})=>{
+for(const entryKeysAvailable of [true,false])test('recovery suggestion is reached without activation and remains reversible after Back keys '+entryKeysAvailable,async({page})=>{
+  if(!entryKeysAvailable)await page.addInitScript(()=>Object.defineProperty(window,'navigation',{configurable:true,value:undefined}));
   await page.setViewportSize({width:320,height:800});
   const path='/learn/missing-suggestion-undo';
   expect((await page.goto(path))?.status()).toBe(404);

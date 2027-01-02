@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { projectOutputName } from '@/src/lib/projectOutputFiles';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
@@ -17,7 +17,7 @@ import { useCourseCodeReferences } from '@/src/lib/useCourseCodeReferences';
 import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, matchRecoveryOutputFile, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
-const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean; previous: string | null }>();
+const recoveryReturn = createHistoryScopedNavigationReturn<{ query: string; href: string; expanded: boolean; previous: string | null }>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 function isPlainKey(event: KeyboardEvent, key: 'Enter' | 'Escape') {
@@ -63,15 +63,20 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   }
   const clearQuery = () => replaceQuery('');
   useEffect(() => {
+    const from = window.location.href;
     setFailedPath(window.location.pathname);
-    const previous = recoveryReturn.take(window.location.href);
-    if (previous) {
-      setQuery(previous.query);
-      setExpanded(previous.expanded);
-      setQueryBeforeSuggestion(previous.previous);
-      setReturnHref(previous.href);
-    }
-    setReady(true);
+    // A fresh same-URL client entry is not a browser Back traversal.
+    // Keep the search hidden until the history-entry decision is resolved.
+    return recoveryReturn.takeAfterTraversal(from, previous => {
+      if (window.location.href !== from) return;
+      if (previous) {
+        setQuery(previous.query);
+        setExpanded(previous.expanded);
+        setQueryBeforeSuggestion(previous.previous);
+        setReturnHref(previous.href);
+      }
+      setReady(true);
+    });
   }, []);
   function rememberResult(event: MouseEvent<HTMLAnchorElement>) {
     const link = internalSameTabLink(event);
@@ -211,7 +216,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
-      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها، أو لأول اقتراح إذا ما في نتيجة؛ اضغطه من جديد على النتيجة أو الاقتراح لتفعيله. اختيار الاقتراح يغيّر نص البحث فقط، وتقدر تسترجع بحثك السابق. من النتيجة أو الاقتراح أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
+      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها، أو لأول اقتراح إذا ما في نتيجة؛ اضغطه من جديد على النتيجة أو الاقتراح لتفعيله. اختيار الاقتراح يغيّر نص البحث فقط، وتقدر تسترجع بحثك السابق. من النتيجة أو الاقتراح أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث. الرجوع مباشرة بزر المتصفح يستعيد البحث والاقتراح السابق في نفس التبويب، أما فتح الصفحة من جديد فيبدأ بحثًا فارغًا.</p>
       <p id="recovery-search-status" role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     {queryBeforeSuggestion !== null && <button type="button" data-recovery-result-control
