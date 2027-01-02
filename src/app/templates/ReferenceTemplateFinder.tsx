@@ -32,6 +32,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
   const worksheetLink = useRef<HTMLAnchorElement>(null);
   const trainingFileRecoveryLink = useRef<HTMLAnchorElement>(null);
   const firstSuggestion = useRef<HTMLButtonElement>(null);
+  const firstFileSuggestion = useRef<HTMLButtonElement>(null);
   const finderRoot = useRef<HTMLDivElement>(null);
   const fragmentReturn = useRef<{from:string;to:string;query:string;link:HTMLAnchorElement}|null>(null);
   const previousUrl = useRef('');
@@ -271,7 +272,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
           if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) { event.preventDefault(); if (!event.repeat) setQueryAndFocus(''); }
           if (event.key === 'Enter') {
-            const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? trainingFileRecoveryLink.current ?? firstSuggestion.current;
+            const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? trainingFileRecoveryLink.current ?? firstSuggestion.current ?? firstFileSuggestion.current;
             if (!first) return;
             event.preventDefault();
             if (event.repeat) return;
@@ -286,7 +287,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة لقالب والاسم أو المسار يطابق ملف تدريب منشورًا واحدًا، بينقلك لمدخله في الفهرس؛ وإلا لمدخل الفهرس العام عند البحث عن اسم ملف. لغير ذلك بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما. الرجوع مباشرة من بطاقة أو مسودة في نفس الصفحة يعيد التركيز للرابط الذي اخترته.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة لقالب والاسم أو المسار يطابق ملف تدريب منشورًا واحدًا، بينقلك لمدخله في الفهرس؛ وإلا لمدخل الفهرس العام عند البحث عن اسم ملف. لغير ذلك بينقلك لأول اقتراح بدون ما يطبّقه. لو البحث فاضي، بينقلك لأول مثال لاسم ملف؛ اضغط Enter جديدة لاختياره. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما. الرجوع مباشرة من بطاقة أو مسودة في نفس الصفحة يعيد التركيز للرابط الذي اخترته.</p>
     <p id="reference-template-search-status" role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
@@ -325,7 +326,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
         <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
         <p id="reference-file-examples-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختيار المثال بيحط اسم الملف في البحث. ما بيفتحه ولا بنزّله لحاله.</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {[...exampleFileQueries, ...(rubricTopics[0] ? [['ورقة دليل التقييم', rubricTopics[0].rubricWorksheetFilename] as const] : []), ...(rubricTopics[0]?.rubricPrintFilename ? [['نسخة الطباعة',rubricTopics[0].rubricPrintFilename] as const] : [])].map(([kind, filename]) => <button key={filename} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
+          {[...exampleFileQueries, ...(rubricTopics[0] ? [['ورقة دليل التقييم', rubricTopics[0].rubricWorksheetFilename] as const] : []), ...(rubricTopics[0]?.rubricPrintFilename ? [['نسخة الطباعة',rubricTopics[0].rubricPrintFilename] as const] : [])].map(([kind, filename], index) => <button key={filename} ref={index === 0 ? firstFileSuggestion : undefined} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
             className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
             <span>{kind}:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
           </button>)}
@@ -346,7 +347,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics, trainingF
         <span>افتح مسودة أدلة التصميم:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{designDraft.path}</bdi>
       </a>
     </aside>}
-    {(fileMatch || results.length > 0) && query.trim() && <button type="button" data-template-edit
+    {(fileMatch || results.length > 0 || offerTrainingFiles) && query.trim() && <button type="button" data-template-edit
       onClick={() => {
         field.current?.focus({ preventScroll: true });
         field.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
