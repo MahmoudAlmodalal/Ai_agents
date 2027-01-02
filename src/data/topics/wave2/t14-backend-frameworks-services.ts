@@ -1440,7 +1440,7 @@ finally:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>الحالة المخزّنة</strong><p class="mt-1 text-sm leading-7">الكمية 10 ثم 11، وبعد حفظ عام لتعديل العنوان تصبح 12 رغم عدم طلب زيادة ثانية.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>إعادة القراءة وحدود التحديث</strong><p class="mt-1 text-sm leading-7">إعادة القراءة تستبدل التعبير بالقيمة المحفوظة. تحديث العنوان وحده يستبعد الكمية من عملية الكتابة المحددة، لكنه لا يزيل التعبير من الكائن القديم.</p></div>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع:</strong> أربعة سجلات تدريبية تبدأ بكمية 10. أيها يتغير إلى 12؟ وهل قراءة قيمة محدثة من قاعدة البيانات تعني أن كل نسخة من الكائن في Python أصبحت حديثة؟</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> سبعة سجلات تدريبية تبدأ بكمية 10. أيها يتغير إلى 12؟ وهل قراءة قيمة محدثة من قاعدة البيانات تعني أن كل نسخة من الكائن في Python أصبحت حديثة؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_f_expression_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_f_expression_lab.py</code></bdi> في بيئة تدريب منفصلة فيها Django 5.2 ودون <bdi dir="ltr">-O</bdi>. ينشئ جدولًا بقاعدة SQLite جديدة بالذاكرة، مع فحص نسخة الإطار صراحة. لا تستخدم shell مشروعك.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1490,7 +1490,7 @@ def increment(obj):
     assert not isinstance(obj.quantity, int)
 
 try:
-    a, b, c, d = [new(ref) for ref in "ABCD"]
+    a, b, c, d, e, f, g = [new(ref) for ref in "ABCDEFG"]
 
     increment(a)
     a.title = "new"
@@ -1526,11 +1526,37 @@ try:
     d.refresh_from_db()
     assert d.quantity == 11
 
+    increment(e)
+    e.refresh_from_db(fields=["title"])
+    assert e.title == "old" and not isinstance(e.quantity, int)
+    e.title = "new"
+    e.save()
+    assert read("E") == ("new", 12)
+    print("E: refresh title only; F remains; general save=12")
+
+    increment(f)
+    f.title = "new"
+    f.refresh_from_db(fields=["quantity"])
+    assert f.title == "new" and f.quantity == 11
+    assert read("F") == ("old", 11)
+    f.save(update_fields=["title"])
+    assert read("F") == ("new", 11)
+    print("F: refresh quantity only; local title retained; stored=11")
+
+    affected = Item.objects.filter(pk=g.pk).update(quantity=F("quantity") + 1)
+    assert affected == 1 and read("G") == ("old", 11)
+    assert g.quantity == 10
+    g.title = "new"
+    g.save()
+    assert read("G") == ("new", 10)
+    print("G: stale integer saved generally; stored reverted to 10")
+
     assert list(Item.objects.order_by("ref").values_list(
         "ref", "title", "quantity"
     )) == [
         ("A", "new", 12), ("B", "new", 11),
         ("C", "new", 12), ("D", "new", 11),
+        ("E", "new", 12), ("F", "new", 11), ("G", "new", 10),
     ]
     print("Django 5.2 SQLite fixture; concurrency, API and PostgreSQL NOT RUN")
 finally:
@@ -1543,6 +1569,9 @@ finally:
         <li>B: بعد الحفظ الأول استدعينا refresh_from_db فصار حقل الكائن 11. الحفظ التالي يغير العنوان وتبقى الكمية 11 في هذه العينة المتسلسلة.</li>
         <li>C: حفظ العنوان فقط بـ update_fields لا يكتب الكمية، لكنه لا يزيل التعبير المتبقي. حفظ عام لاحق يعيد تطبيقه فتصل الكمية إلى 12.</li>
         <li>D: update ينفذ الزيادة في قاعدة البيانات، والكائن القديم ما زال يحمل 10. حفظ العنوان وحده يحمي الكمية 11 في العملية المحددة؛ ثم إعادة القراءة تعرض 11. لا تستخدم الكائن القديم كأنه نسخة حديثة.</li>
+        <li>E: إعادة قراءة العنوان فقط بـ <bdi dir="ltr"><code>refresh_from_db(fields=["title"])</code></bdi> لا تستبدل تعبير F المخزّن في حقل الكمية داخل الكائن. الحفظ العام التالي يعيد تطبيقه فتصل الكمية إلى 12. نجاح إعادة القراءة الجزئية لا يعني أن كل الحقول حديثة.</li>
+        <li>F: عدّلنا العنوان محليًا إلى new، ثم أعدنا قراءة الكمية فقط. الكائن صار يحمل كمية 11 وعنوان new، لكن القراءة المستقلة من الجدول تؤكد أن العنوان ما زال old. حفظ العنوان فقط يثبّت new دون زيادة الكمية مجددًا. إعادة القراءة الكاملة في هذه اللحظة كانت ستستبدل المسودة المحلية أيضًا؛ اختر حدود القراءة والكتابة حسب العمل المطلوب.</li>
+        <li>G: تحديث QuerySet يغيّر الكمية إلى 11، لكن الكائن السابق يحمل العدد القديم 10 (ليس تعبيرًا). حفظه العام لتعديل العنوان يعيد الكمية إلى 10 رغم نجاح الزيادة السابقة. قارِن D مع G؛ المشكلة هنا كتابة قيمة قديمة لا تكرار F. لا نستنتج من هذا المثال المتسلسل منع فقد التحديثات عند التزامن.</li>
       </ol>
     </details>
     <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> احذف إعادة القراءة في B، أو اجعل حفظ العنوان في C عامًا، أو احذف update_fields في حفظ D. راقب التأكيد الذي يكشف قيمة مغايرة. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل إصدار Django، الحقل المُراد تغييره، القيم المقروءة بعد كل كتابة وما بقي في الكائن. تحديد الحقول وإعادة القراءة ليسا حلًا عامًا للتزامن أو إعادة طلب مكرر. هذه عينة متسلسلة على Django 5.2 وSQLite فقط، بلا API أو قفل أو PostgreSQL أو مخزون حقيقي. <a href="/learn/django-backend#django-queryset-cache-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الكائن والمجموعة المقروءة سابقًا</a>. مثال للنسخ، لا تنزيل مستقل.</p>

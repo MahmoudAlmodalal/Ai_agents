@@ -25,6 +25,9 @@ function verify(source:string){
     'C: title-only save; stored=11, expression remains',
     'C: later general save reapplies F; stored=12',
     'D: separate update; stale object=10; title-only save preserves 11',
+    'E: refresh title only; F remains; general save=12',
+    'F: refresh quantity only; local title retained; stored=11',
+    'G: stale integer saved generally; stored reverted to 10',
     'Django 5.2 SQLite fixture; concurrency, API and PostgreSQL NOT RUN',
   ]);
   for(const mutated of [
@@ -33,6 +36,9 @@ function verify(source:string){
     source.replace('c.save(update_fields=["title"])', 'c.save()'),
     source.replace('d.save(update_fields=["title"])', 'd.save()'),
     source.replace('obj.quantity = F("quantity") + 1', 'obj.quantity = F("quantity") + 2'),
+    source.replace('e.refresh_from_db(fields=["title"])', 'e.refresh_from_db()'),
+    source.replace('f.refresh_from_db(fields=["quantity"])', 'f.refresh_from_db()'),
+    source.replace('g.save()', 'g.save(update_fields=["title"])'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -55,9 +61,10 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(7);
       await expect(lab.locator('details')).toContainText('الحفظ العام التالي يحدّث العنوان ويزيد الكمية إلى 12');
       await expect(lab.locator('details')).toContainText('حفظ عام لاحق يعيد تطبيقه');
+      await expect(lab.locator('details')).toContainText('نجاح إعادة القراءة الجزئية لا يعني أن كل الحقول حديثة');
       await expect(lab).toContainText('بلا API أو قفل أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
