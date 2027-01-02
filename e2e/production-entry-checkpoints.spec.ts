@@ -129,9 +129,15 @@ test('lecture 14 entry opens the save explanation by keyboard without running a 
     await expect(exercise.locator('#save-preview-title')).toBeFocused();
     await expect(exercise).toContainText('المحاكاة لا ترسل طلبًا ولا تحفظ بيانات');
     await page.keyboard.press('Tab');
-    await expect(exercise.locator('summary').first()).toBeFocused();
+    const written = exercise.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true });
+    const disclosure = written.locator('..');
+    await expect(written).toBeFocused();
+    await expect(disclosure).not.toHaveAttribute('open', '');
     await page.keyboard.press('Enter');
-    await expect(exercise.getByText('في هذه اللحظة ما بنحسبه واجبًا محفوظًا.', { exact: false })).toBeVisible();
+    await expect(disclosure).toHaveAttribute('open', '');
+    await expect(disclosure.getByText('في هذه اللحظة ما بنحسبه واجبًا محفوظًا.', { exact: false })).toBeVisible();
+    await expect(exercise.locator('[data-save-preview-print-scenario]')).toBeHidden();
+    await expect(exercise.getByRole('status')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
