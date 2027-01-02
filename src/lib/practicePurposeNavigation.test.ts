@@ -20,7 +20,7 @@ test('Python, SQLite, PostgreSQL, framework, Node, TypeScript and Git groups pre
     ['postgres',postgresPracticeExamples(topics),[['constraints',4],['schema',2],['write',5],['report',1]]],
     ['framework',frameworkPracticeExamples(topics),[['django',13],['fastapi',10]]],
     ['node',nodePracticeExamples(topics),[['node-only',18],['playwright',2]]],
-    ['typescript',typescriptPracticeExamples(topics),[['boundary',4],['identity',3],['state',3]]],
+    ['typescript',typescriptPracticeExamples(topics),[['boundary',4],['identity',3],['state',4]]],
     ['git',gitPracticeExamples(topics),[['branches',10],['agent',2],['delivery',3]]],
   ] as const;
   for(const [kind,items,expected] of specs){

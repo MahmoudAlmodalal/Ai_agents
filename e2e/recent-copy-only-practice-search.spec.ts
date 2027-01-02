@@ -14,6 +14,7 @@ const cases=[
   ['cherry_pick_history_lab.py','/learn/github-docs-collaboration#github-cherry-pick-history-proof'],
   ['postgres_update_join_lab.mjs','/learn/services-selectors#postgres-update-join-proof'],
   ['fastapi_lifespan_lab.py','/learn/fastapi-backend#fastapi-lifespan-proof'],
+  ['state_union_lab.ts','/learn/typescript-types#ts-state-union-proof'],
   ['agent_stop_effect_lab.py','/learn/ai-coding-agent#agent-stop-effect-proof'],
   ['agent_read_evidence_lab.py','/learn/ai-coding-agent#agent-read-revision-proof'],
   ['mcp_rpc_correlation_lab.py','/learn/mcp-protocol#mcp-rpc-correlation-proof'],

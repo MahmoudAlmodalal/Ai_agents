@@ -7,10 +7,10 @@ import {renderArchiveExampleDirectory} from './archiveExampleDirectory';
 import {buildCourseMaterialsExportFiles} from './learningExport';
 import {typescriptPracticeExamples,TYPESCRIPT_PRACTICE_CANDIDATES,TYPESCRIPT_PRACTICE_ID,TYPESCRIPT_PRACTICE_ARCHIVE_ENTRY_ID,TYPESCRIPT_PRACTICE_LINK} from './typescriptPracticeExamples';
 
-test('TypeScript practice resolves ten authentic source headers and never infers a compiler requirement from an extension',()=>{
+test('TypeScript practice resolves eleven authentic source headers and never infers a compiler requirement from an extension',()=>{
   const topics=exampleDirectory(getAllTopics());
   const resolved=typescriptPracticeExamples(topics);
-  assert.equal(resolved.length,10);
+  assert.equal(resolved.length,11);
   assert.deepEqual(resolved.map(i=>[i.entry.slug,i.entry.anchor,i.entry.codeFilenames[0]]),TYPESCRIPT_PRACTICE_CANDIDATES.map(i=>[i.slug,i.anchor,i.filename]));
   assert.ok(resolved.every(item=>item.runtime==='TypeScript 5.9 · tsc + Node.js 24'));
   assert.match(resolved.find(i=>i.filename==='note_patch_lab.ts')!.limit,/exactOptionalPropertyTypes/);
@@ -18,12 +18,12 @@ test('TypeScript practice resolves ten authentic source headers and never infers
   const other=new Set(nodePracticeExamples(topics).map(i=>i.slug+'#'+i.anchor));
   assert.ok(resolved.every(i=>!other.has(i.slug+'#'+i.anchor)));
   const subset=topics.filter(t=>t.slug==='typescript-types');
-  assert.equal(typescriptPracticeExamples(subset).length,10);
+  assert.equal(typescriptPracticeExamples(subset).length,11);
   assert.equal(typescriptPracticeExamples([...subset,...subset]).length,0);
   const missing=subset.map(t=>({...t,entries:t.entries.filter(e=>e.anchor!=='ts-predicate-contract-proof')}));
-  assert.equal(typescriptPracticeExamples(missing).length,9);
+  assert.equal(typescriptPracticeExamples(missing).length,10);
   const renamed=subset.map(t=>({...t,entries:t.entries.map(e=>e.anchor==='ts-predicate-contract-proof'?{...e,codeFilenames:['other.ts']}:e)}));
-  assert.equal(typescriptPracticeExamples(renamed).length,9);
+  assert.equal(typescriptPracticeExamples(renamed).length,10);
   assert.doesNotMatch(renderArchiveExampleDirectory(renamed,true),/data-typescript-practice="typescript-types#ts-predicate-contract-proof"/);
   assert.doesNotMatch(renderArchiveExampleDirectory([],true),new RegExp('id="'+TYPESCRIPT_PRACTICE_ID+'"'));
   assert.doesNotMatch(renderArchiveExampleDirectory(subset,false),new RegExp('index\\.html#'+TYPESCRIPT_PRACTICE_ARCHIVE_ENTRY_ID));
@@ -41,7 +41,7 @@ test('a partial TypeScript bundle includes the exact directory entry, not extra 
   assert.match(content('index.html'),new RegExp(TYPESCRIPT_PRACTICE_LINK));
   const html=content('resources/examples.html');
   assert.match(html,new RegExp('index\\.html#'+TYPESCRIPT_PRACTICE_ARCHIVE_ENTRY_ID));
-  assert.equal((html.match(/data-typescript-practice=/g)||[]).length,10);
+  assert.equal((html.match(/data-typescript-practice=/g)||[]).length,11);
   assert.deepEqual([...html.matchAll(/id="(typescript-practice-purpose-[^"]+)"/g)].map(m=>m[1]),[
     'typescript-practice-purpose-index','typescript-practice-purpose-boundary','typescript-practice-purpose-identity','typescript-practice-purpose-state',
   ]);

@@ -1293,6 +1293,133 @@ console.log("Local fixtures only; API and authorization NOT RUN");</code></pre>
 
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-state-union-proof">
+    <h4 id="ts-state-union-proof" class="text-lg font-black">مختبر TypeScript: كل حالات العرض مغطّاة، هل JSON صالح للعقد؟</h4>
+    <p class="mt-2 leading-7">شاشة تدريبية لها ثلاث حالات محلية للعرض: loading بلا عدد، ready مع عدد صحيح غير سالب، error مع رسالة نصية غير فارغة. هذه حالات واجهة، ليست حالات عمل ERD. يُساعد الاتحاد المميّز بحقل kind على ربط كل حالة بحقوقها من البيانات. في <code dir="ltr">switch</code> نستخدم دالة تستقبل never حتى ينبهنا المترجم إذا أضفنا حالة ولم نغطها.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص الترجمة</strong><p>لو أضفنا paused للعقد ولم نضف فرعًا للعرض، يرفض tsc تمريرها إلى never. هل يرفض هذه الحالة إذا وصل نصّها من JSON مع as؟</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص التشغيل</strong><p>ready مع count نصية "2" قد تنتج نفس النص المرئي ready:2 مثل العدد الصحيح. افحص النوع والقيم المطلوبة والحقول الإضافية مستقلة عن شكل الشاشة.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>state_union_lab.ts</code></bdi> في مجلد مستقل فيه TypeScript 5.9 وNode.js 24 محليًا. استخدم مجلد إخراج جديدًا، وشغّل الملف الناتج فقط عند نجاح الترجمة. لا تستخدم ملف JavaScript قديمًا بعد إخفاق tsc. المثال محلي، النصوص اصطناعية ولا اتصال أو حفظ.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-state state_union_lab.ts
+node out-state/state_union_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · state_union_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اتحاد حالات العرض">نسخ الكود</button></div>
+      <pre class="code-content"><code>type ViewState =
+  | { kind: "loading" }
+  | { kind: "ready"; count: number }
+  | { kind: "error"; message: string };
+
+function unreachable(value: never): never {
+  throw new Error("Unrecognized state kind");
+}
+
+function describe(state: ViewState): string {
+  switch (state.kind) {
+    case "loading": return "loading";
+    case "ready": return "ready:" + state.count;
+    case "error": return "error:" + state.message;
+    default: return unreachable(state);
+  }
+}
+
+function check(label: string, actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(label + ": unexpected " + JSON.stringify(actual));
+  }
+  console.log(label + ": " + JSON.stringify(actual));
+}
+
+if (false) {
+  // @ts-expect-error ready requires a numeric count
+  describe({ kind: "ready" });
+  // @ts-expect-error a string is not a count
+  describe({ kind: "ready", count: "2" });
+  // @ts-expect-error not a contract member
+  describe({ kind: "cancelled" });
+}
+
+// Structural compatibility is not an exact object-shape check.
+const extra = { kind: "loading" as const, count: 2 };
+const compatible: ViewState = extra;
+check("structural extra remains", JSON.stringify(compatible), '{"kind":"loading","count":2}');
+
+// Deliberately wrong approach: a cast does not validate the JSON.
+const alleged = JSON.parse('{"kind":"ready","count":"2"}') as ViewState;
+check("cast output", describe(alleged), "ready:2");
+if (alleged.kind === "ready") {
+  check("cast count actual type", typeof alleged.count, "string");
+}
+
+let unknownCaught = false;
+try {
+  describe(JSON.parse('{"kind":"cancelled"}') as ViewState);
+} catch (error) {
+  if (!(error instanceof Error) || error.message !== "Unrecognized state kind") throw error;
+  unknownCaught = true;
+}
+check("unknown kind reaches default", unknownCaught, true);
+
+function parseState(raw: string): ViewState | null {
+  let value: unknown;
+  try { value = JSON.parse(raw); }
+  catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value) || !("kind" in value)) {
+    return null;
+  }
+  const fields = Object.keys(value).length;
+  if (value.kind === "loading" &amp;&amp; fields === 1) return { kind: "loading" };
+  if (value.kind === "ready" &amp;&amp; fields === 2 &amp;&amp; "count" in value &amp;&amp;
+      typeof value.count === "number" &amp;&amp; Number.isSafeInteger(value.count) &amp;&amp; value.count &gt;= 0) {
+    return { kind: "ready", count: value.count };
+  }
+  if (value.kind === "error" &amp;&amp; fields === 2 &amp;&amp; "message" in value &amp;&amp;
+      typeof value.message === "string" &amp;&amp; value.message.trim() !== "") {
+    return { kind: "error", message: value.message };
+  }
+  return null;
+}
+
+const cases: Array&lt;[string, string, ViewState | null, string | null]&gt; = [
+  ["loading", '{"kind":"loading"}', {kind:"loading"}, "loading"],
+  ["ready zero", '{"kind":"ready","count":0}', {kind:"ready",count:0}, "ready:0"],
+  ["ready two", '{"kind":"ready","count":2}', {kind:"ready",count:2}, "ready:2"],
+  ["error", '{"kind":"error","message":"retry"}', {kind:"error",message:"retry"}, "error:retry"],
+  ["contradiction", JSON.stringify(extra), null, null],
+  ["wrong count", '{"kind":"ready","count":"2"}', null, null],
+  ["missing count", '{"kind":"ready"}', null, null],
+  ["negative", '{"kind":"ready","count":-1}', null, null],
+  ["overflow", '{"kind":"ready","count":1e400}', null, null],
+  ["fraction", '{"kind":"ready","count":1.5}', null, null],
+  ["empty message", '{"kind":"error","message":" "}', null, null],
+  ["unknown", '{"kind":"cancelled"}', null, null],
+  ["extra error", '{"kind":"error","message":"retry","count":2}', null, null],
+  ["malformed", '{"kind":', null, null],
+  ["null", 'null', null, null],
+];
+for (const [label, raw, expected, expectedView] of cases) {
+  const parsed = parseState(raw);
+  check(label, parsed, expected);
+  if (parsed) check(label + " view", describe(parsed), expectedView);
+}
+console.log("Local view contract only; React, HTTP, persistence and permissions NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين اكتمال الفروع وصحة الحالة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>المترجم يتحقق من العقود المعروفة: ready بلا count، count كنص، وcancelled خارج الاتحاد. تعليقات التشخيص الثلاث في فرع غير منفّذ؛ أزلها في نسخة تدريبية مستقلة لترى ثلاثة أخطاء بلا emit. أضف <code dir="ltr">{ kind: "paused" }</code> للاتحاد فقط: فرع default لم يعد never وسيُرفض البناء. هذا فحص اكتمال محلي، وليس محلل JSON.</li>
+        <li>متغير extra فيه loading وcount يقبله النوع بالتوافق البنيوي، ويظل العدد الإضافي في الكائن. والادعاء as ViewState يجعل النص "2" يبدو كأنه ready:2 رغم أن الحقل ما زال نصًا. القيمة ذات kind مجهول تصل إلى default وتنتج خطأ تشغيل مضبوطًا في العينة؛ never لا يتحقق من البيانات تلقائيًا.</li>
+        <li>المحقق يبدأ بـ unknown ويقبل أربع حالات محلية: loading، ready بصفر، ready باثنين، وerror برسالة. يرفض الحالات الإحدى عشرة الأخرى، ومنها التناقض loading مع count، الحقل المفقود أو الزائد، السالب والكسر والعدد غير المنتهي والنص وحالة مجهولة. فشل التحقق لا يساوي loading أو ready بصفر؛ راجع حالة الخطأ في عقد مشروعك.</li>
+        <li>نفحص القيمة بعد JSON.parse ونكوّن كائنًا محددًا، لا نعدل النص الخام. لا يثبت هذا المحقق كشف مفاتيح JSON المكررة أو دقة الأرقام قبل التحليل، ولا يكشف صحة المصدر أو التفويض. لم نُنفّذ React أو HTTP أو تخزينًا أو انتقالات الحالة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك سجّل حالة العرض المتوقعة من العقد ثم اختبر تفرّع العرض على بيانات موثوقة بعد التحقق. راجع المعرّفات والحقول والقيم عند الخطأ ولا تصطنع قيمة صفرًا. أعد اختبار الحالة الجديدة قبل اعتماد البناء، ولا تستخدم as لتجاوز تحقق المستقبِل. مثال للنسخ فقط، لا تنزيل مستقل. <a href="#ts-status-map-proof" class="inline-flex min-h-[44px] items-center underline">راجع اكتمال خريطة حالات العقد</a> · <a href="#ts-predicate-contract-proof" class="inline-flex min-h-[44px] items-center underline">راجع حدود Type Guard</a>.</p>
+    <!-- reader-example-return:ts-state-union-proof -->
+  </section>
+
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. تحويل مخطط ERD وجرد الشاشات إلى واجهات TypeScript</h3>
