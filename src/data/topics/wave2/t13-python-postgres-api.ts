@@ -902,7 +902,7 @@ print("Spreadsheet, actual import and database NOT RUN")</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-iterator-validation-proof">
     <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
     <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف غير القابلة للتغيير في التجربة الأولى؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. في التجربة الثانية يعيد المصدر استخدام قائمة واحدة لكل صف: توقّع ماذا ستحتوي قائمة المراجع بعد آخر قراءة، وهل ستظل كمية الصفر مرئية. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة. في جزء مستقل نراقب حدث تنظيف في finally لمولّد يملكه المستدعي: توقّع هل يحدث عند اكتمال القراءة، وعند الوصول إلى الحد قبل نفاد المصدر، وعند خطأ القراءة أو المستدعي.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف غير القابلة للتغيير في التجربة الأولى؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. في التجربة الثانية يعيد المصدر استخدام قائمة واحدة لكل صف: توقّع ماذا ستحتوي قائمة المراجع بعد آخر قراءة، وهل ستظل كمية الصفر مرئية. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة. في جزء مستقل نراقب حدث تنظيف في finally لمولّد يملكه المستدعي: توقّع هل يحدث عند اكتمال القراءة، وعند الوصول إلى الحد قبل نفاد المصدر، وعند خطأ القراءة أو المستدعي. أخيرًا نقارن سياقين من <bdi dir="ltr"><code>@contextmanager</code></bdi> يسجّلان الخطأ ويُنهيان التنظيف: هل الوصول للسطر التالي بعد with يعني أن الدفعة جاهزة؟</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · iterator_validation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق من المولّد">نسخ الكود</button></div>
@@ -1049,6 +1049,48 @@ assert error == "synthetic caller failure"
 assert seen == ["BH-01"] and events == ["open", "release"]
 print("caller failure: error propagated, suspended generator released")
 
+# Separate context-manager fixture: logging an exception is not handling it.
+from contextlib import contextmanager
+
+@contextmanager
+def reporting_scope(events, swallow=False):
+    events.append("scope-open")
+    try:
+        yield
+    except OSError as exc:
+        events.append(("logged", str(exc)))
+        if not swallow:
+            raise
+    finally:
+        events.append("scope-release")
+
+def scoped_read(swallow, fail_at):
+    seen, events, result, error = [], [], None, None
+    try:
+        with reporting_scope(events, swallow):
+            with closing(managed_source(GOOD, seen, events, fail_at)) as stream:
+                result = prepare(stream)
+        status = "WITH_RETURNED"
+    except OSError as exc:
+        status, error = "READ_ERROR", str(exc)
+    return status, result, seen, events, error
+
+failure_events = ["scope-open", "open", "release",
+                  ("logged", "synthetic read failure"), "scope-release"]
+# Deliberately broken: ending the generator normally after logging suppresses
+# the exception thrown into yield. The next line runs, but no batch exists.
+assert scoped_read(True, 1) == (
+    "WITH_RETURNED", None, ["BH-01"], failure_events, None)
+print("swallowed: with returned, error logged, both released, no result")
+# Correct: re-raise, even though logging and cleanup already happened.
+assert scoped_read(False, 1) == (
+    "READ_ERROR", None, ["BH-01"], failure_events, "synthetic read failure")
+print("propagated: READ_ERROR, same log and cleanup, no result")
+assert scoped_read(False, None) == (
+    "WITH_RETURNED", ("READY", GOOD), ["BH-01", "BH-02", "BH-03"],
+    ["scope-open", "open", "release", "scope-release"], None)
+print("normal: with returned, READY with 3 original rows, both released")
+
 print("Memory fixture only; file, API and database NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1061,6 +1103,7 @@ print("Memory fixture only; file, API and database NOT RUN")</code></pre>
         <li><strong>نسخ القيم أثناء القراءة:</strong> نحول كل زوج نص/عدد إلى tuple قبل طلب الصف التالي، ثم نطبق نفس الحد والتحقق. الدفعة السليمة تحتفظ بالترتيب والقيم الأصلية، ودفعة الصفر ترجع INVALID بلا صفوف جاهزة. حتى مع مصدر الصف المتغير، الحد يقرأ أربعة من خمسة فقط. لو السجل يحتوي قوائم أو كائنات متداخلة متغيرة، tuple وحدها لا تعزلها؛ يلزم عقد لقطة مناسب لها.</li>
         <li><strong>حد القراءة ليس إغلاقًا:</strong> في المولّد المملوك للمستدعي، اكتمال 3 صفوف ينفّذ finally أثناء القراءة. عند رفض 5 صفوف بسبب الحد، داخل with يبقى المولّد معلّقًا بعد BH-04 ولا ينفّذ التنظيف بعد. عند مغادرة <bdi dir="ltr"><code>with closing(...)</code></bdi> يُستدعى close على المولّد، وينفّذ finally مرة واحدة دون قراءة BH-05.</li>
         <li><strong>خطأ القراءة مختلف عن رفض الدفعة:</strong> إذا أخفق المصدر بعد الصف الأول لا ترجع prepare نتيجة أصلًا؛ ينتقل الاستثناء ويُرصد حدث التنظيف. وإذا أخفق المستدعي بعد أول صف بينما المولّد معلّق، يغلقه closing أيضًا دون إخفاء الاستثناء. حدث release في الذاكرة ليس إثباتًا لتحرير ملف أو اتصال خارجي.</li>
+        <li><strong>التنظيف وتسجيل الخطأ ليسا نجاحًا:</strong> في <bdi dir="ltr"><code>@contextmanager</code></bdi> يُرمى استثناء جسم with عند yield. إذا التقطناه لتسجيله ثم انتهت الدالة دون إعادة رفعه، يُبتلع الاستثناء ويصل المستدعي إلى السطر التالي: WITH_RETURNED، لكن النتيجة None بعد قراءة BH-01 فقط. مع <code dir="ltr">raise</code> ينتقل نفس خطأ القراءة وتظهر READ_ERROR. في الحالتين تتطابق أحداث التسجيل والتنظيف، ولا توجد دفعة جاهزة. وفي المسار السليم تظهر READY مع الصفوف الأصلية الثلاثة دون سجل خطأ. لا تعتمد على الخروج من with وحده، ولا تتعمد ابتلاع خطأ إلزامي؛ إما مرّر الخطأ أو عالجه وفق عقد صريح يميّز الفشل عن النجاح.</li>
       </ul>
     </details>
     <p class="mt-2 leading-7">في مشروعك حدّد إن كان المصدر قابلًا لإعادة القراءة، وما الحد المسموح للدفعة، وما سياسة الرفض والفراغ قبل تجهيز التصدير أو الكتابة. طلب دفعة واحدة ليس حلًا عامًا لجميع البيانات الكبيرة؛ تدفق غير محدود أو ملفات ضخمة تحتاج تصميمًا مختلفًا وحدودًا للحجم والوقت ومعالجة أخطاء القراءة. المستدعي الذي أنشأ المصدر يحدد ملكيته ومسؤولية إغلاقه؛ الدالة التي تستعير مصدرًا مش لازم تغلقه بلا اتفاق. closing هنا لمولّد يملكه المستدعي وليس لأي iterator دون close. المثال يفترض شكل الصف والمعرّف النصي معروفين وقيمًا بسيطة غير قابلة للتغيير داخل الزوج؛ يفحص الكمية وعدد الصفوف والتقاط القيم عند القراءة فقط؛ لا يتحقق من تفرد المعرّف أو صلاحياته أو بايتات ملف أو API أو قاعدة بيانات. سجّل فحص المصدر الفعلي منفصلًا أو «لم يُنفّذ». هذا مثال كامل للنسخ، وليس ملف تنزيل مستقلًا.</p>

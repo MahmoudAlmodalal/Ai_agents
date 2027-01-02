@@ -36,6 +36,9 @@ function verify(source:string){
     'bounded reject: open inside with, released on exit; 4/5 rows read',
     'producer failure: error propagated, 1 row read, released, no result',
     'caller failure: error propagated, suspended generator released',
+    'swallowed: with returned, error logged, both released, no result',
+    'propagated: READ_ERROR, same log and cleanup, no result',
+    'normal: with returned, READY with 3 original rows, both released',
     'Memory fixture only; file, API and database NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
@@ -51,6 +54,10 @@ function verify(source:string){
     ['events.append("release")','pass','AssertionError'],
     ['managed_source(GOOD, seen, events, fail_at=1)','managed_source(GOOD, seen, events, fail_at=None)','AssertionError'],
     ['raise RuntimeError("synthetic caller failure")','pass','AssertionError'],
+    ['if not swallow:\n            raise','if not swallow:\n            pass','AssertionError'],
+    ['if not swallow:\n            raise','raise','AssertionError'],
+    ['events.append("scope-release")','pass','AssertionError'],
+    ['status = "WITH_RETURNED"','status = "READY"','AssertionError'],
 
 
   ]){
@@ -83,6 +90,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('حد القراءة ليس إغلاقًا');
       await expect(lab.locator('details')).toContainText('دون قراءة BH-05');
       await expect(lab.locator('details')).toContainText('خطأ القراءة مختلف عن رفض الدفعة');
+      await expect(lab.locator('details')).toContainText('التنظيف وتسجيل الخطأ ليسا نجاحًا');
+      await expect(lab.locator('details')).toContainText('READ_ERROR');
 
       await expect(lab).toContainText('لا يتحقق من تفرد المعرّف');
       if(javaScriptEnabled){
@@ -123,6 +132,7 @@ test('genuine saved Python lesson keeps iterator validation sample and authorita
   await expect(lab.locator('details')).toContainText('لا تعتبر أول ثلاثة دفعة كاملة');
   await expect(lab.locator('details')).toContainText('النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود');
   await expect(lab.locator('details')).toContainText('دون قراءة BH-05');
+  await expect(lab.locator('details')).toContainText('التنظيف وتسجيل الخطأ ليسا نجاحًا');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -154,6 +164,8 @@ test('both extracted archives preserve iterator validation source, example and b
       await expect(lab).toContainText('لا تعتبر أول ثلاثة دفعة كاملة');
       await expect(lab).toContainText('النسخ إلى tuple بعد الجمع لا يستعيد الصفر المفقود');
       await expect(lab).toContainText('خطأ القراءة مختلف عن رفض الدفعة');
+      await expect(lab).toContainText('التنظيف وتسجيل الخطأ ليسا نجاحًا');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('أحداث التسجيل والتنظيف متماثلة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر التحقق من المولّد');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('النسخ بعد الجمع متأخر');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('توقف islice عند 4 من 5 يبقي المولّد مفتوحًا داخل with');
